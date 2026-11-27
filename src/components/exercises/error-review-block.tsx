@@ -16,6 +16,7 @@ import {
 } from "@/lib/exercises/error-review";
 import type { ReviewMode, ErrorReviewStatus } from "@/lib/exercises/error-review";
 import { GlassBlock } from "@/components/glass-block";
+import { TaskMedia } from "@/components/task-media";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { TaskPanelHeader } from "./task-panel-header";
 import { BlockTabs } from "./block-navigation";
@@ -88,6 +89,12 @@ export type ErrorReviewEntryData = {
   // Санітизований config (sanitizeConfigForStudent) — лише для mode==="items"
   // (multiple_choice/fill_blank), потрібен інлайн-практиці нижче.
   config: Record<string, unknown> | null;
+  // task.audio_url (сирий, не з config — той самий окремий стовпець, що
+  // сторінка сцени передає в TaskMedia поряд із вправою, задача "audio
+  // player missing in error review"). null, якщо в задачі нема аудіо.
+  // Картинка (task.image_url) сюди НЕ додана — лише аудіо-плеєр був
+  // пропущений, задача просить не чіпати решту.
+  audioUrl: string | null;
 };
 
 // uk: three-way mod10/mod100 (pluralizePoints-подібне правило); fr/en —
@@ -407,9 +414,25 @@ function ErrorReviewPractice({
   };
 
   const exerciseNode = renderExercise();
+  // Задача "audio player missing in error review" — той самий компонент,
+  // що сторінка сцени (task-media.tsx), і в тому самому місці відносно
+  // вправи: ПЕРЕД вправою/її заголовком, а не всередині жодного з 15
+  // компонентів (сторінка сцени теж рендерить TaskMedia як сиблінга ПЕРЕД
+  // ExerciseCard, не всередині нього) — єдине місце цього рендеру для
+  // обох режимів error review (інлайн-картка сцени і /cabinet/mistakes/
+  // [sceneId]), бо обидва проходять через ErrorReviewPractice.
+  // imageUrl завжди null тут — задача лише про аудіо-плеєр, картинку
+  // error review ніколи не показував і це не змінюється.
+  const mediaNode = entry.audioUrl ? <TaskMedia imageUrl={null} audioUrl={entry.audioUrl} /> : null;
   // Власний заголовок типу вже є (shouldRenderWrapperHeader, вище) —
   // не додаємо другий.
-  if (!showWrapperHeader) return exerciseNode;
+  if (!showWrapperHeader)
+    return (
+      <>
+        {mediaNode}
+        {exerciseNode}
+      </>
+    );
 
   const instructionDefaults = DEFAULT_INSTRUCTIONS[entry.taskType];
   const configForHeader = entry.config as {
@@ -450,6 +473,7 @@ function ErrorReviewPractice({
   // потрапляють у цю гілку взагалі).
   return (
     <div className={EXERCISE_STACK}>
+      {mediaNode}
       <BlockTabs plaqueText={plaqueText} />
       <TaskPanelHeader
         instructionText={configForHeader.instructions ?? instructionDefaults?.instruction}

@@ -448,6 +448,12 @@ export default async function ScenePage({
   const taskTitleById = new Map(
     allSceneTaskEntries.map((t) => [t.id, (t as unknown as { title: string }).title])
   );
+  // task.audio_url — задача "audio player missing in error review": ErrorReviewBlock
+  // (нижче, errorReviewEntries) потребує той самий сирий стовпець, що TaskMedia
+  // вище рендерить для реальної вправи сцени (окреме від config.audioUrl listening).
+  const taskAudioUrlById = new Map(
+    allSceneTaskEntries.map((t) => [t.id, (t as unknown as { audio_url: string | null }).audio_url])
+  );
   const taskOrderPosition = new Map(allSceneTaskEntries.map((t, i) => [t.id, i]));
   // mistakes і progress не мають прямого FK одна на одну (обидві лише на
   // task_id/user_id окремо) — Supabase/PostgREST не виразить це одним
@@ -651,6 +657,7 @@ export default async function ScenePage({
       total: review.total,
       remainingItemIds: review.remainingItemIds,
       failedAttempts: review.failedAttempts,
+      audioUrl: taskAudioUrlById.get(m.task_id) ?? null,
       summary: review.mode === "items" || isWholePractice ? null : summarizeMistake(m.ai_feedback, lang),
       // matching — окремий шлях (sanitizeMatchingForPractice): на відміну
       // від інших items-типів, де increment-компонент сам фільтрує повний

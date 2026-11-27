@@ -82,7 +82,7 @@ export async function loadSceneErrorReviewEntries(
   const [{ data: directTasks }, { data: groupRows }] = await Promise.all([
     supabase
       .from("tasks")
-      .select("id, type, title, config, order_index")
+      .select("id, type, title, config, audio_url, order_index")
       .eq("scene_id", sceneId)
       .order("order_index", { ascending: true }),
     supabase.from("task_groups").select("id").eq("scene_id", sceneId),
@@ -92,7 +92,7 @@ export async function loadSceneErrorReviewEntries(
   const { data: groupedTasks } = groupIds.length
     ? await supabase
         .from("tasks")
-        .select("id, type, title, config, order_index")
+        .select("id, type, title, config, audio_url, order_index")
         .in("task_group_id", groupIds)
         .order("order_index", { ascending: true })
     : { data: [] as never[] };
@@ -102,6 +102,12 @@ export async function loadSceneErrorReviewEntries(
   const taskTypeById = new Map(allSceneTasks.map((t) => [t.id, t.type]));
   const taskConfigById = new Map(allSceneTasks.map((t) => [t.id, t.config as Record<string, unknown> | null]));
   const taskTitleById = new Map(allSceneTasks.map((t) => [t.id, t.title as string]));
+  // audio_url — задача "audio player missing in error review" (цей
+  // файл — той самий loadSceneErrorReviewEntries, що мистейки-сторінка
+  // /cabinet/mistakes/[sceneId] викликає).
+  const taskAudioUrlById = new Map(
+    allSceneTasks.map((t) => [t.id, (t as unknown as { audio_url: string | null }).audio_url])
+  );
   const taskOrderPosition = new Map(allSceneTasks.map((t, i) => [t.id, i]));
 
   if (taskIds.length === 0) {
@@ -191,6 +197,7 @@ export async function loadSceneErrorReviewEntries(
         total: review.total,
         remainingItemIds: review.remainingItemIds,
         failedAttempts: review.failedAttempts,
+        audioUrl: taskAudioUrlById.get(taskId) ?? null,
         // Обидва включені режими (items/isWholePractice) завжди null —
         // summarizeMistake лише для НЕвключених типів на сторінці сцени
         // (не досягаються тут, бо isMistakePracticeSupported вище вже
