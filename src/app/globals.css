@@ -12785,12 +12785,18 @@ button.scene-bar:active .scene-bar-toggle {
    periwinkle-рамка #7f9cf0, що hover/dragover у image-match/drag-drop
    слотах, замість старого #8a88f5; фон лишено (окрема підсвітка "це
    активний слот", не порожній стан сам по собі). */
+/* Задача "remove glow from karaoke counter and active gap" (owner
+   report, dark theme лише) — прибирає box-shadow halo (0 0 12px),
+   fill/border-color/color (той самий спосіб відрізнити активний слот від
+   .karaoke-gap--upcoming-empty) лишаються незмінними. Світла тема (вище,
+   без .dark-префікса) має власний halo (box-shadow: 0 0 0 4px
+   rgba(90, 85, 230, .25)) — не торкається цим правилом. */
 .dark .karaoke-gap--active-empty {
   background: rgba(127, 156, 240, 0.28);
   border-width: 1px;
   border-color: #a9bcff;
   color: #f5ecd0;
-  box-shadow: 0 0 12px rgba(127, 156, 240, 0.5);
+  box-shadow: none;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .karaoke-gap--active-empty {
@@ -12798,7 +12804,7 @@ button.scene-bar:active .scene-bar-toggle {
     border-width: 1px;
     border-color: #a9bcff;
     color: #f5ecd0;
-    box-shadow: 0 0 12px rgba(127, 156, 240, 0.5);
+    box-shadow: none;
   }
 }
 .karaoke-gap--upcoming-empty {
@@ -12915,18 +12921,25 @@ button.scene-bar:active .scene-bar-toggle {
   font-weight: 800;
   white-space: nowrap;
 }
+/* Задача "remove glow from karaoke counter and active gap" (owner
+   report, dark theme лише) — прибирає лише зовнішню розмиту частину
+   (0 1px 5px rgba(217,183,101,.22), сприймається як м'яке золоте
+   сяйво); внутрішній inset-обідок (не розмитий, не "сяйво навколо",
+   радше бевел-підсвітка самої пілюлі) лишається. Світла тема (вище, без
+   .dark-префікса) взагалі не має box-shadow — не торкається цим
+   правилом. */
 .dark .karaoke-progress-pill {
   background: var(--points-bg);
   border: none;
   color: var(--points-ink);
-  box-shadow: 0 1px 5px rgba(217, 183, 101, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .karaoke-progress-pill {
     background: var(--points-bg);
     border: none;
     color: var(--points-ink);
-    box-shadow: 0 1px 5px rgba(217, 183, 101, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   }
 }
 
