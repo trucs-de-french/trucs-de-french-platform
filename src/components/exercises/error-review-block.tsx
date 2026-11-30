@@ -545,7 +545,14 @@ function ErrorReviewCard({
       ref={cardRef}
       className="scroll-mt-4 rounded-lg border-[1.5px] dark:border-[1.5px] glass-gold-edge bg-white glass-card-shadow error-review-card-shadow dark:border-[var(--card-border)] dark:bg-[var(--error-review-card-bg)]"
     >
-      <div className={`error-review-row flex flex-wrap items-center gap-3 p-3 ${isDone ? "opacity-60" : ""}`}>
+      {/* Задача "fixed state must not look dimmed" (owner report) — раніше
+          isDone додавав opacity-60 на ВЕСЬ рядок (номер/іконка/назва/
+          підзаголовок/пілюля разом): виправлена вправа зникає на НАСТУПНОМУ
+          монтуванні (задача "less clutter") і так, тож поки вона видима
+          ЦЬОГО візиту, вона має виглядати так само "живо", як і решта —
+          жодного opacity тут більше немає, isDone і далі керує лише
+          текстом/кнопкою нижче (без зміни кольору/прозорості рядка). */}
+      <div className="error-review-row flex flex-wrap items-center gap-3 p-3">
         <span className="item-number-badge" aria-hidden>
           {index + 1}
         </span>
