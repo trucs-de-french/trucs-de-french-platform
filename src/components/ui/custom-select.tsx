@@ -378,7 +378,7 @@ export function CustomSelect({
             role="listbox"
             id={listId}
             aria-multiselectable={multiple || undefined}
-            className={`${Z_MODAL} overflow-y-auto overscroll-contain rounded-2xl border-[1.5px] font-sans shadow-[0_14px_30px_rgba(60,45,10,0.22)] dark:shadow-[0_14px_34px_rgba(0,0,0,0.55)] border-[#d9b765] dark:border-[#8c7a3f] bg-[#fffdf6] dark:bg-[var(--surface-3)] divide-y divide-[#efe3bd] dark:divide-[#33317a] motion-reduce:transition-none`}
+            className={`custom-select-panel ${Z_MODAL} overflow-y-auto overscroll-contain rounded-2xl border-[1.5px] font-sans shadow-[0_14px_30px_rgba(60,45,10,0.22)] dark:shadow-[0_14px_34px_rgba(0,0,0,0.55)] border-[#d9b765] dark:border-[#8c7a3f] bg-[#fffdf6] dark:bg-[var(--surface-3)] divide-y divide-[#efe3bd] dark:divide-[#33317a] motion-reduce:transition-none`}
             style={transitionStyle}
           >
             {items.map((item, idx) => {

@@ -322,8 +322,11 @@
   --scrollbar-thumb-solid: #3a3aa8;
   /* Задача "unify vertical inner scrollbars" (owner report) — спільні
      токени-розміри для .karaoke-card/.cabinet-select-panel/.plain-word-
-     panel-scrollarea/.themed-scroll (не .word-pool — той лишається на
-     власному --pool-scroll-fade, вигляд не змінюється цією задачею).
+     panel-scrollarea/.themed-scroll/.custom-select-panel (п'ятий
+     споживач доданий задачею "unify custom-select scrollbar" —
+     src/components/ui/custom-select.tsx, загальний dropdown) (не
+     .word-pool — той лишається на власному --pool-scroll-fade, вигляд
+     не змінюється цією задачею).
      Градієнт thumb-а будується з ПРОЗОРОЇ версії його ж кольору (альфа 0)
      замість кольору контейнера — працює однаково над будь-якою заливкою
      (суцільна/напівпрозора/фото), не лише одним конкретним фоном.
@@ -546,32 +549,38 @@
   }
 }
 
-/* Задача "unify vertical inner scrollbars" (owner report) — ОДИН спільний
-   механізм (груповий селектор + --vscroll-* токени вище) замість
-   копіювання правил у кожен контейнер окремо: .karaoke-card,
-   .cabinet-select-panel, .plain-word-panel-scrollarea, .themed-scroll.
-   .word-pool НЕ входить сюди (свій окремий --pool-scroll-fade,
-   задача просить лишити вигляд незмінним). Трек/ширина/рамка-клип
-   однакові для всіх чотирьох; vertical-inset (margin-block) і
-   компенсація padding-right — ІНДИВІДУАЛЬНІ для кожного (різні радіуси й
-   наявний padding), задаються окремо нижче, біля кожного класу. */
+/* Задача "unify vertical inner scrollbars" (owner report), розширена
+   задачею "unify custom-select scrollbar" — ОДИН спільний механізм
+   (груповий селектор + --vscroll-* токени вище) замість копіювання
+   правил у кожен контейнер окремо: .karaoke-card, .cabinet-select-panel,
+   .plain-word-panel-scrollarea, .themed-scroll, .custom-select-panel
+   (src/components/ui/custom-select.tsx — спільний dropdown, не плутати
+   з .cabinet-select-panel, окремим кабінетним select-ом). .word-pool НЕ
+   входить сюди (свій окремий --pool-scroll-fade, задача просить лишити
+   вигляд незмінним). Трек/ширина/рамка-клип однакові для всіх п'яти;
+   vertical-inset (margin-block) і компенсація padding-right —
+   ІНДИВІДУАЛЬНІ для кожного (різні радіуси й наявний padding),
+   задаються окремо нижче, біля кожного класу. */
 .karaoke-card::-webkit-scrollbar,
 .cabinet-select-panel::-webkit-scrollbar,
 .plain-word-panel-scrollarea::-webkit-scrollbar,
-.themed-scroll::-webkit-scrollbar {
+.themed-scroll::-webkit-scrollbar,
+.custom-select-panel::-webkit-scrollbar {
   width: var(--vscroll-width);
 }
 .karaoke-card::-webkit-scrollbar-track,
 .cabinet-select-panel::-webkit-scrollbar-track,
 .plain-word-panel-scrollarea::-webkit-scrollbar-track,
-.themed-scroll::-webkit-scrollbar-track {
+.themed-scroll::-webkit-scrollbar-track,
+.custom-select-panel::-webkit-scrollbar-track {
   background: transparent;
   margin-block: var(--vscroll-inset);
 }
 .karaoke-card::-webkit-scrollbar-thumb,
 .cabinet-select-panel::-webkit-scrollbar-thumb,
 .plain-word-panel-scrollarea::-webkit-scrollbar-thumb,
-.themed-scroll::-webkit-scrollbar-thumb {
+.themed-scroll::-webkit-scrollbar-thumb,
+.custom-select-panel::-webkit-scrollbar-thumb {
   border: var(--vscroll-border) solid transparent;
   border-radius: 999px;
   background-color: transparent;
@@ -587,7 +596,8 @@
 .karaoke-card::-webkit-scrollbar-thumb:hover,
 .cabinet-select-panel::-webkit-scrollbar-thumb:hover,
 .plain-word-panel-scrollarea::-webkit-scrollbar-thumb:hover,
-.themed-scroll::-webkit-scrollbar-thumb:hover {
+.themed-scroll::-webkit-scrollbar-thumb:hover,
+.custom-select-panel::-webkit-scrollbar-thumb:hover {
   background-image: linear-gradient(
     180deg,
     var(--vscroll-light-fade) 0%,
@@ -598,7 +608,8 @@
 .dark .karaoke-card::-webkit-scrollbar-thumb,
 .dark .cabinet-select-panel::-webkit-scrollbar-thumb,
 .dark .plain-word-panel-scrollarea::-webkit-scrollbar-thumb,
-.dark .themed-scroll::-webkit-scrollbar-thumb {
+.dark .themed-scroll::-webkit-scrollbar-thumb,
+.dark .custom-select-panel::-webkit-scrollbar-thumb {
   background-image: linear-gradient(
     180deg,
     var(--vscroll-dark-fade) 0%,
@@ -609,7 +620,8 @@
 .dark .karaoke-card::-webkit-scrollbar-thumb:hover,
 .dark .cabinet-select-panel::-webkit-scrollbar-thumb:hover,
 .dark .plain-word-panel-scrollarea::-webkit-scrollbar-thumb:hover,
-.dark .themed-scroll::-webkit-scrollbar-thumb:hover {
+.dark .themed-scroll::-webkit-scrollbar-thumb:hover,
+.dark .custom-select-panel::-webkit-scrollbar-thumb:hover {
   background-image: linear-gradient(
     180deg,
     var(--vscroll-dark-fade) 0%,
@@ -621,7 +633,8 @@
   :root:not(.light) .karaoke-card::-webkit-scrollbar-thumb,
   :root:not(.light) .cabinet-select-panel::-webkit-scrollbar-thumb,
   :root:not(.light) .plain-word-panel-scrollarea::-webkit-scrollbar-thumb,
-  :root:not(.light) .themed-scroll::-webkit-scrollbar-thumb {
+  :root:not(.light) .themed-scroll::-webkit-scrollbar-thumb,
+  :root:not(.light) .custom-select-panel::-webkit-scrollbar-thumb {
     background-image: linear-gradient(
       180deg,
       var(--vscroll-dark-fade) 0%,
@@ -632,7 +645,8 @@
   :root:not(.light) .karaoke-card::-webkit-scrollbar-thumb:hover,
   :root:not(.light) .cabinet-select-panel::-webkit-scrollbar-thumb:hover,
   :root:not(.light) .plain-word-panel-scrollarea::-webkit-scrollbar-thumb:hover,
-  :root:not(.light) .themed-scroll::-webkit-scrollbar-thumb:hover {
+  :root:not(.light) .themed-scroll::-webkit-scrollbar-thumb:hover,
+  :root:not(.light) .custom-select-panel::-webkit-scrollbar-thumb:hover {
     background-image: linear-gradient(
       180deg,
       var(--vscroll-dark-fade) 0%,
@@ -651,24 +665,44 @@
   .karaoke-card,
   .cabinet-select-panel,
   .plain-word-panel-scrollarea,
-  .themed-scroll {
+  .themed-scroll,
+  .custom-select-panel {
     scrollbar-width: thin;
     scrollbar-color: var(--vscroll-light-solid) transparent;
   }
   .dark .karaoke-card,
   .dark .cabinet-select-panel,
   .dark .plain-word-panel-scrollarea,
-  .dark .themed-scroll {
+  .dark .themed-scroll,
+  .dark .custom-select-panel {
     scrollbar-color: var(--vscroll-dark-solid) transparent;
   }
   @media (prefers-color-scheme: dark) {
     :root:not(.light) .karaoke-card,
     :root:not(.light) .cabinet-select-panel,
     :root:not(.light) .plain-word-panel-scrollarea,
-    :root:not(.light) .themed-scroll {
+    :root:not(.light) .themed-scroll,
+    :root:not(.light) .custom-select-panel {
       scrollbar-color: var(--vscroll-dark-solid) transparent;
     }
   }
+}
+/* Задача "unify custom-select scrollbar" (owner report) — .custom-
+   select-panel (src/components/ui/custom-select.tsx, <ul> панелі —
+   сама панель і скрольований список тут ОДИН елемент, rounded-2xl =
+   16px, той самий радіус, що передає border-radius сюди) — відступ
+   треку РІВНО цей радіус, той самий принцип, що .cabinet-select-panel
+   вище (18px там, бо її власний border-radius 18px). Panel не має
+   ВЛАСНОГО padding узагалі (лише py/px на кожному <li>-рядку, не на
+   самому <ul>) — тож компенсації padding-right тут НЕМА звідки брати:
+   коли список справді переповнює max-height і скролбар реально
+   малюється, рядки опцій стають вужчими на var(--vscroll-width) (16px)
+   — той самий, задокументований тут, а не замаскований хаком випадок,
+   що й 2px-втрата .cabinet-select-panel нижче (без скролбара —
+   пікселево незмінно, скролбар рідкий: більшість dropdown-ів тут мають
+   мало опцій). */
+.custom-select-panel::-webkit-scrollbar-track {
+  margin-block: 16px;
 }
 
 /* Спільні токени рамок (border-audit.md): ширина за роллю (хайрлайн/поле/
