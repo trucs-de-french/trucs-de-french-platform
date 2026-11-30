@@ -10087,24 +10087,62 @@ button.scene-bar:active .scene-bar-toggle {
   background: rgba(10, 16, 48, 0.96);
   border-color: var(--gold-border-dark-30);
   scrollbar-color: var(--scrollbar-thumb-solid) transparent;
+  /* Задача "overlay scrollbar blends into pool" (owner report) — токен
+     "фон пулу для розтину скролбара", той самий відтінок, що й
+     background вище (той самий рядок, не копія про всяк випадок),
+     щоб верхній кінець градієнта thumb-а читався як "злитий" з пулом.
+     Кабінетна версія пулу (--cabinet-frame-from, #13164a) перебиває це
+     нижче через .cabinet-panel .word-pool, успадковується в
+     ::-webkit-scrollbar-thumb (кастомні властивості проходять крізь
+     UA-псевдоелементи скролбара в Blink/WebKit). */
+  --pool-scroll-fade: rgba(10, 16, 48, 0.96);
 }
 .dark .word-pool::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb-gradient-v);
+  /* Верх = фон пулу (--pool-scroll-fade, "злито"), до 60% — суцільний
+     індиго (--scrollbar-thumb-solid, той самий відтінок, що вже читає
+     Firefox-фолбек scrollbar-color вище), і далі той самий колір до
+     низу (не --gradient-indigo-to) — задача просить ОДИН суцільний
+     відтінок від 60% до низу, не другий градієнтний крок. */
+  background: linear-gradient(
+    180deg,
+    var(--pool-scroll-fade) 0%,
+    var(--scrollbar-thumb-solid) 60%,
+    var(--scrollbar-thumb-solid) 100%
+  );
 }
 .dark .word-pool::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover-gradient-v);
+  /* Та сама форма, лише яскравіший індиго-стоп (--surface-4, той самий
+     токен, що вже використовує спільний hover-градієнт інших скролбарів
+     вище) — верх лишається "злитим" з пулом. */
+  background: linear-gradient(
+    180deg,
+    var(--pool-scroll-fade) 0%,
+    var(--surface-4) 60%,
+    var(--surface-4) 100%
+  );
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .word-pool {
     background: rgba(10, 16, 48, 0.96);
     border-color: var(--gold-border-dark-30);
     scrollbar-color: var(--scrollbar-thumb-solid) transparent;
+    --pool-scroll-fade: rgba(10, 16, 48, 0.96);
   }
   :root:not(.light) .word-pool::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb-gradient-v);
+    background: linear-gradient(
+      180deg,
+      var(--pool-scroll-fade) 0%,
+      var(--scrollbar-thumb-solid) 60%,
+      var(--scrollbar-thumb-solid) 100%
+    );
   }
   :root:not(.light) .word-pool::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover-gradient-v);
+    background: linear-gradient(
+      180deg,
+      var(--pool-scroll-fade) 0%,
+      var(--surface-4) 60%,
+      var(--surface-4) 100%
+    );
   }
 }
 .word-pool-fb-open-hint {
@@ -23184,10 +23222,17 @@ button.cabinet-nav-item {
    (чипи, слоти, пілюля лічильника) не чіпаються тут. */
 .dark .cabinet-panel .word-pool {
   background: var(--cabinet-frame-from);
+  /* Задача "overlay scrollbar blends into pool" (owner report) —
+     кабінетний пул має інший фон, ніж сценарний (--cabinet-frame-from,
+     #13164a, не rgba(10,16,48,.96) вище), тож верхній "злитий" кінець
+     градієнта thumb-а (.word-pool::-webkit-scrollbar-thumb, базове
+     правило) мусить читати той самий токен тут, а не сценарне значення. */
+  --pool-scroll-fade: var(--cabinet-frame-from);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .cabinet-panel .word-pool {
     background: var(--cabinet-frame-from);
+    --pool-scroll-fade: var(--cabinet-frame-from);
   }
 }
 /* Задача "unify all cabinet card fills to #13164a" (owner report) —
