@@ -320,6 +320,27 @@
   --scrollbar-thumb-hover-gradient-v: linear-gradient(180deg, var(--surface-4), var(--gradient-indigo-to));
   --scrollbar-thumb-hover-gradient-h: linear-gradient(90deg, var(--surface-4), var(--gradient-indigo-to));
   --scrollbar-thumb-solid: #3a3aa8;
+  /* Задача "unify vertical inner scrollbars" (owner report) — спільні
+     токени-розміри для .karaoke-card/.cabinet-select-panel/.plain-word-
+     panel-scrollarea/.themed-scroll (не .word-pool — той лишається на
+     власному --pool-scroll-fade, вигляд не змінюється цією задачею).
+     Градієнт thumb-а будується з ПРОЗОРОЇ версії його ж кольору (альфа 0)
+     замість кольору контейнера — працює однаково над будь-якою заливкою
+     (суцільна/напівпрозора/фото), не лише одним конкретним фоном.
+     --vscroll-dark-fade/-light-fade — той самий RGB, що --scrollbar-
+     thumb-solid (#3a3aa8) і суцільне золото #d9b765 (rgb(217,183,101),
+     те саме базове золото, що й напівпрозорий --gold-border-* ряд), лише
+     альфа 0. Hover-кольори (#5a5ad8/#b8923f) — вже наявні в коді літерали
+     (word-pool hover/--scroll-thumb-hover), не нові. */
+  --vscroll-width: 16px;
+  --vscroll-border: 5.5px;
+  --vscroll-inset: 12px;
+  --vscroll-dark-solid: var(--scrollbar-thumb-solid);
+  --vscroll-dark-fade: rgba(58, 58, 168, 0);
+  --vscroll-dark-hover: #5a5ad8;
+  --vscroll-light-solid: #d9b765;
+  --vscroll-light-fade: rgba(217, 183, 101, 0);
+  --vscroll-light-hover: #b8923f;
   /* Спільна opaque-поверхня "картка на панелі" для елементів, що мають
      лишатись ЦИМ конкретним темно-індиго "склом", не --dark-blue-fill:
      flip-cards.tsx (грані + шари стопки деки, ANSWER_CARD_DEFAULT сітки
@@ -522,6 +543,131 @@
     --badge-border: var(--card-border);
     --badge-text: #e9c46a;
     --badge-bg-photo: rgba(13, 18, 51, 0.88);
+  }
+}
+
+/* Задача "unify vertical inner scrollbars" (owner report) — ОДИН спільний
+   механізм (груповий селектор + --vscroll-* токени вище) замість
+   копіювання правил у кожен контейнер окремо: .karaoke-card,
+   .cabinet-select-panel, .plain-word-panel-scrollarea, .themed-scroll.
+   .word-pool НЕ входить сюди (свій окремий --pool-scroll-fade,
+   задача просить лишити вигляд незмінним). Трек/ширина/рамка-клип
+   однакові для всіх чотирьох; vertical-inset (margin-block) і
+   компенсація padding-right — ІНДИВІДУАЛЬНІ для кожного (різні радіуси й
+   наявний padding), задаються окремо нижче, біля кожного класу. */
+.karaoke-card::-webkit-scrollbar,
+.cabinet-select-panel::-webkit-scrollbar,
+.plain-word-panel-scrollarea::-webkit-scrollbar,
+.themed-scroll::-webkit-scrollbar {
+  width: var(--vscroll-width);
+}
+.karaoke-card::-webkit-scrollbar-track,
+.cabinet-select-panel::-webkit-scrollbar-track,
+.plain-word-panel-scrollarea::-webkit-scrollbar-track,
+.themed-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: var(--vscroll-inset);
+}
+.karaoke-card::-webkit-scrollbar-thumb,
+.cabinet-select-panel::-webkit-scrollbar-thumb,
+.plain-word-panel-scrollarea::-webkit-scrollbar-thumb,
+.themed-scroll::-webkit-scrollbar-thumb {
+  border: var(--vscroll-border) solid transparent;
+  border-radius: 999px;
+  background-color: transparent;
+  background-clip: padding-box;
+  background-origin: padding-box;
+  background-image: linear-gradient(
+    180deg,
+    var(--vscroll-light-fade) 0%,
+    var(--vscroll-light-solid) 60%,
+    var(--vscroll-light-solid) 100%
+  );
+}
+.karaoke-card::-webkit-scrollbar-thumb:hover,
+.cabinet-select-panel::-webkit-scrollbar-thumb:hover,
+.plain-word-panel-scrollarea::-webkit-scrollbar-thumb:hover,
+.themed-scroll::-webkit-scrollbar-thumb:hover {
+  background-image: linear-gradient(
+    180deg,
+    var(--vscroll-light-fade) 0%,
+    var(--vscroll-light-hover) 60%,
+    var(--vscroll-light-hover) 100%
+  );
+}
+.dark .karaoke-card::-webkit-scrollbar-thumb,
+.dark .cabinet-select-panel::-webkit-scrollbar-thumb,
+.dark .plain-word-panel-scrollarea::-webkit-scrollbar-thumb,
+.dark .themed-scroll::-webkit-scrollbar-thumb {
+  background-image: linear-gradient(
+    180deg,
+    var(--vscroll-dark-fade) 0%,
+    var(--vscroll-dark-solid) 60%,
+    var(--vscroll-dark-solid) 100%
+  );
+}
+.dark .karaoke-card::-webkit-scrollbar-thumb:hover,
+.dark .cabinet-select-panel::-webkit-scrollbar-thumb:hover,
+.dark .plain-word-panel-scrollarea::-webkit-scrollbar-thumb:hover,
+.dark .themed-scroll::-webkit-scrollbar-thumb:hover {
+  background-image: linear-gradient(
+    180deg,
+    var(--vscroll-dark-fade) 0%,
+    var(--vscroll-dark-hover) 60%,
+    var(--vscroll-dark-hover) 100%
+  );
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .karaoke-card::-webkit-scrollbar-thumb,
+  :root:not(.light) .cabinet-select-panel::-webkit-scrollbar-thumb,
+  :root:not(.light) .plain-word-panel-scrollarea::-webkit-scrollbar-thumb,
+  :root:not(.light) .themed-scroll::-webkit-scrollbar-thumb {
+    background-image: linear-gradient(
+      180deg,
+      var(--vscroll-dark-fade) 0%,
+      var(--vscroll-dark-solid) 60%,
+      var(--vscroll-dark-solid) 100%
+    );
+  }
+  :root:not(.light) .karaoke-card::-webkit-scrollbar-thumb:hover,
+  :root:not(.light) .cabinet-select-panel::-webkit-scrollbar-thumb:hover,
+  :root:not(.light) .plain-word-panel-scrollarea::-webkit-scrollbar-thumb:hover,
+  :root:not(.light) .themed-scroll::-webkit-scrollbar-thumb:hover {
+    background-image: linear-gradient(
+      180deg,
+      var(--vscroll-dark-fade) 0%,
+      var(--vscroll-dark-hover) 60%,
+      var(--vscroll-dark-hover) 100%
+    );
+  }
+}
+/* Firefox (scrollbar-color) не вміє градієнт — той самий суцільний
+   фолбек, що .word-pool, лише тут усі чотири контейнери разом. ЛИШЕ тут
+   (усередині @supports not selector(::-webkit-scrollbar)) — поза ним у
+   Chromium 121+ ці два рядки вимикають ::-webkit-scrollbar* стилізацію
+   взагалі (той самий баг, що й був на .word-pool, тут виправлено одразу
+   при уніфікації для всіх чотирьох, а не лише для .word-pool). */
+@supports not selector(::-webkit-scrollbar) {
+  .karaoke-card,
+  .cabinet-select-panel,
+  .plain-word-panel-scrollarea,
+  .themed-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--vscroll-light-solid) transparent;
+  }
+  .dark .karaoke-card,
+  .dark .cabinet-select-panel,
+  .dark .plain-word-panel-scrollarea,
+  .dark .themed-scroll {
+    scrollbar-color: var(--vscroll-dark-solid) transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) .karaoke-card,
+    :root:not(.light) .cabinet-select-panel,
+    :root:not(.light) .plain-word-panel-scrollarea,
+    :root:not(.light) .themed-scroll {
+      scrollbar-color: var(--vscroll-dark-solid) transparent;
+    }
   }
 }
 
@@ -12416,8 +12562,14 @@ button.scene-bar:active .scene-bar-toggle {
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #d9b765 transparent;
+  /* Задача "unify vertical inner scrollbars" (owner report) — трек
+     зріс із 6px до var(--vscroll-width) (16px, спільний механізм вище):
+     +10px забирає стільки ж із content-area, компенсую padding-right
+     (10px базового padding вище → 0px) — видима ширина тексту рядка
+     лишається тією самою. scrollbar-width/-color переїхали в
+     @supports-блок (спільний механізм вище) — поза ним вони вимикали б
+     ::-webkit-scrollbar* у Chromium 121+. */
+  padding-right: 0;
   /* ~6-7 рядків видно без скролу: мобільна висота менша (менше вертикального
      простору на екрані), десктопна — більша (десктопне значення нижче,
      @media min-width:768px, перевизначене на ~4 рядки — задача "lyrics
@@ -12459,42 +12611,21 @@ button.scene-bar:active .scene-bar-toggle {
     );
   }
 }
-.karaoke-card::-webkit-scrollbar {
-  width: 6px;
-}
-.karaoke-card::-webkit-scrollbar-thumb {
-  background: #d9b765;
-  border-radius: 999px;
-}
+/* Вертикальний відступ треку — border-radius самої .karaoke-card (14px
+   вище) — той самий принцип, що .word-pool. */
 .karaoke-card::-webkit-scrollbar-track {
-  background: transparent;
+  margin-block: 14px;
 }
 .dark .karaoke-card {
   background: var(--card-bg);
   border: 1.5px solid var(--card-border);
   box-shadow: none;
-  scrollbar-color: var(--scrollbar-thumb-solid) transparent;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .karaoke-card {
     background: var(--card-bg);
     border: 1.5px solid var(--card-border);
     box-shadow: none;
-    scrollbar-color: var(--scrollbar-thumb-solid) transparent;
-  }
-}
-.dark .karaoke-card::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb-gradient-v);
-}
-.dark .karaoke-card::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover-gradient-v);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) .karaoke-card::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb-gradient-v);
-  }
-  :root:not(.light) .karaoke-card::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover-gradient-v);
   }
 }
 .karaoke-line {
@@ -14737,41 +14868,23 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
    --scroll-thumb/--scroll-thumb-hover (.cabinet/.dark .cabinet вище) —
    перемикається класом теми, не лише prefers-color-scheme. */
 .themed-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scroll-thumb) transparent;
   /* Інерційний скрол на iOS Safari/мобільних WebKit — без цього деякі
      мобільні WebKit-вузли все одно показують дефолтну "гумову" смугу. */
   -webkit-overflow-scrolling: touch;
 }
-/* Задача "indigo scrollbar thumbs" (owner report) — ЛИШЕ темна тема:
-   scrollbar-color (Firefox) не вміє градієнт — --scroll-thumb вище тепер
-   градієнт для ::-webkit-scrollbar-thumb, тож тут окремо суцільний
-   --scrollbar-thumb-solid, інакше увесь рядок scrollbar-color був би
-   невалідним і Firefox впав би на дефолтну непрозору смугу. */
-.dark .themed-scroll {
-  scrollbar-color: var(--scrollbar-thumb-solid) transparent;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) .themed-scroll {
-    scrollbar-color: var(--scrollbar-thumb-solid) transparent;
-  }
-}
-.themed-scroll::-webkit-scrollbar {
-  width: 10px;
-}
+/* Задача "unify vertical inner scrollbars" (owner report) — спільний
+   механізм вище (трек/рамка-клип/градієнт) замінює колишні --scroll-
+   thumb/--scroll-thumb-hover (.cabinet/.dark .cabinet, лишені
+   визначеними, але більше не читаються тут) і колишній
+   scrollbar-width/-color поза @supports (той самий Chromium 121+ баг,
+   що був на .word-pool, — Firefox-фолбек переїхав у спільний
+   @supports-блок вище). margin:8px 0 замінено на margin-block:20px —
+   border-radius обох реальних споживачів класу (.achievements-category-
+   menu/.cabinet-datepicker-popover, 20px у кожного). Компенсація
+   padding-right — індивідуальна для кожного споживача, біля їхніх
+   власних класів нижче (різний наявний padding). */
 .themed-scroll::-webkit-scrollbar-track {
-  background: transparent;
-  margin: 8px 0;
-}
-.themed-scroll::-webkit-scrollbar-thumb {
-  background: var(--scroll-thumb);
-  border-radius: 999px;
-  border: 3px solid transparent;
-  background-clip: content-box;
-}
-.themed-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--scroll-thumb-hover);
-  background-clip: content-box;
+  margin-block: 20px;
 }
 .achievements-category-dropdown {
   position: relative;
@@ -14885,6 +14998,10 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   margin: 0;
   padding: 8px 6px 8px 8px;
   list-style: none;
+  /* Задача "unify vertical inner scrollbars" (owner report) — .themed-
+     scroll трек зріс із 10px до 16px (+6px), наявний padding-right (6px
+     вище) якраз вистачає компенсувати повністю. */
+  padding-right: 0;
 }
 @media (min-width: 640px) {
   .achievements-category-menu-scroll {
@@ -17497,39 +17614,27 @@ button.cabinet-nav-item {
   border: 1.5px solid #e4cf94;
   background: #fffdf7;
   box-shadow: 0 12px 32px rgba(26, 22, 64, 0.22);
-  /* Раніше scrollbar-width:none/::-webkit-scrollbar{display:none} —
-     список ВЗАГАЛІ не показував, що він скролиться (звідси задача):
-     тонка кастомна смужка замість приховування. thin — Firefox,
-     ::-webkit-scrollbar-* нижче — Chrome/Safari/Edge. */
-  scrollbar-width: thin;
-  scrollbar-color: #d9cb94 transparent;
+  /* Задача "unify vertical inner scrollbars" (owner report) — трек зріс
+     із 8px до var(--vscroll-width) (16px, спільний механізм вище), +8px.
+     Наявний padding (6px з боку, той самий padding:6px вище) не вистачає
+     повністю компенсувати: зведено до 0 (максимум можливого), 2px
+     видимої ширини списку втрачено без хаку — ЦЕ правило ніколи
+     реально не рендериться у світлій темі (кабінет завжди форсує .dark,
+     перевірено — єдиний споживач класу, src/components/cabinet/
+     cabinet-select.tsx, лише всередині /cabinet), тож ця компенсація
+     фактично застосовується лише в темному вигляді нижче. Firefox-
+     фолбек (scrollbar-width/-color) переїхав у спільний @supports-блок
+     вище. */
+  padding-right: 0;
 }
-.cabinet-select-panel::-webkit-scrollbar {
-  width: 8px;
-}
+/* Вертикальний відступ треку — border-radius самої панелі (18px вище). */
 .cabinet-select-panel::-webkit-scrollbar-track {
-  background: transparent;
-}
-.cabinet-select-panel::-webkit-scrollbar-thumb {
-  background-color: #d9cb94;
-  border-radius: 999px;
-  /* border+background-clip:content-box — смужка "плаває" усередині
-     8px-доріжки з прозорим відступом, не торкаючись закруглених
-     кутів панелі впритул. */
-  border: 2px solid transparent;
-  background-clip: content-box;
+  margin-block: 18px;
 }
 .dark .cabinet-select-panel {
   border-color: #2e3680;
   background: #141a52;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  scrollbar-color: var(--scrollbar-thumb-solid) transparent;
-}
-.dark .cabinet-select-panel::-webkit-scrollbar-thumb {
-  background-image: var(--scrollbar-thumb-gradient-v);
-}
-.dark .cabinet-select-panel::-webkit-scrollbar-thumb:hover {
-  background-image: var(--scrollbar-thumb-hover-gradient-v);
 }
 .cabinet-select-option {
   display: flex;
@@ -21624,23 +21729,19 @@ button.cabinet-nav-item {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding-right: 4px;
+  /* Задача "unify vertical inner scrollbars" (owner report) — трек зріс
+     із 6px до var(--vscroll-width) (16px, спільний механізм вище), +10px.
+     Наявний padding-right (4px) не вистачає повністю компенсувати:
+     зведено до 0, 6px видимої ширини колонки втрачено без хаку —
+     звужена ширина пояснена в звіті, не прихована. */
+  padding-right: 0;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: #e4cf94 transparent;
 }
-.plain-word-panel-scrollarea::-webkit-scrollbar {
-  width: 6px;
-}
+/* Вертикальний відступ треку — border-radius батьківської .plain-word-
+   panel (14px, globals.css) — сам .plain-word-panel-scrollarea не має
+   власного радіуса (прямий флекс-елемент усередині заокругленої картки). */
 .plain-word-panel-scrollarea::-webkit-scrollbar-track {
-  background: transparent;
-}
-.plain-word-panel-scrollarea::-webkit-scrollbar-thumb {
-  background: #e4cf94;
-  border-radius: 999px;
-}
-.plain-word-panel-scrollarea::-webkit-scrollbar-thumb:hover {
-  background: #d9b765;
+  margin-block: 14px;
 }
 /* "Липкий" футер дій (Зберегти/Скасувати, Прибрати тощо) — ЗАВЖДИ поза
    scrollarea (flex:0 0 auto), тож лишається видимим незалежно від того,
