@@ -11114,8 +11114,10 @@ button.scene-bar:active .scene-bar-toggle {
 }
 /* Задача "cabinet matching card fill #13164a" (owner report) — Association
    у /cabinet/mistakes/[sceneId] (isPractice && isSceneMode, matching.tsx):
-   обидві колонки й крапки-замовчання переходять на var(--cabinet-card-fill),
-   той самий токен, що letter_rearrangement вище. :not() на --fr лишає
+   обидві колонки переходять на var(--cabinet-card-fill), той самий
+   токен, що letter_rearrangement вище (крапки-замовчання тепер на
+   окремому рівні — var(--surface-1)/var(--border-blue), окреме правило
+   нижче, задача "restyle Association connection dots"). :not() на --fr лишає
    state-класи (selected/correct/incorrect) і мобільний --pair недоторканими
    — вони додаються ПОРЯД з --fr на тому самому елементі, а не замінюють
    його, тож без цих :not() нова триокласова цабінетна умова (вища
@@ -11132,9 +11134,24 @@ button.scene-bar:active .scene-bar-toggle {
 .dark .cabinet-panel .matching-card--uk:not(.matching-card--pair) {
   background: var(--cabinet-card-fill);
 }
+/* Задача "restyle Association connection dots" (owner report) — крапка-
+   замовчання вже мала непрозору заливку (--cabinet-card-fill, рядок
+   вище, без альфи), але та сама заливка, що й у самої картки — колір
+   крапки й картки збігався повністю, тож рівна рамка картки читалась як
+   "наскрізна лінія через прозору крапку", хоч насправді альфи не було
+   взагалі (перевірено джерело: обидва значення — суцільний hex). Новий
+   фон (--surface-1) і рамка (--border-blue) — той самий рівень, що й
+   неактивні вкладки блоку — тепер видимо ІНШИЙ колір за картку, лінія
+   рамки картки більше не "продовжується" під крапкою. border-width 1px
+   — та сама товщина, що в тих вкладок (було 2px, спільне для крапки
+   узагалі, тут перебите лише для цього стану). z-index (3 проти 2 в
+   картки) не змінювався — крапка й так уже малювалась над рамкою
+   картки, стек не був причиною. */
 .dark .cabinet-panel .matching-dot--default,
 .dark .cabinet-panel .matching-dot--paired-empty {
-  background: var(--cabinet-card-fill);
+  background: var(--surface-1);
+  border-width: 1px;
+  border-color: var(--border-blue);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .cabinet-panel .matching-card--fr:not(.matching-card--selected):not(.matching-card--correct):not(.matching-card--incorrect):not(.matching-card--pair) {
@@ -11145,7 +11162,9 @@ button.scene-bar:active .scene-bar-toggle {
   }
   :root:not(.light) .cabinet-panel .matching-dot--default,
   :root:not(.light) .cabinet-panel .matching-dot--paired-empty {
-    background: var(--cabinet-card-fill);
+    background: var(--surface-1);
+    border-width: 1px;
+    border-color: var(--border-blue);
   }
 }
 @media (max-width: 767px) {
@@ -11276,6 +11295,29 @@ button.scene-bar:active .scene-bar-toggle {
   }
   .matching-line--pair {
     stroke: var(--pair-color);
+  }
+}
+/* Задача "restyle Association connection dots" (owner report) — на
+   вузькому екрані крапка-замовчання отримує свій колір по БОКУ
+   (--matching-dot--left/--right.--default, той самий рядок вище), та
+   сама специфічність класу (3), що й цабінетне правило вище — без
+   цього вужчого мобільного правила з .cabinet-panel у селекторі,
+   пізніше джерело в каскаді (мобільний блок нижче в файлі) перебило б
+   нову рамку назад на --gold-border-dark-45/rgba(127,156,240,.6). */
+@media (max-width: 640px) {
+  .dark .cabinet-panel .matching-dot--left.matching-dot--default,
+  .dark .cabinet-panel .matching-dot--left.matching-dot--paired-empty,
+  .dark .cabinet-panel .matching-dot--right.matching-dot--default,
+  .dark .cabinet-panel .matching-dot--right.matching-dot--paired-empty {
+    border-color: var(--border-blue);
+  }
+}
+@media (max-width: 640px) and (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .matching-dot--left.matching-dot--default,
+  :root:not(.light) .cabinet-panel .matching-dot--left.matching-dot--paired-empty,
+  :root:not(.light) .cabinet-panel .matching-dot--right.matching-dot--default,
+  :root:not(.light) .cabinet-panel .matching-dot--right.matching-dot--paired-empty {
+    border-color: var(--border-blue);
   }
 }
 @keyframes matching-dot-pulse {
