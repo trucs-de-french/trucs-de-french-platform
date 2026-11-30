@@ -13588,30 +13588,33 @@ button.scene-bar:active .scene-bar-toggle {
   }
 }
 
-/* Compact audio player (AudioPill, audio-pill.tsx) — thin gold outline,
-   DARK ONLY, shared by EVERY compact usage (phonetics card, flip_cards
-   front/back, crossword clue), applied via className on each call site —
-   the shared component itself stays untouched, so this is additive, not a
-   behaviour change. The big listening-exercise player
-   (components/audio-player.tsx, AudioPlayer/GdriveAudioPlayer) never uses
-   AudioPill and is untouched by this rule. --audio-pill-outline-width is a
-   variable (not a literal) so a future width tweak has one place to change.
-   Background gradient is left as-is (AudioPill's own inline style);
-   border-box already comes from Tailwind's global preflight, so adding the
-   border doesn't change the pill's outer size. Задача "remove audio
-   capsule glow" (owner report) — the soft gold halo box-shadow this rule
-   used to carry is gone (box-shadow: none below); the border stays. */
+/* Compact audio player (AudioPill, audio-pill.tsx) — DARK ONLY, shared by
+   EVERY compact usage (phonetics card, flip_cards front/back, crossword
+   clue), applied via className on each call site — the shared component
+   itself stays untouched, so this is additive, not a behaviour change. The
+   big listening-exercise player (components/audio-player.tsx,
+   AudioPlayer/GdriveAudioPlayer) never uses AudioPill and is untouched by
+   this rule. --audio-pill-outline-width is a variable (not a literal) so a
+   future width tweak has one place to change. Background gradient is left
+   as-is (AudioPill's own inline style); border-box already comes from
+   Tailwind's global preflight, so adding the border doesn't change the
+   pill's outer size. Задача "remove audio capsule glow" (owner report) —
+   the soft gold halo box-shadow this rule used to carry is gone (box-
+   shadow: none below). Задача "remove audio capsule gold edge" (owner
+   report) — the gold border-color below is now transparent: border-width
+   stays (no layout shift), only the visible hairline is gone. Light theme
+   never had this rule at all, so it never had this border either. */
 .dark .audio-player-compact {
   --audio-pill-outline-width: 1px;
   box-sizing: border-box;
-  border: var(--audio-pill-outline-width) solid var(--gold-border-75);
+  border: var(--audio-pill-outline-width) solid transparent;
   box-shadow: none;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .audio-player-compact {
     --audio-pill-outline-width: 1px;
     box-sizing: border-box;
-    border: var(--audio-pill-outline-width) solid var(--gold-border-75);
+    border: var(--audio-pill-outline-width) solid transparent;
     box-shadow: none;
   }
 }
