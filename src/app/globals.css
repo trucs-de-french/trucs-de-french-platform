@@ -717,6 +717,17 @@
   --gold-border-dark-40: rgba(243, 217, 139, 0.4);
   --gold-border-dark-45: rgba(243, 217, 139, 0.45);
   --gold-border-dark-50: rgba(243, 217, 139, 0.5);
+  /* Задача "word pool chip border more prominent" (owner report) — той
+     самий приглушено-золотий, що --cabinet-badge-border (та сама задача
+     "number badge variant 2", лише там токен живе всередині
+     .mistakes-scene-panel-gap, кабінетного скоупу, і на сторінці сцени
+     недоступний). Свій токен тут, а не похідна альфа-рамка з --gold-
+     border-dark-* ряду вище — жоден з них не дає цього теплого
+     непрозорого відтінку (та сама причина, що й у --cabinet-badge-
+     border). Застосовується лише в .dark .word-pool-chip нижче, тож
+     лишається "темним" попри те, що названий у спільному :root разом з
+     рештою --gold-border-* (той самий архітектурний принцип файлу). */
+  --pool-chip-border: #8a7a45;
 
   --lavender-card: rgba(130, 160, 240, 0.42);
   --lavender-field: rgba(130, 160, 240, 0.55);
@@ -10548,13 +10559,18 @@ button.scene-bar:active .scene-bar-toggle {
 }
 .dark .word-pool-chip {
   background: var(--dark-surface-fill);
-  border-color: var(--gold-border-dark-35);
+  /* Задача "word pool chip border more prominent" (owner report) —
+     --gold-border-dark-35 (напівпрозорий, composited ~#625c5d) замінено
+     на --pool-chip-border (суцільний #8a7a45, той самий відтінок, що
+     номерний бейдж у кабінеті) — ширина/радіус/fill/padding/колір тексту
+     нижче не чіпаються. */
+  border-color: var(--pool-chip-border);
   color: #f4f3ff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .word-pool-chip {
     background: var(--dark-surface-fill);
-    border-color: var(--gold-border-dark-35);
+    border-color: var(--pool-chip-border);
     color: #f4f3ff;
   }
 }
