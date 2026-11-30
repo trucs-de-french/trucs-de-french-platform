@@ -182,6 +182,14 @@
   --btn-indigo-hover: #544fd6;
   --btn-indigo-active: #403cbb;
 
+  /* Задача "table_fill arrow color in dark theme" (owner report) —
+     декоративна стрілка .table-fill-row-b-arrow. Суцільний світлий
+     лавандовий замість приглушеного золота (--gold-border-dark-35,
+     rgba(243, 217, 139, 0.35) — спільний токен, що й далі лишається
+     незмінним для решти своїх 9 вживачів, тому НЕ редагується тут, лише
+     ЦЕЙ елемент переходить на власну нову змінну). */
+  --table-fill-arrow: #8f97e8;
+
   /* Приглушений підпис-"помічник" (плейсхолдери drag-slot/gap, "клік —
      перевернути", "Відкрити на YouTube", n° тощо) — темна тема лише:
      одна лавандово-сіра точка правди замість різних per-компонентних
@@ -351,6 +359,8 @@
     --btn-indigo: #4a46cc;
     --btn-indigo-hover: #544fd6;
     --btn-indigo-active: #403cbb;
+
+    --table-fill-arrow: #8f97e8;
 
     --text-muted-caption: rgba(201, 212, 255, 0.85);
 
@@ -8533,12 +8543,18 @@ button.scene-bar:active .scene-bar-toggle {
   font-size: 14px;
   color: var(--gold-border-80);
 }
+/* Задача "table_fill arrow color in dark theme" (owner report) — було
+   --gold-border-dark-35 (приглушене золото через rgba-альфу 0.35, той
+   самий токен, що й далі лишається незмінним на решті своїх вживачів);
+   --table-fill-arrow нижче вже суцільний, непрозорий колір — альфа тут
+   нічого не приглушує. Розмір/позиція/display/мобільне правило нижче —
+   незмінні, лише цей color. */
 .dark .table-fill-row-b-arrow {
-  color: var(--gold-border-dark-35);
+  color: var(--table-fill-arrow);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .table-fill-row-b-arrow {
-    color: var(--gold-border-dark-35);
+    color: var(--table-fill-arrow);
   }
 }
 /* Задача "mobile arrow stays visible before the answer" (owner report) —
