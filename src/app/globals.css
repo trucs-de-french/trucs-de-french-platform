@@ -285,6 +285,15 @@
   --border-blue-strong: #3a3fa8;
   --gradient-indigo-from: #2a2a80;
   --gradient-indigo-to: #4545c4;
+  /* Задача "restore task-plaque gradient" (owner report) — плашка типу
+     вправи повертається на свій колишній, трохи темніший старт градієнта
+     (той самий, що й у .points-pill-gradient нижче), окремо від спільної
+     --gradient-indigo-from/-to пари кроку 5 — свій токен, щоб --gradient-
+     indigo-* лишались незмінними для решти споживачів (аудіо-капсула,
+     відео-бар, грань флип-картки, прогрес-бари, continue-card, library,
+     phonetics). */
+  --plaque-gradient-from: #1a1640;
+  --plaque-gradient-to: #4b46da;
   /* Спільна opaque-поверхня "картка на панелі" для елементів, що мають
      лишатись ЦИМ конкретним темно-індиго "склом", не --dark-blue-fill:
      flip-cards.tsx (грані + шари стопки деки, ANSWER_CARD_DEFAULT сітки
@@ -457,6 +466,8 @@
     --border-blue-strong: #3a3fa8;
     --gradient-indigo-from: #2a2a80;
     --gradient-indigo-to: #4545c4;
+    --plaque-gradient-from: #1a1640;
+    --plaque-gradient-to: #4b46da;
     --dark-surface-fill: #141944;
     --dark-surface-fill-translucent: rgba(20, 25, 68, 0.82);
     --dark-surface-fill-glass: rgba(20, 25, 68, 0.8);
@@ -6017,7 +6028,7 @@ button.scene-bar:active .scene-bar-toggle {
    не клікабельна (plain <span>, block-navigation.tsx), фокус-кільця тут
    немає взагалі. */
 .dark .task-plaque {
-  background: linear-gradient(135deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
+  background: linear-gradient(135deg, var(--plaque-gradient-from), var(--plaque-gradient-to));
   background-clip: padding-box;
   border: var(--glass-panel-border-width, 1px) solid var(--gold-border-90);
   color: #f6dc8e;
@@ -6025,7 +6036,7 @@ button.scene-bar:active .scene-bar-toggle {
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .task-plaque {
-    background: linear-gradient(135deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
+    background: linear-gradient(135deg, var(--plaque-gradient-from), var(--plaque-gradient-to));
     background-clip: padding-box;
     border: var(--glass-panel-border-width, 1px) solid var(--gold-border-90);
     color: #f6dc8e;
