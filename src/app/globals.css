@@ -23027,6 +23027,44 @@ button.cabinet-nav-item {
     background: var(--cabinet-panel-bg);
   }
 }
+/* Задача "unify all cabinet card fills to #13164a" (owner report) —
+   перепідключає --card-bg на --cabinet-card-fill ЛИШЕ всередині
+   .cabinet-panel: усі консюменти --card-bg (ITEM_CARD_WRAP, WORD_CARD,
+   ANSWER_CHIP_DEFAULT, .glass-item-card через --glass-item-bg,
+   .glass-reading-passage через той самий ланцюжок, .table-fill-row-b)
+   підхоплюють нове значення автоматично через var(), без окремого
+   правила на кожен клас. --dark-surface-fill НЕ перепідключений тут
+   навмисно: той самий токен читає хінт-пілюля TaskPanelHeader (що сидить
+   на самій панелі, не на картці) — зробити його таким самим кольором, що
+   й панель, зробило б пілюлю фактично невидимою по заливці (лише рамка
+   лишилась би); цей ризик уже був причиною, чому letter-rearrangement-
+   cabinet-practice (вище) перепідключає --dark-surface-fill лише в межах
+   свого вузького grid-контейнера, а не на весь .cabinet-panel. Плитки/
+   поля інших типів (--dark-surface-fill) лишаються на поточному кольорі
+   #141944 — трохи світліші за нову картку, ніж у Lettres en désordre,
+   але без цього ризику для хінт-пілюлі. */
+.dark .cabinet-panel {
+  --card-bg: var(--cabinet-card-fill);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel {
+    --card-bg: var(--cabinet-card-fill);
+  }
+}
+/* checkbox_grid (GRID_TABLE_CARD, checkbox-grid.tsx) не читає var(--card-bg)
+   — свій hand-copied літерал rgba(120,150,235,0.12), трохи інша альфа за
+   канонічний токен. Перейменувати на var(--card-bg) напряму в TSX
+   перефарбувало б і сторінку сцени (та сама альфа-різниця там теж), тож
+   натомість окреме правило на вже наявний маркер-клас .cg-grid-table,
+   лише в кабінеті. */
+.dark .cabinet-panel .cg-grid-table {
+  background: var(--cabinet-card-fill);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .cg-grid-table {
+    background: var(--cabinet-card-fill);
+  }
+}
 .mistakes-chip-remaining {
   font-family: var(--font-content);
   font-size: 14px;
