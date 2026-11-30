@@ -204,12 +204,24 @@
      #2e3a8c/#5a52e0 — найближчі ІСНУЮЧІ токени: --dark-blue-fill
      (#0a1030, той самий "темний surface", що бейджі) і --cabinet-line
      (#2e3680, рамка карток кабінету) — обидва близькі, не ідентичні,
-     var() замість копії літералу. Повзунок — --btn-indigo-hover
-     (#544fd6, той самий indigo, що flat-кнопки, ближчий існуючий
-     варіант за точний #5a52e0, якого в проєкті нема). */
+     var() замість копії літералу. */
   --chip-scroll-track-bg: var(--dark-blue-fill);
   --chip-scroll-track-border: var(--cabinet-line);
-  --chip-scroll-thumb: var(--btn-indigo-hover);
+  /* Задача "progress bar fill: flat to gradient" (owner report) —
+     повзунок (--chip-scroll-thumb) переходить з var(--btn-indigo-hover)
+     на власний градієнт: той токен лишається незмінним для своїх інших
+     вживачів (hover-стан .btn-check/.error-review-fix-button/
+     .exercise-block-next-btn/.check-confirm-btn--primary/
+     .scene-translation-toggle) — --chip-scroll-thumb МАЄ рівно ОДНОГО
+     споживача (.mistakes-chip-scrollbar-thumb нижче), тож саме цей
+     токен — "reuse the existing token", а не новий --progress-fill-
+     gradient поруч. background-size не потрібен: .mistakes-chip-
+     scrollbar-thumb — ОКРЕМИЙ елемент від доріжки (не одна й та сама
+     поверхня з background-position-трюком), градієнт природно тягнеться
+     на всю ПОТОЧНУ ширину повзунка (JS, error-review-block.tsx), яка й
+     так змінюється лише інлайн style.width/transform, без жодної CSS
+     transition тут (її й не було раніше). */
+  --chip-scroll-thumb: linear-gradient(90deg, #232066 0%, #3d3cae 60%, #5a5ad8 100%);
 
   /* Задача "cabinet instruction text colors" (owner report) — ЛИШЕ
      /cabinet/mistakes/[sceneId]. --task-instruction-fr-text — та сама
@@ -405,7 +417,7 @@
 
     --chip-scroll-track-bg: var(--dark-blue-fill);
     --chip-scroll-track-border: var(--cabinet-line);
-    --chip-scroll-thumb: var(--btn-indigo-hover);
+    --chip-scroll-thumb: linear-gradient(90deg, #232066 0%, #3d3cae 60%, #5a5ad8 100%);
 
     --task-instruction-fr-text: #f6efd6;
     --cabinet-instruction-text: #d9c58a;
