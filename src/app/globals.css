@@ -23142,35 +23142,49 @@ button.cabinet-nav-item {
    (.mistakes-chip, --surface-1/--border-blue), і на ту саму ширину
    рамки 1px, що в чипів, замість --border-card (1.5px). Активна вкладка
    (.block-tab--active, золота, зрощена з панеллю) тут не чіпається.
-   backdrop-filter лишається — суто косметичний блюр, не впливає на
-   суцільний колір під ним. */
+   Задача "make inactive block tabs fully opaque" (owner report) —
+   backdrop-filter: blur(8px) saturate(1.15) з базового правила
+   (.dark .block-tab--inactive, globals.css вище) і досі діяв тут: фон
+   нижче суцільний, але сам блюр лишався активним на вкладці, тож крізь
+   неї видно розмиту підкладку панелі/рядка позаду. border-box :hover
+   успадковує backdrop-filter від базового правила так само (hover не
+   перевизначає його) — явно гасимо і тут, не лише на idle. */
 .dark .cabinet-panel .block-tab--inactive {
   background: var(--surface-1);
   border-width: 1px;
   border-color: var(--border-blue);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .cabinet-panel .block-tab--inactive {
     background: var(--surface-1);
     border-width: 1px;
     border-color: var(--border-blue);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 /* Hover — стара сіро-лавандова заливка (rgba(130,160,240,.3)) не
    узгоджується з новою суцільною базою вище; переходить на наступний
    рівень шкали (--surface-2) і посилену рамку (--border-blue-strong),
    лише в кабінеті. Колір тексту на hover (#f3d98b) лишається — не
-   частина цієї задачі. */
+   частина цієї задачі. backdrop-filter: none повторено явно (не лише
+   успадковано з idle-правила вище) для надійності на :hover. */
 @media (hover: hover) {
   .dark .cabinet-panel .block-tab--inactive:hover {
     background: var(--surface-2);
     border-color: var(--border-blue-strong);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 @media (hover: hover) and (prefers-color-scheme: dark) {
   :root:not(.light) .cabinet-panel .block-tab--inactive:hover {
     background: var(--surface-2);
     border-color: var(--border-blue-strong);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 .mistakes-chip-remaining {
