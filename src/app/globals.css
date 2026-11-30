@@ -9510,15 +9510,17 @@ button.scene-bar:active .scene-bar-toggle {
    --card-bg тепер свій окремий літерал --cabinet-card-fill, явно
    відокремлений від --dark-surface-fill/--cabinet-panel-bg (плитки лишаються
    на кольорі панелі #0a0e38, картка світліша за них), не сайдбарний
-   --cabinet-frame-from, як було раніше. */
+   --cabinet-frame-from, як було раніше. Задача "word card fill #13164a"
+   (owner report) — --cabinet-card-fill перефарбований з #201f5c на
+   #13164a, той самий токен, без нового. */
 .dark .letter-rearrangement-cabinet-practice {
-  --cabinet-card-fill: #201f5c;
+  --cabinet-card-fill: #13164a;
   --card-bg: var(--cabinet-card-fill);
   --dark-surface-fill: var(--cabinet-panel-bg);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .letter-rearrangement-cabinet-practice {
-    --cabinet-card-fill: #201f5c;
+    --cabinet-card-fill: #13164a;
     --card-bg: var(--cabinet-card-fill);
     --dark-surface-fill: var(--cabinet-panel-bg);
   }
