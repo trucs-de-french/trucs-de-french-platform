@@ -23363,35 +23363,18 @@ button.cabinet-nav-item {
     border-color: var(--border-blue);
   }
 }
-/* Порожній слот image_match (текстовий/mixed режим, .image-match-slot--
-   empty) — лише колір рамки/фону, border-style:dashed лишається (не
-   перевизначається тут). Немає власного :hover-правила для цього класу
-   (перевірено), тож :not() не потрібен. */
-.dark .cabinet-panel .image-match-slot--empty {
-  background: var(--surface-1);
-  border-color: var(--border-blue);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) .cabinet-panel .image-match-slot--empty {
-    background: var(--surface-1);
-    border-color: var(--border-blue);
-  }
-}
-/* Чип пулу слів (.word-pool-chip, drag_drop і sort_columns) — той самий
-   рівень. :not(--used) — "вже використане" слово має свій окремий
-   напівпрозорий вигляд (rgba(20,25,68,.6), globals.css), та сама пара
-   класів на одному елементі, тож без :not() нова умова (специфічність 3)
-   перебила б її за порядком джерела (моя нижче у файлі). */
-.dark .cabinet-panel .word-pool-chip:not(.word-pool-chip--used) {
-  background: var(--surface-1);
-  border-color: var(--border-blue);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) .cabinet-panel .word-pool-chip:not(.word-pool-chip--used) {
-    background: var(--surface-1);
-    border-color: var(--border-blue);
-  }
-}
+/* Задача "restore word pool chips and slots to scene look" (owner
+   report) — .image-match-slot--empty і .word-pool-chip (нижче) більше
+   НЕ перебиваються в кабінеті: прибрано цабінетні правила, що задавали
+   var(--surface-1)/var(--border-blue) (задача "unify number circles and
+   idle tiles"). Кабінет тепер падає на ту саму спільну .dark-заливку, що
+   сторінка сцени (--dark-surface-fill/--card-field-border для слота,
+   --dark-surface-fill/--gold-border-dark-35 для чипа) — жодних інших
+   цабінетних правил не читає жоден з цих двох класів (перевірено:
+   --card-bg тут не читається, лише .matching-card/.glass-item-card/
+   ITEM_CARD_WRAP/WORD_CARD/.table-fill-row-b/.cg-grid-table читають
+   --card-bg, не ці два класи), тож після видалення результат збігається
+   зі сценою без додаткового правила. */
 .mistakes-chip-remaining {
   font-family: var(--font-content);
   font-size: 14px;
