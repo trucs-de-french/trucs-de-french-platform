@@ -211,6 +211,22 @@
   --chip-scroll-track-border: var(--cabinet-line);
   --chip-scroll-thumb: var(--btn-indigo-hover);
 
+  /* Задача "cabinet instruction text colors" (owner report) — ЛИШЕ
+     /cabinet/mistakes/[sceneId]. --task-instruction-fr-text — та сама
+     літеральна жовтувато-біла, що вже мав .task-panel-instruction-fr
+     (FR-заголовок), винесена в змінну, щоб переклад після "/"
+     (.task-panel-instruction-uk, кабінет-скоуп нижче) міг узяти ТОЙ
+     САМИЙ колір var()-ом, а не копією hex; сам .task-panel-instruction-fr
+     нижче теж переходить на цю змінну (жодної візуальної зміни там —
+     те саме значення). --cabinet-instruction-text — приглушене золото
+     для рядка-підказки під роздільником (.tap-swap-hint/-desktop,
+     letter_rearrangement/reorder) — жоден наявний gold-токен не
+     збігається точно (--gold-border #d9b765 — найближчий, R точно
+     збігається, G/B помітно різні), тож нова змінна з точним значенням
+     задачі. */
+  --task-instruction-fr-text: #f6efd6;
+  --cabinet-instruction-text: #d9c58a;
+
   /* Приглушений підпис-"помічник" (плейсхолдери drag-slot/gap, "клік —
      перевернути", "Відкрити на YouTube", n° тощо) — темна тема лише:
      одна лавандово-сіра точка правди замість різних per-компонентних
@@ -390,6 +406,9 @@
     --chip-scroll-track-bg: var(--dark-blue-fill);
     --chip-scroll-track-border: var(--cabinet-line);
     --chip-scroll-thumb: var(--btn-indigo-hover);
+
+    --task-instruction-fr-text: #f6efd6;
+    --cabinet-instruction-text: #d9c58a;
 
     --text-muted-caption: rgba(201, 212, 255, 0.85);
 
@@ -3857,12 +3876,16 @@ button, input, textarea, select, label, nav, aside {
   font-weight: 800;
   color: #1a1640;
 }
+/* --task-instruction-fr-text — те саме значення, що було тут літералом
+   (жодної візуальної зміни), винесене в змінну задачею "cabinet
+   instruction text colors", щоб .task-panel-instruction-uk у кабінеті
+   (кабінет-скоуп нижче) могло взяти ТОЧНО той самий колір через var(). */
 .dark .task-panel-instruction-fr {
-  color: #f6efd6;
+  color: var(--task-instruction-fr-text);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .task-panel-instruction-fr {
-    color: #f6efd6;
+    color: var(--task-instruction-fr-text);
   }
 }
 .task-panel-instruction-slash {
@@ -3909,6 +3932,41 @@ button, input, textarea, select, label, nav, aside {
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .task-panel-instruction-uk {
     color: rgba(246, 239, 214, 0.72);
+  }
+}
+/* Задача "cabinet instruction text colors" (owner report) — ЛИШЕ
+   /cabinet/mistakes/[sceneId] (.mistakes-scene-panel-gap — єдиний
+   рендер openMode="scene", той самий кабінет-маркер, що попередні
+   задачі цієї сесії use як скоуп): переклад після "/" стає ТИМ САМИМ
+   кольором, що FR-заголовок (var(--task-instruction-fr-text)), замість
+   приглушеної напівпрозорої версії вище — лише колір, шрифт/розмір
+   (--font-body/15px) незмінні. Сторінка сцени (інлайн-блок, реальна
+   вправа) НЕ має цього предка — лишається на rgba(...,0.72) вище. */
+.dark .mistakes-scene-panel-gap .task-panel-instruction-uk {
+  color: var(--task-instruction-fr-text);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .mistakes-scene-panel-gap .task-panel-instruction-uk {
+    color: var(--task-instruction-fr-text);
+  }
+}
+/* Той самий кабінет-скоуп — рядок-підказка під роздільником
+   (.tap-swap-hint/-desktop, letter_rearrangement і reorder, обидва
+   типи використовують рівно ці два класи): колір іде з inline Tailwind
+   dark:text-[var(--text-muted-caption)] у TSX (низька специфічність —
+   :where() в dark-variant Tailwind, той самий механізм, що вже
+   перевизначався в задачі "cabinet-only word card fill" цієї сесії),
+   тут перебивається звичайним каскадом (3 класи переважують 1+:where()
+   незалежно від порядку джерела) — сам --text-muted-caption лишається
+   незмінним токеном для решти своїх вживачів. */
+.dark .mistakes-scene-panel-gap .tap-swap-hint,
+.dark .mistakes-scene-panel-gap .tap-swap-hint-desktop {
+  color: var(--cabinet-instruction-text);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .mistakes-scene-panel-gap .tap-swap-hint,
+  :root:not(.light) .mistakes-scene-panel-gap .tap-swap-hint-desktop {
+    color: var(--cabinet-instruction-text);
   }
 }
 @media (max-width: 480px) {
