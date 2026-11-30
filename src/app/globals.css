@@ -10067,13 +10067,58 @@ button.scene-bar:active .scene-bar-toggle {
      повністю видимими нижче. */
   max-height: 34vh;
   overflow-y: auto;
+  /* Задача "light scrollbar: same overlay principle" (owner report) —
+     світле значення токена "фон пулу для розтину скролбара", той самий
+     відтінок, що background вище (крем, суцільний, не потребує
+     композитингу); .dark .word-pool нижче перевизначає це для темної
+     теми власним значенням, тут це НЕ чіпається. */
+  --pool-scroll-fade: #f6efd9;
+  /* +10px до ширини треку (16px замість 6px, нижче) забирає стільки ж
+     місця з content-area .word-pool — компенсую тут padding-right
+     (14px базового padding вище → 4px), щоб колонка чипів лишилась тієї
+     самої видимої ширини. */
+  padding-right: 4px;
 }
 .word-pool::-webkit-scrollbar {
-  width: 6px;
+  width: 16px;
+}
+.word-pool::-webkit-scrollbar-track {
+  background: transparent;
+  /* Вертикальний відступ треку — РІВНО border-radius .word-pool (16px
+     вище), той самий принцип, що в темній темі. */
+  margin-block: 16px;
 }
 .word-pool::-webkit-scrollbar-thumb {
-  background: rgba(217, 183, 101, 0.6);
+  /* Задача "light scrollbar: same overlay principle" (owner report) —
+     той самий симетричний трюк, що .dark .word-pool::-webkit-scrollbar-
+     thumb нижче: 16px трек, рамка 5.5px З ОБОХ БОКІВ, видима ширина
+     16-5.5-5.5=5px, відступ праворуч ~5.5px. Верх = --pool-scroll-fade
+     (крем, "злито" з пулом), до 60% — суцільний композитний еквівалент
+     rgba(217,183,101,.6) НАД кремом (не сама rgba — на кремовому тлі
+     альфа-золото дає контраст лише 1.35:1 проти заливки пулу, "вицвіле";
+     задача прямо просить composited solid у такому разі), і далі той
+     самий колір до низу. */
+  border: 5.5px solid transparent;
   border-radius: 999px;
+  background-color: transparent;
+  background-clip: padding-box;
+  background-origin: padding-box;
+  background-image: linear-gradient(
+    180deg,
+    var(--pool-scroll-fade) 0%,
+    #e5cd93 60%,
+    #e5cd93 100%
+  );
+}
+.word-pool::-webkit-scrollbar-thumb:hover {
+  /* Трохи сильніше золото (composited еквівалент var(--gold-border-90),
+     0.9 альфи, над тим самим кремом) — верх лишається "злитим" з пулом. */
+  background-image: linear-gradient(
+    180deg,
+    var(--pool-scroll-fade) 0%,
+    #dcbd71 60%,
+    #dcbd71 100%
+  );
 }
 .dark .word-pool {
   /* Непрозорий (не rgba(255,255,255,.05) як раніше) — трей липкий і
@@ -10691,6 +10736,15 @@ button.scene-bar:active .scene-bar-toggle {
   .word-pool {
     margin: 0 -16px;
     padding: 12px 12px 12px;
+  }
+  /* Задача "light scrollbar: same overlay principle" (owner report), п.6 —
+     та сама мобільна компенсація, що .dark .word-pool--fb нижче: лише
+     .word-pool--fb реально скролиться на ≤640px (overflow-y:auto,
+     max-height:40vh нижче), звичайний .word-pool тут лишається на
+     overflow-y:visible з 767px-правила. 12px мобільного padding-right
+     вище мінус ті самі +10px треку = 2px. */
+  .word-pool--fb {
+    padding-right: 2px;
   }
   /* drag_drop/fill_blank: заголовок пулу має кілька пілюль (лічильник +
      "N intrus", fill_blank ще й шеврон після них) — .word-pool-label-row
