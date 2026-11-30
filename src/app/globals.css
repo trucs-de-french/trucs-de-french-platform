@@ -4918,6 +4918,30 @@ button, input, textarea, select, label, nav, aside {
     padding: 16px;
   }
 }
+/* Задача "remove fill_blank passage left bar in cabinet" (owner report) —
+   ЛИШЕ кабінет (.cabinet-panel — на практиці рендериться лише сторінкою
+   "Робота над помилками", /cabinet/mistakes/[sceneId]/page.tsx; жодна
+   інша сторінка цього класу не підключає, і єдиний компонент, що взагалі
+   рендерить .glass-reading-passage, — fill-blank.tsx, перевірено grep).
+   border-left — ЄДИНЕ джерело смуги (немає ::before/::after на цьому
+   класі, box-shadow тут не задається взагалі, а --glass-card-bg-gradient
+   світлий-лише — у .dark фон завжди суцільний --glass-item-bg, без
+   градієнта, тож нічого іншого частини смуги не малює). border-radius
+   0 10px 10px 0 (прямий лівий край під смугу) повертається до звичайних
+   10px з усіх боків — інакше без смуги лівий край лишався б штучно
+   гострим. padding-left: 14px — те саме значення, що .word-pool padding
+   (14px, базове правило вище) на тій самій ширині, той самий принцип на
+   ≤767px нижче (12px, мобільне padding-left .word-pool). */
+.dark .cabinet-panel .glass-reading-passage {
+  border-left: none;
+  border-radius: 10px;
+  padding-left: 14px;
+}
+@media (max-width: 767px) {
+  .dark .cabinet-panel .glass-reading-passage {
+    padding-left: 12px;
+  }
+}
 @media (max-width: 640px) {
   /* 38px (leading-[38px], fill-blank.tsx) → 1.5: та сама причина/підхід,
      що .drag-drop-row-text вище — фіксований line-height абзацу існував
