@@ -9502,18 +9502,24 @@ button.scene-bar:active .scene-bar-toggle {
    підхоплюють нове значення автоматично через var(), без жодного
    окремого правила на сам .word-card/.letter-tile-cell. SELECTED_TILE_
    CLASS (синя, під час перетягування) — на окремому літералі rgba, не на
-   цих токенах, тож і вона лишається незмінною. --cabinet-frame-from/
-   --cabinet-panel-bg — ті самі токени сайдбара/панелі кабінету
-   (globals.css, .dark .cabinet), чинні тут, бо ця гілка рендериться
-   ВИКЛЮЧНО всередині .cabinet (сторінка сцени сюди не доходить —
-   isSceneMode лише для ErrorReviewOpenedTask). */
+   цих токенах, тож і вона лишається незмінною. --dark-surface-fill тут —
+   --cabinet-panel-bg (той самий токен панелі кабінету, globals.css,
+   .dark .cabinet), чинний тут, бо ця гілка рендериться ВИКЛЮЧНО всередині
+   .cabinet (сторінка сцени сюди не доходить — isSceneMode лише для
+   ErrorReviewOpenedTask). Задача "word card fill #201f5c" (owner report) —
+   --card-bg тепер свій окремий літерал --cabinet-card-fill, явно
+   відокремлений від --dark-surface-fill/--cabinet-panel-bg (плитки лишаються
+   на кольорі панелі #0a0e38, картка світліша за них), не сайдбарний
+   --cabinet-frame-from, як було раніше. */
 .dark .letter-rearrangement-cabinet-practice {
-  --card-bg: var(--cabinet-frame-from);
+  --cabinet-card-fill: #201f5c;
+  --card-bg: var(--cabinet-card-fill);
   --dark-surface-fill: var(--cabinet-panel-bg);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .letter-rearrangement-cabinet-practice {
-    --card-bg: var(--cabinet-frame-from);
+    --cabinet-card-fill: #201f5c;
+    --card-bg: var(--cabinet-card-fill);
     --dark-surface-fill: var(--cabinet-panel-bg);
   }
 }
