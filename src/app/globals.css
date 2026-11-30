@@ -23187,6 +23187,31 @@ button.cabinet-nav-item {
     -webkit-backdrop-filter: none;
   }
 }
+/* Задача "fix active block tab seam" (owner report) — причина видимої
+   золотої лінії під активною вкладкою ("Блок 1"): .block-tab--active
+   у темній темі НІКОЛИ не перевизначав background, тож лишався на
+   спільному var(--glass-panel-bg) (rgba(10,16,48,.82) — напівпрозорий).
+   Панель же в кабінеті вже опакова (var(--cabinet-panel-bg), задача
+   "unify all cabinet card fills"), тож у зоні 1.5px-накладки
+   (margin-bottom:-1.5px, той самий --border-card, що border-width
+   рамки панелі — перекриття завжди рівне, Retina-варіанту в
+   --border-card немає) крізь 18% альфи вкладки просвічувала саме
+   золота верхня рамка панелі позаду. Стек (z-index/position) не був
+   причиною: .block-tab--active позиційований (position:relative від
+   .block-tab, stack level 0), .glass-block-panel статичний — позиційовані
+   елементи малюються ПОВЕРХ статичних незалежно від порядку в DOM (CSS2.1
+   додаток E), тож вкладка й так малювалась над рамкою панелі; просто її
+   власна заливка була напівпрозорою. Фікс — лише новий суцільний фон,
+   той самий токен, що й сама панель читає (--cabinet-panel-bg); border/
+   border-bottom:none/margin-bottom/радіус/padding/текст не чіпаються. */
+.dark .cabinet-panel .block-tab--active {
+  background: var(--cabinet-panel-bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .block-tab--active {
+    background: var(--cabinet-panel-bg);
+  }
+}
 .mistakes-chip-remaining {
   font-family: var(--font-content);
   font-size: 14px;
