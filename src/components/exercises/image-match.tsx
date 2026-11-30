@@ -122,6 +122,13 @@ export function ImageMatchExercise({
   // кольорів (practice/check повертає лише isCorrect на item, а не повний
   // detail) — той самий компроміс, що letter-rearrangement.tsx.
   const isPractice = !!practice;
+  // Задача "cabinet image_match slot gap and placeholder" (owner report) —
+  // plaqueText передає ЛИШЕ сцена-вигляд кабінету (error-review-block.tsx,
+  // коментар там-таки), не власний інлайн-блок помилок сторінки сцени,
+  // тож це єдиний надійний сигнал "це кабінет", без нового пропу. Звужує
+  // фікс (gap картки + плейсхолдер у порожньому слоті) лише на кабінет —
+  // інлайн-практика сторінки сцени лишається байтово тією ж, що й була.
+  const isCabinetPractice = isPractice && !!plaqueText;
   const practiceCheck = usePracticeCheck(taskId);
   const [practiceItemResults, setPracticeItemResults] = useState<Record<string, boolean>>({});
   const [practiceFailedAttempts, setPracticeFailedAttempts] = useState<Record<string, number>>(
@@ -211,7 +218,7 @@ export function ImageMatchExercise({
             return (
               <div
                 key={item.id}
-                className={`flex flex-col items-center gap-1 ${ANSWER_CHIP_BASE} ${ANSWER_CHIP_DEFAULT}`}
+                className={`flex flex-col items-center ${isCabinetPractice ? "gap-2" : "gap-1"} ${ANSWER_CHIP_BASE} ${ANSWER_CHIP_DEFAULT}`}
               >
                 <button
                   type="button"
@@ -232,7 +239,16 @@ export function ImageMatchExercise({
                     { rounded: "lg", emptyBg: "subtle", selectableHint: selected !== null && placed[i] === null }
                   )} ${selected !== null && placed[i] === selected ? "ring-2 ring-black dark:ring-white" : ""}`}
                 >
-                  {placed[i] !== null ? config.bank[placed[i] as number] : ""}
+                  {placed[i] !== null ? (
+                    config.bank[placed[i] as number]
+                  ) : isCabinetPractice ? (
+                    <span className="image-match-slot-placeholder">
+                      <span className="image-match-slot-placeholder-full">{t("placeholder.dragWordFull")}</span>
+                      <span className="image-match-slot-placeholder-short">{t("placeholder.dragWordShort")}</span>
+                    </span>
+                  ) : (
+                    ""
+                  )}
                 </button>
                 {isCorrect === true && (
                   <p className="text-xs font-medium text-green-600 dark:text-green-400">{t("status.correct")}</p>
