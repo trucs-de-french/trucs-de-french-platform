@@ -271,6 +271,20 @@
      --dark-surface-fill нижче (answer-fields/cells/slots/chips/choice-
      buttons round, dark-only). НЕ чіпати це значення під інші елементи. */
   --dark-blue-fill: #0a1030;
+  /* Задача "blue/indigo unification, step 1" (owner report) — п'ять рівнів
+     синьо-індигового масштабу (0 найтемніший, 4 найсвітліший), одна
+     рамка й посилена рамка, два стопи градієнта. ЛИШЕ темна тема, нові
+     токени, нічого ще не читає їх (крім кабінетних токенів у кроці 2) —
+     додавання без візуального ефекту самі по собі. */
+  --surface-0: #060829;
+  --surface-1: #0a0e38;
+  --surface-2: #13164a;
+  --surface-3: #1a1e5c;
+  --surface-4: #2d3190;
+  --border-blue: #27338f;
+  --border-blue-strong: #3a3fa8;
+  --gradient-indigo-from: #2a2a80;
+  --gradient-indigo-to: #4545c4;
   /* Спільна opaque-поверхня "картка на панелі" для елементів, що мають
      лишатись ЦИМ конкретним темно-індиго "склом", не --dark-blue-fill:
      flip-cards.tsx (грані + шари стопки деки, ANSWER_CARD_DEFAULT сітки
@@ -434,6 +448,15 @@
     --card-field-bg: rgba(8, 10, 40, 0.45);
     --card-field-border: var(--lavender-field);
     --dark-blue-fill: #0a1030;
+    --surface-0: #060829;
+    --surface-1: #0a0e38;
+    --surface-2: #13164a;
+    --surface-3: #1a1e5c;
+    --surface-4: #2d3190;
+    --border-blue: #27338f;
+    --border-blue-strong: #3a3fa8;
+    --gradient-indigo-from: #2a2a80;
+    --gradient-indigo-to: #4545c4;
     --dark-surface-fill: #141944;
     --dark-surface-fill-translucent: rgba(20, 25, 68, 0.82);
     --dark-surface-fill-glass: rgba(20, 25, 68, 0.8);
@@ -9539,15 +9562,17 @@ button.scene-bar:active .scene-bar-toggle {
    на кольорі панелі #0a0e38, картка світліша за них), не сайдбарний
    --cabinet-frame-from, як було раніше. Задача "word card fill #13164a"
    (owner report) — --cabinet-card-fill перефарбований з #201f5c на
-   #13164a, той самий токен, без нового. */
+   #13164a, той самий токен, без нового. Задача "blue/indigo unification,
+   step 2" (owner report) — --cabinet-card-fill перепідключений на
+   var(--surface-2), те саме значення #13164a, без зміни. */
 .dark .letter-rearrangement-cabinet-practice {
-  --cabinet-card-fill: #13164a;
+  --cabinet-card-fill: var(--surface-2);
   --card-bg: var(--cabinet-card-fill);
   --dark-surface-fill: var(--cabinet-panel-bg);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .letter-rearrangement-cabinet-practice {
-    --cabinet-card-fill: #13164a;
+    --cabinet-card-fill: var(--surface-2);
     --card-bg: var(--cabinet-card-fill);
     --dark-surface-fill: var(--cabinet-panel-bg);
   }
@@ -13837,17 +13862,27 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
 }
 .dark .cabinet {
   /* Variant 3 "Тихий мінімал" — спокійніша/темніша пласка палітра, без
-     тіней і зайвого контрасту між поверхнями. */
-  --cabinet-frame-from: #0c1042;
-  --cabinet-frame-to: #141a60;
-  --cabinet-panel-bg: #0a0e38;
-  --cabinet-card-bg: #141a52;
-  --cabinet-line: #2e3680;
-  --cabinet-divider: #3a43a0;
-  --cabinet-surface-2: #0c1142;
-  --cabinet-track: #222a6c;
-  --cabinet-track-strong: #222a6c;
-  --cabinet-page-bg: #060829;
+     тіней і зайвого контрасту між поверхнями. Задача "blue/indigo
+     unification, step 2" (owner report) — токени нижче перепідключені на
+     нові surface-N і border-blue токени (globals.css, крок 1), значення
+     НЕ змінюються (ті самі hex, лише через var()), окрім двох явних
+     візуальних змін: --cabinet-frame-from/-to тепер ОБИДВА var(--surface-2)
+     — градієнт рамки сайдбара зникає, стає суцільним #13164a; і
+     --cabinet-continue-from переходить на var(--surface-4) (#2d3190,
+     трохи світліше за колишній #2a2ea0) — другий стоп градієнта
+     continue-card (--cabinet-continue-to) не чіпається. У цього блоку
+     НЕМАЄ @media (prefers-color-scheme: dark) дубля — кабінет завжди
+     форсує клас .dark, не йде на системну тему, тож пари тут немає. */
+  --cabinet-frame-from: var(--surface-2);
+  --cabinet-frame-to: var(--surface-2);
+  --cabinet-panel-bg: var(--surface-1);
+  --cabinet-card-bg: var(--surface-2);
+  --cabinet-line: var(--border-blue);
+  --cabinet-divider: var(--border-blue-strong);
+  --cabinet-surface-2: var(--surface-1);
+  --cabinet-track: var(--surface-3);
+  --cabinet-track-strong: var(--surface-3);
+  --cabinet-page-bg: var(--surface-0);
   --ach-lk: #1b2268;
   --ach-lkl: #4a5299;
   --ach-lkt: #7e86c8;
@@ -13866,7 +13901,7 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   --cabinet-ghost-bg-hover: rgba(217, 183, 101, 0.1);
   --cabinet-link: #f3d98b;
   --cabinet-focus-ring: rgba(217, 183, 101, 0.35);
-  --cabinet-continue-from: #2a2ea0;
+  --cabinet-continue-from: var(--surface-4);
   --cabinet-continue-to: #4b46da;
 }
 
