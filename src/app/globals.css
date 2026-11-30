@@ -306,6 +306,20 @@
   --number-badge-border: #8a7a45;
   --number-badge-border-width: 1.5px;
   --number-badge-text: var(--gold-border-dark);
+  /* Задача "indigo scrollbar thumbs" (owner report) — спільні токени для
+     кастомних внутрішніх скролбарів (word pool, karaoke, кабінетні
+     dropdown-списки): градієнт на основі тієї самої --gradient-indigo-
+     from/-to пари кроку 5, не новий колір. Hover/active — трохи світліший
+     варіант (--surface-4 замість --gradient-indigo-from на темному кінці),
+     не filter:brightness (ненадійна підтримка на ::-webkit-scrollbar-
+     thumb у Chrome). --scrollbar-thumb-solid — лише для Firefox
+     (scrollbar-color не вміє градієнт), середній відтінок між двома
+     стопами. */
+  --scrollbar-thumb-gradient-v: linear-gradient(180deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
+  --scrollbar-thumb-gradient-h: linear-gradient(90deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
+  --scrollbar-thumb-hover-gradient-v: linear-gradient(180deg, var(--surface-4), var(--gradient-indigo-to));
+  --scrollbar-thumb-hover-gradient-h: linear-gradient(90deg, var(--surface-4), var(--gradient-indigo-to));
+  --scrollbar-thumb-solid: #3a3aa8;
   /* Спільна opaque-поверхня "картка на панелі" для елементів, що мають
      лишатись ЦИМ конкретним темно-індиго "склом", не --dark-blue-fill:
      flip-cards.tsx (грані + шари стопки деки, ANSWER_CARD_DEFAULT сітки
@@ -484,6 +498,11 @@
     --number-badge-border: #8a7a45;
     --number-badge-border-width: 1.5px;
     --number-badge-text: var(--gold-border-dark);
+    --scrollbar-thumb-gradient-v: linear-gradient(180deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
+    --scrollbar-thumb-gradient-h: linear-gradient(90deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
+    --scrollbar-thumb-hover-gradient-v: linear-gradient(180deg, var(--surface-4), var(--gradient-indigo-to));
+    --scrollbar-thumb-hover-gradient-h: linear-gradient(90deg, var(--surface-4), var(--gradient-indigo-to));
+    --scrollbar-thumb-solid: #3a3aa8;
     --dark-surface-fill: #141944;
     --dark-surface-fill-translucent: rgba(20, 25, 68, 0.82);
     --dark-surface-fill-glass: rgba(20, 25, 68, 0.8);
@@ -10067,19 +10086,25 @@ button.scene-bar:active .scene-bar-toggle {
      трей виглядали однаково "суцільними". */
   background: rgba(10, 16, 48, 0.96);
   border-color: var(--gold-border-dark-30);
-  scrollbar-color: rgba(243, 217, 139, 0.45) transparent;
+  scrollbar-color: var(--scrollbar-thumb-solid) transparent;
 }
 .dark .word-pool::-webkit-scrollbar-thumb {
-  background: rgba(243, 217, 139, 0.45);
+  background: var(--scrollbar-thumb-gradient-v);
+}
+.dark .word-pool::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover-gradient-v);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .word-pool {
     background: rgba(10, 16, 48, 0.96);
     border-color: var(--gold-border-dark-30);
-    scrollbar-color: rgba(243, 217, 139, 0.45) transparent;
+    scrollbar-color: var(--scrollbar-thumb-solid) transparent;
   }
   :root:not(.light) .word-pool::-webkit-scrollbar-thumb {
-    background: rgba(243, 217, 139, 0.45);
+    background: var(--scrollbar-thumb-gradient-v);
+  }
+  :root:not(.light) .word-pool::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover-gradient-v);
   }
 }
 .word-pool-fb-open-hint {
@@ -12277,22 +12302,28 @@ button.scene-bar:active .scene-bar-toggle {
   background: var(--card-bg);
   border: 1.5px solid var(--card-border);
   box-shadow: none;
-  scrollbar-color: rgba(127, 156, 240, 0.6) transparent;
+  scrollbar-color: var(--scrollbar-thumb-solid) transparent;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .karaoke-card {
     background: var(--card-bg);
     border: 1.5px solid var(--card-border);
     box-shadow: none;
-    scrollbar-color: rgba(127, 156, 240, 0.6) transparent;
+    scrollbar-color: var(--scrollbar-thumb-solid) transparent;
   }
 }
 .dark .karaoke-card::-webkit-scrollbar-thumb {
-  background: rgba(127, 156, 240, 0.6);
+  background: var(--scrollbar-thumb-gradient-v);
+}
+.dark .karaoke-card::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover-gradient-v);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .karaoke-card::-webkit-scrollbar-thumb {
-    background: rgba(127, 156, 240, 0.6);
+    background: var(--scrollbar-thumb-gradient-v);
+  }
+  :root:not(.light) .karaoke-card::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover-gradient-v);
   }
 }
 .karaoke-line {
@@ -13997,8 +14028,15 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   --ach-lkl: #4a5299;
   --ach-lkt: #7e86c8;
   --ach-lkn: #b4bbe8;
-  --scroll-thumb: #d9b765;
-  --scroll-thumb-hover: #f3d98b;
+  /* Задача "indigo scrollbar thumbs" (owner report) — --scroll-thumb/
+     -hover тепер індиго-градієнт замість золота, лише темна тема
+     (світлий .cabinet вище лишає ці токени золотими, незмінними);
+     .themed-scroll::-webkit-scrollbar-thumb має власний background-clip:
+     content-box ПІСЛЯ background у тому самому правилі (globals.css),
+     тож градієнт через var() у background-shorthand не ламає "плаваючу"
+     форму бігунка. */
+  --scroll-thumb: var(--scrollbar-thumb-gradient-v);
+  --scroll-thumb-hover: var(--scrollbar-thumb-hover-gradient-v);
   --cabinet-ink: #f6f1e3;
   --cabinet-muted: #b4b1dd;
   --cabinet-gold: #d9b765;
@@ -14533,6 +14571,19 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   /* Інерційний скрол на iOS Safari/мобільних WebKit — без цього деякі
      мобільні WebKit-вузли все одно показують дефолтну "гумову" смугу. */
   -webkit-overflow-scrolling: touch;
+}
+/* Задача "indigo scrollbar thumbs" (owner report) — ЛИШЕ темна тема:
+   scrollbar-color (Firefox) не вміє градієнт — --scroll-thumb вище тепер
+   градієнт для ::-webkit-scrollbar-thumb, тож тут окремо суцільний
+   --scrollbar-thumb-solid, інакше увесь рядок scrollbar-color був би
+   невалідним і Firefox впав би на дефолтну непрозору смугу. */
+.dark .themed-scroll {
+  scrollbar-color: var(--scrollbar-thumb-solid) transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .themed-scroll {
+    scrollbar-color: var(--scrollbar-thumb-solid) transparent;
+  }
 }
 .themed-scroll::-webkit-scrollbar {
   width: 10px;
@@ -17301,10 +17352,13 @@ button.cabinet-nav-item {
   border-color: #2e3680;
   background: #141a52;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-  scrollbar-color: #2f3da8 transparent;
+  scrollbar-color: var(--scrollbar-thumb-solid) transparent;
 }
 .dark .cabinet-select-panel::-webkit-scrollbar-thumb {
-  background-color: #2f3da8;
+  background-image: var(--scrollbar-thumb-gradient-v);
+}
+.dark .cabinet-select-panel::-webkit-scrollbar-thumb:hover {
+  background-image: var(--scrollbar-thumb-hover-gradient-v);
 }
 .cabinet-select-option {
   display: flex;
