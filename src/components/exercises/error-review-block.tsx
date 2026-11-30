@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, List, XCircle, Contrast, CheckCircle2 } from "lucide-react";
 import { frenchNbsp } from "@/lib/text/french-typography";
 import { BUTTON_CHECK } from "@/lib/button-styles";
@@ -729,6 +729,45 @@ export function ErrorReviewBlock({
     activeChipRef.current?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }, [expandedTaskId]);
 
+  // Задача "hide scrollbar, fading edges" (owner report) — замінює
+  // нативний скролбар рядка чипів на mask-image-затемнення країв
+  // (globals.css, .mistakes-chip-row[data-chip-fade]): цей ефект сам
+  // прочитує data-chip-fade напряму на DOM-елементі (не React-рендер
+  // пропом), тож не триґерить ререндер компонента на кожен скрол-піксель —
+  // лише setAttribute. ResizeObserver — довжина/ширина чипів (а отже
+  // scrollWidth) може змінитись без жодної події scroll (напр. активний
+  // чип отримує довший текст, truncateChipLabel вище). Слухач на window
+  // "resize" — зайвий тут (ResizeObserver на самому контейнері вже ловить
+  // зміну його clientWidth при зміні вьюпорта), не додається.
+  const chipRowRef = useRef<HTMLDivElement | null>(null);
+  const recomputeChipFade = useCallback(() => {
+    const el = chipRowRef.current;
+    if (!el) return;
+    const canScrollLeft = el.scrollLeft > 1;
+    const canScrollRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    const next = canScrollLeft && canScrollRight ? "both" : canScrollLeft ? "left" : canScrollRight ? "right" : "none";
+    el.dataset.chipFade = next;
+  }, []);
+  useEffect(() => {
+    const el = chipRowRef.current;
+    if (!el) return;
+    recomputeChipFade();
+    el.addEventListener("scroll", recomputeChipFade, { passive: true });
+    const ro = new ResizeObserver(recomputeChipFade);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", recomputeChipFade);
+      ro.disconnect();
+    };
+  }, [recomputeChipFade]);
+  // Склад/кількість чипів (і те, який саме "current", отже й довжина
+  // його розгорнутого напису) може змінитись без ресайзу контейнера
+  // самого — той самий ResizeObserver вище цього НЕ ловить (стежить лише
+  // за власним boxSize елемента, не за вмістом), тож перерахунок ще й тут.
+  useEffect(() => {
+    recomputeChipFade();
+  }, [expandedTaskId, entries.length, recomputeChipFade]);
+
   // Знімок помилок "на момент відкриття задачі" (openMode="scene", крок 4
   // — стабільне членство блоку) — "запам'ятай інформацію з попереднього
   // рендеру" (React-паттерн, той самий, що lastHintText у task-panel-
@@ -857,7 +896,9 @@ export function ErrorReviewBlock({
         </p>
         <div className="mistakes-chip-row-wrap">
           <div
+            ref={chipRowRef}
             className="mistakes-chip-row"
+            data-chip-fade="none"
             tabIndex={0}
             aria-label={t("cabinet.mistakes.scene.exerciseChipsRowAria")}
           >

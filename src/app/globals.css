@@ -22476,12 +22476,17 @@ button.cabinet-nav-item {
 
 /* Чипи-перемикач вправ (openMode="scene", error-review-block.tsx) — над
    плашкою типу/панеллю, показується лише коли якась вправа відкрита.
-   Горизонтальний скрол (overflow-x, ЗАВЖДИ видимий тонкий скролбар,
-   scroll-snap) замість переносу рядків — довгий список вправ не ламає
-   високоту заголовка, а видима смужка (не прихована, на відміну від
-   попередньої версії) дає зрозумілий спосіб доскролити решту чипів на
-   десктопі (задача-виправлення: чипи за ~13-м обрізались без жодного
-   видимого способу доскролити мишею).
+   Горизонтальний скрол (overflow-x, scroll-snap) замість переносу
+   рядків — довгий список вправ не ламає висоту заголовка.
+   Задача "hide scrollbar, fading edges" (owner report) — товстий
+   нативний скролбар (раніше: завжди видимий, 6px) замінено на
+   mask-image-затемнення країв (нижче, [data-chip-fade]) — той самий
+   спосіб доскролити (горизонтальний скрол і далі увімкнений,
+   scrollbar-width:none/::-webkit-scrollbar{display:none} ХОВАЄ лише
+   візуальний скролбар, не сам скрол), лише видимий натяк тепер —
+   плавне затемнення на 24px з того боку, куди ще можна доскролити
+   (error-review-block.tsx рахує стан скролом/ResizeObserver, ставить
+   data-chip-fade="left"/"right"/"both"/"none" на цей самий елемент).
    margin-bottom НЕ дає видимого зазору до плашки нижче — plaque/BlockTabs
    (block-navigation.tsx, .task-header-strip-anchor) малює себе через
    escape-трюк: .glass-block:has(.task-header-strip-anchor) резервує
@@ -22505,17 +22510,20 @@ button.cabinet-nav-item {
 .mistakes-chip-row-wrap {
   margin-bottom: 0;
 }
-/* Видимий зазор від низу рядка чипів (разом зі скролбаром) до верху
-   плашки/панелі нижче — єдине місце, де це фактично рахується (padding,
-   не margin, з причин вище). 28px десктоп / 20px мобільний (та сама
-   умова max-width:640px, що й .mistakes-chip-row/.mistakes-chip-row-wrap
-   сусідні правила в цьому файлі). */
+/* Видимий зазор від низу рядка чипів до верху плашки/панелі нижче —
+   єдине місце, де це фактично рахується (padding, не margin, з причин
+   вище). Задача "hide scrollbar, fading edges" — .mistakes-chip-row
+   нижче віддало 8px зі свого колишнього padding-bottom:12px (той запас
+   був під видимий скролбар, якого вже нема) рівно сюди, щоб візуальна
+   відстань до панелі лишилась тією самою: 28px->36px десктоп, 20px->28px
+   мобільний (та сама умова max-width:640px, що й .mistakes-chip-row/
+   .mistakes-chip-row-wrap сусідні правила в цьому файлі). */
 .mistakes-scene-panel-gap {
-  padding-top: 28px;
+  padding-top: 36px;
 }
 @media (max-width: 640px) {
   .mistakes-scene-panel-gap {
-    padding-top: 20px;
+    padding-top: 28px;
   }
 }
 .mistakes-chip-row {
@@ -22525,43 +22533,39 @@ button.cabinet-nav-item {
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
-  /* Запас під видиму смужку (6px) знизу, щоб вона не торкалась чипів
-     впритул. */
-  padding-bottom: 12px;
+  /* 4px зверху й знизу (не лише знизу, як був колишній запас під
+     скролбар) — зона під :focus-visible кільце чипів (outline 2px +
+     outline-offset 2px, нижче в цьому файлі), щоб overflow-x:auto не
+     зрізав його по вертикалі на крайніх чипах рядка. */
+  padding: 4px 0;
   scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: #c9a94a #eadfbd;
+  /* Скролбар — лише ВІЗУАЛЬНО прибраний (усі 3 рядки нижче), сам
+     overflow-x:auto і скрол (дотик/трекпад/колесо миші, shift+колесо,
+     клавіатура на сфокусованому контейнері) лишаються увімкненими —
+     жодного overflow:hidden тут немає. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  /* Затемнення країв замість скролбара — колір фону контейнера тут ролі
+     не грає (mask, не градієнтна накладка кольором), тож одне правило на
+     обидві теми; сам стан (яку сторону показати) ставить data-chip-fade
+     нижче. 24px — ширина затемнення з задачі. */
+  mask-image: none;
+  -webkit-mask-image: none;
 }
 .mistakes-chip-row::-webkit-scrollbar {
-  height: 6px;
+  display: none;
 }
-.mistakes-chip-row::-webkit-scrollbar-track {
-  background: #eadfbd;
-  border-radius: 999px;
+.mistakes-chip-row[data-chip-fade="left"] {
+  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
 }
-.mistakes-chip-row::-webkit-scrollbar-thumb {
-  background-color: #c9a94a;
-  border-radius: 999px;
+.mistakes-chip-row[data-chip-fade="right"] {
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
 }
-.dark .mistakes-chip-row {
-  scrollbar-color: var(--gold-border-dark-45) var(--gold-border-dark-20);
-}
-.dark .mistakes-chip-row::-webkit-scrollbar-track {
-  background: var(--gold-border-dark-20);
-}
-.dark .mistakes-chip-row::-webkit-scrollbar-thumb {
-  background-color: var(--gold-border-dark-45);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) .mistakes-chip-row {
-    scrollbar-color: var(--gold-border-dark-45) var(--gold-border-dark-20);
-  }
-  :root:not(.light) .mistakes-chip-row::-webkit-scrollbar-track {
-    background: var(--gold-border-dark-20);
-  }
-  :root:not(.light) .mistakes-chip-row::-webkit-scrollbar-thumb {
-    background-color: var(--gold-border-dark-45);
-  }
+.mistakes-chip-row[data-chip-fade="both"] {
+  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
 }
 /* Задача "fixed chip restyle" (owner report) — "Виправлена вправа"-чип
    (.mistakes-chip--fixed) раніше йшов на --cabinet-muted/--cabinet-line
