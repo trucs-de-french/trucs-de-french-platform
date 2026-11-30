@@ -190,6 +190,14 @@
      ЦЕЙ елемент переходить на власну нову змінну). */
   --table-fill-arrow: #8f97e8;
 
+  /* Задача "fixed chip restyle" (owner report) — .mistakes-chip--fixed,
+     "variant 3": прозорий фон, золота 1.5px рамка/текст замість плоского
+     --cabinet-muted. --badge-text — те саме золото, що бейджі літер/цифр
+     (один колір для рамки й тексту навмисно, var(), не копія літералу). */
+  --chip-done-bg: transparent;
+  --chip-done-border: var(--badge-text);
+  --chip-done-text: var(--badge-text);
+
   /* Приглушений підпис-"помічник" (плейсхолдери drag-slot/gap, "клік —
      перевернути", "Відкрити на YouTube", n° тощо) — темна тема лише:
      одна лавандово-сіра точка правди замість різних per-компонентних
@@ -361,6 +369,10 @@
     --btn-indigo-active: #403cbb;
 
     --table-fill-arrow: #8f97e8;
+
+    --chip-done-bg: transparent;
+    --chip-done-border: var(--badge-text);
+    --chip-done-text: var(--badge-text);
 
     --text-muted-caption: rgba(201, 212, 255, 0.85);
 
@@ -22518,6 +22530,19 @@ button.cabinet-nav-item {
     background-color: var(--gold-border-dark-45);
   }
 }
+/* Задача "fixed chip restyle" (owner report) — "Виправлена вправа"-чип
+   (.mistakes-chip--fixed) раніше йшов на --cabinet-muted/--cabinet-line
+   (scoped лише на .cabinet, а цей самий клас рендериться і на сторінці
+   сцени, поза .cabinet, де ці токени взагалі не визначені) і виглядав
+   плоским сірим у темній темі. Світлі значення тут ("variant A"), темні —
+   у глобальному .dark-блоці нижче ("variant 3") — той самий глобальний
+   :root/.dark-патерн, що --badge-text/--table-fill-arrow, не прив'язаний
+   до .cabinet. */
+:root {
+  --chip-done-bg: #fff7e0;
+  --chip-done-border: #b8860b;
+  --chip-done-text: #7a5410;
+}
 .mistakes-chip {
   display: inline-flex;
   flex-shrink: 0;
@@ -22585,27 +22610,37 @@ button.cabinet-nav-item {
     color: #1a1640;
   }
 }
-/* Виправлена вправа — приглушена золота, cursor не pointer (не клікабельна,
-   aria-disabled у розмітці), check-іконка замість кліку. */
+/* Виправлена вправа — cursor не pointer (не клікабельна, aria-disabled у
+   розмітці), check-іконка замість кліку. Задача "fixed chip restyle" —
+   раніше --cabinet-muted/--cabinet-line (scoped лише на .cabinet, зникає
+   на сторінці сцени поза ним, де цей самий клас теж рендериться) —
+   замінено на --chip-done-* (глобальні, вище), 1.5px рамка (товщі за
+   базовий .mistakes-chip 1px, обидві теми) замість 1px --cabinet-line.
+   Іконка (Check, error-review-block.tsx) не має власного кольору в
+   JSX — успадковує color, тож ота сама --chip-done-text фарбує і
+   текст-номер, і check-іконку разом. */
 .mistakes-chip--fixed {
   cursor: default;
-  border-color: var(--cabinet-line);
-  background: rgba(217, 183, 101, 0.22);
-  color: var(--cabinet-muted);
+  border-width: 1.5px;
+  border-color: var(--chip-done-border);
+  background: var(--chip-done-bg);
+  color: var(--chip-done-text);
 }
 .mistakes-chip--fixed:hover {
-  border-color: var(--cabinet-line);
+  border-color: var(--chip-done-border);
 }
 .dark .mistakes-chip--fixed {
-  background: rgba(217, 183, 101, 0.14);
-  border-color: #27338f;
-  color: var(--cabinet-muted);
+  border-width: 1.5px;
+  background: var(--chip-done-bg);
+  border-color: var(--chip-done-border);
+  color: var(--chip-done-text);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .mistakes-chip--fixed {
-    background: rgba(217, 183, 101, 0.14);
-    border-color: #27338f;
-    color: var(--cabinet-muted);
+    border-width: 1.5px;
+    background: var(--chip-done-bg);
+    border-color: var(--chip-done-border);
+    color: var(--chip-done-text);
   }
 }
 .mistakes-chip-remaining {
