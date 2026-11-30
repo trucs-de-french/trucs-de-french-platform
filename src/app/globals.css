@@ -148,7 +148,7 @@
   --points-bad-border: #e5484d;
   --points-bad-ink: #fff;
 
-  --field-bg: #1a1d6a;
+  --field-bg: var(--surface-3);
   /* Аліас на --lavender-field (border-audit.md, другий follow-up коміт) —
      був окремим відтінком (138,136,245), тепер та сама лавандова родина
      (130,160,240), що --card-field-border/--lavender-card/--lavender-hover.
@@ -161,7 +161,7 @@
      старого #8a88f5 — яскравіша рамка на фокусі поля. */
   --field-focus-border: #7f9cf0;
   --field-focus-shadow: rgba(127, 156, 240, 0.25);
-  --field-disabled-bg: #15184f;
+  --field-disabled-bg: var(--surface-2);
   --field-disabled-ink: rgba(245, 236, 208, 0.7);
   --field-disabled-border: rgba(138, 136, 245, 0.3);
   --field-correct-bg: var(--dark-surface-fill);
@@ -342,8 +342,8 @@
   /* Задача "variant C: neutral pill with a colored icon" — пілюля
      лишається ПОМІТНО світлішою за фон рядка (requirement 3), не
      зливається, на відміну від старого суцільно-кольорового фону. */
-  --status-pill-bg: #1b2258;
-  --status-pill-border: #4655b8;
+  --status-pill-bg: var(--surface-3);
+  --status-pill-border: var(--border-blue-strong);
   --status-pill-text: #e4e6fb;
   --status-pill-icon-wrong: #ff8a8a;
   --status-pill-icon-partial: #f2c96b;
@@ -399,14 +399,14 @@
     --points-bad-border: #e5484d;
     --points-bad-ink: #fff;
 
-    --field-bg: #1a1d6a;
+    --field-bg: var(--surface-3);
     --field-border: var(--lavender-field);
     --field-ink: #f5ecd0;
     --field-placeholder: #a4a2dc;
     --field-caret: #f6dc8e;
     --field-focus-border: #7f9cf0;
     --field-focus-shadow: rgba(127, 156, 240, 0.25);
-    --field-disabled-bg: #15184f;
+    --field-disabled-bg: var(--surface-2);
     --field-disabled-ink: rgba(245, 236, 208, 0.7);
     --field-disabled-border: rgba(138, 136, 245, 0.3);
     --field-correct-bg: var(--dark-surface-fill);
@@ -466,8 +466,8 @@
     --neutral-result-bg: #2b2d33;
     --neutral-result-border: #3f4147;
     --neutral-result-text: rgba(229, 229, 229, 0.6);
-    --status-pill-bg: #1b2258;
-    --status-pill-border: #4655b8;
+    --status-pill-bg: var(--surface-3);
+    --status-pill-border: var(--border-blue-strong);
     --status-pill-text: #e4e6fb;
     --status-pill-icon-wrong: #ff8a8a;
     --status-pill-icon-partial: #f2c96b;
@@ -1315,7 +1315,7 @@ button, input, textarea, select, label, nav, aside {
   --ws-hint-badge-text: #55546b;
 }
 .dark {
-  --ws-sheet-bg: #11183f;
+  --ws-sheet-bg: var(--surface-2);
   --ws-sheet-border: 1px solid var(--gold-border-dark-45);
   --ws-sheet-shadow: 0 0 0 4px rgba(243, 217, 139, 0.07), 0 18px 40px -14px rgba(0, 0, 0, 0.65);
   --ws-cell-color: #f6efd6;
@@ -1344,7 +1344,7 @@ button, input, textarea, select, label, nav, aside {
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --ws-sheet-bg: #11183f;
+    --ws-sheet-bg: var(--surface-2);
     --ws-sheet-border: 1px solid var(--gold-border-dark-45);
     --ws-sheet-shadow: 0 0 0 4px rgba(243, 217, 139, 0.07), 0 18px 40px -14px rgba(0, 0, 0, 0.65);
     --ws-cell-color: #f6efd6;

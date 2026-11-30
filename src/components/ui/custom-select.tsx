@@ -300,7 +300,7 @@ export function CustomSelect({
           ? "dark:border-[#4b46da]"
           : "dark:border-[#8c7a3f]";
   const bgLight = state === "correct" ? "bg-green-50" : state === "incorrect" ? "bg-red-50" : "bg-[#fffdf6]";
-  const bgDark = state === "correct" ? "dark:bg-green-950/30" : state === "incorrect" ? "dark:bg-red-950/30" : "dark:bg-[#201f5c]";
+  const bgDark = state === "correct" ? "dark:bg-green-950/30" : state === "incorrect" ? "dark:bg-red-950/30" : "dark:bg-[var(--surface-3)]";
   const textLight =
     state === "correct" ? "text-green-700" : state === "incorrect" ? "text-red-700" : isEmpty ? "text-[#6a5d40]" : "text-[#1a1640]";
   const textDark =
@@ -378,7 +378,7 @@ export function CustomSelect({
             role="listbox"
             id={listId}
             aria-multiselectable={multiple || undefined}
-            className={`${Z_MODAL} overflow-y-auto overscroll-contain rounded-2xl border-[1.5px] font-sans shadow-[0_14px_30px_rgba(60,45,10,0.22)] dark:shadow-[0_14px_34px_rgba(0,0,0,0.55)] border-[#d9b765] dark:border-[#8c7a3f] bg-[#fffdf6] dark:bg-[#1d1c56] divide-y divide-[#efe3bd] dark:divide-[#33317a] motion-reduce:transition-none`}
+            className={`${Z_MODAL} overflow-y-auto overscroll-contain rounded-2xl border-[1.5px] font-sans shadow-[0_14px_30px_rgba(60,45,10,0.22)] dark:shadow-[0_14px_34px_rgba(0,0,0,0.55)] border-[#d9b765] dark:border-[#8c7a3f] bg-[#fffdf6] dark:bg-[var(--surface-3)] divide-y divide-[#efe3bd] dark:divide-[#33317a] motion-reduce:transition-none`}
             style={transitionStyle}
           >
             {items.map((item, idx) => {
@@ -403,7 +403,7 @@ export function CustomSelect({
                     rowHighlighted ? "ring-2 ring-inset ring-[#3b36c4] dark:ring-[#a8a4ff]" : ""
                   } ${
                     selected
-                      ? "bg-[#e8eafc] font-semibold text-[#2f2c6b] dark:bg-[#2e2c8f] dark:text-[#f3d98b]"
+                      ? "bg-[#e8eafc] font-semibold text-[#2f2c6b] dark:bg-[var(--surface-4)] dark:text-[#f3d98b]"
                       : isPlaceholderRow
                         ? "italic text-[#6a5d40] dark:text-[#a9a6d6]"
                         : "text-[#1a1640] dark:text-[#f4ecd2]"
