@@ -10307,13 +10307,16 @@ button.scene-bar:active .scene-bar-toggle {
   );
 }
 .dark .word-pool {
-  /* Непрозорий (не rgba(255,255,255,.05) як раніше) — трей липкий і
-     мусить повністю перекривати картки, що скроляться під ним, інакше
-     вони просвічували б крізь напівпрозорий фон. Той самий відтінок,
-     що вже обраний нижче для мобільної липкої смужки (той самий
-     принцип "непрозорий темний еквівалент"), аби десктопний і мобільний
-     трей виглядали однаково "суцільними". */
-  background: rgba(10, 16, 48, 0.96);
+  /* Задача "fully opaque word pool" (owner report) — попередній фон
+     rgba(10,16,48,.96) усе ще лишав 4% прозорості: липкий трей (position:
+     sticky) реально перекривав картки, що скроляться під ним, лише на
+     96%, тож текст карток просвічував крізь нього ("ghosting"). Суцільний
+     var(--dark-blue-fill) (#0a1030) — той самий композитний еквівалент,
+     що вже дає rgba(10,16,48,.96) над типовим фоном позаду (у межах
+     1/255 на канал, непомітно на екрані), той самий токен, що вже читає
+     .error-review-card-bg (error-review-block.tsx) для аналогічної
+     "суцільної темно-синьої картки" на тій самій сторінці. */
+  background: var(--dark-blue-fill);
   border-color: var(--gold-border-dark-30);
   /* Задача "overlay scrollbar blends into pool" (owner report) — токен
      "фон пулу для розтину скролбара", той самий відтінок, що й
@@ -10323,7 +10326,7 @@ button.scene-bar:active .scene-bar-toggle {
      нижче через .cabinet-panel .word-pool, успадковується в
      ::-webkit-scrollbar-thumb (кастомні властивості проходять крізь
      UA-псевдоелементи скролбара в Blink/WebKit). */
-  --pool-scroll-fade: rgba(10, 16, 48, 0.96);
+  --pool-scroll-fade: var(--dark-blue-fill);
   /* Задача "thumb looks chewed on the right" (owner report) — попередні
      12px/border 6px+1px були НЕСИМЕТРИЧНІ: різна ліва/права ширина рамки
      при border-radius 999px дає різний внутрішній радіус padding-box
@@ -10380,9 +10383,9 @@ button.scene-bar:active .scene-bar-toggle {
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .word-pool {
-    background: rgba(10, 16, 48, 0.96);
+    background: var(--dark-blue-fill);
     border-color: var(--gold-border-dark-30);
-    --pool-scroll-fade: rgba(10, 16, 48, 0.96);
+    --pool-scroll-fade: var(--dark-blue-fill);
   }
   :root:not(.light) .word-pool::-webkit-scrollbar {
     width: 16px;
@@ -10865,7 +10868,11 @@ button.scene-bar:active .scene-bar-toggle {
     overflow-y: visible;
   }
   .dark .word-pool {
-    background: rgba(10, 16, 48, 0.96);
+    /* Задача "fully opaque word pool" (owner report) — той самий
+       суцільний var(--dark-blue-fill), що десктопне правило вище, не
+       rgba(...,.96): липка горизонтальна смужка мусить повністю
+       перекривати контент під собою, без просвічування. */
+    background: var(--dark-blue-fill);
     border-top-color: var(--gold-border-dark-30);
     border-bottom-color: var(--gold-border-dark-30);
   }
@@ -11725,7 +11732,7 @@ button.scene-bar:active .scene-bar-toggle {
 
 @media (max-width: 767px) and (prefers-color-scheme: dark) {
   :root:not(.light) .word-pool {
-    background: rgba(10, 16, 48, 0.96);
+    background: var(--dark-blue-fill);
     border-top-color: var(--gold-border-dark-30);
     border-bottom-color: var(--gold-border-dark-30);
   }
