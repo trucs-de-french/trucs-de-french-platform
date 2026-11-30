@@ -8965,10 +8965,16 @@ button.scene-bar:active .scene-bar-toggle {
    не новий літерал). correct/--incorrect стани виключені тим самим
    :not(), що базове правило вище, — лишаються суцільними зеленим/
    червоним, не чіпаються. border-width (1px/0.5px Retina) лишається на
-   базовому правилі вище, не дублюється тут. */
+   базовому правилі вище, не дублюється тут. Задача "thicker badge
+   border" (owner report) — border-width тут тепер СВІЙ (1.5px/1px
+   Retina, трохи товщі за базові 1px/0.5px), box-sizing: border-box уже є
+   на базовому правилі вище, тож товща рамка не збільшує видимий діаметр
+   кружка (26px) і не зсуває цифру — border-box рахує рамку УСЕРЕДИНІ
+   заданого розміру. */
 .dark .mistakes-scene-panel-gap .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
   --cabinet-badge-border: #8a7a45;
   background: var(--cabinet-panel-bg);
+  border-width: 1.5px;
   border-color: var(--cabinet-badge-border);
   color: var(--gold-border-dark);
 }
@@ -8976,8 +8982,19 @@ button.scene-bar:active .scene-bar-toggle {
   :root:not(.light) .mistakes-scene-panel-gap .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
     --cabinet-badge-border: #8a7a45;
     background: var(--cabinet-panel-bg);
+    border-width: 1.5px;
     border-color: var(--cabinet-badge-border);
     color: var(--gold-border-dark);
+  }
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .dark .mistakes-scene-panel-gap .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
+    border-width: 1px;
+  }
+}
+@media (prefers-color-scheme: dark) and (min-resolution: 2dppx), (prefers-color-scheme: dark) and (-webkit-min-device-pixel-ratio: 2) {
+  :root:not(.light) .mistakes-scene-panel-gap .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
+    border-width: 1px;
   }
 }
 /* Бейдж ПОНАД фото (.image-match-card-badge, image_match/chronological_order
@@ -23074,6 +23091,44 @@ button.cabinet-nav-item {
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .cabinet-panel .cg-grid-table {
     background: var(--cabinet-card-fill);
+  }
+}
+/* Задача "inactive block tabs match the chip row" (owner report) — ЛИШЕ
+   кабінет: неактивні вкладки блоку ("2", "3" поруч з активним "Блок 1")
+   переходять з розмитого --dark-surface-fill-glass/лавандової рамки на
+   той самий суцільний колір і рамку, що й номерні чипи рядка вище
+   (.mistakes-chip, --surface-1/--border-blue), і на ту саму ширину
+   рамки 1px, що в чипів, замість --border-card (1.5px). Активна вкладка
+   (.block-tab--active, золота, зрощена з панеллю) тут не чіпається.
+   backdrop-filter лишається — суто косметичний блюр, не впливає на
+   суцільний колір під ним. */
+.dark .cabinet-panel .block-tab--inactive {
+  background: var(--surface-1);
+  border-width: 1px;
+  border-color: var(--border-blue);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .block-tab--inactive {
+    background: var(--surface-1);
+    border-width: 1px;
+    border-color: var(--border-blue);
+  }
+}
+/* Hover — стара сіро-лавандова заливка (rgba(130,160,240,.3)) не
+   узгоджується з новою суцільною базою вище; переходить на наступний
+   рівень шкали (--surface-2) і посилену рамку (--border-blue-strong),
+   лише в кабінеті. Колір тексту на hover (#f3d98b) лишається — не
+   частина цієї задачі. */
+@media (hover: hover) {
+  .dark .cabinet-panel .block-tab--inactive:hover {
+    background: var(--surface-2);
+    border-color: var(--border-blue-strong);
+  }
+}
+@media (hover: hover) and (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .block-tab--inactive:hover {
+    background: var(--surface-2);
+    border-color: var(--border-blue-strong);
   }
 }
 .mistakes-chip-remaining {
