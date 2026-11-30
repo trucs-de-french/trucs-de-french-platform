@@ -26,6 +26,27 @@ export function buildRevealedWordDetail(revealedWord: string, currentOrder: stri
   return { letters, isCorrect: letters.every((l) => l.isCorrect) };
 }
 
+// Задача "practice tiles lose color after check" — letter_rearrangement
+// (items-mode) ніколи не отримує per-letter detail із practice/check
+// (той самий компроміс, що drag_drop/image_match — API віддає лише
+// isCorrect на РІВНІ СЛОВА, не по літері), тож колір плиток ПІСЛЯ check,
+// доки слово не розкрите, іде ОДНИМ кольором на весь word (не нюансовано
+// по літері) — той самий принцип, що practiceOptionDetail/
+// practiceRowCorrect (вище): колір напряму з уже гейтованого серверного
+// isCorrect, ніколи з перерахунку/витоку. wordDetail (реальний detail
+// звичайної вправи, АБО revealedWordDetail після явного розкриття)
+// лишається пріоритетним і ПОЗИЦІЙНИМ (letters[i].isCorrect) — лише коли
+// його нема (ще не розкрито), practiceColorIsCorrect дає суцільний колір.
+export function letterRearrangementTileState(
+  letterIndex: number,
+  wordDetail: RevealedWordDetail | undefined,
+  practiceColorIsCorrect: boolean | undefined
+): "correct" | "incorrect" | undefined {
+  if (wordDetail) return wordDetail.letters[letterIndex]?.isCorrect ? "correct" : "incorrect";
+  if (practiceColorIsCorrect !== undefined) return practiceColorIsCorrect ? "correct" : "incorrect";
+  return undefined;
+}
+
 export type TableFillAnswerRow = {
   number: number;
   left: string;

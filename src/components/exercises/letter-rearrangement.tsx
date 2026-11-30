@@ -41,7 +41,7 @@ import {
   orderByEstimatedRows,
   REFERENCE_ROW_WIDTH_PX,
 } from "@/lib/exercises/estimate-card-rows";
-import { buildRevealedWordDetail, type RevealedWordDetail } from "@/lib/exercises/format-reveal-answer";
+import { buildRevealedWordDetail, letterRearrangementTileState, type RevealedWordDetail } from "@/lib/exercises/format-reveal-answer";
 import { pairPracticeItems } from "@/lib/exercises/flat-practice-layout";
 
 type LetterRearrangementResult = Extract<GradeResult, { detail: LetterRearrangementDetail }>;
@@ -121,6 +121,24 @@ export function LetterRearrangementExercise({
 
   function updateOrder(wordIndex: number, next: string[]) {
     setOrders((prev) => prev.map((o, wi) => (wi === wordIndex ? next : o)));
+    // Задача "practice tiles lose color after check" — practiceColorIsCorrect
+    // (renderPracticeItem) фарбує плитки з МИНУЛОЇ перевірки (practiceResults),
+    // не з поточного orders[wi]: без цього скидання неправильне слово, яке
+    // студент почав перекладати знову (ще НЕ locked — SortableTileRow дозволяє
+    // drag, доки isCorrect!==true), лишалось би червоним по кожній плитці, не
+    // відображаючи новий, ще не перевірений порядок. Лише practiceResults
+    // (а не revealed/attempts) — колір очищається, доки не прийде наступний
+    // check(); correct-слово сюди не доходить узагалі (locked:true в
+    // SortableTileRow блокує move() до того, як onChange міг би спрацювати).
+    if (isPractice) {
+      const key = String(wordIndex);
+      setPracticeResults((prev) => {
+        if (prev[key] === undefined) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
   }
 
   // "незаповнене" тут означає "студент ще не торкався порядку": orders[wi]
@@ -433,6 +451,22 @@ export function LetterRearrangementExercise({
       // без дублювання розмітки нижче. undefined для всіх інших
       // викликачів (флет-практика, реальна вправа) — behavior НЕЗМІННА.
       revealedWordDetail?: RevealedWordDetail;
+      // Задача "practice tiles lose color after check" — ЛИШЕ практика
+      // (renderPracticeItem), ЛИШЕ коли слово ще НЕ розкрите (itemRevealed):
+      // practiceResults[key] (boolean, сервер уже підтвердив isCorrect)
+      // фарбує ВСІ плитки слова одним кольором (увесь word-рівень, не
+      // по-літерно — practice/check НЕ віддає, яка саме літера на якій
+      // позиції правильна, лише isCorrect на все слово, той самий принцип,
+      // що practiceOptionDetail/practiceRowCorrect у multiple_choice/
+      // true_false: колір іде напряму з уже гейтованого серверного
+      // вердикту, ніколи з текстового state нижче). НЕ впливає на
+      // wordDetail/"Правильне слово" нижче — лише на tileState: без
+      // розкриття показувати студентові ЙОГО ЖЕ (можливо хибні) літери як
+      // "правильне слово" було б дезінформацією, не лише витоком.
+      // undefined — усі інші викликачі (реальна вправа, ще не перевірене
+      // слово) — tileState лишається НЕЗМІННИМ (undefined → нейтральна
+      // плитка).
+      practiceColorIsCorrect?: boolean;
       // Сцена-вигляд практики (крок 3c) — футер "спроби" (крапки+пілюля
       // "Відповідь"), рендериться ОДИН раз тут, під плитками, усередині
       // картки. undefined (флет-практика/реальна вправа) — нічого не
@@ -455,8 +489,7 @@ export function LetterRearrangementExercise({
     const wordDetail = opts.detail?.words[wi] ?? opts.revealedWordDetail;
 
     function tileState(i: number): "correct" | "incorrect" | undefined {
-      if (!wordDetail) return undefined;
-      return wordDetail.letters[i]?.isCorrect ? "correct" : "incorrect";
+      return letterRearrangementTileState(i, wordDetail, opts.practiceColorIsCorrect);
     }
 
     const hintUsed = opts.detail?.words[wi]?.hintUsed;
@@ -613,10 +646,11 @@ export function LetterRearrangementExercise({
 
     // Розкрите слово — підсвічування плиток+рядок "Правильне слово" через
     // ТОЙ САМИЙ renderWordCard, що реальна вправа (opts.revealedWordDetail),
-    // а не окремий текст. Поки не розкрите (і не виправлене) — футер
-    // "спроби" (крапки+пілюля), лише коли є бодай одна невдала спроба;
-    // коректний елемент — узагалі без футера й без тексту (зелені/кольорові
-    // плитки й так це показують).
+    // а не окремий текст. Поки не розкрите — плитки фарбує
+    // practiceColorIsCorrect (нижче, весь word-рівень одним кольором з
+    // isCorrect, без розкриття конкретних літер). Футер "спроби"
+    // (крапки+пілюля) — лише коли є бодай одна невдала спроба; коректний
+    // елемент — без футера, зелені плитки й так це показують.
     const revealedWordDetail = itemRevealed ? buildRevealedWordDetail(itemRevealed[0], orders[wi]) : undefined;
     const footer = shouldShowAttemptFooter(isCorrect, itemRevealed) ? (
       <PracticeAttemptFooter
@@ -632,6 +666,7 @@ export function LetterRearrangementExercise({
       hintDisabled: true,
       cardNumber: layout.displayNumber,
       revealedWordDetail,
+      practiceColorIsCorrect: isCorrect,
       practiceFooter: footer,
       forcedBreakAfterIndex,
     });

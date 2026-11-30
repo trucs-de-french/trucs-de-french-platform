@@ -10,6 +10,7 @@ import {
   practiceRowCorrect,
   maskMissedCheckboxCells,
   normalizeGapBefore,
+  letterRearrangementTileState,
 } from "./format-reveal-answer";
 
 let failures = 0;
@@ -84,6 +85,57 @@ function assert(condition: boolean, label: string) {
   // неправильна, не crash.
   const detail = buildRevealedWordDetail("chat", ["c", "h"]);
   assert(detail.letters[2].isCorrect === false && detail.letters[3].isCorrect === false, "missing tiles compare as incorrect, not a crash");
+}
+
+// --- letterRearrangementTileState (owner report: "practice tiles lose
+// color after check" — error review's letter_rearrangement showed neutral
+// tiles after a check instead of red/green, and a grey "corrected-here"
+// card instead of green; practice/check never gives per-letter detail for
+// this type, only word-level isCorrect, so the color must come from that
+// boolean directly — same family as practiceOptionDetail/practiceRowCorrect
+// above) -------------------------------------------------------------------
+
+{
+  // Ще не перевірено (ні wordDetail, ні practiceColorIsCorrect) — нейтрально,
+  // жодна плитка не фарбується.
+  assert(
+    letterRearrangementTileState(0, undefined, undefined) === undefined,
+    "not yet checked: no color at all"
+  );
+}
+
+{
+  // Після check, слово неправильне (isCorrect===false) — УСІ позиції
+  // слова стають "incorrect" (word-рівень, не по літері: API не віддає,
+  // яка саме літера на якій позиції правильна в items-режимі).
+  assert(
+    letterRearrangementTileState(0, undefined, false) === "incorrect" &&
+      letterRearrangementTileState(3, undefined, false) === "incorrect",
+    "after a check, a wrong word colors every tile incorrect (red), not just some positions"
+  );
+}
+
+{
+  // Після check, слово правильне (isCorrect===true, "corrected-here" або
+  // перша успішна спроба) — УСІ позиції "correct", не сірі/нейтральні.
+  assert(
+    letterRearrangementTileState(0, undefined, true) === "correct" &&
+      letterRearrangementTileState(4, undefined, true) === "correct",
+    "a corrected-here word colors every tile correct (green), not neutral/grey"
+  );
+}
+
+{
+  // Розкрите слово (wordDetail присутній, реальний per-letter detail з
+  // buildRevealedWordDetail) МАЄ пріоритет над practiceColorIsCorrect:
+  // нюансований колір по літері, навіть якщо practiceColorIsCorrect
+  // (застаріле/інше значення) каже інакше.
+  const revealed = buildRevealedWordDetail("chat", ["c", "h", "x", "t"]);
+  assert(
+    letterRearrangementTileState(0, revealed, false) === "correct" &&
+      letterRearrangementTileState(2, revealed, false) === "incorrect",
+    "once revealed, the real per-letter detail wins over the word-level practice color, mismatched positions stay distinguishable"
+  );
 }
 
 // --- buildSortColumnsAnswerColumns (sort_columns — задача "answers panel
