@@ -6,8 +6,16 @@ import { stopOthersAndRegister, clearIfCurrent } from "@/lib/single-active-audio
 import { useT } from "@/lib/i18n/context";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+// backgroundOrigin: "border-box" — без цього background-shorthand вище
+// скидає origin на дефолтний padding-box, тож градієнт рахує свій розмір
+// БЕЗ 1px рамки (.audio-player-compact, globals.css) і повторюється
+// (repeat, дефолт) у смужку рамки — звідси видимий шов/обрізаний кінець
+// з моменту, як та рамка стала прозорою (раніше суцільний золотий колір
+// рамки просто ховав цю смужку). border-box змушує градієнт рахуватись
+// на весь елемент разом із рамкою — жодного повтору, жодного шва.
 const CARD_GRADIENT = {
   background: "linear-gradient(135deg, var(--gradient-indigo-from, #2b2a52), var(--gradient-indigo-to, #4f46e5))",
+  backgroundOrigin: "border-box" as const,
 };
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2b2a52]";
