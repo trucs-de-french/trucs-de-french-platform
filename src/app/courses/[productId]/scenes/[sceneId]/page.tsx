@@ -28,7 +28,7 @@ import {
 import { isGradableTaskType, type GradableTaskType } from "@/lib/exercises/gradable-types";
 import { buildSceneSummary, type SceneTaskProgressRow } from "@/lib/exercises/scene-summary";
 import { BilanCard } from "./bilan-card";
-import { ErrorReviewBlock } from "@/components/exercises/error-review-block";
+import { ErrorReviewBlock, ErrorReviewRowGate } from "@/components/exercises/error-review-block";
 import { ExerciseCard, isExerciseType } from "@/components/exercises/exercise-card";
 import { ExerciseErrorBoundary } from "@/components/exercises/exercise-error-boundary";
 import { BlockTabs } from "@/components/exercises/block-navigation";
@@ -943,6 +943,17 @@ export default async function ScenePage({
                       className="mb-4 h-24 w-full rounded-xl object-cover"
                     />
                   )}
+                  {/* Задача "less clutter" — gate навколо ВСІЄЇ панелі
+                      (GlassBlock+BlockTabs+TaskMedia+вміст), не лише
+                      ErrorReviewBlock усередині: для task.type ===
+                      "error_correction", коли всі помилки сцени вже
+                      виправлені на момент монтування, уся панель зникає
+                      без спалаху порожньої плашки/рамки. Для будь-якого
+                      іншого task.type (ця сама розмітка нижче спільна для
+                      vocab_quiz/flip_cards/essay_check/phonetics/embed/
+                      link/усіх gradable-типів) — gate завжди pass-through,
+                      жодної зміни. */}
+                  <ErrorReviewRowGate taskType={task.type} entries={errorReviewEntries}>
                   <GlassBlock>
                   <div className={EXERCISE_STACK}>
                     {/* Плашка/смужка (мокап "варіант 4") — ОБОВ'ЯЗКОВО
@@ -1033,6 +1044,7 @@ export default async function ScenePage({
                     )}
                   </div>
                 </GlassBlock>
+                </ErrorReviewRowGate>
                 </>
               )}
             </li>

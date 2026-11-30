@@ -680,6 +680,40 @@ function ErrorReviewOpenedTask({ entry, snapshotIds }: { entry: ErrorReviewEntry
   return <ErrorReviewPractice entry={entry} plaqueText={entry.displayTitle} snapshotIds={snapshotIds} />;
 }
 
+// Задача "less clutter" (сторінка сцени) — на відміну від мистейки-сторінки
+// (hasRemaining, [sceneId]/page.tsx, СЕРВЕРНЕ рішення, бо та сторінка
+// монтує ErrorReviewBlock лише за умови "лишилось щось") сторінка сцени
+// (scenes/[sceneId]/page.tsx) завжди монтує навколо ErrorReviewBlock
+// власну GlassBlock+BlockTabs+TaskMedia (поза цим файлом, батьківський
+// серверний компонент) для задачі error_correction — щойно всі помилки
+// сцени виправлені, уся ця панель (не лише список усередині
+// ErrorReviewBlock) має зникнути БЕЗ спалаху порожньої панелі. Рішення
+// МАЄ бути заморожене на клієнті (той самий принцип, що hiddenAtMountTaskIds
+// нижче), а не на сервері: якщо сервер сам відмовлявся би рендерити цю
+// панель, щойно entries.every(done), то router.refresh() ПІСЛЯ збереження
+// ОСТАННЬОЇ вправи розмонтував би її ПОСЕРЕДИНІ візиту — студент не
+// побачив би щойно позеленілий результат (та сама вимога, що "не
+// router.refresh()" для hiddenAtMountTaskIds). taskType — узагальнено (не
+// хардкод "error_correction" тут), бо батьківський page.tsx використовує
+// ОДНУ спільну GlassBlock-розмітку для кількох task.type одразу — для
+// будь-якого ІНШОГО типу hideAll завжди false (pass-through, жодної зміни
+// поведінки для 15+ інших типів, що йдуть крізь ту саму розмітку).
+export function ErrorReviewRowGate({
+  taskType,
+  entries,
+  children,
+}: {
+  taskType: string;
+  entries: ErrorReviewEntryData[];
+  children: React.ReactNode;
+}) {
+  const [hideAll] = useState(
+    () => taskType === "error_correction" && entries.length > 0 && entries.every((e) => e.status === "done")
+  );
+  if (hideAll) return null;
+  return <>{children}</>;
+}
+
 // Блок "Робота над помилками" (пілот, частина 2) — заголовок+список карток
 // за узгодженим мокапом. Клієнтський компонент (не серверний JSX, як
 // раніше): inline-практика під карткою — локальний expanded-стан (Set
@@ -715,15 +749,43 @@ export function ErrorReviewBlock({
   openMode?: "scene";
 }) {
   const { t, lang } = useT();
-  const [expandedTaskId, setExpandedTaskId] = useState<string | null>(initialExpandedTaskId ?? null);
+  // Задача "less clutter" — вправи, вже виправлені (status "done") на
+  // МОМЕНТ монтування цього компонента, зникають зі списку/чипів цього
+  // монтування ЦІЛКОМ (не лише банер замість кнопки, як isDone+!expanded
+  // раніше): useState-ініціалізатор (лише ОДИН раз, на монтуванні, той
+  // самий принцип, що capturedTaskOrder/snapshot нижче) — router.refresh()
+  // пізніше НЕ оновлює цей Set, тож вправа, виправлена ПІД ЧАС цього
+  // візиту, не зникає (лишається видимою з "✓"/status "done" живцем) —
+  // зникає лише на НАСТУПНОМУ монтуванні (нова навігація/reload/назад).
+  const [hiddenAtMountTaskIds] = useState<Set<string>>(
+    () => new Set(entries.filter((e) => e.status === "done").map((e) => e.taskId))
+  );
+  // Видимий для ЦЬОГО монтування набір — скрізь нижче замінює сирий
+  // entries (нумерація/чипи/лічильник рахуються з НЬОГО, не з повного
+  // списку), крім РІВНО одного місця (snapshot/prevExpandedTaskId нижче
+  // використовує live entries.find для СВІЖОГО remainingItemIds, те саме,
+  // що й завжди, бо taskId там ніколи не з hiddenAtMountTaskIds).
+  const visibleEntries = entries.filter((e) => !hiddenAtMountTaskIds.has(e.taskId));
+  const [expandedTaskId, setExpandedTaskId] = useState<string | null>(() => {
+    const requested = initialExpandedTaskId ?? null;
+    // Дедлінк (?fix=/?task=) на задачу, вже виправлену до цього монтування
+    // — вона прибрана з visibleEntries, відкривати її нема сенсу (її
+    // практика б отримала onlyItemIds:[]). Фолбек: перша видима ще НЕ
+    // виправлена вправа, якщо є; інакше список (null), як і без deep-link.
+    if (requested && hiddenAtMountTaskIds.has(requested)) {
+      return visibleEntries.find((e) => e.status !== "done")?.taskId ?? null;
+    }
+    return requested;
+  });
   // Чипи-перемикач вправ (openMode="scene", мистейки-сторінка, редизайн
   // навігації) — ПОРЯДОК чипів захоплюється ОДИН раз на монтуванні (той
-  // самий принцип, що snapshot нижче для remainingItemIds): entries, що
-  // приходять router.refresh()-ом пізніше, можуть втратити задачу
-  // (повністю виправлена, зникла з live-списку) — номер/позиція чипа від
-  // цього не зсувається, лише його СТАТУС (deriveMistakesChips,
-  // error-review.ts, рахує зі свіжих entries щоразу під час рендеру).
-  const [capturedTaskOrder] = useState<string[]>(() => entries.map((e) => e.taskId));
+  // самий принцип, що snapshot нижче для remainingItemIds), тепер з
+  // visibleEntries (не сирого entries) — вправи, вже виправлені до цього
+  // монтування, не отримують чип узагалі (задача "less clutter"), решта
+  // (виправлені ПІД ЧАС цього візиту) і далі не зсувають номер/позицію,
+  // лише СТАТУС (deriveMistakesChips, error-review.ts, рахує зі свіжих
+  // entries щоразу під час рендеру).
+  const [capturedTaskOrder] = useState<string[]>(() => visibleEntries.map((e) => e.taskId));
   const activeChipRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     activeChipRef.current?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
@@ -788,7 +850,7 @@ export function ErrorReviewBlock({
   // за власним boxSize елемента, не за вмістом), тож перерахунок ще й тут.
   useEffect(() => {
     recomputeChipScroll();
-  }, [expandedTaskId, entries.length, recomputeChipScroll]);
+  }, [expandedTaskId, visibleEntries.length, recomputeChipScroll]);
 
   // Клік по доріжці — стрибок скролу до позиції кліку (пропорційно
   // координаті X у межах доріжки), ТІЛЬКИ коли клік не на самому
@@ -852,7 +914,10 @@ export function ErrorReviewBlock({
   if (expandedTaskId !== prevExpandedTaskId) {
     setPrevExpandedTaskId(expandedTaskId);
     if (expandedTaskId) {
-      const freshEntry = entries.find((e) => e.taskId === expandedTaskId);
+      // visibleEntries — expandedTaskId тут ніколи не з hiddenAtMountTaskIds
+      // (гейт вище/перемикач чипів не дають його обрати), тож той самий
+      // результат, що й entries.find, лише явно узгоджено з рештою функції.
+      const freshEntry = visibleEntries.find((e) => e.taskId === expandedTaskId);
       setSnapshot({ taskId: expandedTaskId, ids: freshEntry ? [...freshEntry.remainingItemIds] : [] });
     }
   }
@@ -866,7 +931,7 @@ export function ErrorReviewBlock({
         </p>
       </div>
 
-      {entries.length === 0 ? (
+      {visibleEntries.length === 0 ? (
         <p className="text-sm text-[var(--text-muted-caption)] dark:text-[var(--text-muted-caption)]">
           {frenchNbsp(EMPTY_STATE_TEXT[emptyState])}
         </p>
@@ -889,12 +954,12 @@ export function ErrorReviewBlock({
             // бо на екрані показані під однаковим заголовком.
             const labelOf = (entry: ErrorReviewEntryData) => entry.displayTitle;
             const labelCounts = new Map<string, number>();
-            for (const entry of entries) {
+            for (const entry of visibleEntries) {
               const label = labelOf(entry);
               labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
             }
             const seenSoFar = new Map<string, number>();
-            return entries.map((entry, i) => {
+            return visibleEntries.map((entry, i) => {
               const label = labelOf(entry);
               const seen = (seenSoFar.get(label) ?? 0) + 1;
               seenSoFar.set(label, seen);
@@ -919,7 +984,11 @@ export function ErrorReviewBlock({
   );
 
   if (openMode === "scene") {
-    const openEntry = expandedTaskId ? entries.find((e) => e.taskId === expandedTaskId) ?? null : null;
+    // visibleEntries — схована (виправлена до монтування) задача ніколи не
+    // має бути "активною" (задача "less clutter"): її чип уже відсутній у
+    // capturedTaskOrder, тож сюди вона теоретично й не мала би дійти, але
+    // пошук тут теж звужено на visibleEntries, а не на сирий entries.
+    const openEntry = expandedTaskId ? visibleEntries.find((e) => e.taskId === expandedTaskId) ?? null : null;
 
     // Редизайн навігації (мистейки-сторінка) — чипи-перемикач замінюють
     // старий круглий бек-лінк "До списку вправ". Перший чип ("Усі
@@ -949,9 +1018,9 @@ export function ErrorReviewBlock({
       setExpandedTaskId(null);
       scrollToExerciseTop();
     }
-    const chips = deriveMistakesChips(capturedTaskOrder, entries, openEntry?.taskId ?? null);
-    const entryByTaskId = new Map(entries.map((e) => [e.taskId, e]));
-    const remainingCount = entries.filter((e) => e.status !== "done").length;
+    const chips = deriveMistakesChips(capturedTaskOrder, visibleEntries, openEntry?.taskId ?? null);
+    const entryByTaskId = new Map(visibleEntries.map((e) => [e.taskId, e]));
+    const remainingCount = visibleEntries.filter((e) => e.status !== "done").length;
     const remainingWord =
       lang === "uk"
         ? pluralizeExercisesNominative(remainingCount)
