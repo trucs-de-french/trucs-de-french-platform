@@ -11032,6 +11032,42 @@ button.scene-bar:active .scene-bar-toggle {
 .matching-dot--incorrect {
   background: #ef4444;
 }
+/* Задача "cabinet matching card fill #13164a" (owner report) — Association
+   у /cabinet/mistakes/[sceneId] (isPractice && isSceneMode, matching.tsx):
+   обидві колонки й крапки-замовчання переходять на var(--cabinet-card-fill),
+   той самий токен, що letter_rearrangement вище. :not() на --fr лишає
+   state-класи (selected/correct/incorrect) і мобільний --pair недоторканими
+   — вони додаються ПОРЯД з --fr на тому самому елементі, а не замінюють
+   його, тож без цих :not() нова триокласова цабінетна умова (вища
+   специфічність за старі двокласові .dark .matching-card--selected/
+   --correct/--incorrect) хибно перебила б їхній фон назад на картковий.
+   .matching-card--uk сама НІКОЛИ не отримує --selected/--correct/--incorrect
+   (ці класи кладуться лише на ліву картку, matching-board.tsx) — лишає
+   :not(--pair) тут (мобільний відтінок пари, той самий ризик). Рамки
+   (--gold-border-dark-35 зліва, --card-border справа) і hover
+   (--card-hover-bg/--card-hover-border) не чіпаються. */
+.dark .cabinet-panel .matching-card--fr:not(.matching-card--selected):not(.matching-card--correct):not(.matching-card--incorrect):not(.matching-card--pair) {
+  background: var(--cabinet-card-fill);
+}
+.dark .cabinet-panel .matching-card--uk:not(.matching-card--pair) {
+  background: var(--cabinet-card-fill);
+}
+.dark .cabinet-panel .matching-dot--default,
+.dark .cabinet-panel .matching-dot--paired-empty {
+  background: var(--cabinet-card-fill);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .matching-card--fr:not(.matching-card--selected):not(.matching-card--correct):not(.matching-card--incorrect):not(.matching-card--pair) {
+    background: var(--cabinet-card-fill);
+  }
+  :root:not(.light) .cabinet-panel .matching-card--uk:not(.matching-card--pair) {
+    background: var(--cabinet-card-fill);
+  }
+  :root:not(.light) .cabinet-panel .matching-dot--default,
+  :root:not(.light) .cabinet-panel .matching-dot--paired-empty {
+    background: var(--cabinet-card-fill);
+  }
+}
 @media (max-width: 767px) {
   .matching-columns {
     column-gap: 24px;
