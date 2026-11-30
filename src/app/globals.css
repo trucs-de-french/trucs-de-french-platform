@@ -13893,6 +13893,13 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   --cabinet-muted: #b4b1dd;
   --cabinet-gold: #d9b765;
   --cabinet-primary: #a5a1ff;
+  /* Задача "split cabinet-surface-2 field consumers" (owner report) —
+     форми (датапікер-трігер, текстовий інпут, кастомний select-трігер)
+     переходять на окремий рівень поля, а не загальний surface-1 чипів/
+     вкладок. Немає @media (prefers-color-scheme: dark) дубля навмисно —
+     той самий блок .dark .cabinet, як і сусідні токени тут, без системної
+     гілки (кабінет завжди форсує клас .dark). */
+  --cabinet-field-bg: var(--surface-3);
   /* "Золотий контур" замінює лавандове обведення ghost-кнопок/лінків лише
      в dark — світлі значення вище лишаються indigo. Primary-заливка —
      .cabinet-btn-primary/.cabinet-chip--selected (градієнт), не змінна. */
@@ -16809,6 +16816,12 @@ button.cabinet-nav-item {
   color: var(--cabinet-ink);
   cursor: pointer;
 }
+/* Задача "split cabinet-surface-2 field consumers" (owner report) — той
+   самий перехід на --cabinet-field-bg, що .cabinet-input вище, лише
+   темна тема. */
+.dark .cabinet-datepicker-trigger {
+  background: var(--cabinet-field-bg);
+}
 .cabinet-datepicker-trigger-text--placeholder {
   color: var(--cabinet-muted);
 }
@@ -17122,7 +17135,7 @@ button.cabinet-nav-item {
 }
 .dark .cabinet-select-trigger {
   border-color: #2e3680;
-  background: #0c1142;
+  background: var(--cabinet-field-bg);
 }
 .dark .cabinet-select-chevron {
   color: #f3d98b;
@@ -17228,6 +17241,13 @@ button.cabinet-nav-item {
   color: var(--cabinet-ink);
   font-size: 14px;
   padding: 0 12px;
+}
+/* Задача "split cabinet-surface-2 field consumers" (owner report) — поле
+   переходить на --cabinet-field-bg (рівень поля), а не загальний
+   --cabinet-surface-2 (рівень чипів/вкладок) лише в темній темі; світла
+   тема лишається на базовому правилі вище без змін. */
+.dark .cabinet-input {
+  background-color: var(--cabinet-field-bg);
 }
 .cabinet-input:disabled {
   cursor: default;
