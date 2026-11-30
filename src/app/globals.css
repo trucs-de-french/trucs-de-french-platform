@@ -10226,7 +10226,17 @@ button.scene-bar:active .scene-bar-toggle {
   background: #f6efd9;
   border: 1.5px dashed var(--gold-border-75);
   border-radius: 16px;
-  padding: 10px 14px 12px;
+  /* Задача "equal pool insets" (owner report) — попередньо 10px 14px
+     12px (верх/низ менші за ліву/праву сторону) плюс окремий
+     padding-right:4px нижче (компенсація під завжди присутній 16px
+     трек скролбара, незалежно від того, чи контент реально переповнює
+     34vh і скролбар реально малюється). Тепер усі чотири сторони рівні
+     (14px) — права пілюля/чип ніколи не ближче до рамки, ніж лейбл
+     зліва, коли скролбару немає; коли контент реально переповнює і
+     скролбар з'являється, він забирає свої 16px із content-area
+     ПОВЕРХ цього відступу (однаковий натисок зліва й справа без
+     скролбара — навмисна умова задачі, не баг). */
+  padding: 14px;
   box-sizing: border-box;
   /* Липкий трей на ВСІХ ширинах (не лише <768px) — попередня версія мала
      static-трей на десктопі/планшеті; виявилось, що слова ховаються за
@@ -10254,11 +10264,6 @@ button.scene-bar:active .scene-bar-toggle {
      композитингу); .dark .word-pool нижче перевизначає це для темної
      теми власним значенням, тут це НЕ чіпається. */
   --pool-scroll-fade: #f6efd9;
-  /* +10px до ширини треку (16px замість 6px, нижче) забирає стільки ж
-     місця з content-area .word-pool — компенсую тут padding-right
-     (14px базового padding вище → 4px), щоб колонка чипів лишилась тієї
-     самої видимої ширини. */
-  padding-right: 4px;
 }
 .word-pool::-webkit-scrollbar {
   width: 16px;
@@ -10326,11 +10331,10 @@ button.scene-bar:active .scene-bar-toggle {
      правий край. Тут 16px трек, рамка 5.5px З ОБОХ БОКІВ (видима ширина
      16-5.5-5.5=5px, той самий відступ праворуч, що раніше, ~5.5px) —
      симетрична рамка = однаковий внутрішній радіус зліва/справа = чиста
-     пігулка. +4px треку (12→16) забирає ще 4px з content-area .word-pool
-     (додатково до +6px з 71576f9, разом +10px від світлого 6px-треку) —
-     компенсую нижче padding-right (14px→4px), щоб колонка чипів лишилась
-     тієї самої видимої ширини, що й у світлій темі. */
-  padding-right: 4px;
+     пігулка. Задача "equal pool insets" (owner report) прибрала
+     окремий padding-right-override, що раніше був тут (14px→4px) — той
+     самий уніфікований padding:14px, що в базовому світлому правилі
+     вище, сторони не розрізняються за темою. */
 }
 .dark .word-pool::-webkit-scrollbar {
   width: 16px;
@@ -10379,7 +10383,6 @@ button.scene-bar:active .scene-bar-toggle {
     background: rgba(10, 16, 48, 0.96);
     border-color: var(--gold-border-dark-30);
     --pool-scroll-fade: rgba(10, 16, 48, 0.96);
-    padding-right: 4px;
   }
   :root:not(.light) .word-pool::-webkit-scrollbar {
     width: 16px;
@@ -10850,7 +10853,10 @@ button.scene-bar:active .scene-bar-toggle {
     border-bottom: 1.5px solid #d9b765;
     border-radius: 0;
     box-shadow: 0 12px 20px -10px rgba(26, 22, 64, 0.4);
-    padding: 10px 12px 12px;
+    /* Задача "equal pool insets" — верх (10px) був менший за низ/
+       боки (12px); тут немає скролбара взагалі (overflow-y:visible
+       нижче), тож усі чотири сторони рівні (12px), без винятку. */
+    padding: 12px;
     margin: 0 -24px;
     /* max-height/overflow-y з десктопного правила вище — смужка на
        телефоні горизонтальна й однорядна, вертикальний скрол тут не
@@ -10904,15 +10910,10 @@ button.scene-bar:active .scene-bar-toggle {
     margin: 0 -16px;
     padding: 12px 12px 12px;
   }
-  /* Задача "light scrollbar: same overlay principle" (owner report), п.6 —
-     та сама мобільна компенсація, що .dark .word-pool--fb нижче: лише
-     .word-pool--fb реально скролиться на ≤640px (overflow-y:auto,
-     max-height:40vh нижче), звичайний .word-pool тут лишається на
-     overflow-y:visible з 767px-правила. 12px мобільного padding-right
-     вище мінус ті самі +10px треку = 2px. */
-  .word-pool--fb {
-    padding-right: 2px;
-  }
+  /* Задача "equal pool insets" (owner report) — попередній padding-right-
+     override (2px) на .word-pool--fb (лише фактично скролиться на
+     ≤640px, overflow-y:auto/max-height:40vh нижче) прибраний: тепер
+     успадковує 12px з .word-pool вище, рівно з рештою трьох сторін. */
   /* drag_drop/fill_blank: заголовок пулу має кілька пілюль (лічильник +
      "N intrus", fill_blank ще й шеврон після них) — .word-pool-label-row
      лишається nowrap (margin-right:auto на .word-pool-label, десктоп,
@@ -11181,22 +11182,13 @@ button.scene-bar:active .scene-bar-toggle {
     max-height: 40vh;
     overflow-y: auto;
   }
-  /* Задача "thumb looks chewed on the right" (owner report), п.6 — на
-     ≤640px лише .word-pool--fb реально показує вертикальний скрол
-     (overflow-y:auto вище; звичайний .word-pool тут лишається на
-     overflow-y:visible з 767px-правила, скролбар-трек там не рендериться,
-     тож компенсація padding йому не потрібна). Той самий трюк 16px
-     трек/4px компенсації, що й десктопне правило вище, лише відштовхується
-     від мобільного padding-right 12px (640px-правило .word-pool вище), не
-     від десктопного 14px: 12px-10px=2px. */
-  .dark .word-pool--fb {
-    padding-right: 2px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not(.light) .word-pool--fb {
-      padding-right: 2px;
-    }
-  }
+  /* Задача "equal pool insets" (owner report) — прибрано dark-override
+     padding-right:2px, що раніше був тут (той самий компенсаційний
+     трюк, що світла версія вище, тепер прибраний там же): права
+     сторона рівна решті трьох незалежно від теми, успадковує 12px з
+     .word-pool. Коли контент реально переповнює 40vh і скролбар
+     з'являється (overflow-y:auto вище), він забирає свої 16px
+     ПОВЕРХ цього відступу — той самий принцип, що десктопне правило. */
   /* Перенесення замість горизонтального скролу/снепу — mask/фейд і так
      уже прибрані спільним 640px-правилом вище (.word-pool-chips), тут
      лише flex-wrap/overflow-x/scroll-snap скасовані САМЕ для fill_blank:
