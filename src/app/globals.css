@@ -13525,29 +13525,31 @@ button.scene-bar:active .scene-bar-toggle {
   }
 }
 
-/* Compact audio player (AudioPill, audio-pill.tsx) — thin gold outline +
-   soft glow, DARK ONLY, shared by EVERY compact usage (phonetics card,
-   flip_cards front/back, crossword clue), applied via className on each
-   call site — the shared component itself stays untouched, so this is
-   additive, not a behaviour change. The big listening-exercise player
+/* Compact audio player (AudioPill, audio-pill.tsx) — thin gold outline,
+   DARK ONLY, shared by EVERY compact usage (phonetics card, flip_cards
+   front/back, crossword clue), applied via className on each call site —
+   the shared component itself stays untouched, so this is additive, not a
+   behaviour change. The big listening-exercise player
    (components/audio-player.tsx, AudioPlayer/GdriveAudioPlayer) never uses
    AudioPill and is untouched by this rule. --audio-pill-outline-width is a
    variable (not a literal) so a future width tweak has one place to change.
    Background gradient is left as-is (AudioPill's own inline style);
    border-box already comes from Tailwind's global preflight, so adding the
-   border doesn't change the pill's outer size. */
+   border doesn't change the pill's outer size. Задача "remove audio
+   capsule glow" (owner report) — the soft gold halo box-shadow this rule
+   used to carry is gone (box-shadow: none below); the border stays. */
 .dark .audio-player-compact {
   --audio-pill-outline-width: 1px;
   box-sizing: border-box;
   border: var(--audio-pill-outline-width) solid var(--gold-border-75);
-  box-shadow: 0 0 10px rgba(217, 183, 101, 0.22);
+  box-shadow: none;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .audio-player-compact {
     --audio-pill-outline-width: 1px;
     box-sizing: border-box;
     border: var(--audio-pill-outline-width) solid var(--gold-border-75);
-    box-shadow: 0 0 10px rgba(217, 183, 101, 0.22);
+    box-shadow: none;
   }
 }
 
@@ -13591,6 +13593,31 @@ button.scene-bar:active .scene-bar-toggle {
 }
 .audio-pill-play:active:not(:disabled) {
   transform: scale(0.96);
+}
+/* Задача "remove audio capsule glow" (owner report) — DARK ONLY: прибирає
+   і зовнішнє золоте сяйво навколо капсули (--audio-player-compact вище), і
+   темну підняту тінь на білому play-крузі (ту саму, що й hover-варіант) —
+   форма/колір/рамка/контент кнопки лишаються тими самими, лише тінь
+   заникає. Світла тема не чіпається: .audio-pill-play сам лишається
+   однаковим в обох темах (коментар вище), тож тінь там лишається, як і
+   була. */
+.dark .audio-pill-play {
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .audio-pill-play {
+    box-shadow: none;
+  }
+}
+@media (hover: hover) {
+  .dark .audio-pill-play:hover:not(:disabled) {
+    box-shadow: none;
+  }
+}
+@media (hover: hover) and (prefers-color-scheme: dark) {
+  :root:not(.light) .audio-pill-play:hover:not(:disabled) {
+    box-shadow: none;
+  }
 }
 
 /* Мобільний "місток" (audio-pill.tsx, mobileBridge=true) — ОПЦІЙНИЙ
