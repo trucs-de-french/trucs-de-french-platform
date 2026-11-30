@@ -10094,13 +10094,40 @@ button.scene-bar:active .scene-bar-toggle {
      UA-псевдоелементи скролбара в Blink/WebKit). */
   --pool-scroll-fade: rgba(10, 16, 48, 0.96);
 }
+/* Задача "thumb too wide, touches corners" (owner report) — ЛИШЕ темна
+   тема (світла лишається на базовому 6px/суцільній заливці без рамки,
+   вище, незмінно). Трек розширено до 12px (замість спільних 6px), щоб
+   мати місце під 6px відступ праворуч від пунктирної рамки пулу й
+   видиму ширину thumb-а рівно 5px: border:0 6px 0 1px solid transparent +
+   background-clip/-origin:padding-box малює градієнт лише у внутрішній
+   (padding-box) ділянці thumb-а (12-6-1=5px), не по всій ширині треку —
+   без цього трюку border-right з'їв би частину ВИДИМОГО градієнта, а не
+   лише додав порожній відступ. background-image (не скорочений
+   background) — лише так background-clip/-origin діють без конфлікту з
+   сусідніми властивостями кольору/рамки на тому самому скороченні. */
+.dark .word-pool::-webkit-scrollbar {
+  width: 12px;
+}
+.dark .word-pool::-webkit-scrollbar-track {
+  background: transparent;
+  /* Вертикальний відступ треку — РІВНО border-radius самого .word-pool
+     (16px, десктопне правило вище), щоб thumb починався й закінчувався
+     вже на прямій ділянці правого краю, не заходячи в закруглений ріг. */
+  margin-block: 16px;
+}
 .dark .word-pool::-webkit-scrollbar-thumb {
   /* Верх = фон пулу (--pool-scroll-fade, "злито"), до 60% — суцільний
      індиго (--scrollbar-thumb-solid, той самий відтінок, що вже читає
      Firefox-фолбек scrollbar-color вище), і далі той самий колір до
      низу (не --gradient-indigo-to) — задача просить ОДИН суцільний
      відтінок від 60% до низу, не другий градієнтний крок. */
-  background: linear-gradient(
+  border: 0 solid transparent;
+  border-right-width: 6px;
+  border-left-width: 1px;
+  background-color: transparent;
+  background-clip: padding-box;
+  background-origin: padding-box;
+  background-image: linear-gradient(
     180deg,
     var(--pool-scroll-fade) 0%,
     var(--scrollbar-thumb-solid) 60%,
@@ -10114,7 +10141,7 @@ button.scene-bar:active .scene-bar-toggle {
      #5a5ad8 — пряме значення за прямою вказівкою власника (не токен:
      одноразовий яскравіший відтінок лише для цього hover, не нова спільна
      змінна), верх лишається "злитим" з пулом. */
-  background: linear-gradient(
+  background-image: linear-gradient(
     180deg,
     var(--pool-scroll-fade) 0%,
     #5a5ad8 60%,
@@ -10127,8 +10154,21 @@ button.scene-bar:active .scene-bar-toggle {
     border-color: var(--gold-border-dark-30);
     --pool-scroll-fade: rgba(10, 16, 48, 0.96);
   }
+  :root:not(.light) .word-pool::-webkit-scrollbar {
+    width: 12px;
+  }
+  :root:not(.light) .word-pool::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 16px;
+  }
   :root:not(.light) .word-pool::-webkit-scrollbar-thumb {
-    background: linear-gradient(
+    border: 0 solid transparent;
+    border-right-width: 6px;
+    border-left-width: 1px;
+    background-color: transparent;
+    background-clip: padding-box;
+    background-origin: padding-box;
+    background-image: linear-gradient(
       180deg,
       var(--pool-scroll-fade) 0%,
       var(--scrollbar-thumb-solid) 60%,
@@ -10136,7 +10176,7 @@ button.scene-bar:active .scene-bar-toggle {
     );
   }
   :root:not(.light) .word-pool::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(
+    background-image: linear-gradient(
       180deg,
       var(--pool-scroll-fade) 0%,
       #5a5ad8 60%,
