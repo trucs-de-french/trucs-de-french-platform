@@ -704,6 +704,15 @@ export function LetterRearrangementExercise({
         {practiceCheck.pending ? t("button.checking") : practiceUseBlocks ? t("button.checkBlock") : t("button.check")}
       </button>
     );
+    // Задача "cabinet-only word card fill" (owner report) — letter-
+    // rearrangement-cabinet-practice (нижче, на обох grid-обгортках, не
+    // на EXERCISE_STACK вище: той би зачепив і TaskPanelHeader's gold
+    // hint-пілюлю, яка теж читає --dark-surface-fill) — єдиний маркер,
+    // що відрізняє ЦЮ гілку (isPractice && isSceneMode — ЛИШЕ
+    // ErrorReviewOpenedTask, /cabinet/mistakes/[sceneId]) від флет-
+    // практики на сторінці сцени (нижче, окрема гілка isPractice без
+    // isSceneMode) — обидві рендерять ТОЙ САМИЙ WORD_CARD/.letter-tile-
+    // cell, тож лише CSS-клас-маркер, без зміни спільних токенів.
     return (
       <div className={EXERCISE_STACK}>
         <BlockTabs
@@ -737,13 +746,13 @@ export function LetterRearrangementExercise({
             onChangeBlock={setPracticeActiveBlock}
             checkButton={sceneCheckButtonEl}
           >
-            <div ref={gridRef} className={`grid gap-3 ${TWO_COLUMN_GRID_CLASS}`}>
+            <div ref={gridRef} className={`grid gap-3 ${TWO_COLUMN_GRID_CLASS} letter-rearrangement-cabinet-practice`}>
               {pairedActiveIndices.map((item) => renderPracticeItem(item.id, item, forcedBreakByWi.get(item.id) ?? null))}
             </div>
           </BlockNavigation>
         ) : (
           <>
-            <div ref={gridRef} className={`grid gap-3 ${TWO_COLUMN_GRID_CLASS}`}>
+            <div ref={gridRef} className={`grid gap-3 ${TWO_COLUMN_GRID_CLASS} letter-rearrangement-cabinet-practice`}>
               {pairedActiveIndices.map((item) => renderPracticeItem(item.id, item, forcedBreakByWi.get(item.id) ?? null))}
             </div>
             <div className="flex flex-col gap-2">{sceneCheckButtonEl}</div>

@@ -9397,6 +9397,34 @@ button.scene-bar:active .scene-bar-toggle {
 .letter-tile-row-gap {
   gap: 3.4px;
 }
+/* Задача "cabinet-only word card fill" (owner report) — letter_rearrangement
+   у /cabinet/mistakes/[sceneId] (letter-rearrangement.tsx, letter-
+   rearrangement-cabinet-practice — ЛИШЕ сцена-вигляд практики, isSceneMode,
+   ніколи інлайн-блок сторінки сцени чи реальна вправа): замінює СПІЛЬНІ
+   --card-bg/--dark-surface-fill ЛОКАЛЬНО, в межах цього grid-контейнера
+   (не глобально) — WORD_CARD (word-list-layout.ts, dark:bg-[var(--card-bg)])
+   і .letter-tile-cell (sortable-tile-row.tsx, і неперевірений, і
+   correct/incorrect стан — LIVE_CORRECT_CLASS/LIVE_INCORRECT_CLASS обидва
+   лежать на ТОМУ Ж --dark-surface-fill, різницю дає лише колір рамки,
+   тож перефарбування фону тут не чіпає червоно/зелене розрізнення)
+   підхоплюють нове значення автоматично через var(), без жодного
+   окремого правила на сам .word-card/.letter-tile-cell. SELECTED_TILE_
+   CLASS (синя, під час перетягування) — на окремому літералі rgba, не на
+   цих токенах, тож і вона лишається незмінною. --cabinet-frame-from/
+   --cabinet-panel-bg — ті самі токени сайдбара/панелі кабінету
+   (globals.css, .dark .cabinet), чинні тут, бо ця гілка рендериться
+   ВИКЛЮЧНО всередині .cabinet (сторінка сцени сюди не доходить —
+   isSceneMode лише для ErrorReviewOpenedTask). */
+.dark .letter-rearrangement-cabinet-practice {
+  --card-bg: var(--cabinet-frame-from);
+  --dark-surface-fill: var(--cabinet-panel-bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .letter-rearrangement-cabinet-practice {
+    --card-bg: var(--cabinet-frame-from);
+    --dark-surface-fill: var(--cabinet-panel-bg);
+  }
+}
 
 /* Пальцем-перетягування плиток (sortable-tile-row.tsx, touchDrag=true,
    зараз лише train-play-view.tsx "Склади слово") — лише три нові класи,
