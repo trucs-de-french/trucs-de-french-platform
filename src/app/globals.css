@@ -23433,6 +23433,43 @@ button.cabinet-nav-item {
    ITEM_CARD_WRAP/WORD_CARD/.table-fill-row-b/.cg-grid-table читають
    --card-bg, не ці два класи), тож після видалення результат збігається
    зі сценою без додаткового правила. */
+/* Задача "remove glow from word pills" (owner report) — ЛИШЕ кабінет
+   (.cabinet-panel — на практиці рендериться лише сторінкою "Робота над
+   помилками", /cabinet/mistakes/[sceneId]/page.tsx; жодна інша кабінетна
+   сторінка не підключає ErrorReviewBlock/ReorderExercise/ImageMatch-
+   Exercise/DragDropExercise/SortColumnsExercise/FillBlankExercise,
+   перевірено grep по src/app/cabinet), ТЕМНА тема. .word-pool-chip саме
+   в базовому (не .dark-scoped) правилі вище має box-shadow:0 3px 6px
+   rgba(120,90,20,.3) — світлий "теплий" тінь-ореол, що успадковується і
+   в темну тему (не перебитий). Прибираю лише тут, одним box-shadow:none —
+   :hover/:focus/:disabled/--static/--used-стани не мають власних
+   box-shadow (перевірено вище), тож одне правило нейтралізує ореол в УСІХ
+   станах чипа заразом. Фон/рамка/радіус/padding/колір тексту не чіпаються. */
+.dark .cabinet-panel .word-pool-chip {
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .word-pool-chip {
+    box-shadow: none;
+  }
+}
+/* reorder-плитка (.reorder-word-tile, Mise en ordre) — .dark .reorder-
+   word-tile (ідле) і .dark .reorder-word-tile--dragging (тягнеться) мають
+   власні box-shadow (підйом-тінь); :hover не перевизначає box-shadow,
+   тож успадковує ідле-тінь. Специфічність цього правила (3 класи:
+   .dark+.cabinet-panel+.reorder-word-tile) вища за обидва (по 2 класи
+   кожне), тож одне box-shadow:none тут перебиває ідле/hover/--dragging
+   одночасно, без потреби в окремому правилі для --dragging чи :not()-
+   огорож (ті потрібні лише коли конфліктує background/border-color, не
+   box-shadow — тут конфлікту нема). */
+.dark .cabinet-panel .reorder-word-tile {
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .reorder-word-tile {
+    box-shadow: none;
+  }
+}
 .mistakes-chip-remaining {
   font-family: var(--font-content);
   font-size: 14px;
