@@ -198,6 +198,19 @@
   --chip-done-border: var(--badge-text);
   --chip-done-text: var(--badge-text);
 
+  /* Задача "chip row scrollbar, variant 3" (owner report) — капсула-
+     індикатор скролу під рядком чипів (.mistakes-chip-scrollbar), лише
+     /cabinet/mistakes/[sceneId]. Запитані приблизні hex — #0d1233/
+     #2e3a8c/#5a52e0 — найближчі ІСНУЮЧІ токени: --dark-blue-fill
+     (#0a1030, той самий "темний surface", що бейджі) і --cabinet-line
+     (#2e3680, рамка карток кабінету) — обидва близькі, не ідентичні,
+     var() замість копії літералу. Повзунок — --btn-indigo-hover
+     (#544fd6, той самий indigo, що flat-кнопки, ближчий існуючий
+     варіант за точний #5a52e0, якого в проєкті нема). */
+  --chip-scroll-track-bg: var(--dark-blue-fill);
+  --chip-scroll-track-border: var(--cabinet-line);
+  --chip-scroll-thumb: var(--btn-indigo-hover);
+
   /* Приглушений підпис-"помічник" (плейсхолдери drag-slot/gap, "клік —
      перевернути", "Відкрити на YouTube", n° тощо) — темна тема лише:
      одна лавандово-сіра точка правди замість різних per-компонентних
@@ -373,6 +386,10 @@
     --chip-done-bg: transparent;
     --chip-done-border: var(--badge-text);
     --chip-done-text: var(--badge-text);
+
+    --chip-scroll-track-bg: var(--dark-blue-fill);
+    --chip-scroll-track-border: var(--cabinet-line);
+    --chip-scroll-thumb: var(--btn-indigo-hover);
 
     --text-muted-caption: rgba(201, 212, 255, 0.85);
 
@@ -22510,20 +22527,22 @@ button.cabinet-nav-item {
 .mistakes-chip-row-wrap {
   margin-bottom: 0;
 }
-/* Видимий зазор від низу рядка чипів до верху плашки/панелі нижче —
+/* Видимий зазор від низу рядка чипів (чи, тепер, від капсули-індикатора
+   скролу нижче — .mistakes-chip-scrollbar) до верху плашки/панелі нижче —
    єдине місце, де це фактично рахується (padding, не margin, з причин
-   вище). Задача "hide scrollbar, fading edges" — .mistakes-chip-row
-   нижче віддало 8px зі свого колишнього padding-bottom:12px (той запас
-   був під видимий скролбар, якого вже нема) рівно сюди, щоб візуальна
-   відстань до панелі лишилась тією самою: 28px->36px десктоп, 20px->28px
-   мобільний (та сама умова max-width:640px, що й .mistakes-chip-row/
-   .mistakes-chip-row-wrap сусідні правила в цьому файлі). */
+   вище). Задача "chip row scrollbar, variant 3" — повертає значення до
+   ТИХ, що були до задачі "hide scrollbar, fading edges" (нативний
+   скролбар був УСЕРЕДИНІ рядка, тож ЦЕЙ відступ уже й тоді означав
+   "від скролбара до панелі" — тепер капсула-індикатор знову відіграє ту
+   саму візуальну роль, тож і зазор ПІСЛЯ неї лишається тим самим: 28px
+   десктоп / 20px мобільний (та сама умова max-width:640px, що й
+   .mistakes-chip-row/.mistakes-chip-row-wrap сусідні правила тут). */
 .mistakes-scene-panel-gap {
-  padding-top: 36px;
+  padding-top: 28px;
 }
 @media (max-width: 640px) {
   .mistakes-scene-panel-gap {
-    padding-top: 28px;
+    padding-top: 20px;
   }
 }
 .mistakes-chip-row {
@@ -22567,6 +22586,49 @@ button.cabinet-nav-item {
   mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
 }
+/* Задача "chip row scrollbar, variant 3" (owner report) — капсула-
+   доріжка+повзунок, ОКРЕМИЙ сиблінг ПОЗА .mistakes-chip-row (requirement
+   5 задачі: mask-image на самому рядку фейдив би нативний скролбар
+   усередині нього теж, і стилізувати нативний скролбар у капсулу
+   консистентно між браузерами неможливо) — повністю декоративний
+   (aria-hidden, не focusable: сам рядок вище лишається єдиним
+   доступним/фокусованим елементом), синхронізується з rowRef через
+   JS (error-review-block.tsx, recomputeChipScroll: ширина/позиція
+   повзунка напряму в style, видимість через data-chip-scrollbar-visible).
+   8px margin-top — requirement 7 задачі. Висота капсули 8px = border
+   (1px чи 0.5px на Retina) + 1px inset + 4px повзунок + 1px inset +
+   border — повзунок (--chip-scroll-thumb) завжди floating усередині. */
+.mistakes-chip-scrollbar {
+  position: relative;
+  margin-top: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--chip-scroll-track-border);
+  background: var(--chip-scroll-track-bg);
+  cursor: pointer;
+}
+.mistakes-chip-scrollbar[data-chip-scrollbar-visible="false"] {
+  display: none;
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .mistakes-chip-scrollbar {
+    border-width: 0.5px;
+  }
+}
+.mistakes-chip-scrollbar-thumb {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 1px;
+  min-width: 32px;
+  border-radius: 999px;
+  background: var(--chip-scroll-thumb);
+  cursor: grab;
+  touch-action: none;
+}
+.mistakes-chip-scrollbar-thumb:active {
+  cursor: grabbing;
+}
 /* Задача "fixed chip restyle" (owner report) — "Виправлена вправа"-чип
    (.mistakes-chip--fixed) раніше йшов на --cabinet-muted/--cabinet-line
    (scoped лише на .cabinet, а цей самий клас рендериться і на сторінці
@@ -22579,6 +22641,12 @@ button.cabinet-nav-item {
   --chip-done-bg: #fff7e0;
   --chip-done-border: #b8860b;
   --chip-done-text: #7a5410;
+  /* Задача "chip row scrollbar, variant 3" — світлі значення капсули-
+     індикатора скролу (.mistakes-chip-scrollbar нижче); жодного
+     існуючого токена не збігається точно, літерали з задачі. */
+  --chip-scroll-track-bg: #ffffff;
+  --chip-scroll-track-border: #cdbf94;
+  --chip-scroll-thumb: #4a46cc;
 }
 .mistakes-chip {
   display: inline-flex;

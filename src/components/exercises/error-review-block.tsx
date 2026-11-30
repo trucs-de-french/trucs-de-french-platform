@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Check, List, XCircle, Contrast, CheckCircle2 } from "lucide-react";
 import { frenchNbsp } from "@/lib/text/french-typography";
 import { BUTTON_CHECK } from "@/lib/button-styles";
@@ -734,39 +734,107 @@ export function ErrorReviewBlock({
   // (globals.css, .mistakes-chip-row[data-chip-fade]): цей ефект сам
   // прочитує data-chip-fade напряму на DOM-елементі (не React-рендер
   // пропом), тож не триґерить ререндер компонента на кожен скрол-піксель —
-  // лише setAttribute. ResizeObserver — довжина/ширина чипів (а отже
-  // scrollWidth) може змінитись без жодної події scroll (напр. активний
-  // чип отримує довший текст, truncateChipLabel вище). Слухач на window
-  // "resize" — зайвий тут (ResizeObserver на самому контейнері вже ловить
-  // зміну його clientWidth при зміні вьюпорта), не додається.
+  // лише setAttribute/style. ResizeObserver — довжина/ширина чипів (а
+  // отже scrollWidth) може змінитись без жодної події scroll (напр.
+  // активний чип отримує довший текст, truncateChipLabel вище). Слухач на
+  // window "resize" — зайвий тут (ResizeObserver на самому контейнері вже
+  // ловить зміну його clientWidth при зміні вьюпорта), не додається.
   const chipRowRef = useRef<HTMLDivElement | null>(null);
-  const recomputeChipFade = useCallback(() => {
-    const el = chipRowRef.current;
-    if (!el) return;
-    const canScrollLeft = el.scrollLeft > 1;
-    const canScrollRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-    const next = canScrollLeft && canScrollRight ? "both" : canScrollLeft ? "left" : canScrollRight ? "right" : "none";
-    el.dataset.chipFade = next;
+  // Задача "chip row scrollbar, variant 3" (owner report) — капсула-
+  // індикатор СИНХРОННА з тим самим рядком/скролом, що mask-фейди вище,
+  // але окремий DOM-елемент ПОЗА замаскованим контейнером (mask-image на
+  // .mistakes-chip-row зробив би нативний скролбар усередині нього теж
+  // прозорим на краях і однаково непослідовним між браузерами — тому
+  // custom-елемент сиблінгом, не псевдоелемент самого рядка).
+  const chipScrollTrackRef = useRef<HTMLDivElement | null>(null);
+  const chipScrollThumbRef = useRef<HTMLDivElement | null>(null);
+  const MIN_CHIP_THUMB_WIDTH = 32;
+  const CHIP_SCROLL_INSET = 1;
+  const recomputeChipScroll = useCallback(() => {
+    const row = chipRowRef.current;
+    const track = chipScrollTrackRef.current;
+    const thumb = chipScrollThumbRef.current;
+    if (!row) return;
+    const canScrollLeft = row.scrollLeft > 1;
+    const canScrollRight = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+    row.dataset.chipFade = canScrollLeft && canScrollRight ? "both" : canScrollLeft ? "left" : canScrollRight ? "right" : "none";
+    if (!track || !thumb) return;
+    const scrollable = row.scrollWidth > row.clientWidth + 1;
+    track.dataset.chipScrollbarVisible = scrollable ? "true" : "false";
+    if (!scrollable) return;
+    const available = Math.max(0, track.clientWidth - CHIP_SCROLL_INSET * 2);
+    const visibleRatio = row.clientWidth / row.scrollWidth;
+    const thumbWidth = Math.min(available, Math.max(MIN_CHIP_THUMB_WIDTH, available * visibleRatio));
+    const maxTranslate = Math.max(0, available - thumbWidth);
+    const scrollRatio = row.scrollLeft / (row.scrollWidth - row.clientWidth);
+    thumb.style.width = `${thumbWidth}px`;
+    thumb.style.transform = `translateX(${maxTranslate * scrollRatio}px)`;
   }, []);
   useEffect(() => {
     const el = chipRowRef.current;
     if (!el) return;
-    recomputeChipFade();
-    el.addEventListener("scroll", recomputeChipFade, { passive: true });
-    const ro = new ResizeObserver(recomputeChipFade);
+    recomputeChipScroll();
+    el.addEventListener("scroll", recomputeChipScroll, { passive: true });
+    const ro = new ResizeObserver(recomputeChipScroll);
     ro.observe(el);
     return () => {
-      el.removeEventListener("scroll", recomputeChipFade);
+      el.removeEventListener("scroll", recomputeChipScroll);
       ro.disconnect();
     };
-  }, [recomputeChipFade]);
+  }, [recomputeChipScroll]);
   // Склад/кількість чипів (і те, який саме "current", отже й довжина
   // його розгорнутого напису) може змінитись без ресайзу контейнера
   // самого — той самий ResizeObserver вище цього НЕ ловить (стежить лише
   // за власним boxSize елемента, не за вмістом), тож перерахунок ще й тут.
   useEffect(() => {
-    recomputeChipFade();
-  }, [expandedTaskId, entries.length, recomputeChipFade]);
+    recomputeChipScroll();
+  }, [expandedTaskId, entries.length, recomputeChipScroll]);
+
+  // Клік по доріжці — стрибок скролу до позиції кліку (пропорційно
+  // координаті X у межах доріжки), ТІЛЬКИ коли клік не на самому
+  // повзунку (той має власний drag-обробник нижче, stopPropagation там
+  // не дає цьому обробнику також зреагувати на те саме натискання).
+  function handleChipTrackPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    const row = chipRowRef.current;
+    const track = chipScrollTrackRef.current;
+    if (!row || !track || e.target !== track) return;
+    const rect = track.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    row.scrollTo({ left: ratio * (row.scrollWidth - row.clientWidth), behavior: "smooth" });
+  }
+
+  // Перетягування повзунка — конвертує зсув курсора (px доріжки) у зсув
+  // scrollLeft (px рядка) через той самий коефіцієнт, що розмір повзунка
+  // (available-thumbWidth відповідає scrollWidth-clientWidth); жодного
+  // React-стану на кожен px руху — лише напряму row.scrollLeft (що сам
+  // запускає "scroll", recomputeChipScroll вище оновлює повзунок/фейди).
+  function handleChipThumbPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    e.stopPropagation();
+    const row = chipRowRef.current;
+    const track = chipScrollTrackRef.current;
+    const thumb = chipScrollThumbRef.current;
+    if (!row || !track || !thumb) return;
+    const available = Math.max(1, track.clientWidth - CHIP_SCROLL_INSET * 2 - thumb.offsetWidth);
+    const scrollRange = Math.max(1, row.scrollWidth - row.clientWidth);
+    const startX = e.clientX;
+    const startScrollLeft = row.scrollLeft;
+    thumb.setPointerCapture(e.pointerId);
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.userSelect = "none";
+    function onMove(ev: PointerEvent) {
+      const deltaX = ev.clientX - startX;
+      const nextScrollLeft = startScrollLeft + (deltaX / available) * scrollRange;
+      row!.scrollLeft = Math.min(row!.scrollWidth - row!.clientWidth, Math.max(0, nextScrollLeft));
+    }
+    function onUp() {
+      document.body.style.userSelect = prevUserSelect;
+      thumb!.releasePointerCapture(e.pointerId);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
 
   // Знімок помилок "на момент відкриття задачі" (openMode="scene", крок 4
   // — стабільне членство блоку) — "запам'ятай інформацію з попереднього
@@ -947,6 +1015,22 @@ export function ErrorReviewBlock({
                 </button>
               );
             })}
+          </div>
+          {/* Задача "chip row scrollbar, variant 3" — декоративний
+              custom-індикатор скролу (капсула-доріжка+повзунок),
+              ПОЗА .mistakes-chip-row (mask-image там фейдив би й цей
+              елемент, requirement 5 задачі). aria-hidden — сам рядок
+              вище лишається єдиним фокусованим/доступним елементом
+              (tabIndex={0}, aria-label), ЦЕЙ елемент — лише візуальний
+              і pointer-інтерактивний (клік/драг), не клавіатурний. */}
+          <div
+            ref={chipScrollTrackRef}
+            className="mistakes-chip-scrollbar"
+            data-chip-scrollbar-visible="false"
+            aria-hidden="true"
+            onPointerDown={handleChipTrackPointerDown}
+          >
+            <div ref={chipScrollThumbRef} className="mistakes-chip-scrollbar-thumb" onPointerDown={handleChipThumbPointerDown} />
           </div>
         </div>
         <div className="mistakes-scene-panel-gap">
