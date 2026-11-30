@@ -1551,7 +1551,7 @@ export function VideoPlayer({
       <div className={`w-full ${className}`}>
         <div
           className="flex aspect-video w-full items-center justify-center rounded-[14px] p-4 text-center"
-          style={{ background: "linear-gradient(135deg, #14132b, #2b2a52)" }}
+          style={{ background: "linear-gradient(135deg, var(--gradient-indigo-from, #14132b), var(--gradient-indigo-to, #2b2a52))" }}
         >
           <p className="text-sm text-[#d6d3ff]">{t("videoPlayer.loadError")}</p>
         </div>
@@ -1695,7 +1695,7 @@ export function VideoPlayer({
         className={`video-player relative aspect-video w-full overflow-hidden rounded-[14px] ${
           isPseudoFullscreen ? `video-player--pseudo-fullscreen ${Z_MODAL}` : ""
         } ${playing ? "video-player--playing" : ""}`}
-        style={{ background: "linear-gradient(135deg, #14132b, #2b2a52)" }}
+        style={{ background: "linear-gradient(135deg, var(--gradient-indigo-from, #14132b), var(--gradient-indigo-to, #2b2a52))" }}
       >
         <video
           ref={videoRef}

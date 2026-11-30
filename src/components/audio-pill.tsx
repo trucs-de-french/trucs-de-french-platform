@@ -6,7 +6,9 @@ import { stopOthersAndRegister, clearIfCurrent } from "@/lib/single-active-audio
 import { useT } from "@/lib/i18n/context";
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-const CARD_GRADIENT = { background: "linear-gradient(135deg, #2b2a52, #4f46e5)" };
+const CARD_GRADIENT = {
+  background: "linear-gradient(135deg, var(--gradient-indigo-from, #2b2a52), var(--gradient-indigo-to, #4f46e5))",
+};
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2b2a52]";
 

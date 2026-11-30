@@ -695,7 +695,7 @@ function DeckFlipCards({ cards }: { cards: FlipCardType[] }) {
           <button
             type="button"
             onClick={removeTop}
-            className="order-1 flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[linear-gradient(135deg,#5a55e6,#3b36c4)] px-[22px] text-[15px] font-extrabold text-white shadow-[0_8px_16px_-8px_rgba(59,54,196,0.6)] sm:order-2 sm:h-[46px] sm:w-auto"
+            className="order-1 flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[linear-gradient(135deg,#5a55e6,#3b36c4)] px-[22px] text-[15px] font-extrabold text-white shadow-[0_8px_16px_-8px_rgba(59,54,196,0.6)] dark:bg-[linear-gradient(135deg,var(--gradient-indigo-to),var(--gradient-indigo-from))] sm:order-2 sm:h-[46px] sm:w-auto"
           >
             {t3("button.answeredNext")} <ArrowRight size={18} />
           </button>

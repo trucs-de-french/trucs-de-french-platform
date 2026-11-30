@@ -6017,7 +6017,7 @@ button.scene-bar:active .scene-bar-toggle {
    не клікабельна (plain <span>, block-navigation.tsx), фокус-кільця тут
    немає взагалі. */
 .dark .task-plaque {
-  background: linear-gradient(135deg, #1a1640, #4b46da);
+  background: linear-gradient(135deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
   background-clip: padding-box;
   border: var(--glass-panel-border-width, 1px) solid var(--gold-border-90);
   color: #f6dc8e;
@@ -6025,7 +6025,7 @@ button.scene-bar:active .scene-bar-toggle {
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .task-plaque {
-    background: linear-gradient(135deg, #1a1640, #4b46da);
+    background: linear-gradient(135deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
     background-clip: padding-box;
     border: var(--glass-panel-border-width, 1px) solid var(--gold-border-90);
     color: #f6dc8e;
@@ -9101,12 +9101,12 @@ button.scene-bar:active .scene-bar-toggle {
   }
 }
 .dark .error-review-progress-fill {
-  background: linear-gradient(90deg, #3a36a0, #4b46da);
+  background: linear-gradient(90deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
   box-shadow: 0 0 8px rgba(217, 183, 101, 0.28);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .error-review-progress-fill {
-    background: linear-gradient(90deg, #3a36a0, #4b46da);
+    background: linear-gradient(90deg, var(--gradient-indigo-from), var(--gradient-indigo-to));
     box-shadow: 0 0 8px rgba(217, 183, 101, 0.28);
   }
 }
@@ -11820,6 +11820,17 @@ button.scene-bar:active .scene-bar-toggle {
   background: linear-gradient(90deg, #5a55e6, #3b36c4);
   transition: width 200ms ease-out;
 }
+/* Задача "blue/indigo unification, step 5" (owner report) — ЛИШЕ темна
+   тема: той самий градієнт тепер на спільній індиго-парі. Світла тема
+   лишається на базовому правилі вище, без змін. */
+.dark .chrono-progress-fill {
+  background: linear-gradient(90deg, var(--gradient-indigo-to), var(--gradient-indigo-from));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .chrono-progress-fill {
+    background: linear-gradient(90deg, var(--gradient-indigo-to), var(--gradient-indigo-from));
+  }
+}
 
 /* Попередження "Номер X використано кілька разів" (задача "дублікати
    номерів") — під рядком прогресу, лише доки є дублікат і вправу ще не
@@ -13908,8 +13919,12 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   --cabinet-ghost-bg-hover: rgba(217, 183, 101, 0.1);
   --cabinet-link: #f3d98b;
   --cabinet-focus-ring: rgba(217, 183, 101, 0.35);
-  --cabinet-continue-from: var(--surface-4);
-  --cabinet-continue-to: #4b46da;
+  /* Задача "blue/indigo unification, step 5" (owner report) — завершує
+     крок 2: обидва кінці градієнта continue-card тепер на спільній
+     індиго-парі (було: from на --surface-4, to лишався літералом
+     #4b46da — свідомо не чіпався тоді, бо крок 2 не включав градієнти). */
+  --cabinet-continue-from: var(--gradient-indigo-from);
+  --cabinet-continue-to: var(--gradient-indigo-to);
 }
 
 /* Базова картка Home-віджетів (statTile/continue/chart/redo/profile/exam/

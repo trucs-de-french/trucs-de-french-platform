@@ -92,7 +92,10 @@ export function LibraryCarousel({ lang, items }: { lang: UiLang; items: NewLibra
               ) : (
                 <div
                   className="flex h-full w-full items-center justify-center"
-                  style={{ background: "linear-gradient(135deg, #4b46da, #2f2c6b)" }}
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--gradient-indigo-to, #4b46da), var(--gradient-indigo-from, #2f2c6b))",
+                  }}
                 >
                   <Film size={36} className="text-white" style={{ opacity: 0.35 }} aria-hidden="true" />
                 </div>

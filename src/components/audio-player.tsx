@@ -135,7 +135,9 @@ export function AudioPlayer({
     if (audioRef.current) audioRef.current.playbackRate = rate;
   }
 
-  const cardStyle = { background: "linear-gradient(135deg, #2b2a52, #4f46e5)" };
+  const cardStyle = {
+    background: "linear-gradient(135deg, var(--gradient-indigo-from, #2b2a52), var(--gradient-indigo-to, #4f46e5))",
+  };
 
   if (loadError) {
     return (

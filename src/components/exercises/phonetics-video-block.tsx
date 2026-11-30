@@ -51,7 +51,10 @@ export function PhoneticsVideoBlock({ media }: { media: PhoneticsMedia }) {
             style={
               thumbnail
                 ? { backgroundImage: `url(${thumbnail})`, backgroundSize: "cover", backgroundPosition: "center" }
-                : { background: "linear-gradient(135deg, #4f46e5, #7c3aed)" }
+                : {
+                    background:
+                      "linear-gradient(135deg, var(--gradient-indigo-to, #4f46e5), var(--gradient-indigo-from, #7c3aed))",
+                  }
             }
           >
             <span className="absolute inset-0 bg-black/20 transition group-hover:bg-black/30" />
