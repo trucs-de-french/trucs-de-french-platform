@@ -37,6 +37,7 @@ import { ReorderExercise } from "./reorder";
 import { ChronologicalOrderExercise } from "./chronological-order";
 import { SortColumnsExercise } from "./sort-columns";
 import { CheckboxGridExercise } from "./checkbox-grid";
+import { OpenAnswerCheckExercise } from "./open-answer-check";
 import type {
   MultipleChoicePublic,
   FillBlankPublic,
@@ -53,6 +54,7 @@ import type {
   ChronologicalOrderPublic,
   SortColumnsPublic,
   CheckboxGridPublic,
+  OpenAnswerPublic,
 } from "@/lib/exercises/types";
 
 // Три порожні стани (пілот, частина 2) — розрізняються за тим, чи студент
@@ -358,6 +360,17 @@ function ErrorReviewPractice({
         <ListeningExercise
           taskId={entry.taskId}
           config={entry.config as unknown as ListeningPublic}
+          pointsVisible={false}
+          hidePoints
+          plaqueText={plaqueText}
+          practice={{ onlyItemIds: entry.remainingItemIds, failedAttempts: entry.failedAttempts }}
+        />
+      );
+    case "open_answer":
+      return (
+        <OpenAnswerCheckExercise
+          taskId={entry.taskId}
+          config={entry.config as unknown as OpenAnswerPublic}
           pointsVisible={false}
           hidePoints
           plaqueText={plaqueText}

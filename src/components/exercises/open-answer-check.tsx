@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import type { OpenAnswerPublic, OpenAnswerDetail, GradeResult } from "@/lib/exercises/types";
+import type { OpenAnswerPublic, OpenAnswerDetail, OpenAnswerAnswer, GradeResult } from "@/lib/exercises/types";
 import { HintBulb, HintUsedBadge } from "./hint-bulb";
 import { hintExplanationText } from "./hint-explanation";
 import { useExerciseCheck } from "./use-exercise-check";
+import { usePracticeCheck } from "./use-practice-check";
 import { DEFAULT_INSTRUCTIONS, DEFAULT_TRANSLATION_EN, taskTranslationLine } from "@/lib/exercises/default-instructions";
 import { TaskPanelHeader } from "./task-panel-header";
 import { BUTTON_CHECK } from "@/lib/button-styles";
@@ -20,6 +21,8 @@ import { unevenPointsFlags } from "@/lib/exercises/uneven-points";
 import { headerPointsState } from "@/lib/exercises/header-points";
 import { useT } from "@/lib/i18n/context";
 import { CARD_BLOCK_MAX, splitEvenly } from "@/lib/exercises/exercise-blocks";
+import { shownPracticeItemIds, prunePracticeResults, practiceAttemptFooterState } from "@/lib/exercises/error-review";
+import { PracticeAttemptFooter } from "./practice-attempt-footer";
 
 // Плитки toggle-картки "Правильні відповіді" — одна плитка на питання:
 // текст питання + прийнятний(і) варіант(и) відповіді підсвічені (кілька
@@ -43,6 +46,16 @@ import { useCheckConfirm, CheckConfirmBar } from "./check-confirm";
 type OpenAnswerResult = Extract<GradeResult, { detail: OpenAnswerDetail }>;
 type PublicQuestion = OpenAnswerPublic["questions"][number];
 
+// Задача "open_answer practice mode" — режим практики "Робота над
+// помилками" (той самий принцип, що ListeningPracticeProps/
+// FillBlankPracticeProps: елемент тут question.id, стабільний,
+// самодостатній — answers лишаються на сервері, компонент фільтрує
+// санітизований config сам, без ForPractice-звуження).
+export type OpenAnswerPracticeProps = {
+  onlyItemIds: string[];
+  failedAttempts: Record<string, number>;
+};
+
 // На відміну від EssayCheckExercise (essay_check, AI/Gemini-перевірка
 // розгорнутого тексту), тут коротка відповідь звіряється з фіксованим
 // списком прийнятних варіантів — той самий принцип, що для одного пропуску
@@ -56,6 +69,7 @@ export function OpenAnswerCheckExercise({
   onResult,
   hidePoints,
   isDelf,
+  practice,
 }: {
   taskId: string;
   config: OpenAnswerPublic;
@@ -67,6 +81,7 @@ export function OpenAnswerCheckExercise({
   // поза DELF лишається видимою лише на питаннях, чиї бали відрізняються
   // від типових у цій вправі (unevenPointsFlags нижче).
   isDelf?: boolean;
+  practice?: OpenAnswerPracticeProps;
 }) {
   const { t, lang } = useT();
   const unevenFlags = useMemo(() => unevenPointsFlags(config.questions.map((q) => q.points)), [config.questions]);
@@ -81,6 +96,52 @@ export function OpenAnswerCheckExercise({
   const [hintShown, setHintShown] = useState<Set<string>>(new Set());
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const diacritics = useDiacriticsPopup<string>();
+
+  // ==== Режим практики (onlyItemIds) — той самий принцип, що
+  // fill-blank.tsx/listening.tsx: плаский список лише помилкових питань,
+  // один спільний "Перевірити" на всі показані, independent від
+  // single/блочної гілки нижче (answers/hintShown — ті самі, спільні
+  // хуки, що й звичайний режим; жодного окремого стейту для практики).
+  const isPractice = !!practice;
+  const [practiceSnapshotIds] = useState<string[]>(() => practice?.onlyItemIds ?? []);
+  const practiceCheck = usePracticeCheck(taskId);
+  const [practiceResults, setPracticeResults] = useState<Record<string, boolean>>({});
+  const [practiceFailedAttempts, setPracticeFailedAttempts] = useState<Record<string, number>>(
+    practice?.failedAttempts ?? {}
+  );
+  const practiceQuestions = isPractice
+    ? config.questions.filter((q) =>
+        shownPracticeItemIds(practiceSnapshotIds, practice!.onlyItemIds, practiceResults).includes(q.id)
+      )
+    : [];
+  const onlyItemIdsKey = practice?.onlyItemIds.join(",") ?? "";
+  const [prevOnlyItemIdsKey, setPrevOnlyItemIdsKey] = useState(onlyItemIdsKey);
+  if (isPractice && onlyItemIdsKey !== prevOnlyItemIdsKey) {
+    setPrevOnlyItemIdsKey(onlyItemIdsKey);
+    setPracticeResults((prev) => prunePracticeResults(prev, practice!.onlyItemIds, practiceSnapshotIds));
+  }
+  // Задача "stay until next open", п.4 — submit/кнопка стосуються лише
+  // ще не "corrected-here" питань.
+  const practiceQuestionsToSubmit = practiceQuestions.filter((q) => practiceResults[q.id] !== true);
+  async function submitPractice() {
+    const itemIds = practiceQuestionsToSubmit.map((q) => q.id);
+    const answer: OpenAnswerAnswer = practiceQuestionsToSubmit.map((q) => ({
+      questionId: q.id,
+      value: answers[q.id] ?? "",
+      hintUsed: hintShown.has(q.id),
+    }));
+    const r = await practiceCheck.check(itemIds, answer);
+    if (!r) return;
+    setPracticeResults((prev) => {
+      const next = { ...prev };
+      for (const x of r.results) next[x.itemId] = x.correct;
+      return next;
+    });
+    setPracticeFailedAttempts(r.failedAttempts);
+    // Задача "unify attempt/reveal behaviour" — без автоматичного
+    // розкриття (shouldAutoReveal, error-review.ts, завжди false), лише
+    // кнопкою "Відповідь" (reveal(id, true)).
+  }
 
   function showHint(id: string) {
     setHintShown((prev) => new Set(prev).add(id));
@@ -320,6 +381,74 @@ export function OpenAnswerCheckExercise({
         activeBlockOrSingleResult?.pointsEarned,
         lang
       );
+  // Режим практики — ЄДИНЕ питання, без BlockTabs/TaskPanelHeader (той
+  // самий принцип, що 7 "живих" типів без власного заголовка в практиці
+  // — error-review.ts: shouldRenderWrapperHeader, open_answer не входить
+  // у жоден із двох Set там, тож обгортка (ErrorReviewPractice) сама
+  // малює BlockTabs/TaskPanelHeader для цього типу, цей компонент — ні).
+  // renderQuestion — ТОЙ САМИЙ рендер картки, що звичайний режим вище:
+  // correctAnswers у синтетичному qDetail нижче ЗАВЖДИ порожній (renderQuestion
+  // сам його ніколи не показує, лише isCorrect/hintUsed/points — перевірено;
+  // справжні прийняті відповіді студент бачить лише через
+  // practiceCheck.revealed нижче, ПІСЛЯ явного розкриття).
+  if (isPractice) {
+    return (
+      <div className={EXERCISE_STACK}>
+        <div className={`flex flex-col ${itemsGapClass}`}>
+          {practiceQuestions.map((q) => {
+            const isCorrect = practiceResults[q.id];
+            const attempts = practiceFailedAttempts[q.id] ?? 0;
+            const itemRevealed = practiceCheck.revealed[q.id];
+            const practiceDetail: OpenAnswerDetail["questions"][number] | undefined =
+              isCorrect === undefined
+                ? undefined
+                : {
+                    id: q.id,
+                    question: q.question,
+                    studentAnswer: answers[q.id] ?? "",
+                    correctAnswers: [],
+                    isCorrect,
+                    points: q.points,
+                    hintUsed: hintShown.has(q.id),
+                  };
+            return (
+              <div key={q.id} className="flex flex-col gap-1">
+                {renderQuestion(q, practiceDetail, isCorrect === true)}
+                <PracticeAttemptFooter
+                  state={practiceAttemptFooterState(isCorrect, itemRevealed)}
+                  failedAttempts={attempts}
+                  onReveal={() => practiceCheck.reveal(q.id, true)}
+                  revealDisabled={!!practiceCheck.revealPending[q.id]}
+                >
+                  {itemRevealed && (
+                    <p className="text-sm dark:text-[var(--text-muted-caption)]">
+                      <span className="correct-answer-label">{t("answer.correctAnswerLabel")} </span>
+                      <span className="correct-answer-word text-[#3b36c4]">{itemRevealed.join(" / ")}</span>
+                    </p>
+                  )}
+                </PracticeAttemptFooter>
+              </div>
+            );
+          })}
+        </div>
+
+        {practiceQuestionsToSubmit.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={submitPractice}
+              disabled={practiceCheck.pending}
+              className={`self-start ${BUTTON_CHECK}`}
+            >
+              {practiceCheck.pending ? t("button.checking") : t("button.check")}
+            </button>
+            {practiceCheck.error && <p className="text-sm text-red-600 dark:text-red-400">{practiceCheck.error}</p>}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const checkButtonEl = useBlocks && !activeBlockResult ? (
     <button
       type="button"

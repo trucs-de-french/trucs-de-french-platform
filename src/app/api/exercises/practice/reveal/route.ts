@@ -9,6 +9,7 @@ import {
   getTableFillRows,
   getDragDropSentences,
   getReorderSequences,
+  getOpenAnswerQuestions,
 } from "@/lib/exercises/sanitize";
 import type {
   FillBlankConfig,
@@ -26,6 +27,7 @@ import type {
   ChronologicalOrderConfig,
   SortColumnsConfig,
   CheckboxGridConfig,
+  OpenAnswerConfig,
 } from "@/lib/exercises/types";
 
 // Розкриття правильної відповіді в режимі практики — той самий шаблон, що
@@ -189,6 +191,20 @@ export async function POST(request: Request) {
     }
     const correctOptions = question.options.filter((o) => o.correct).map((o) => o.text);
     return NextResponse.json({ answer: correctOptions });
+  }
+
+  if (task.type === "open_answer") {
+    // getOpenAnswerQuestions (той самий нормалізатор, що error-review.ts/
+    // sanitize.ts/grade.ts) — УСІ прийнятні варіанти (answers — масив
+    // окремих повних рядків, не pipe-синтаксис одного значення, як
+    // fill_blank/table_fill/drag_drop вище, тож тут, як і word_choice,
+    // показуємо весь список, не лише перший).
+    const config = task.config as OpenAnswerConfig;
+    const question = getOpenAnswerQuestions(config).find((q) => q.id === itemId);
+    if (!question) {
+      return NextResponse.json({ error: "Некоректний елемент" }, { status: 400 });
+    }
+    return NextResponse.json({ answer: question.answers });
   }
 
   // whole-режим (частина 7, хвиля 3) — itemId тут завжди WHOLE_TASK_ITEM_ID

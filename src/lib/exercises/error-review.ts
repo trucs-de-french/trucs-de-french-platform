@@ -3,7 +3,14 @@
 // і майбутнього клієнта (частина 2, редизайн вигляду). Жодна з них не читає
 // БД і не має побічних ефектів.
 
-import { BLANK_RE, getMultipleChoiceItems, getMatchingPairs, getDragDropSentences, getTableFillRows } from "./sanitize";
+import {
+  BLANK_RE,
+  getMultipleChoiceItems,
+  getMatchingPairs,
+  getDragDropSentences,
+  getTableFillRows,
+  getOpenAnswerQuestions,
+} from "./sanitize";
 
 // Типи, виключені зі списку "Робота над помилками" взагалі (essay_check —
 // окрема DELF-перевірка Gemini; word_search/crossword/karaoke — ціла
@@ -21,8 +28,12 @@ export const ERROR_REVIEW_EXCLUDED_TASK_TYPES = [
 // Пілот: повна реалізація режиму "items" (переробка лише неправильних
 // елементів) — частина 1 (multiple_choice, fill_blank), частина 3
 // (true_false, word_choice, letter_gaps), частина 4 (letter_rearrangement),
-// частина 5 (matching). Решта типів класифікації "items" нижче тимчасово
-// повертають "whole", доки не реалізовані.
+// частина 5 (matching), частина 6 (table_fill, drag_drop, image_match,
+// listening), задача "open_answer practice mode" (open_answer — востаннє
+// лишався в тимчасовому ITEMS_MODE_TASK_TYPES нижче, доки не отримав
+// реальний mistakeItemIds/itemsInDetail/currentIdBasedIds; тепер список
+// нижче — повний набір items-типів, ITEMS_MODE_TASK_TYPES видалено
+// цілком, бо порожній).
 export const PRACTICE_ITEMS_TASK_TYPES = [
   "multiple_choice",
   "fill_blank",
@@ -35,15 +46,9 @@ export const PRACTICE_ITEMS_TASK_TYPES = [
   "drag_drop",
   "image_match",
   "listening",
+  "open_answer",
 ] as const;
 export type PracticeItemsTaskType = (typeof PRACTICE_ITEMS_TASK_TYPES)[number];
-
-// Повна класифікація "items" (мета-ціль пілота, задача 2) — елементи, що
-// підлягають переробці поокремо. Наразі лише PRACTICE_ITEMS_TASK_TYPES з
-// цього списку мають реальну реалізацію mistakeItemIds/itemsInDetail —
-// решта тут лише документує майбутній план, reviewMode() для них повертає
-// "whole".
-const ITEMS_MODE_TASK_TYPES = ["open_answer"] as const;
 
 // Класифікація "whole" (переробляється ЦІЛЕ завдання, не елемент) —
 // остаточна, не тимчасова. Розширюється по одному типу за раз (частина 7,
@@ -72,7 +77,7 @@ export function isWholePracticeTaskType(taskType: string): taskType is WholePrac
 // (scenes/[sceneId]/page.tsx), звідси й винесено: обидва місця МАЮТЬ лишатись
 // синхронізованими (той самий isPracticeItemsTaskType(t) || isWholePracticeTaskType(t)),
 // бо лише ці типи мають гілку практики в error-review-block.tsx/practice/check —
-// reviewMode()==="whole" для НЕпідтримуваних типів (open_answer тощо) теж
+// reviewMode()==="whole" для НЕпідтримуваних типів (майбутні невідомі типи) теж
 // true, але практики для них немає. Використовується standalone-сторінкою
 // "Робота над помилками" (mistakes-overview.ts) для того самого списку, що
 // вже рендерить сценова сторінка.
@@ -92,7 +97,6 @@ export function reviewMode(taskType: string): ReviewMode {
   if ((ERROR_REVIEW_EXCLUDED_TASK_TYPES as readonly string[]).includes(taskType)) return "none";
   if ((PRACTICE_ITEMS_TASK_TYPES as readonly string[]).includes(taskType)) return "items";
   if ((WHOLE_MODE_TASK_TYPES as readonly string[]).includes(taskType)) return "whole";
-  if ((ITEMS_MODE_TASK_TYPES as readonly string[]).includes(taskType)) return "whole"; // тимчасово, до реалізації
   return "whole";
 }
 
@@ -192,6 +196,16 @@ type ListeningDetailLike = {
   questions: { id: string; options: { correct: boolean; selected: boolean }[] }[];
 };
 
+// Питання — елемент open_answer (задача "open_answer practice mode"), той
+// самий верхній ключ "questions", що listening вище, але форма елемента
+// інша (isCorrect напряму з gradeOpenAnswer, не options) — gated на
+// taskType === "open_answer" ПЕРЕД перевіркою форми, тож ніколи не
+// плутається з listening (той самий принцип розрізнення за taskType, що
+// всі інші типи тут, а не shape-sniffing). gradeOpenAnswer теж НЕ скоупить
+// питання за присутністю в answer (завжди ВСІ questions config) —
+// open_answer не підтримує блоки взагалі.
+type OpenAnswerDetailLike = { questions: { id: string; isCorrect: boolean }[] };
+
 // Ідентифікатори елементів, що в цьому detail НЕПРАВИЛЬНІ (не отримали
 // повних балів). null — тип поки не підтримує "items"-розбір (reviewMode
 // для нього і так "whole"/"none", викликати для нього цю функцію не варто).
@@ -255,6 +269,10 @@ export function mistakeItemIds(taskType: string, detail: unknown): string[] | nu
     return (d as ListeningDetailLike).questions
       .filter((q) => !q.options.every((o) => o.correct === o.selected))
       .map((q) => q.id);
+  }
+
+  if (taskType === "open_answer" && Array.isArray(d.questions)) {
+    return (d as OpenAnswerDetailLike).questions.filter((q) => !q.isCorrect).map((q) => q.id);
   }
 
   return null;
@@ -347,6 +365,10 @@ export function itemsInDetail(taskType: string, detail: unknown): string[] | nul
     return (d as ListeningDetailLike).questions.map((q) => q.id);
   }
 
+  if (taskType === "open_answer" && Array.isArray(d.questions)) {
+    return (d as OpenAnswerDetailLike).questions.map((q) => q.id);
+  }
+
   return null;
 }
 
@@ -396,6 +418,13 @@ function currentIdBasedIds(taskType: string, config: Record<string, unknown>): s
       return Array.isArray(config.items) ? (config.items as { id: string }[]).map((i) => i.id) : [];
     case "listening":
       return Array.isArray(config.questions) ? (config.questions as { id: string }[]).map((q) => q.id) : [];
+    case "open_answer":
+      // getOpenAnswerQuestions (не сирий config.questions) — той самий
+      // нормалізатор, що sanitize.ts/grade.ts уже використовують для
+      // цього типу (враховує легасі одно-питанну форму {question,answers}
+      // без масиву questions, той самий принцип, що getMatchingPairs/
+      // getTableFillRows/getDragDropSentences вище).
+      return getOpenAnswerQuestions(config as never).map((q) => q.id);
     default:
       return null;
   }

@@ -219,15 +219,23 @@ export function summarizeMistake(feedback: unknown, lang: UiLang): React.ReactNo
         : t(lang, "mistakeSummary.allAnswersCorrect");
     }
 
-    // open_answer: { question, correctAnswers, isCorrect }
+    // open_answer: { question, correctAnswers, isCorrect } — задача
+    // "open_answer practice mode": цей тип тепер reviewMode()==="items"
+    // (error-review.ts), тож summarizeMistake() для нього більше НЕ
+    // викликається взагалі (scenes/[productId]/page.tsx:
+    // summary: mode==="items" ? null : summarizeMistake(...)) — цей
+    // виклик сюди не доходить. Гілка лишена тут як захист в глибину (на
+    // випадок майбутнього прямого виклику поза тим єдиним місцем): той
+    // самий принцип приховування, що items-типи вище (multiple_choice/
+    // listening) — лише кількість, НЕ прийняті відповіді (correctAnswers
+    // раніше друкувався напряму, до того як студент виправив чи розкрив
+    // відповідь).
     if ("correctAnswers" in first) {
       const wrong = (
         questions as { correctAnswers: string[]; isCorrect: boolean }[]
       ).filter((q) => !q.isCorrect);
       return wrong.length
-        ? t(lang, "mistakeSummary.correctAnswers", {
-            list: wrong.map((q) => q.correctAnswers.join(" / ")).join("; "),
-          })
+        ? t(lang, "mistakeSummary.wrongAnswersCount", { n: wrong.length })
         : t(lang, "mistakeSummary.allQuestionsCorrect");
     }
   }

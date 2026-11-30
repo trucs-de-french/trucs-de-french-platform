@@ -20,6 +20,7 @@ import type {
   DragDropDetail,
   ImageMatchDetail,
   ListeningDetail,
+  OpenAnswerDetail,
 } from "@/lib/exercises/types";
 
 // Режим практики "Робота над помилками" — переробка ЛИШЕ неправильних
@@ -196,6 +197,19 @@ export async function POST(request: Request) {
       results = itemIds.map((itemId) => {
         const q = detail.questions.find((x) => x.id === itemId);
         return { itemId, correct: !!q && q.options.every((o) => o.correct === o.selected) };
+      });
+      break;
+    }
+    case "open_answer": {
+      // За question.id — gradeAnswer("open_answer", config, answer) вище
+      // (gradeOpenAnswer, grade.ts) уже звірив кожну відповідь проти
+      // АКТУАЛЬНОГО серверного config.questions[].answers (ніколи з
+      // клієнта), detail.questions[].isCorrect тут лише читається, той
+      // самий принцип, що multiple_choice/listening вище.
+      const detail = graded.detail as OpenAnswerDetail;
+      results = itemIds.map((itemId) => {
+        const q = detail.questions.find((x) => x.id === itemId);
+        return { itemId, correct: !!q?.isCorrect };
       });
       break;
     }

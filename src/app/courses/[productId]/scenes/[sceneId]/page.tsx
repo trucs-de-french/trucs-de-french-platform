@@ -611,17 +611,18 @@ export default async function ScenePage({
     })
   );
   // Картки блоку "Робота над помилками" (ErrorReviewBlock, клієнтський
-  // компонент нижче) — для items-типів передаємо санітизований config
+  // компонент нижче) — для items-типів (тепер включно з open_answer,
+  // задача "open_answer practice mode") передаємо санітизований config
   // (sanitizeConfigForStudent, той самий, що вже рендерить вправу вище на
   // сторінці), щоб inline-практика могла показати ТОЙ САМИЙ студентський
-  // компонент (MultipleChoiceExercise/FillBlankExercise) з onlyItemIds; для
-  // whole-типів з реальною практикою (частина 7, хвиля 3) — ТОЙ САМИЙ
-  // sanitizeConfigForStudent (перемішаний/порожній початковий стан, як при
-  // звичайному проходженні — те, що задача явно вимагає), без summary
-  // (summarizeMistake показав би готову правильну відповідь ДО практики —
-  // спойлер, якого items-типи й так уникають); для решти whole-типів
-  // (open_answer — тимчасовий фолбек reviewMode, майбутні невідомі типи) —
-  // старий шлях без змін: короткий опис з summarizeMistake, без config.
+  // компонент (MultipleChoiceExercise/FillBlankExercise/OpenAnswerCheckExercise)
+  // з onlyItemIds; для whole-типів з реальною практикою (частина 7, хвиля 3)
+  // — ТОЙ САМИЙ sanitizeConfigForStudent (перемішаний/порожній початковий
+  // стан, як при звичайному проходженні — те, що задача явно вимагає), без
+  // summary (summarizeMistake показав би готову правильну відповідь ДО
+  // практики — спойлер, якого items-типи й так уникають); для решти
+  // whole-типів (майбутні невідомі типи, без реальної практики) — старий
+  // шлях без змін: короткий опис з summarizeMistake, без config.
   const errorReviewEntries = sceneMistakes.map((m) => {
     const review = errorReviewByTask.get(m.task_id)!;
     const taskType = taskTypeById.get(m.task_id) ?? "";
