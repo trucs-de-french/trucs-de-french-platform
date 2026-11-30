@@ -23177,6 +23177,19 @@ button.cabinet-nav-item {
     background: var(--cabinet-panel-bg);
   }
 }
+/* Задача "word pool fill matches sidebar" (owner report) — ЛИШЕ кабінет:
+   .word-pool переходить на var(--cabinet-frame-from), той самий токен,
+   що й сайдбар (--surface-2, #13164a). Лише background-color — рамка
+   (dashed, gold), border-width/radius, padding, тінь і всі стани
+   (чипи, слоти, пілюля лічильника) не чіпаються тут. */
+.dark .cabinet-panel .word-pool {
+  background: var(--cabinet-frame-from);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .word-pool {
+    background: var(--cabinet-frame-from);
+  }
+}
 /* Задача "unify all cabinet card fills to #13164a" (owner report) —
    перепідключає --card-bg на --cabinet-card-fill ЛИШЕ всередині
    .cabinet-panel: усі консюменти --card-bg (ITEM_CARD_WRAP, WORD_CARD,
