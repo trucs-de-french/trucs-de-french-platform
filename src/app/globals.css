@@ -8919,6 +8919,33 @@ button.scene-bar:active .scene-bar-toggle {
     border-width: 0.5px;
   }
 }
+/* Задача "number badge variant 2" (owner report) — ЛИШЕ відкрита практична
+   панель кабінету (.mistakes-scene-panel-gap, /cabinet/mistakes/[sceneId]):
+   номерний бейдж переходить на --cabinet-panel-bg (той самий колір, що
+   панель, замість --badge-bg/--dark-blue-fill) і новий приглушено-золотий
+   --cabinet-badge-border — жоден з існуючих --gold-border-* не дає такого
+   відтінку ПОВЕРХ нового карткового фону #13164a/#201f5c (усі компоновані
+   значення виходять сіро-лавандовими, не теплим золотом), тож це свій
+   суцільний токен, не похідна альфа-рамка. Колір цифри лишається
+   --gold-border-dark (#f3d98b, той самий солідний токен, що й раніше —
+   не новий літерал). correct/--incorrect стани виключені тим самим
+   :not(), що базове правило вище, — лишаються суцільними зеленим/
+   червоним, не чіпаються. border-width (1px/0.5px Retina) лишається на
+   базовому правилі вище, не дублюється тут. */
+.dark .mistakes-scene-panel-gap .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
+  --cabinet-badge-border: #8a7a45;
+  background: var(--cabinet-panel-bg);
+  border-color: var(--cabinet-badge-border);
+  color: var(--gold-border-dark);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .mistakes-scene-panel-gap .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
+    --cabinet-badge-border: #8a7a45;
+    background: var(--cabinet-panel-bg);
+    border-color: var(--cabinet-badge-border);
+    color: var(--gold-border-dark);
+  }
+}
 /* Бейдж ПОНАД фото (.image-match-card-badge, image_match/chronological_order
    image-режим) — та сама темна рамка/золота літера, але напівпрозорий фон
    (--badge-bg-photo), щоб золота літера лишалась читабельною на світлому
