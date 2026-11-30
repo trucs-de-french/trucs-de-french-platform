@@ -294,6 +294,18 @@
      phonetics). */
   --plaque-gradient-from: #1a1640;
   --plaque-gradient-to: #4b46da;
+  /* Задача "promote number badge look everywhere" (owner report) —
+     вигляд, що раніше був лише кабінетним перебиттям (--cabinet-badge-
+     border всередині .mistakes-scene-panel-gap), тепер стає базовим для
+     .item-number-badge/.table-fill-row-b-num в УСІХ темних місцях. Нові
+     токени, не --badge-bg/--badge-border/--badge-text — ті читає й
+     .counter-pill:has(.counter-pill-current) (лічильник "1/52"
+     vocab_quiz) і --chip-done-text/-border (.mistakes-chip--fixed), не
+     номерні бейджі взагалі, тож їх лишаю незмінними. */
+  --number-badge-fill: var(--surface-1);
+  --number-badge-border: #8a7a45;
+  --number-badge-border-width: 1.5px;
+  --number-badge-text: var(--gold-border-dark);
   /* Спільна opaque-поверхня "картка на панелі" для елементів, що мають
      лишатись ЦИМ конкретним темно-індиго "склом", не --dark-blue-fill:
      flip-cards.tsx (грані + шари стопки деки, ANSWER_CARD_DEFAULT сітки
@@ -468,6 +480,10 @@
     --gradient-indigo-to: #4545c4;
     --plaque-gradient-from: #1a1640;
     --plaque-gradient-to: #4b46da;
+    --number-badge-fill: var(--surface-1);
+    --number-badge-border: #8a7a45;
+    --number-badge-border-width: 1.5px;
+    --number-badge-text: var(--gold-border-dark);
     --dark-surface-fill: #141944;
     --dark-surface-fill-translucent: rgba(20, 25, 68, 0.82);
     --dark-surface-fill-glass: rgba(20, 25, 68, 0.8);
@@ -8641,37 +8657,38 @@ button.scene-bar:active .scene-bar-toggle {
   font-weight: 700;
   flex-shrink: 0;
 }
-/* Задача "variant 5: number/letter badges in dark theme" — та сама
-   форма, що .item-number-badge (--badge-bg/--badge-border/--badge-text),
-   лише розмір/шрифт лишаються СВОЇМИ (22px/12px, вище) — ця картка мала
+/* Задача "variant 5: number/letter badges in dark theme", пізніше
+   "promote number badge look everywhere" — та сама форма, що
+   .item-number-badge (--number-badge-fill/-border/-text, вище), лише
+   розмір/шрифт лишаються СВОЇМИ (22px/12px, вище) — ця картка мала
    інший, окремий indigo-варіант і в світлій темі (#ebebfa/#3b36c4, вище,
    незмінний), тож спільна точка між нею й .item-number-badge — ЛИШЕ
    набір темних токенів, не сам клас. box-sizing:border-box — рамка не
    збільшує 22px. */
 .dark .table-fill-row-b-num {
   box-sizing: border-box;
-  background: var(--badge-bg);
-  border: 1px solid var(--badge-border);
-  color: var(--badge-text);
+  background: var(--number-badge-fill);
+  border: var(--number-badge-border-width) solid var(--number-badge-border);
+  color: var(--number-badge-text);
   font-weight: 500;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .table-fill-row-b-num {
     box-sizing: border-box;
-    background: var(--badge-bg);
-    border: 1px solid var(--badge-border);
-    color: var(--badge-text);
+    background: var(--number-badge-fill);
+    border: var(--number-badge-border-width) solid var(--number-badge-border);
+    color: var(--number-badge-text);
     font-weight: 500;
   }
 }
 @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
   .dark .table-fill-row-b-num {
-    border-width: 0.5px;
+    border-width: 1px;
   }
 }
 @media (prefers-color-scheme: dark) and (min-resolution: 2dppx), (prefers-color-scheme: dark) and (-webkit-min-device-pixel-ratio: 2) {
   :root:not(.light) .table-fill-row-b-num {
-    border-width: 0.5px;
+    border-width: 1px;
   }
 }
 .table-fill-row-b-arrow {
@@ -8916,11 +8933,16 @@ button.scene-bar:active .scene-bar-toggle {
 .item-number-badge--incorrect {
   background: #dc2626;
 }
-/* Задача "variant 5: number/letter badges in dark theme" (owner report) —
-   темна тема: суцільний темний фон картки (--badge-bg) + тонка рамка
-   кольору рамок картки (--badge-border), БЕЗ золотого кільця (попередній
-   box-shadow/border нижче прибрані) і БЕЗ indigo-градієнта (попередній
-   background нижче перебитий). Літера/цифра — золота (--badge-text),
+/* Задача "variant 5: number/letter badges in dark theme" (owner report),
+   пізніше "promote number badge look everywhere" (owner report) —
+   темна тема: суцільний темний фон (--number-badge-fill) + золотава
+   рамка (--number-badge-border, раніше кабінетний --cabinet-badge-
+   border, тепер базове значення всюди), 1.5px/1px на Retina (раніше
+   1px/0.5px на спільних --badge-bg/--badge-border — той вигляд тепер
+   лишається лише в .counter-pill:has(.counter-pill-current) і
+   --chip-done-*, що й досі читають --badge-bg/--badge-border/--badge-
+   text напряму, не чіпаються). Літера/цифра — --number-badge-text
+   (той самий --gold-border-dark, що вже був у кабінетному варіанті),
    font-weight 500 (було 800 — лише темна тема, світлий 800 на білому
    тексті лишається незмінним). box-sizing:border-box — рамка не збільшує
    зовнішній діаметр кружка (26px лишається 26px скрізь, 22px на
@@ -8929,28 +8951,28 @@ button.scene-bar:active .scene-bar-toggle {
    перевірки, лишаються своїми суцільними кольорами, як і раніше). */
 .dark .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
   box-sizing: border-box;
-  background: var(--badge-bg);
-  border: 1px solid var(--badge-border);
-  color: var(--badge-text);
+  background: var(--number-badge-fill);
+  border: var(--number-badge-border-width) solid var(--number-badge-border);
+  color: var(--number-badge-text);
   font-weight: 500;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
     box-sizing: border-box;
-    background: var(--badge-bg);
-    border: 1px solid var(--badge-border);
-    color: var(--badge-text);
+    background: var(--number-badge-fill);
+    border: var(--number-badge-border-width) solid var(--number-badge-border);
+    color: var(--number-badge-text);
     font-weight: 500;
   }
 }
 @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
   .dark .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
-    border-width: 0.5px;
+    border-width: 1px;
   }
 }
 @media (prefers-color-scheme: dark) and (min-resolution: 2dppx), (prefers-color-scheme: dark) and (-webkit-min-device-pixel-ratio: 2) {
   :root:not(.light) .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
-    border-width: 0.5px;
+    border-width: 1px;
   }
 }
 /* Задача "number badge variant 2" (owner report) — ЛИШЕ відкрита практична
@@ -8970,7 +8992,11 @@ button.scene-bar:active .scene-bar-toggle {
    Retina, трохи товщі за базові 1px/0.5px), box-sizing: border-box уже є
    на базовому правилі вище, тож товща рамка не збільшує видимий діаметр
    кружка (26px) і не зсуває цифру — border-box рахує рамку УСЕРЕДИНІ
-   заданого розміру. */
+   заданого розміру. Задача "promote number badge look everywhere"
+   (owner report) — базове правило вище тепер дає ТІ Ж значення
+   (--number-badge-fill/-border-width/-border/-text) всюди, тож це
+   кабінетне перебиття стало надлишковим; лишено як є (безпечніше, ніж
+   видаляти) — результат ідентичний з ним чи без нього. */
 .dark .mistakes-scene-panel-gap .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
   --cabinet-badge-border: #8a7a45;
   background: var(--cabinet-panel-bg);
@@ -23219,17 +23245,26 @@ button.cabinet-nav-item {
    badge, тож попередній бейджевий фікс його не покривав. box-sizing:
    border-box уже є на базовому правилі (globals.css вище), товща рамка
    не збільшує видимий діаметр. */
+/* Задача "promote number badge look everywhere" (owner report) — фікс
+   попутно: --cabinet-badge-border тут був невизначений на цьому
+   елементі (той токен задається лише на .item-number-badge, не на
+   .table-fill-row-b-num — різні елементи, властивість не успадковується
+   між ними), тож border-color фактично падав на currentColor (колір
+   тексту, той самий gold-border-dark — виглядало майже правильно
+   випадково, не тим самим токеном). Тепер var(--number-badge-border) —
+   те саме #8a7a45, базове правило вище вже дає ідентичний результат,
+   тож усе це правило стало надлишковим, лишене для безпеки. */
 .dark .cabinet-panel .table-fill-row-b-num {
   background: var(--cabinet-panel-bg);
   border-width: 1.5px;
-  border-color: var(--cabinet-badge-border);
+  border-color: var(--number-badge-border);
   color: var(--gold-border-dark);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .cabinet-panel .table-fill-row-b-num {
     background: var(--cabinet-panel-bg);
     border-width: 1.5px;
-    border-color: var(--cabinet-badge-border);
+    border-color: var(--number-badge-border);
     color: var(--gold-border-dark);
   }
 }
