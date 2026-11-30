@@ -10093,20 +10093,21 @@ button.scene-bar:active .scene-bar-toggle {
      ::-webkit-scrollbar-thumb (кастомні властивості проходять крізь
      UA-псевдоелементи скролбара в Blink/WebKit). */
   --pool-scroll-fade: rgba(10, 16, 48, 0.96);
+  /* Задача "thumb looks chewed on the right" (owner report) — попередні
+     12px/border 6px+1px були НЕСИМЕТРИЧНІ: різна ліва/права ширина рамки
+     при border-radius 999px дає різний внутрішній радіус padding-box
+     зліва й справа, тож клипований градієнт мав нерівний (пожований)
+     правий край. Тут 16px трек, рамка 5.5px З ОБОХ БОКІВ (видима ширина
+     16-5.5-5.5=5px, той самий відступ праворуч, що раніше, ~5.5px) —
+     симетрична рамка = однаковий внутрішній радіус зліва/справа = чиста
+     пігулка. +4px треку (12→16) забирає ще 4px з content-area .word-pool
+     (додатково до +6px з 71576f9, разом +10px від світлого 6px-треку) —
+     компенсую нижче padding-right (14px→4px), щоб колонка чипів лишилась
+     тієї самої видимої ширини, що й у світлій темі. */
+  padding-right: 4px;
 }
-/* Задача "thumb too wide, touches corners" (owner report) — ЛИШЕ темна
-   тема (світла лишається на базовому 6px/суцільній заливці без рамки,
-   вище, незмінно). Трек розширено до 12px (замість спільних 6px), щоб
-   мати місце під 6px відступ праворуч від пунктирної рамки пулу й
-   видиму ширину thumb-а рівно 5px: border:0 6px 0 1px solid transparent +
-   background-clip/-origin:padding-box малює градієнт лише у внутрішній
-   (padding-box) ділянці thumb-а (12-6-1=5px), не по всій ширині треку —
-   без цього трюку border-right з'їв би частину ВИДИМОГО градієнта, а не
-   лише додав порожній відступ. background-image (не скорочений
-   background) — лише так background-clip/-origin діють без конфлікту з
-   сусідніми властивостями кольору/рамки на тому самому скороченні. */
 .dark .word-pool::-webkit-scrollbar {
-  width: 12px;
+  width: 16px;
 }
 .dark .word-pool::-webkit-scrollbar-track {
   background: transparent;
@@ -10121,9 +10122,8 @@ button.scene-bar:active .scene-bar-toggle {
      Firefox-фолбек scrollbar-color вище), і далі той самий колір до
      низу (не --gradient-indigo-to) — задача просить ОДИН суцільний
      відтінок від 60% до низу, не другий градієнтний крок. */
-  border: 0 solid transparent;
-  border-right-width: 6px;
-  border-left-width: 1px;
+  border: 5.5px solid transparent;
+  border-radius: 999px;
   background-color: transparent;
   background-clip: padding-box;
   background-origin: padding-box;
@@ -10153,18 +10153,18 @@ button.scene-bar:active .scene-bar-toggle {
     background: rgba(10, 16, 48, 0.96);
     border-color: var(--gold-border-dark-30);
     --pool-scroll-fade: rgba(10, 16, 48, 0.96);
+    padding-right: 4px;
   }
   :root:not(.light) .word-pool::-webkit-scrollbar {
-    width: 12px;
+    width: 16px;
   }
   :root:not(.light) .word-pool::-webkit-scrollbar-track {
     background: transparent;
     margin-block: 16px;
   }
   :root:not(.light) .word-pool::-webkit-scrollbar-thumb {
-    border: 0 solid transparent;
-    border-right-width: 6px;
-    border-left-width: 1px;
+    border: 5.5px solid transparent;
+    border-radius: 999px;
     background-color: transparent;
     background-clip: padding-box;
     background-origin: padding-box;
@@ -10953,6 +10953,22 @@ button.scene-bar:active .scene-bar-toggle {
   .word-pool--fb {
     max-height: 40vh;
     overflow-y: auto;
+  }
+  /* Задача "thumb looks chewed on the right" (owner report), п.6 — на
+     ≤640px лише .word-pool--fb реально показує вертикальний скрол
+     (overflow-y:auto вище; звичайний .word-pool тут лишається на
+     overflow-y:visible з 767px-правила, скролбар-трек там не рендериться,
+     тож компенсація padding йому не потрібна). Той самий трюк 16px
+     трек/4px компенсації, що й десктопне правило вище, лише відштовхується
+     від мобільного padding-right 12px (640px-правило .word-pool вище), не
+     від десктопного 14px: 12px-10px=2px. */
+  .dark .word-pool--fb {
+    padding-right: 2px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) .word-pool--fb {
+      padding-right: 2px;
+    }
   }
   /* Перенесення замість горизонтального скролу/снепу — mask/фейд і так
      уже прибрані спільним 640px-правилом вище (.word-pool-chips), тут
