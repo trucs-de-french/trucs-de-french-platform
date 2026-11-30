@@ -23527,10 +23527,22 @@ button.cabinet-nav-item {
    але без цього ризику для хінт-пілюлі. */
 .dark .cabinet-panel {
   --card-bg: var(--cabinet-card-fill);
+  /* Задача "error-review row cards almost invisible against the panel"
+     (owner report) — .error-review-card-shadow (error-review-block.tsx,
+     openMode="scene" ЛИШЕ тут-таки, той самий компонент на сторінці
+     сцени лишається на старому --dark-blue-fill, бо там .cabinet-panel
+     немає взагалі) читає ОКРЕМИЙ токен --error-review-card-bg (не
+     --card-bg вище — jsx-перевірка: жодний інший клас цей токен не
+     читає), бо картка сама не йде крізь жоден зі спільних
+     ITEM_CARD_WRAP/WORD_CARD-шаблонів, що вже перепідключені через
+     --card-bg. Той самий --cabinet-card-fill (#13164a), той самий
+     принцип переозначення — лише другий токен, бо носій інший. */
+  --error-review-card-bg: var(--cabinet-card-fill);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .cabinet-panel {
     --card-bg: var(--cabinet-card-fill);
+    --error-review-card-bg: var(--cabinet-card-fill);
   }
 }
 /* checkbox_grid (GRID_TABLE_CARD, checkbox-grid.tsx) не читає var(--card-bg)
