@@ -10455,25 +10455,6 @@ button.scene-bar:active .scene-bar-toggle {
   gap: 8px;
   flex-shrink: 0;
 }
-/* fill_blank (fill-blank.tsx) лише — увесь рядок заголовка банку тепер
-   <button> (єдиний інтерактивний елемент, aria-expanded/aria-controls на
-   ньому, не на шевроні), щоб торкнутись/клікнути можна було будь-де в
-   рядку, не лише по маленькій іконці. Подвійний клас (.word-pool-label-row
-   .word-pool-fb-header-toggle) — скидаємо нативний вигляд <button> лише
-   тут, інші споживачі .word-pool-label-row (drag_drop/image_match/
-   sort_columns, звичайний <div>) цього правила не бачать. */
-.word-pool-label-row.word-pool-fb-header-toggle {
-  width: 100%;
-  appearance: none;
-  border: none;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
 .word-pool-label {
   font-family: var(--font-heading);
   font-size: 12px;
@@ -11143,6 +11124,16 @@ button.scene-bar:active .scene-bar-toggle {
 .word-pool-count-mobile {
   display: none;
 }
+/* Задача "remove non-functional desktop chevron" (owner report) — тепер
+   окремий <button> (fill-blank.tsx), не декоративний span усередині
+   рядка-кнопки. На >640px згортання не має візуального ефекту
+   (.word-pool--fb-collapsed нижче, скоуплено лише під цей самий
+   @media max-width:640px), тож кнопка тут цілком прибрана з дерева
+   доступності (display:none, не лише invisible) — мобільне правило
+   нижче повертає її назад до flex/32px. */
+.word-pool-fb-chevron {
+  display: none;
+}
 @media (max-width: 640px) {
   .word-pool-count-desktop {
     display: none;
@@ -11150,10 +11141,6 @@ button.scene-bar:active .scene-bar-toggle {
   .word-pool-count-mobile {
     display: inline;
   }
-  /* Шеврон — завжди в DOM (не лише мобільний), але невидимий поза
-     <=640px (display:none тут нижче не потрапляє — нічого не займає й не
-     зсуває рядок на десктопі/планшеті, що лишаються пікселево
-     незмінними). */
   .word-pool-fb-chevron {
     display: flex;
     align-items: center;

@@ -445,21 +445,33 @@ export function FillBlankExercise({
                 {t("pool.openWordList")}
               </p>
             )}
-            <button
-              type="button"
-              className="word-pool-label-row word-pool-fb-header-toggle"
-              aria-expanded={bankExpanded}
-              aria-controls={bankChipsId}
-              aria-label={bankExpanded ? t("button.collapse") : t("button.expand")}
-              onClick={() => setBankExpanded((v) => !v)}
-            >
+            {/* Задача "remove non-functional desktop chevron" (owner
+                report) — на >640px згортання не має ЖОДНОГО візуального
+                ефекту (.word-pool--fb-collapsed .word-pool-chips/-hint,
+                globals.css, скоуплені лише під @media max-width:640px),
+                тож сам рядок заголовка більше НЕ <button> (раніше весь
+                рядок — лейбл+пілюлі+шеврон — був ОДНИМ клікабельним
+                елементом із aria-expanded, що на десктопі нічого не
+                робив). Лейбл+пілюлі лишаються звичайним <div> (той самий
+                .word-pool-label-row, та сама розкладка margin-right:auto
+                на .word-pool-label — не залежить від кількості дітей,
+                пікселево незмінна позиція пілюль). Сам перемикач —
+                ОКРЕМИЙ <button> (ЛИШЕ сам шеврон, aria-expanded/
+                aria-controls/aria-label перенесені сюди з колишньої
+                обгортки) — на desktop/планшеті CSS ховає цей button
+                цілком (display:none поза @media max-width:640px,
+                globals.css), а display:none прибирає елемент із
+                дерева доступності повністю (не лише візуально) — на
+                мобільному лишається ТОЧНО той самий клік/aria, що й
+                раніше. */}
+            <div className="word-pool-label-row">
               <span className="word-pool-label">{crossOutPoolLabel(lang)}</span>
               {/* .word-pool-count-group — та сама обгортка, що drag-drop.tsx
                   (лічильник + "N intrus" поряд, перед шевроном): на
                   десктопі весь рядок лишається nowrap/space-between
                   (.word-pool-label-row), на мобільному (@media max-width:
                   640px, globals.css) переносить ЦІЛУ групу пілюль під
-                  підпис, а якщо й сама група не влазить — переноситься
+                  підпис, а якщо й сама группа не влазить — переноситься
                   вже всередині себе (та сама CSS-умова, що drag_drop,
                   жодних нових правил не додано). */}
               <span className="word-pool-count-group flex items-center gap-2">
@@ -484,10 +496,17 @@ export function FillBlankExercise({
                   </span>
                 )}
               </span>
-              <span className="word-pool-fb-chevron" aria-hidden="true">
+              <button
+                type="button"
+                className="word-pool-fb-chevron"
+                aria-expanded={bankExpanded}
+                aria-controls={bankChipsId}
+                aria-label={bankExpanded ? t("button.collapse") : t("button.expand")}
+                onClick={() => setBankExpanded((v) => !v)}
+              >
                 {bankExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-              </span>
-            </button>
+              </button>
+            </div>
             <div className="word-pool-chips" id={bankChipsId}>
               {config.wordBank.map((word, i) => (
                 <button
