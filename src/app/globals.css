@@ -23212,6 +23212,97 @@ button.cabinet-nav-item {
     background: var(--cabinet-panel-bg);
   }
 }
+/* Задача "unify number circles and idle tiles" (owner report) — ЛИШЕ
+   кабінет: той самий вигляд, що вже має .item-number-badge тут
+   (--cabinet-panel-bg/--cabinet-badge-border/--gold-border-dark), для
+   .table-fill-row-b-num (table_fill) — окремий клас, не .item-number-
+   badge, тож попередній бейджевий фікс його не покривав. box-sizing:
+   border-box уже є на базовому правилі (globals.css вище), товща рамка
+   не збільшує видимий діаметр. */
+.dark .cabinet-panel .table-fill-row-b-num {
+  background: var(--cabinet-panel-bg);
+  border-width: 1.5px;
+  border-color: var(--cabinet-badge-border);
+  color: var(--gold-border-dark);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .table-fill-row-b-num {
+    background: var(--cabinet-panel-bg);
+    border-width: 1.5px;
+    border-color: var(--cabinet-badge-border);
+    color: var(--gold-border-dark);
+  }
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .dark .cabinet-panel .table-fill-row-b-num {
+    border-width: 1px;
+  }
+}
+@media (prefers-color-scheme: dark) and (min-resolution: 2dppx), (prefers-color-scheme: dark) and (-webkit-min-device-pixel-ratio: 2) {
+  :root:not(.light) .cabinet-panel .table-fill-row-b-num {
+    border-width: 1px;
+  }
+}
+/* Плитка-слово reorder (.reorder-word-tile) — той самий рівень
+   поля/плитки, що letter_rearrangement (--surface-1/--border-blue),
+   лише в кабінеті. :not(:hover):not(--dragging) — обидва модифікатори
+   лежать РАЗОМ з .reorder-word-tile на тому самому елементі й так само
+   задають background/border-color, тож без :not() нова трикласова умова
+   (специфічність 3) переможе їхні власні двокласові правила за порядком
+   джерела (вони раніше у файлі) і зламає hover/drag-підсвітку. */
+.dark .cabinet-panel .reorder-word-tile:not(:hover):not(.reorder-word-tile--dragging) {
+  background: var(--surface-1);
+  border-color: var(--border-blue);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .reorder-word-tile:not(:hover):not(.reorder-word-tile--dragging) {
+    background: var(--surface-1);
+    border-color: var(--border-blue);
+  }
+}
+/* Порожній чекбокс-квадрат checkbox_grid (.cg-cb-unchecked) — та сама
+   пара. :not(:hover) — власний hover-рядок нижче (globals.css) задає
+   лише border-color, та сама специфічність 3, тож без :not() нова умова
+   виграла б на hover за порядком джерела. */
+.dark .cabinet-panel .cg-cb-unchecked:not(:hover) {
+  background: var(--surface-1);
+  border-color: var(--border-blue);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .cg-cb-unchecked:not(:hover) {
+    background: var(--surface-1);
+    border-color: var(--border-blue);
+  }
+}
+/* Порожній слот image_match (текстовий/mixed режим, .image-match-slot--
+   empty) — лише колір рамки/фону, border-style:dashed лишається (не
+   перевизначається тут). Немає власного :hover-правила для цього класу
+   (перевірено), тож :not() не потрібен. */
+.dark .cabinet-panel .image-match-slot--empty {
+  background: var(--surface-1);
+  border-color: var(--border-blue);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .image-match-slot--empty {
+    background: var(--surface-1);
+    border-color: var(--border-blue);
+  }
+}
+/* Чип пулу слів (.word-pool-chip, drag_drop і sort_columns) — той самий
+   рівень. :not(--used) — "вже використане" слово має свій окремий
+   напівпрозорий вигляд (rgba(20,25,68,.6), globals.css), та сама пара
+   класів на одному елементі, тож без :not() нова умова (специфічність 3)
+   перебила б її за порядком джерела (моя нижче у файлі). */
+.dark .cabinet-panel .word-pool-chip:not(.word-pool-chip--used) {
+  background: var(--surface-1);
+  border-color: var(--border-blue);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .word-pool-chip:not(.word-pool-chip--used) {
+    background: var(--surface-1);
+    border-color: var(--border-blue);
+  }
+}
 .mistakes-chip-remaining {
   font-family: var(--font-content);
   font-size: 14px;
