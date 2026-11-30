@@ -22818,6 +22818,44 @@ button.cabinet-nav-item {
     color: var(--chip-done-text);
   }
 }
+/* Задача "unify three fills to --cabinet-panel-bg" (owner report) — ЛИШЕ
+   /cabinet/mistakes/[sceneId]. .cabinet-panel — спільний предок усього
+   кабінету (cabinet/layout.tsx <main>), а ErrorReviewBlock з
+   openMode="scene" (чипи/скрол-індикатор/панель, усі троє — сиблінги чи
+   нащадки одного фрагмента цієї сторінки) рендериться ВИКЛЮЧНО на цій
+   одній сторінці серед усього кабінету (jsx-перевірка: жодна інша
+   /cabinet-сторінка не імпортує ErrorReviewBlock чи GlassBlock) — тож
+   .cabinet-panel безпечний спільний якір для всіх чотирьох елементів
+   без нового DOM-класу. --chip-done-bg/--chip-scroll-track-bg/
+   --glass-panel-bg самі НЕ змінюються (інші вживачі лишаються на
+   transparent/--dark-blue-fill/rgba(...,.82) без змін) — тут
+   перебивається background НАПРЯМУ на var(--cabinet-panel-bg), вищою
+   специфічністю. Рамка/колір тексту/радіус/padding/бордер кожного
+   елемента — незмінні, лише background. */
+.dark .cabinet-panel .mistakes-chip--fixed {
+  background: var(--cabinet-panel-bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .mistakes-chip--fixed {
+    background: var(--cabinet-panel-bg);
+  }
+}
+.dark .cabinet-panel .mistakes-chip-scrollbar {
+  background: var(--cabinet-panel-bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .mistakes-chip-scrollbar {
+    background: var(--cabinet-panel-bg);
+  }
+}
+.dark .cabinet-panel .glass-block-panel {
+  background: var(--cabinet-panel-bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .glass-block-panel {
+    background: var(--cabinet-panel-bg);
+  }
+}
 .mistakes-chip-remaining {
   font-family: var(--font-content);
   font-size: 14px;
