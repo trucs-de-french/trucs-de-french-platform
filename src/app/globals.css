@@ -10067,8 +10067,6 @@ button.scene-bar:active .scene-bar-toggle {
      повністю видимими нижче. */
   max-height: 34vh;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(217, 183, 101, 0.6) transparent;
 }
 .word-pool::-webkit-scrollbar {
   width: 6px;
@@ -10086,7 +10084,6 @@ button.scene-bar:active .scene-bar-toggle {
      трей виглядали однаково "суцільними". */
   background: rgba(10, 16, 48, 0.96);
   border-color: var(--gold-border-dark-30);
-  scrollbar-color: var(--scrollbar-thumb-solid) transparent;
   /* Задача "overlay scrollbar blends into pool" (owner report) — токен
      "фон пулу для розтину скролбара", той самий відтінок, що й
      background вище (той самий рядок, не копія про всяк випадок),
@@ -10111,21 +10108,23 @@ button.scene-bar:active .scene-bar-toggle {
   );
 }
 .dark .word-pool::-webkit-scrollbar-thumb:hover {
-  /* Та сама форма, лише яскравіший індиго-стоп (--surface-4, той самий
-     токен, що вже використовує спільний hover-градієнт інших скролбарів
-     вище) — верх лишається "злитим" з пулом. */
+  /* Задача "fix: gradient thumb not rendering in Chromium" (owner report) —
+     --surface-4 (#2d3190) ТЕМНІШИЙ за базовий --scrollbar-thumb-solid
+     (#3a3aa8), тож hover читався б як "вимкнений", не "яскравіший".
+     #5a5ad8 — пряме значення за прямою вказівкою власника (не токен:
+     одноразовий яскравіший відтінок лише для цього hover, не нова спільна
+     змінна), верх лишається "злитим" з пулом. */
   background: linear-gradient(
     180deg,
     var(--pool-scroll-fade) 0%,
-    var(--surface-4) 60%,
-    var(--surface-4) 100%
+    #5a5ad8 60%,
+    #5a5ad8 100%
   );
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .word-pool {
     background: rgba(10, 16, 48, 0.96);
     border-color: var(--gold-border-dark-30);
-    scrollbar-color: var(--scrollbar-thumb-solid) transparent;
     --pool-scroll-fade: rgba(10, 16, 48, 0.96);
   }
   :root:not(.light) .word-pool::-webkit-scrollbar-thumb {
@@ -10140,9 +10139,33 @@ button.scene-bar:active .scene-bar-toggle {
     background: linear-gradient(
       180deg,
       var(--pool-scroll-fade) 0%,
-      var(--surface-4) 60%,
-      var(--surface-4) 100%
+      #5a5ad8 60%,
+      #5a5ad8 100%
     );
+  }
+}
+/* Задача "fix: gradient thumb not rendering in Chromium" (owner report) —
+   корінь бага: scrollbar-width/scrollbar-color, задані безпосередньо на
+   .word-pool (вище, і в .dark .word-pool/медіа-дзеркалі, видалено звідти),
+   у Chrome 121+ перемикають елемент на стандартний рендерер скролбара —
+   ::-webkit-scrollbar-thumb (разом з градієнтом) просто ІГНОРУЄТЬСЯ для
+   цього елемента, не "програє специфічність" (конкурентних правил з
+   !important чи вищою специфічністю не знайдено). @supports not
+   selector(::-webkit-scrollbar) — true лише там, де немає webkit-псевдо-
+   елементів (Firefox), тож ці два рядки там більше НЕ встановлюються в
+   Chromium/Safari, і градієнтний thumb нарешті рендериться. */
+@supports not selector(::-webkit-scrollbar) {
+  .word-pool {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(217, 183, 101, 0.6) transparent;
+  }
+  .dark .word-pool {
+    scrollbar-color: var(--scrollbar-thumb-solid) transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) .word-pool {
+      scrollbar-color: var(--scrollbar-thumb-solid) transparent;
+    }
   }
 }
 .word-pool-fb-open-hint {
