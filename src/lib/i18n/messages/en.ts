@@ -682,7 +682,7 @@ export const en: Record<MessageKey, string> = {
   "achievements.exercises100.desc": "Complete 100 exercises.",
   "achievements.exercises250.name": "250 exercises",
   "achievements.exercises250.desc": "Complete 250 exercises.",
-  "achievements.mistakes1.name": "First mistake fixed",
+  "achievements.mistakes1.name": "1 mistake fixed",
   "achievements.mistakes1.desc": "Correct your first mistake.",
   "achievements.mistakes10.name": "10 mistakes fixed",
   "achievements.mistakes10.desc": "Correct 10 mistakes.",
