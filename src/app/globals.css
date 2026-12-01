@@ -16125,6 +16125,14 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   padding-bottom: calc(64px + env(safe-area-inset-bottom) + 8px);
   overflow-y: auto;
   color: var(--cabinet-ink);
+  /* Горизонтальна частина padding вище (16px), окремим успадковуваним
+     токеном — mistakes-mascots.tsx читає це саме число, щоб його коти
+     могли сісти у ВЛАСНУ padding-зону панелі (задача "mistakes mascots
+     gutter fix", owner report), а не лише в її content-box. Ручний
+     дублікат значення padding: якщо горизонтальне число padding вище
+     колись зміниться, це TOкен — теж, в обох місцях (тут і на 768px
+     нижче). */
+  --cabinet-panel-px: 16px;
   /* Ховає сам скрол-бар (не скрол) — панель лишається фактичним
      скролером контенту кабінету (mouse wheel/trackpad/клавіатура/touch
      працюють як і раніше, лише без видимої native-доріжки праворуч). */
@@ -16666,6 +16674,7 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
     border-radius: 28px;
     padding: 26px 28px;
     overscroll-behavior: contain;
+    --cabinet-panel-px: 28px;
   }
 }
 
@@ -24023,21 +24032,35 @@ button.cabinet-nav-item {
   }
 }
 
-/* Липкий оверлей-трюк: position:sticky;height:100dvh;margin-bottom:-100dvh
-   — "пришпилює" шар до верху .cabinet-panel (найближчий реальний
-   скрол-контейнер, scrollbar-track лишається прихованим, самому скролу це
-   не заважає) без додавання висоти в потік (від'ємний margin гасить
-   власну 100dvh-висоту). display:none за замовчуванням — увімкнено лише
-   контейнер-запитом нижче (НЕ медіа-запит на в'юпорт: ширина .cabinet-panel
-   залежить і від в'юпорта, і від того, згорнута рейка чи ні, — той самий
-   факт, що container-type:inline-size на .cabinet-panel вище). 1124px —
-   ширина .cabinet-panel (border-box), за якої розрахункові гаттери
-   (formula нижче) з обох боків колонки max-w-3xl (768px) сягають рівно
-   150px: (1124 - 28*2(padding) - 768) / 2 = 150. */
+/* Задача "mistakes mascots gutter fix" (owner report) — перша версія
+   цього файлу рахувала "гаттер" ВСЕРЕДИНІ padding-box панелі (100cqw -
+   2*28px padding - 768px), а коти при цьому сиділи при left:0/right:0
+   УЖЕ ВСЕРЕДИНІ того самого padding-box (звичайний нащадок панелі,
+   padding застосовується ДО дітей) — тобто порівнювався один гаттер, а
+   малювався інший, вужчий. Живий замір (Playwright, тестовий маршрут з
+   тими самими класами cabinet-panel/mx-auto max-w-3xl, видалений після
+   заміру) підтвердив: .cabinet-panel 1018px border-box → колонка max-
+   w-3xl РІВНО 768px (не вужче — жодної проміжної обгортки з власним
+   padding/margin немає), тобто справжній гаттер "від краю панелі" —
+   (1018 − 768) / 2 = 125px. ДРУГИЙ живий замір (та сама методика) виявив
+   ЩЕ один шар цієї ж помилки: container query (`100cqw`/`@container
+   (min-width: …)`) рахує себе від CONTENT-BOX контейнера (після
+   відрахування його padding), а не border-box — задокументований факт
+   CSS Containment, підтверджений заміром (порядок DOM у логах нижче
+   показував display:block, що з'являвся не на Pbox=1008px, як написано
+   було спочатку, а аж на Pbox≈1064px — рівно +56px, 2×28px padding
+   .cabinet-panel). Нижче все переписано в термінах 100cqw = content-box
+   (C), а не border-box (Pbox): Pbox = C + 2*P (P = --cabinet-panel-px),
+   тож справжній гаттер G = (Pbox - 768) / 2 = (100cqw + 2*P - 768) / 2 —
+   ОБОВ'ЯЗКОВО з доданком +2*P, інакше (як у попередній версії) формула
+   знову тихо рахує padding-box-гаттер замість border-box. */
 .mistakes-mascots-sticky {
   display: none;
 }
-@container cabinet-scroll (min-width: 1124px) {
+/* Порогове значення тут — У ТЕРМІНАХ CONTENT-BOX (та сама поправка, що
+   вище): хочемо G>=120px border-box-гаттера ⟺ Pbox>=1008px ⟺
+   C (=100cqw) >= 1008 - 2*28 = 952px. */
+@container cabinet-scroll (min-width: 952px) {
   .mistakes-mascots-sticky {
     display: block;
     position: sticky;
@@ -24056,23 +24079,25 @@ button.cabinet-nav-item {
   align-items: center;
   gap: 8px;
   pointer-events: none;
+  /* Гаттер "від краю панелі" (коментар вище) — одна точка правди для
+     ширини кота, ширини/font-size фрази (нижче) і hero-ширини. +2*P —
+     переводить 100cqw (content-box) назад у border-box перед відніманням
+     768px колонки. */
+  --mm-gutter: calc((100cqw + (2 * var(--cabinet-panel-px)) - 768px) / 2);
 }
 .mistakes-mascots-cat--left {
-  left: 0;
+  left: calc(-1 * var(--cabinet-panel-px));
 }
 .mistakes-mascots-cat--right {
-  right: 0;
+  right: calc(-1 * var(--cabinet-panel-px));
 }
 
-/* full/medium — ширина min(172px, реальний гаттер): той самий принцип
-   вимірювання, що й сам container-query-поріг вище, тут — безперервна
-   формула замість сходинки. 100cqw — повна ширина .cabinet-panel (border-
-   box, той самий контейнер, що й query вище); 824px = 2*28px (padding
-   .cabinet-panel) + 768px (max-w-3xl колонка); лишок ділиться на 2
-   гаттери. */
+/* full/medium — ширина min(172px, --mm-gutter): кіт ніколи не ширший за
+   реальний гаттер (ніколи не заходить на контент-колонку), і ніколи не
+   ширший за 172px (дизайн-максимум). */
 .mistakes-mascots--full .mistakes-mascots-cat,
 .mistakes-mascots--medium .mistakes-mascots-cat {
-  width: min(172px, calc((100cqw - 824px) / 2));
+  width: min(172px, var(--mm-gutter));
 }
 .mistakes-mascots--full .mistakes-mascots-cat--left,
 .mistakes-mascots--medium .mistakes-mascots-cat--left {
@@ -24086,10 +24111,13 @@ button.cabinet-nav-item {
   flex-direction: column-reverse;
 }
 
-/* hero — більші коти, фіксована ширина контейнера (НЕ min() із гаттером:
-   задача прямо дозволяє їм заходити в порожню зону під карткою). */
+/* hero — більші коти, ширина контейнера НЕ обмежена самим гаттером
+   (задача прямо дозволяє їм заходити в порожню зону під карткою), але й
+   не фіксована: --mm-gutter + 90px — росте разом із реальним гаттером,
+   не "налазить" на текст картки на вузьких гаттерах біля самого порогу
+   видимості (120px → 210px ширини, а не завжди 260px). */
 .mistakes-mascots--hero .mistakes-mascots-cat {
-  width: 260px;
+  width: min(260px, calc(var(--mm-gutter) + 90px));
 }
 .mistakes-mascots--hero .mistakes-mascots-cat--left,
 .mistakes-mascots--hero .mistakes-mascots-cat--right {
@@ -24118,10 +24146,14 @@ button.cabinet-nav-item {
   }
 }
 
+/* Фраза вужча за 164px і менша за 30px на вузьких гаттерах (ближче до
+   порога видимості 120px) — інакше повернута на 7-8deg фраза в 172px-
+   кота-контейнері (full/medium, вище) могла б вилізти за справжній край
+   панелі з одного боку чи зачепити контент-колонку з іншого. */
 .mistakes-mascots-phrase {
   display: block;
-  width: 164px;
-  font-size: 30px;
+  width: min(164px, calc(var(--mm-gutter) - 8px));
+  font-size: clamp(22px, calc(var(--mm-gutter) * 0.18), 30px);
   line-height: 1.05;
   text-align: center;
   white-space: normal;
