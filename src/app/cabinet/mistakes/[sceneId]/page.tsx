@@ -6,7 +6,8 @@ import { normalizeUiLang } from "@/lib/ui/product-lang";
 import { t } from "@/lib/i18n/t";
 import { LangProvider } from "@/lib/i18n/context";
 import { loadSceneErrorReviewEntries } from "@/lib/cabinet/scene-error-review";
-import { stableIndexFromId } from "@/lib/cabinet/motivation-cats";
+import { loadSceneMascotOrdinal } from "@/lib/cabinet/scene-mascot-ordinal";
+import { sceneMascotBase } from "@/lib/cabinet/scene-mascot-base";
 import { ErrorReviewBlock } from "@/components/exercises/error-review-block";
 import { ExerciseErrorBoundary } from "@/components/exercises/exercise-error-boundary";
 import { CabinetMobileHeader } from "@/components/cabinet/mobile-header";
@@ -66,12 +67,17 @@ export default async function CabinetMistakesScenePage({
   // не сам факт "ця сторінка не перерендериться".
   const remainingCount = entries.filter((e) => e.status !== "done").length;
   const hasRemaining = remainingCount > 0;
-  // sceneIndex (mistakes-mascots.tsx) — справжній ординал сцени в списку
-  // /cabinet/mistakes тут не дешево доступний (lib/cabinet/mistakes-
-  // overview.ts: overview-запит на ВСІ сцени з помилками, лише для одного
-  // числа) — фолбек, прямо передбачений задачею: стабільний хеш sceneId
-  // (stableIndexFromId, motivation-cats.ts).
-  const sceneIndex = stableIndexFromId(sceneId);
+  // sceneBase (задача "real scene ordinal for mascot picking", owner
+  // report) — loadSceneMascotOrdinal (scene-mascot-ordinal.ts): легка
+  // версія loadOverview (/cabinet/mistakes/page.tsx) лише для позиції
+  // ЦІЄЇ сцени в тому самому списку (той самий порядок: totalUnresolved
+  // DESC, sceneOrderIndex ASC, sceneId як tiebreak), без важких частин
+  // списку (без products, без N RPC-викликів get_mistake_correction_
+  // state). sceneMascotBase (scene-mascot-base.ts) — та сама формула
+  // sceneOrdinal*5 чи фолбек-хеш, якщо сцена не знайдена в списку
+  // (усі її помилки вже виправлені абощо).
+  const sceneOrdinal = await loadSceneMascotOrdinal(supabase, user.id, sceneId);
+  const sceneBase = sceneMascotBase(sceneOrdinal, sceneId);
   // initialActiveOrdinal (задача "mascots ordinal mismatch on first
   // paint", owner report) — computeActiveOrdinal (mistakes-active-
   // ordinal.ts — чистий модуль, БЕЗ "use client", бо цей server-
@@ -92,7 +98,7 @@ export default async function CabinetMistakesScenePage({
   return (
     <MistakesActiveExerciseProvider initialOrdinal={initialActiveOrdinal}>
       <div>
-        <MistakesMascotsLayer sceneHash={sceneIndex} remainingCount={remainingCount} allDone={!hasRemaining} />
+        <MistakesMascotsLayer sceneBase={sceneBase} remainingCount={remainingCount} allDone={!hasRemaining} />
         <CabinetMobileHeader />
 
         {/* Редизайн навігації (аудит: старий круглий бек-лінк жив у
@@ -142,7 +148,7 @@ export default async function CabinetMistakesScenePage({
               </Link>
             </div>
           )}
-          {!hasRemaining && <MistakesHeroPhrase sceneIndex={sceneIndex} />}
+          {!hasRemaining && <MistakesHeroPhrase sceneBase={sceneBase} />}
         </div>
       </div>
     </MistakesActiveExerciseProvider>

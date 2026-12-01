@@ -56,10 +56,18 @@ function splitIntoTwoLines(phrase: string): string {
 }
 
 type MistakesMascotsLayerProps = {
-  // Ординал сцени (список /cabinet/mistakes, той самий порядок) або, якщо
-  // недоступний тут дешево, стабільний хеш sceneId — викликач вирішує й
-  // передає вже готове ціле число (page.tsx, тонка серверна частина).
-  sceneHash: number;
+  // Задача "real scene ordinal for mascot picking" (owner report) —
+  // sceneOrdinal*5 (справжня позиція сцени в /cabinet/mistakes) або,
+  // коли сцена не знайдена в тому списку, стабільний хеш sceneId —
+  // scene-mascot-base.ts, тонка серверна частина (page.tsx) вже рахує
+  // готове число й передає його сюди. ЦЯ пропса, як і remainingCount
+  // нижче, МОЖЕ змінитись пізніше без перемонтування (router.refresh()
+  // усередині ErrorReviewBlock — той самий факт, що документований на
+  // remainingCount нижче): студент фіксить вправи в цій сцені ПІД ЧАС
+  // сесії → totalUnresolved цієї сцени падає → її РАНЖУВАННЯ серед
+  // інших сцен зі помилками може зсунутись, sceneBase разом із ним —
+  // тож заморожується ТАК САМО, одним useState-ініціалізатором нижче.
+  sceneBase: number;
   // Та сама кількість, що чип "Залишилось N вправ" показує на монтуванні
   // (мороженa, щоб ярус не "стрибав" під час сесії виправлення) — тут
   // ЗАМОРОЖУЄТЬСЯ ЩЕ РАЗ, явним useState-ініціалізатором нижче: ця
@@ -78,18 +86,20 @@ type MistakesMascotsLayerProps = {
 // exercise", owner report) — читає активний ординал вправи з
 // MistakesActiveExerciseProvider (page.tsx обгортає цей шар і
 // ErrorReviewBlock разом), щоб коти/фрази змінювались при КОЖНОМУ
-// перемиканні чипа, не лише між сценами: idx = sceneHash + ordinal,
+// перемиканні чипа, не лише між сценами: idx = sceneBase + ordinal,
 // Picking-формули (leftCat/rightCat/фрази/колір) — ТІ САМІ, що в
-// попередній (серверній) версії, просто idx тепер динамічний, не
-// статичний на весь час монтування.
-export function MistakesMascotsLayer({ sceneHash, remainingCount, allDone }: MistakesMascotsLayerProps) {
-  // tier — заморожений ОДИН раз на монтуванні (useState-ініціалізатор, не
-  // просте обчислення з пропсів): пропси remainingCount/allDone самі
-  // можуть змінитись пізніше без розмонтування (коментар на пропсі
-  // вище) — лише ініціалізатор справді "бачить" тільки ПЕРШЕ значення.
+// попередній версії, просто idx тепер динамічний, не статичний на весь
+// час монтування.
+export function MistakesMascotsLayer({ sceneBase, remainingCount, allDone }: MistakesMascotsLayerProps) {
+  // tier і sceneBase — ОБИДВА заморожені ОДИН раз на монтуванні
+  // (useState-ініціалізатори, не просте обчислення з пропсів): обидві
+  // пропси можуть змінитись пізніше без розмонтування (коментарі на
+  // пропсах вище) — лише ініціалізатор справді "бачить" тільки ПЕРШЕ
+  // значення.
   const [tier] = useState<MascotTier>(() => resolveTier(remainingCount, allDone));
+  const [frozenSceneBase] = useState(() => sceneBase);
   const ordinal = useMistakesActiveOrdinal();
-  const idx = sceneHash + ordinal;
+  const idx = frozenSceneBase + ordinal;
 
   const leftCat = catAt(idx, 0);
   const rightCat = catAt(idx, 1);
@@ -163,10 +173,14 @@ export function MistakesMascotsLayer({ sceneHash, remainingCount, allDone }: Mis
 // змістовний текст підтримки, а не фонова прикраса гаттер-шару вище. Не
 // залежить від активної вправи (hero — коли список вправ уже ПОРОЖНІЙ,
 // ErrorReviewBlock взагалі не монтується, перемикати нічого) — лишається
-// простим, лише sceneHash.
-export function MistakesHeroPhrase({ sceneIndex }: { sceneIndex: number }) {
-  const phrase = pickFrom(POOL_HERO, sceneIndex);
-  const color = neonColor(sceneIndex, 0);
+// простим, лише sceneBase. (У hero-стані сцена завжди БЕЗ жодної
+// нерозв'язаної помилки, тож loadSceneMascotOrdinal завжди повертає
+// null для неї — sceneBase тут завжди фолбек-хеш, не справжній
+// ординал; та сама логіка sceneMascotBase, нічого додаткового не
+// треба.)
+export function MistakesHeroPhrase({ sceneBase }: { sceneBase: number }) {
+  const phrase = pickFrom(POOL_HERO, sceneBase);
+  const color = neonColor(sceneBase, 0);
   return (
     <p className={`mistakes-mascots-hero-phrase ${mascotFont.className}`} style={{ color }}>
       {splitIntoTwoLines(phrase)}
