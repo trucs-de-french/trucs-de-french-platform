@@ -22,7 +22,7 @@ export const CATS: MotivationCat[] = [
   { id: "cat-04-spike", src: "/mascots/motivation/cat-04-spike.webp", width: 398, height: 800 },
   { id: "cat-05-bike", src: "/mascots/motivation/cat-05-bike.webp", width: 449, height: 800, bottomOnly: true },
   { id: "cat-06-assure", src: "/mascots/motivation/cat-06-assure.webp", width: 350, height: 800 },
-  { id: "cat-07-briller", src: "/mascots/motivation/cat-07-briller.webp", width: 306, height: 800, bottomOnly: true },
+  { id: "cat-07-briller", src: "/mascots/motivation/cat-07-briller.webp", width: 305, height: 800, bottomOnly: true },
   { id: "cat-08-hoverboard", src: "/mascots/motivation/cat-08-hoverboard.webp", width: 560, height: 730 },
   { id: "cat-09-graffiti", src: "/mascots/motivation/cat-09-graffiti.webp", width: 485, height: 800 },
 ];
