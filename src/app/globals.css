@@ -24130,6 +24130,31 @@ button.cabinet-nav-item {
   max-height: 400px;
 }
 
+/* Задача "bottomOnly cats" (owner report) — коти з обрізаним низом
+   (motivation-cats.ts, cat-05-bike/cat-07-briller) завжди сидять на дні
+   шару, НЕЗАЛЕЖНО від яруса й боку: правило нижче йде ПІСЛЯ всіх трьох
+   ярусних блоків вище (та сама специфічність — 2 класи — тож перемагає
+   порядком у файлі, а не вагою селектора), отже перебиває навіть
+   .mistakes-mascots--full .mistakes-mascots-cat--right (top:56px). Лівий
+   бік (DOM-порядок завжди фраза-картинка) column-reverse не потребує —
+   звичайний column вже дає "фраза згори"; правий бік (DOM-порядок
+   картинка-фраза) потребує column-reverse, інакше фраза лишилась би
+   знизу. top:auto скасовує успадкований top:56px full-яруса — інакше
+   абсолютно позиційований блок із заданими top І bottom одночасно
+   розтягнувся б між ними, замінивши власну auto-висоту. */
+.mistakes-mascots-cat--left.mistakes-mascots-cat--bottom-only {
+  top: auto;
+  bottom: 0;
+}
+.mistakes-mascots-cat--right.mistakes-mascots-cat--bottom-only {
+  top: auto;
+  bottom: 0;
+  flex-direction: column-reverse;
+}
+.mistakes-mascots-cat--bottom-only .mistakes-mascots-img {
+  transform: translateY(4%);
+}
+
 .mistakes-mascots-img {
   display: block;
   width: 100%;
@@ -24146,14 +24171,40 @@ button.cabinet-nav-item {
   }
 }
 
-/* Фраза вужча за 164px і менша за 30px на вузьких гаттерах (ближче до
+/* Задача "crossfade per exercise" (owner report) — коти/фрази мають
+   React key={idx} (mistakes-mascots.tsx), тож зміна активної вправи
+   демонтує/монтує цей самий елемент заново: @starting-style дає йому
+   opacity:0 у момент вставки, звичайний transition веде до фактичної
+   opacity (1, чи що задає сам клас/colorStyle) за 180ms — "перехід
+   opacity", а не JS-анімація. Лише transform тут НЕ анімується (вимога
+   "без руху" — жодного зсуву/масштабу, тільки прозорість). Повністю
+   вимкнено при prefers-reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .mistakes-mascots-fade {
+    transition: opacity 180ms ease-out;
+  }
+  @starting-style {
+    .mistakes-mascots-fade {
+      opacity: 0;
+    }
+  }
+}
+
+/* Фраза вужча за 164px і менша за 27px на вузьких гаттерах (ближче до
    порога видимості 120px) — інакше повернута на 7-8deg фраза в 172px-
    кота-контейнері (full/medium, вище) могла б вилізти за справжній край
-   панелі з одного боку чи зачепити контент-колонку з іншого. */
+   панелі з одного боку чи зачепити контент-колонку з іншого. Задача
+   "font swap" (owner report) — Kaushan Script ширший і важчий за
+   Yellowtail: межі зменшено ~10% (22-30px → 20-27px), той самий
+   принцип прив'язки до --mm-gutter (0.18 → 0.16, перетин із верхньою
+   межею лишається приблизно на тому самому гаттері — ~169px замість
+   ~167px), тож при тому самому 120px-гаттері рядок МЕНШИЙ, ніж був із
+   Yellowtail (20px замість 22px) — bbox після rotate(7-8deg) лише вужчий
+   за вже звірений безпечний випадок, не потребує повторної перевірки. */
 .mistakes-mascots-phrase {
   display: block;
   width: min(164px, calc(var(--mm-gutter) - 8px));
-  font-size: clamp(22px, calc(var(--mm-gutter) * 0.18), 30px);
+  font-size: clamp(20px, calc(var(--mm-gutter) * 0.16), 27px);
   line-height: 1.05;
   text-align: center;
   white-space: normal;
@@ -24183,7 +24234,9 @@ button.cabinet-nav-item {
    карткою порожнього стану), тож без обмеження контейнер-запитом. */
 .mistakes-mascots-hero-phrase {
   margin: 44px 0 0;
-  font-size: 54px;
+  /* Задача "font swap" (owner report) — Kaushan Script, ~10% менше за
+     попередні 54px (Yellowtail). */
+  font-size: 48px;
   line-height: 1.05;
   text-align: center;
   white-space: pre-line;

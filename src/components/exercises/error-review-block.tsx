@@ -15,6 +15,7 @@ import {
   shouldRenderWrapperHeader,
 } from "@/lib/exercises/error-review";
 import type { ReviewMode, ErrorReviewStatus } from "@/lib/exercises/error-review";
+import { useReportMistakesActiveExercise } from "@/lib/cabinet/mistakes-active-exercise";
 import { GlassBlock } from "@/components/glass-block";
 import { TaskMedia } from "@/components/task-media";
 import { EXERCISE_STACK } from "@/lib/spacing";
@@ -806,6 +807,19 @@ export function ErrorReviewBlock({
   // лише СТАТУС (deriveMistakesChips, error-review.ts, рахує зі свіжих
   // entries щоразу під час рендеру).
   const [capturedTaskOrder] = useState<string[]>(() => visibleEntries.map((e) => e.taskId));
+  // Задача "mascots change per exercise" (owner report) — повідомляє
+  // MistakesActiveExerciseProvider (mistakes-mascots.tsx, обгортає цей
+  // блок ЛИШЕ на openMode="scene" сторінці) про щойно активний чип, щоб
+  // коти/фрази змінювались при кожному перемиканні, не лише між сценами.
+  // Поза провайдером (openMode не "scene") — NOOP, безпечно викликати
+  // завжди (Rules of Hooks: хук має лишатись безумовним). capturedTaskOrder
+  // — стабільне посилання (useState-ініціалізатор вище, не перераховується),
+  // тож залежність нижче не викликає зайвих повторних викликів.
+  const reportActiveExercise = useReportMistakesActiveExercise();
+  useEffect(() => {
+    if (openMode !== "scene") return;
+    reportActiveExercise(expandedTaskId, capturedTaskOrder);
+  }, [openMode, expandedTaskId, capturedTaskOrder, reportActiveExercise]);
   const activeChipRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     activeChipRef.current?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });

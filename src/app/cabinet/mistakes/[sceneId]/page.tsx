@@ -10,7 +10,8 @@ import { stableIndexFromId } from "@/lib/cabinet/motivation-cats";
 import { ErrorReviewBlock } from "@/components/exercises/error-review-block";
 import { ExerciseErrorBoundary } from "@/components/exercises/exercise-error-boundary";
 import { CabinetMobileHeader } from "@/components/cabinet/mobile-header";
-import { MistakesMascots, MistakesHeroPhrase } from "@/components/cabinet/mistakes-mascots";
+import { MistakesMascotsLayer, MistakesHeroPhrase } from "@/components/cabinet/mistakes-mascots";
+import { MistakesActiveExerciseProvider } from "@/lib/cabinet/mistakes-active-exercise";
 import type { Profile } from "@/lib/supabase/profile";
 
 // "Робота над помилками", крок 2 — та сама картка виправлення (ErrorReviewBlock),
@@ -56,73 +57,87 @@ export default async function CabinetMistakesScenePage({
 
   // remainingCount — той самий факт, що chip-лічильник "Залишилось N
   // вправ" усередині ErrorReviewBlock (openMode="scene") показує на
-  // монтуванні: обчислено тут із ТОГО САМОГО entries (SSR, без клієнтського
-  // стану), тож числа завжди збігаються, а "заморожене на сесію" для
-  // mistakes-mascots.tsx виходить само собою — ця сторінка не
-  // перерендерюється без повної навігації.
+  // монтуванні: обчислено тут із ТОГО САМОГО entries. Це сама пропса МОЖЕ
+  // змінитись пізніше без розмонтування (router.refresh() усередині
+  // ErrorReviewBlock оновлює пропси серверного page.tsx без перемонтування
+  // клієнтського дерева) — справжнє "заморожено на сесію" тепер робить
+  // useState-ініціалізатор у MistakesMascotsLayer (mistakes-mascots.tsx),
+  // не сам факт "ця сторінка не перерендериться".
   const remainingCount = entries.filter((e) => e.status !== "done").length;
   const hasRemaining = remainingCount > 0;
-  // sceneIndex (mistakes-mascots.tsx, STEP 2) — справжній ординал сцени
-  // в списку /cabinet/mistakes тут не дешево доступний (lib/cabinet/
-  // mistakes-overview.ts: overview-запит на ВСІ сцени з помилками, лише
-  // для одного числа) — фолбек, прямо передбачений задачею: стабільний
-  // хеш sceneId (stableIndexFromId, motivation-cats.ts).
+  // sceneIndex (mistakes-mascots.tsx) — справжній ординал сцени в списку
+  // /cabinet/mistakes тут не дешево доступний (lib/cabinet/mistakes-
+  // overview.ts: overview-запит на ВСІ сцени з помилками, лише для одного
+  // числа) — фолбек, прямо передбачений задачею: стабільний хеш sceneId
+  // (stableIndexFromId, motivation-cats.ts).
   const sceneIndex = stableIndexFromId(sceneId);
+  // initialActiveOrdinal (задача "mascots change per exercise", owner
+  // report) — грубе наближення для ПЕРШОГО кадру провайдера (детально:
+  // mistakes-active-exercise.tsx): позиція ?task=/?fix= у СИРОМУ entries
+  // (не visibleEntries/capturedTaskOrder ErrorReviewBlock — ті лише на
+  // клієнті, після фільтра hiddenAtMountTaskIds). ErrorReviewBlock сам
+  // коригує це до точного значення одним ефектом одразу після монтування.
+  const initialExpandedTaskId = fixTaskId ?? null;
+  const initialActiveOrdinal = initialExpandedTaskId
+    ? Math.max(0, entries.findIndex((e) => e.taskId === initialExpandedTaskId) + 1)
+    : 0;
 
   return (
-    <div>
-      <MistakesMascots sceneIndex={sceneIndex} remainingCount={remainingCount} allDone={!hasRemaining} />
-      <CabinetMobileHeader />
+    <MistakesActiveExerciseProvider initialOrdinal={initialActiveOrdinal}>
+      <div>
+        <MistakesMascotsLayer sceneHash={sceneIndex} remainingCount={remainingCount} allDone={!hasRemaining} />
+        <CabinetMobileHeader />
 
-      {/* Редизайн навігації (аудит: старий круглий бек-лінк жив у
-          PageHeader, повношириннім <header> ПОЗА цією обгорткою — на
-          широкому екрані .cabinet-panel (flex:1, без max-width) ширший за
-          max-w-3xl, тож PageHeader лишався притиснутим до краю панелі,
-          а цей центрований max-w-3xl-блок — відсунутим ВСЕРЕДИНУ; звідси
-          й різні ліві краї title/pill проти плашки/панелі нижче і проти
-          старої кнопки "До списку вправ" усередині ErrorReviewBlock,
-          теж у ЦІЙ-таки обгортці). PageHeader (спільний компонент,
-          page-header.tsx) тут більше НЕ використовується — пілюля+заголовок
-          тепер пряма частина ЦІЄЇ самої max-w-3xl-обгортки, що й
-          плашка/чипи/панель нижче, тож усі чотири мають РІВНО один лівий
-          край і одну ширину контейнера. */}
-      <div className="mx-auto w-full max-w-3xl">
-        <Link
-          href="/cabinet/mistakes"
-          aria-label={t(lang, "cabinet.mistakes.scene.backToMistakes")}
-          className="mistakes-scene-back-pill"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          {t(lang, "cabinet.mistakes.scene.backToMistakes")}
-        </Link>
-        <div className="mt-3 mb-6">
-          <h1 className="cabinet-page-title">{scene.title}</h1>
-          {courseTitle && <p className="cabinet-page-subtitle">{courseTitle}</p>}
-        </div>
-
-        {hasRemaining ? (
-          <LangProvider lang={lang}>
-            <ExerciseErrorBoundary>
-              <ErrorReviewBlock
-                entries={entries}
-                emptyState={emptyState}
-                initialExpandedTaskId={fixTaskId ?? null}
-                openMode="scene"
-              />
-            </ExerciseErrorBoundary>
-          </LangProvider>
-        ) : (
-          <div className="mistakes-empty-card">
-            <CheckCircle2 size={28} aria-hidden="true" className="mistakes-empty-icon" />
-            <p className="mistakes-empty-title">{t(lang, "cabinet.mistakes.scene.emptyTitle")}</p>
-            <p className="mistakes-empty-text">{t(lang, "cabinet.mistakes.scene.emptyText")}</p>
-            <Link href="/cabinet/mistakes" className="mistakes-empty-btn">
-              {t(lang, "cabinet.mistakes.scene.backToList")}
-            </Link>
+        {/* Редизайн навігації (аудит: старий круглий бек-лінк жив у
+            PageHeader, повношириннім <header> ПОЗА цією обгорткою — на
+            широкому екрані .cabinet-panel (flex:1, без max-width) ширший за
+            max-w-3xl, тож PageHeader лишався притиснутим до краю панелі,
+            а цей центрований max-w-3xl-блок — відсунутим ВСЕРЕДИНУ; звідси
+            й різні ліві краї title/pill проти плашки/панелі нижче і проти
+            старої кнопки "До списку вправ" усередині ErrorReviewBlock,
+            теж у ЦІЙ-таки обгортці). PageHeader (спільний компонент,
+            page-header.tsx) тут більше НЕ використовується — пілюля+заголовок
+            тепер пряма частина ЦІЄЇ самої max-w-3xl-обгортки, що й
+            плашка/чипи/панель нижче, тож усі чотири мають РІВНО один лівий
+            край і одну ширину контейнера. */}
+        <div className="mx-auto w-full max-w-3xl">
+          <Link
+            href="/cabinet/mistakes"
+            aria-label={t(lang, "cabinet.mistakes.scene.backToMistakes")}
+            className="mistakes-scene-back-pill"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            {t(lang, "cabinet.mistakes.scene.backToMistakes")}
+          </Link>
+          <div className="mt-3 mb-6">
+            <h1 className="cabinet-page-title">{scene.title}</h1>
+            {courseTitle && <p className="cabinet-page-subtitle">{courseTitle}</p>}
           </div>
-        )}
-        {!hasRemaining && <MistakesHeroPhrase sceneIndex={sceneIndex} />}
+
+          {hasRemaining ? (
+            <LangProvider lang={lang}>
+              <ExerciseErrorBoundary>
+                <ErrorReviewBlock
+                  entries={entries}
+                  emptyState={emptyState}
+                  initialExpandedTaskId={initialExpandedTaskId}
+                  openMode="scene"
+                />
+              </ExerciseErrorBoundary>
+            </LangProvider>
+          ) : (
+            <div className="mistakes-empty-card">
+              <CheckCircle2 size={28} aria-hidden="true" className="mistakes-empty-icon" />
+              <p className="mistakes-empty-title">{t(lang, "cabinet.mistakes.scene.emptyTitle")}</p>
+              <p className="mistakes-empty-text">{t(lang, "cabinet.mistakes.scene.emptyText")}</p>
+              <Link href="/cabinet/mistakes" className="mistakes-empty-btn">
+                {t(lang, "cabinet.mistakes.scene.backToList")}
+              </Link>
+            </div>
+          )}
+          {!hasRemaining && <MistakesHeroPhrase sceneIndex={sceneIndex} />}
+        </div>
       </div>
-    </div>
+    </MistakesActiveExerciseProvider>
   );
 }
