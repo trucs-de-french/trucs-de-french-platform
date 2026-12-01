@@ -1,7 +1,7 @@
 // Немає тестового фреймворку в проєкті — той самий принцип, що
 // train5-session.test.ts. Запуск вручну:
 // npx tsx src/lib/cabinet/repeat-scenes.test.ts
-import { selectRepeatScenes, type RepeatSceneCandidate } from "./repeat-scenes";
+import { selectRepeatScenes, countRepeatScenes, type RepeatSceneCandidate } from "./repeat-scenes";
 
 let failures = 0;
 function assert(condition: boolean, label: string) {
@@ -92,6 +92,22 @@ function scene(partial: Partial<RepeatSceneCandidate> & { sceneId: string }): Re
   );
   assert(r.items.length === 3, `cap at 3: got ${r.items.length}`);
   assert(r.items.map((i) => i.sceneId).join(",") === "a,b,c", "cap at 3: keeps the 3 weakest");
+}
+
+// --- countRepeatScenes: uncapped total vs. capped displayed list -------
+{
+  const candidates = [
+    scene({ sceneId: "a", percent: 10, lastAttemptAt: daysAgo(1) }),
+    scene({ sceneId: "b", percent: 20, lastAttemptAt: daysAgo(1) }),
+    scene({ sceneId: "c", percent: 30, lastAttemptAt: daysAgo(1) }),
+    scene({ sceneId: "d", percent: 40, lastAttemptAt: daysAgo(1) }),
+    scene({ sceneId: "e", percent: 50, lastAttemptAt: daysAgo(1) }),
+  ];
+  const total = countRepeatScenes(candidates, NOW);
+  const displayed = selectRepeatScenes(candidates, NOW).items.length;
+  assert(total === 5, `countRepeatScenes: uncapped total, got ${total}`);
+  assert(displayed === 3, `countRepeatScenes: displayed list still capped at 3, got ${displayed}`);
+  assert(total > displayed, "countRepeatScenes: total > displayed when candidates exceed the cap");
 }
 
 // --- no duplicates -----------------------------------------------------

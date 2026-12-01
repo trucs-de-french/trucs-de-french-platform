@@ -32,19 +32,19 @@ export function StatTiles({
   scenesCompleted,
   streakDays,
   pointsThisWeek,
-  redoCount,
+  repeatScenesTotal,
 }: {
   lang: UiLang;
   scenesCompleted: number;
   streakDays: number;
   pointsThisWeek: number;
-  redoCount: number;
+  repeatScenesTotal: number;
 }) {
   const tiles: { icon: LucideIcon; value: number; labelKey: MessageKey }[] = [
     { icon: Clapperboard, value: scenesCompleted, labelKey: "home.stat.scenes" },
     { icon: Flame, value: streakDays, labelKey: "home.stat.streak" },
     { icon: Star, value: pointsThisWeek, labelKey: "home.stat.points" },
-    { icon: RotateCcw, value: redoCount, labelKey: "home.stat.redo" },
+    { icon: RotateCcw, value: repeatScenesTotal, labelKey: "home.stat.redo" },
   ];
 
   return (

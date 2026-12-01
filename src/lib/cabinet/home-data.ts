@@ -12,12 +12,17 @@
 // віджет до порожнього стану — падіння однієї частини не повинно рвати всю
 // Home-сторінку.
 import { createClient } from "@/lib/supabase/server";
-import { computeTaskBest, buildSceneSummary, totalPointsPossibleForTask, BILAN_REDO_THRESHOLD_PERCENT } from "@/lib/exercises/scene-summary";
+import { buildSceneSummary, totalPointsPossibleForTask } from "@/lib/exercises/scene-summary";
 import { GRADABLE_TASK_TYPES } from "@/lib/exercises/gradable-types";
 import { getDefaultTaskName } from "@/lib/exercises/default-task-labels";
 import { isExamProductType } from "@/lib/cabinet/exam-products";
 import { kyivDateString, addDays, startOfWeekKyiv, computeStreakDays } from "@/lib/cabinet/kyiv-date";
-import { selectRepeatScenes, type RepeatSceneCandidate, type RepeatScenesResult } from "@/lib/cabinet/repeat-scenes";
+import {
+  selectRepeatScenes,
+  countRepeatScenes,
+  type RepeatSceneCandidate,
+  type RepeatScenesResult,
+} from "@/lib/cabinet/repeat-scenes";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -190,8 +195,8 @@ export type CabinetHomeData = {
   activeDays: string[];
   weekActiveDays: string[];
   weeklyGoal: { done: number; goal: number };
-  redoCount: number;
   repeatScenes: RepeatScenesResult;
+  repeatScenesTotal: number;
   exam: ExamInfo | null;
   showExamCard: boolean;
   delfProductId: string | null;
@@ -209,8 +214,8 @@ const EMPTY_HOME_DATA: CabinetHomeData = {
   activeDays: [],
   weekActiveDays: [],
   weeklyGoal: { done: 0, goal: 3 },
-  redoCount: 0,
   repeatScenes: { state: "empty", items: [] },
+  repeatScenesTotal: 0,
   exam: null,
   showExamCard: false,
   delfProductId: null,
@@ -565,46 +570,24 @@ export async function getCabinetHomeData(
   }
   const weeklyGoal = { done: sceneIdsThisWeek.size, goal: weeklyGoalSetting };
 
-  // redoCount — КІЛЬКІСТЬ гардованих завдань користувача з best% < порогу
-  // (той самий фільтр/BILAN_REDO_THRESHOLD_PERCENT, що раніше живив
-  // RedoList — компонент прибрано разом зі СЦЕНОВОЮ карткою "Час
-  // повторити" нижче, лишається лише рахунок для стат-плитки "вправ на
-  // повторення", НЕ торкнутий цією задачею: число й далі рахує ЗАВДАННЯ,
-  // не сцени, тож після заміни списку воно НЕ збігається 1:1 з кількістю
-  // сцен у новій картці — одна слабка сцена може містити кілька таких
-  // завдань, тож redoCount зазвичай БІЛЬШИЙ за кількість сцен у "Час
-  // повторити" (яка теж капована 3, на відміну від цього нічим не
-  // капованого числа).
-  let redoCount = 0;
-  try {
-    for (const task of tasks) {
-      const progress = progressByTaskId.get(task.id);
-      const best = computeTaskBest(
-        task.type,
-        task.config,
-        progress
-          ? { score: progress.score, bestScore: progress.best_score, blockProgress: progress.block_progress }
-          : undefined
-      );
-      if (!best.attempted || best.pointsPossible <= 0) continue;
-      const percent = Math.round((100 * best.pointsEarned) / best.pointsPossible);
-      if (percent >= BILAN_REDO_THRESHOLD_PERCENT) continue;
-      redoCount++;
-    }
-  } catch {
-    redoCount = 0;
-  }
-
-  // repeatScenes ("Час повторити") — СЦЕНОВИЙ (не задачовий) відбір:
-  // buildSceneSummary (scene-summary.ts) — ТА САМА агрегація, що картка
-  // BILAN сцени — підсумовує pointsEarned/pointsPossible по всіх
-  // гардованих завданнях сцени через computeTaskBest (не перераховує
-  // формулу тут). Лише сцени з >=1 attempted-завданням стають
-  // кандидатами (buildSceneSummary сам повертає null інакше); сцени без
-  // жодного завдання (DELF без сцени — у tasksByScene взагалі не
-  // потрапляють, task.scene_id===null) виключені тим самим фактом, що
-  // tasksByScene будується лише з task.scene_id!==null.
+  // repeatScenes ("Час повторити") — СЦЕНОВИЙ відбір: buildSceneSummary
+  // (scene-summary.ts) — ТА САМА агрегація, що картка BILAN сцени —
+  // підсумовує pointsEarned/pointsPossible по всіх гардованих завданнях
+  // сцени через computeTaskBest (не перераховує формулу тут). Лише сцени
+  // з >=1 attempted-завданням стають кандидатами (buildSceneSummary сам
+  // повертає null інакше); сцени без жодного завдання (DELF без сцени —
+  // у tasksByScene взагалі не потрапляють, task.scene_id===null)
+  // виключені тим самим фактом, що tasksByScene будується лише з
+  // task.scene_id!==null.
+  //
+  // repeatScenesTotal — та сама кандидатська множина (weak+stale), але
+  // БЕЗ капу 3 — тепер живить стат-плитку "сцен на повторення" замість
+  // старого ЗАВДАННЯ-рівневого redoCount (прибраний разом із цим
+  // рефакторингом: рахував гардовані ЗАВДАННЯ з best%<70, не сцени й не
+  // враховував "застарілі" сцени взагалі — інше число за інакшим
+  // правилом, тож перейменовано, а не перевизначено під старою назвою).
   let repeatScenes: RepeatScenesResult = { state: "empty", items: [] };
+  let repeatScenesTotal = 0;
   try {
     const candidates: RepeatSceneCandidate[] = [];
     for (const scene of scenes) {
@@ -649,8 +632,10 @@ export async function getCabinetHomeData(
       });
     }
     repeatScenes = selectRepeatScenes(candidates, now);
+    repeatScenesTotal = countRepeatScenes(candidates, now);
   } catch {
     repeatScenes = { state: "empty", items: [] };
+    repeatScenesTotal = 0;
   }
 
   return {
@@ -665,8 +650,8 @@ export async function getCabinetHomeData(
     activeDays,
     weekActiveDays,
     weeklyGoal,
-    redoCount,
     repeatScenes,
+    repeatScenesTotal,
     exam,
     showExamCard,
     delfProductId,

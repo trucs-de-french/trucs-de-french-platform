@@ -17,7 +17,7 @@ export function RepeatScenesCard({ lang, data }: { lang: UiLang; data: RepeatSce
     <div className="cabinet-card flex h-full flex-col gap-3 p-5">
       <CardTitle>{t(lang, "home.repeat.title")}</CardTitle>
       {data.state === "items" ? (
-        <div className="cabinet-repeat-grid">
+        <div className="cabinet-tile-grid">
           {data.items.map((item, i) => {
             const Icon = SLOT_ICONS[i] ?? SLOT_ICONS[0];
             return (
@@ -25,11 +25,11 @@ export function RepeatScenesCard({ lang, data }: { lang: UiLang; data: RepeatSce
                 key={item.sceneId}
                 href={`/courses/${item.productId}/scenes/${item.sceneId}`}
                 aria-label={`${t(lang, "home.repeat.action")}: ${item.title}`}
-                className="cabinet-repeat-tile"
+                className="cabinet-tile"
               >
                 <Icon size={24} strokeWidth={2} aria-hidden="true" />
-                <span className="cabinet-repeat-tile-title">{item.title}</span>
-                <span className="cabinet-repeat-tile-score">
+                <span className="cabinet-tile-title">{item.title}</span>
+                <span className="cabinet-tile-score">
                   {item.pointsEarned} / {item.pointsPossible}
                 </span>
               </Link>

@@ -48,7 +48,7 @@ export default async function CabinetProgressPage() {
         scenesCompleted={data.home.scenesCompleted}
         streakDays={data.home.streakDays}
         pointsThisWeek={data.home.pointsThisWeek}
-        redoCount={data.home.redoCount}
+        repeatScenesTotal={data.home.repeatScenesTotal}
       />
 
       <AchievementsCard

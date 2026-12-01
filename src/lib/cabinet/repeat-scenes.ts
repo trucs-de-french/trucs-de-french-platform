@@ -36,20 +36,24 @@ function dropPercent(c: RepeatSceneCandidate): RepeatSceneItem {
   return rest;
 }
 
-// "empty" — студент узагалі не має жодної здаваної сцени (candidates
-// порожній, бо лише attempted-сцени доходять до цього масиву взагалі —
-// фільтр "at least one attempted task" робить сам викликач). "fresh" —
-// здавані сцени є, але жодна не слабка (percent<70) і не застаріла
-// (>7 днів без спроби) — нічого повторювати зараз.
-export function selectRepeatScenes(scenes: RepeatSceneCandidate[], now: Date): RepeatScenesResult {
+type RepeatBuckets = {
+  totalCandidates: number;
+  weak: RepeatSceneCandidate[];
+  stale: RepeatSceneCandidate[];
+};
+
+// Спільна основа для selectRepeatScenes (капований список для картки) і
+// countRepeatScenes (нічим не капована стат-плитка "сцен на
+// повторення") — ОДНЕ місце правди для дедупу/фільтрів/порогів, щоб
+// число плитки й склад картки ніколи не розійшлись по двох копіях того
+// самого правила.
+function bucketRepeatCandidates(scenes: RepeatSceneCandidate[], now: Date): RepeatBuckets {
   // Дедуп по sceneId (захист від дубля на вході — та сама сцена не має
   // потрапити у вибірку двічі, навіть якщо викликач помилково передав
   // її двічі).
   const bySceneId = new Map<string, RepeatSceneCandidate>();
   for (const c of scenes) bySceneId.set(c.sceneId, c);
   const unique = [...bySceneId.values()];
-
-  if (unique.length === 0) return { state: "empty", items: [] };
 
   // Слабкі — percent < порогу, за зростанням відсотка (найгірше спершу),
   // далі за старішою lastAttemptAt (довше занедбане спершу).
@@ -68,8 +72,28 @@ export function selectRepeatScenes(scenes: RepeatSceneCandidate[], now: Date): R
     .filter((s) => s.percent >= REPEAT_WEAK_THRESHOLD_PERCENT && s.lastAttemptAt < staleBefore)
     .sort((a, b) => (a.lastAttemptAt < b.lastAttemptAt ? -1 : a.lastAttemptAt > b.lastAttemptAt ? 1 : 0));
 
-  const combined = [...weak, ...stale].slice(0, REPEAT_SCENES_MAX);
+  return { totalCandidates: unique.length, weak, stale };
+}
 
+// "empty" — студент узагалі не має жодної здаваної сцени (candidates
+// порожній, бо лише attempted-сцени доходять до цього масиву взагалі —
+// фільтр "at least one attempted task" робить сам викликач). "fresh" —
+// здавані сцени є, але жодна не слабка (percent<70) і не застаріла
+// (>7 днів без спроби) — нічого повторювати зараз.
+export function selectRepeatScenes(scenes: RepeatSceneCandidate[], now: Date): RepeatScenesResult {
+  const { totalCandidates, weak, stale } = bucketRepeatCandidates(scenes, now);
+  if (totalCandidates === 0) return { state: "empty", items: [] };
+
+  const combined = [...weak, ...stale].slice(0, REPEAT_SCENES_MAX);
   if (combined.length === 0) return { state: "fresh", items: [] };
   return { state: "items", items: combined.map(dropPercent) };
+}
+
+// Стат-плитка "сцен на повторення" (home.stat.redo) — ТА САМА вибірка
+// (weak+stale), але НЕ капована 3: може бути >3, навіть коли сама
+// картка "Час повторити" (selectRepeatScenes вище) показує лише перші
+// 3.
+export function countRepeatScenes(scenes: RepeatSceneCandidate[], now: Date): number {
+  const { weak, stale } = bucketRepeatCandidates(scenes, now);
+  return weak.length + stale.length;
 }
