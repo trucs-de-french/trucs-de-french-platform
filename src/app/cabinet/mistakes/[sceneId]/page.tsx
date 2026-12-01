@@ -11,7 +11,7 @@ import { ErrorReviewBlock } from "@/components/exercises/error-review-block";
 import { ExerciseErrorBoundary } from "@/components/exercises/exercise-error-boundary";
 import { CabinetMobileHeader } from "@/components/cabinet/mobile-header";
 import { MistakesMascotsLayer, MistakesHeroPhrase } from "@/components/cabinet/mistakes-mascots";
-import { MistakesActiveExerciseProvider } from "@/lib/cabinet/mistakes-active-exercise";
+import { MistakesActiveExerciseProvider, computeActiveOrdinal } from "@/lib/cabinet/mistakes-active-exercise";
 import type { Profile } from "@/lib/supabase/profile";
 
 // "Робота над помилками", крок 2 — та сама картка виправлення (ErrorReviewBlock),
@@ -71,16 +71,20 @@ export default async function CabinetMistakesScenePage({
   // числа) — фолбек, прямо передбачений задачею: стабільний хеш sceneId
   // (stableIndexFromId, motivation-cats.ts).
   const sceneIndex = stableIndexFromId(sceneId);
-  // initialActiveOrdinal (задача "mascots change per exercise", owner
-  // report) — грубе наближення для ПЕРШОГО кадру провайдера (детально:
-  // mistakes-active-exercise.tsx): позиція ?task=/?fix= у СИРОМУ entries
-  // (не visibleEntries/capturedTaskOrder ErrorReviewBlock — ті лише на
-  // клієнті, після фільтра hiddenAtMountTaskIds). ErrorReviewBlock сам
-  // коригує це до точного значення одним ефектом одразу після монтування.
+  // initialActiveOrdinal (задача "mascots ordinal mismatch on first
+  // paint", owner report) — computeActiveOrdinal (mistakes-active-
+  // exercise.tsx), ТА САМА функція, що reportActive викличе клієнтським
+  // ефектом одразу після монтування ErrorReviewBlock. chipTaskIds тут —
+  // "status !== done" над сирим entries: той самий фільтр, що
+  // ErrorReviewBlock будує hiddenAtMountTaskIds/capturedTaskOrder (з
+  // ТОГО САМОГО entries одного запиту) — раніше тут був findIndex по
+  // СИРОМУ entries (рахував і done-записи, тож deep-link на вже
+  // виправлену задачу перед номерним чипом давав зсунутий ординал,
+  // інший за той, що reportActive видасть після монтування — звідси й
+  // видима "підміна" котів/фраз одразу після гідратації).
   const initialExpandedTaskId = fixTaskId ?? null;
-  const initialActiveOrdinal = initialExpandedTaskId
-    ? Math.max(0, entries.findIndex((e) => e.taskId === initialExpandedTaskId) + 1)
-    : 0;
+  const chipTaskIds = entries.filter((e) => e.status !== "done").map((e) => e.taskId);
+  const initialActiveOrdinal = computeActiveOrdinal(chipTaskIds, initialExpandedTaskId);
 
   return (
     <MistakesActiveExerciseProvider initialOrdinal={initialActiveOrdinal}>
