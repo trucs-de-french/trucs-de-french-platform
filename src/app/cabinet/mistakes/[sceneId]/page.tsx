@@ -6,9 +6,11 @@ import { normalizeUiLang } from "@/lib/ui/product-lang";
 import { t } from "@/lib/i18n/t";
 import { LangProvider } from "@/lib/i18n/context";
 import { loadSceneErrorReviewEntries } from "@/lib/cabinet/scene-error-review";
+import { stableIndexFromId } from "@/lib/cabinet/motivation-cats";
 import { ErrorReviewBlock } from "@/components/exercises/error-review-block";
 import { ExerciseErrorBoundary } from "@/components/exercises/exercise-error-boundary";
 import { CabinetMobileHeader } from "@/components/cabinet/mobile-header";
+import { MistakesMascots, MistakesHeroPhrase } from "@/components/cabinet/mistakes-mascots";
 import type { Profile } from "@/lib/supabase/profile";
 
 // "Робота над помилками", крок 2 — та сама картка виправлення (ErrorReviewBlock),
@@ -52,10 +54,24 @@ export default async function CabinetMistakesScenePage({
     notFound();
   }
 
-  const hasRemaining = entries.some((e) => e.status !== "done");
+  // remainingCount — той самий факт, що chip-лічильник "Залишилось N
+  // вправ" усередині ErrorReviewBlock (openMode="scene") показує на
+  // монтуванні: обчислено тут із ТОГО САМОГО entries (SSR, без клієнтського
+  // стану), тож числа завжди збігаються, а "заморожене на сесію" для
+  // mistakes-mascots.tsx виходить само собою — ця сторінка не
+  // перерендерюється без повної навігації.
+  const remainingCount = entries.filter((e) => e.status !== "done").length;
+  const hasRemaining = remainingCount > 0;
+  // sceneIndex (mistakes-mascots.tsx, STEP 2) — справжній ординал сцени
+  // в списку /cabinet/mistakes тут не дешево доступний (lib/cabinet/
+  // mistakes-overview.ts: overview-запит на ВСІ сцени з помилками, лише
+  // для одного числа) — фолбек, прямо передбачений задачею: стабільний
+  // хеш sceneId (stableIndexFromId, motivation-cats.ts).
+  const sceneIndex = stableIndexFromId(sceneId);
 
   return (
     <div>
+      <MistakesMascots sceneIndex={sceneIndex} remainingCount={remainingCount} allDone={!hasRemaining} />
       <CabinetMobileHeader />
 
       {/* Редизайн навігації (аудит: старий круглий бек-лінк жив у
@@ -105,6 +121,7 @@ export default async function CabinetMistakesScenePage({
             </Link>
           </div>
         )}
+        {!hasRemaining && <MistakesHeroPhrase sceneIndex={sceneIndex} />}
       </div>
     </div>
   );

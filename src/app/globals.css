@@ -16130,6 +16130,15 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
      працюють як і раніше, лише без видимої native-доріжки праворуч). */
   scrollbar-width: none;
   -ms-overflow-style: none;
+  /* Задача "mistakes mascots" (owner report) — контейнер-запит для
+     mistakes-mascots.tsx: .mistakes-mascots-sticky читає ВЛАСНУ ширину
+     цієї панелі (а не лише в'юпорта), щоб правильно вимкнутись і при
+     вузькому в'юпорті, і при розгорнутому сайдбарі на тому самому
+     в'юпорті (ширина .cabinet-panel відрізняється в обох випадках).
+     inline-size — лише своя ширина, не зачіпає існуючий layout (панель
+     і далі flex:1, своя ширина й так визначена зовні, а не вмістом). */
+  container-type: inline-size;
+  container-name: cabinet-scroll;
 }
 .cabinet-panel::-webkit-scrollbar {
   display: none;
@@ -23987,4 +23996,164 @@ button.cabinet-nav-item {
 }
 .dark .mistakes-fix-btn:focus-visible {
   outline: 2px solid var(--cabinet-focus-ring);
+}
+
+/* Задача "mistakes mascots" (owner report) — декоративний шар котів-
+   маскотів ЛИШЕ на /cabinet/mistakes/[sceneId] (mistakes-mascots.tsx).
+   Токени (gold/indigo/blue, світла/темна палітра) — scoped на
+   .mistakes-mascots, той самий принцип світла/темна пара (.dark +
+   media-дзеркало), що решта токенів цього файлу. */
+.mistakes-mascots {
+  --mm-gold: #8f6a00;
+  --mm-indigo: #4b46da;
+  --mm-blue: #2f5bd6;
+  position: relative;
+  pointer-events: none;
+}
+.dark .mistakes-mascots {
+  --mm-gold: #f0cd6e;
+  --mm-indigo: #9b9cff;
+  --mm-blue: #7aa2ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .mistakes-mascots {
+    --mm-gold: #f0cd6e;
+    --mm-indigo: #9b9cff;
+    --mm-blue: #7aa2ff;
+  }
+}
+
+/* Липкий оверлей-трюк: position:sticky;height:100dvh;margin-bottom:-100dvh
+   — "пришпилює" шар до верху .cabinet-panel (найближчий реальний
+   скрол-контейнер, scrollbar-track лишається прихованим, самому скролу це
+   не заважає) без додавання висоти в потік (від'ємний margin гасить
+   власну 100dvh-висоту). display:none за замовчуванням — увімкнено лише
+   контейнер-запитом нижче (НЕ медіа-запит на в'юпорт: ширина .cabinet-panel
+   залежить і від в'юпорта, і від того, згорнута рейка чи ні, — той самий
+   факт, що container-type:inline-size на .cabinet-panel вище). 1124px —
+   ширина .cabinet-panel (border-box), за якої розрахункові гаттери
+   (formula нижче) з обох боків колонки max-w-3xl (768px) сягають рівно
+   150px: (1124 - 28*2(padding) - 768) / 2 = 150. */
+.mistakes-mascots-sticky {
+  display: none;
+}
+@container cabinet-scroll (min-width: 1124px) {
+  .mistakes-mascots-sticky {
+    display: block;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    margin-bottom: -100dvh;
+    pointer-events: none;
+    z-index: 5;
+  }
+}
+
+.mistakes-mascots-cat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.mistakes-mascots-cat--left {
+  left: 0;
+}
+.mistakes-mascots-cat--right {
+  right: 0;
+}
+
+/* full/medium — ширина min(172px, реальний гаттер): той самий принцип
+   вимірювання, що й сам container-query-поріг вище, тут — безперервна
+   формула замість сходинки. 100cqw — повна ширина .cabinet-panel (border-
+   box, той самий контейнер, що й query вище); 824px = 2*28px (padding
+   .cabinet-panel) + 768px (max-w-3xl колонка); лишок ділиться на 2
+   гаттери. */
+.mistakes-mascots--full .mistakes-mascots-cat,
+.mistakes-mascots--medium .mistakes-mascots-cat {
+  width: min(172px, calc((100cqw - 824px) / 2));
+}
+.mistakes-mascots--full .mistakes-mascots-cat--left,
+.mistakes-mascots--medium .mistakes-mascots-cat--left {
+  bottom: 0;
+}
+.mistakes-mascots--full .mistakes-mascots-cat--right {
+  top: 56px;
+}
+.mistakes-mascots--medium .mistakes-mascots-cat--right {
+  bottom: 0;
+  flex-direction: column-reverse;
+}
+
+/* hero — більші коти, фіксована ширина контейнера (НЕ min() із гаттером:
+   задача прямо дозволяє їм заходити в порожню зону під карткою). */
+.mistakes-mascots--hero .mistakes-mascots-cat {
+  width: 260px;
+}
+.mistakes-mascots--hero .mistakes-mascots-cat--left,
+.mistakes-mascots--hero .mistakes-mascots-cat--right {
+  bottom: 0;
+}
+.mistakes-mascots--hero .mistakes-mascots-img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 400px;
+}
+
+.mistakes-mascots-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  filter: drop-shadow(0 6px 10px rgba(30, 20, 80, 0.25));
+}
+.dark .mistakes-mascots-img {
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .mistakes-mascots-img {
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  }
+}
+
+.mistakes-mascots-phrase {
+  display: block;
+  width: 164px;
+  font-size: 30px;
+  line-height: 1.05;
+  text-align: center;
+  white-space: normal;
+}
+.mistakes-mascots-phrase--left {
+  transform: rotate(-8deg);
+}
+.mistakes-mascots-phrase--right {
+  transform: rotate(7deg);
+}
+
+/* Нейоновий text-shadow — лише темна тема (світла лишається плоским
+   кольором, без тіні, пряма вимога задачі). */
+.dark .mistakes-mascots-phrase,
+.dark .mistakes-mascots-hero-phrase {
+  text-shadow: 0 0 4px currentColor, 0 0 14px currentColor;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .mistakes-mascots-phrase,
+  :root:not(.light) .mistakes-mascots-hero-phrase {
+    text-shadow: 0 0 4px currentColor, 0 0 14px currentColor;
+  }
+}
+
+/* hero-фраза — звичайний блок у потоці контент-колонки (НЕ частина
+   липкого гаттер-шару вище: їй не потрібен бічний простір, лише місце під
+   карткою порожнього стану), тож без обмеження контейнер-запитом. */
+.mistakes-mascots-hero-phrase {
+  margin: 44px 0 0;
+  font-size: 54px;
+  line-height: 1.05;
+  text-align: center;
+  white-space: pre-line;
+  transform: rotate(-3deg);
 }
