@@ -93,6 +93,14 @@ export async function createScene(productId: string) {
 // Supabase .update({...}) — часткове оновлення (SET лише зазначених
 // колонок), тож розділення форм саме по собі нічого не ламає для інших полів.
 
+// short_title — опціональна коротка назва для плиток "Час повторити"
+// (Home, repeat-scenes-card.tsx, 0072_scene_short_title.sql): обрізається на
+// пробілах, порожній рядок -> null (означає "нема короткої, показувати
+// повну title"), довжина звіряється тут ДРУГИЙ раз (поверх HTML
+// maxLength=14, який клієнт може обійти) — той самий ліміт, що
+// check-constraint scenes_short_title_length у БД.
+const SHORT_TITLE_MAX_LENGTH = 14;
+
 export async function updateSceneTitle(
   sceneId: string,
   _prevState: ActionState,
@@ -102,9 +110,15 @@ export async function updateSceneTitle(
   if (!session) return { ok: false, error: "Немає доступу" };
   const { supabase } = session;
 
+  const trimmedShortTitle = ((formData.get("short_title") as string | null) ?? "").trim();
+  if (trimmedShortTitle.length > SHORT_TITLE_MAX_LENGTH) {
+    return { ok: false, error: `Коротка назва має бути не довшою за ${SHORT_TITLE_MAX_LENGTH} символів` };
+  }
+  const shortTitle = trimmedShortTitle.length > 0 ? trimmedShortTitle : null;
+
   const { data, error } = await supabase
     .from("scenes")
-    .update({ title: formData.get("title") as string })
+    .update({ title: formData.get("title") as string, short_title: shortTitle })
     .eq("id", sceneId)
     .select("id");
 

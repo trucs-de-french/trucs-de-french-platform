@@ -8,6 +8,11 @@ export type RepeatSceneCandidate = {
   sceneId: string;
   productId: string;
   title: string;
+  // Опціональна коротка назва (scenes.short_title, 0072_scene_short_title.sql,
+  // <=14 символів) — чистий pass-through, НЕ впливає на відбір/сортування
+  // нижче (той самий набір weak/stale, той самий порядок); сама плитка
+  // (repeat-scenes-card.tsx) вирішує, показати це чи повну title.
+  shortTitle: string | null;
   pointsEarned: number;
   pointsPossible: number;
   // internal only — ніколи не показується студенту (percent лишається

@@ -20,15 +20,24 @@ export function RepeatScenesCard({ lang, data }: { lang: UiLang; data: RepeatSce
         <div className="cabinet-tile-grid">
           {data.items.map((item, i) => {
             const Icon = SLOT_ICONS[i] ?? SLOT_ICONS[0];
+            // Повна назва ЗАВЖДИ в aria-label/title (скрінрідер/hover) —
+            // навіть коли на плитці видно коротку (shortTitle), ніщо не
+            // має загубитись для доступності/при наведенні.
+            const label = `${t(lang, "home.repeat.action")}: ${item.title}`;
             return (
               <Link
                 key={item.sceneId}
                 href={`/courses/${item.productId}/scenes/${item.sceneId}`}
-                aria-label={`${t(lang, "home.repeat.action")}: ${item.title}`}
+                aria-label={label}
+                title={item.title}
                 className="cabinet-tile"
               >
-                <Icon size={24} strokeWidth={2} aria-hidden="true" />
-                <span className="cabinet-tile-title">{item.title}</span>
+                <Icon size={22} strokeWidth={2} aria-hidden="true" />
+                {item.shortTitle ? (
+                  <span className="cabinet-tile-title--short">{item.shortTitle}</span>
+                ) : (
+                  <span className="cabinet-tile-title">{item.title}</span>
+                )}
                 <span className="cabinet-tile-score">
                   {item.pointsEarned} / {item.pointsPossible}
                 </span>

@@ -23,6 +23,7 @@ function scene(partial: Partial<RepeatSceneCandidate> & { sceneId: string }): Re
   return {
     productId: "p1",
     title: `Scene ${partial.sceneId}`,
+    shortTitle: null,
     pointsEarned: 0,
     pointsPossible: 10,
     percent: 100,
@@ -133,6 +134,19 @@ function scene(partial: Partial<RepeatSceneCandidate> & { sceneId: string }): Re
 {
   const r = selectRepeatScenes([scene({ sceneId: "a", percent: 100, lastAttemptAt: daysAgo(7.01) })], NOW);
   assert(r.state === "items" && r.items[0]?.sceneId === "a", "boundary 7 days + epsilon: now stale");
+}
+
+// --- shortTitle: pure pass-through, does not affect selection --------------
+{
+  const r = selectRepeatScenes(
+    [
+      scene({ sceneId: "a", percent: 10, lastAttemptAt: daysAgo(1), shortTitle: "Au café" }),
+      scene({ sceneId: "b", percent: 20, lastAttemptAt: daysAgo(1), shortTitle: null }),
+    ],
+    NOW
+  );
+  assert(r.items[0]?.shortTitle === "Au café", "shortTitle: passed through unchanged when set");
+  assert(r.items[1]?.shortTitle === null, "shortTitle: passed through as null when unset");
 }
 
 if (failures > 0) {

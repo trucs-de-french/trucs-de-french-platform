@@ -35,18 +35,18 @@ export function QuickActionsCard({
       <CardTitle>{t(lang, "home.quickActions.title")}</CardTitle>
       <div className="cabinet-tile-grid">
         <Link href="/cabinet/dictionary" className="cabinet-tile">
-          <BookOpen size={24} strokeWidth={2} aria-hidden="true" />
+          <BookOpen size={22} strokeWidth={2} aria-hidden="true" />
           <span className="cabinet-tile-title">{t(lang, "home.quickActions.dictionary")}</span>
         </Link>
 
         {showDelf ? (
           <Link href={delfHref} className="cabinet-tile cabinet-tile--primary">
-            <GraduationCap size={24} strokeWidth={2} aria-hidden="true" />
+            <GraduationCap size={22} strokeWidth={2} aria-hidden="true" />
             <span className="cabinet-tile-title">{t(lang, "home.quickActions.delf")}</span>
           </Link>
         ) : (
           <Link href="/cabinet/library" className="cabinet-tile cabinet-tile--primary">
-            <Clapperboard size={24} strokeWidth={2} aria-hidden="true" />
+            <Clapperboard size={22} strokeWidth={2} aria-hidden="true" />
             <span className="cabinet-tile-title">{t(lang, "home.quickActions.newScene")}</span>
           </Link>
         )}
@@ -57,7 +57,7 @@ export function QuickActionsCard({
           aria-disabled="true"
           className="cabinet-tile cabinet-tile--disabled"
         >
-          <Timer size={24} strokeWidth={2} aria-hidden="true" />
+          <Timer size={22} strokeWidth={2} aria-hidden="true" />
           <span className="cabinet-tile-title">{t(lang, "home.quickActions.training")}</span>
           <span className="cabinet-soon-chip">{t(lang, "cabinet.soon")}</span>
         </button>

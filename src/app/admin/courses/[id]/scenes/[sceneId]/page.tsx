@@ -67,7 +67,7 @@ export default async function AdminScenePage({
 
   const { data: scene, error: sceneError } = await supabase
     .from("scenes")
-    .select("id, title, video_url, video_provider, subtitles, dialogue")
+    .select("id, title, short_title, video_url, video_provider, subtitles, dialogue")
     .eq("id", sceneId)
     .eq("product_id", productId)
     .single();
@@ -601,6 +601,16 @@ export default async function AdminScenePage({
           required
           className={`${INPUT_BORDER} px-3 py-2`}
         />
+        <label className={`mt-3 ${LABEL_TEXT}`}>Коротка назва (для плиток, до 14 символів)</label>
+        <input
+          name="short_title"
+          defaultValue={scene.short_title ?? ""}
+          maxLength={14}
+          className={`${INPUT_BORDER} px-3 py-2`}
+        />
+        <p className={HINT_TEXT}>
+          Показується на головній у плитці «Час повторити». Якщо порожньо, буде повна назва.
+        </p>
       </SaveForm>
 
       <div className="mt-6">

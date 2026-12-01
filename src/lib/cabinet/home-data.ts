@@ -229,7 +229,13 @@ export type TaskRow = {
   product_id: string;
 };
 
-export type SceneRow = { id: string; product_id: string; title: string; order_index: number };
+export type SceneRow = {
+  id: string;
+  product_id: string;
+  title: string;
+  short_title: string | null;
+  order_index: number;
+};
 
 export type ProgressRow = {
   task_id: string;
@@ -344,7 +350,7 @@ export async function getCabinetHomeData(
     try {
       const { data } = await supabase
         .from("scenes")
-        .select("id, product_id, title, order_index")
+        .select("id, product_id, title, short_title, order_index")
         .in("product_id", productIds)
         .order("order_index");
       scenes = (data ?? []) as SceneRow[];
@@ -625,6 +631,7 @@ export async function getCabinetHomeData(
         sceneId: scene.id,
         productId: scene.product_id,
         title: scene.title,
+        shortTitle: scene.short_title,
         pointsEarned: Math.round(summary.pointsEarned * 10) / 10,
         pointsPossible: Math.round(summary.pointsPossible * 10) / 10,
         percent: summary.percent,
