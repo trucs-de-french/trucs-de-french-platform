@@ -4935,9 +4935,18 @@ button, input, textarea, select, label, nav, aside {
    вище, лише з колірною смугою зліва замість повної рамки й color ЯВНО
    на собі (не лишається на успадкування від .glass-block-panel): фон
    цієї картки (--glass-item-bg) інший за фон панелі (--glass-panel-bg)
-   навколо неї, тож текст підбирається в парі з ЦИМ фоном. */
+   навколо неї, тож текст підбирається в парі з ЦИМ фоном. Задача
+   "fill_blank gold bar, light theme" (owner report) — background НАПРЯМУ
+   на --glass-item-bg (не --glass-card-bg-gradient): той двошаровий
+   градієнт (padding-box біла заливка + border-box золотий градієнт-
+   край) малювався тут ЛИШЕ в світлій темі (темна його взагалі не
+   визначає — fallback і так уже давав --glass-item-bg, тож темна тема
+   рендериться без змін) і конкурував із власним суцільним border-left
+   нижче — дві різні "золоті" обробки на одній картці. Сам токен
+   --glass-card-bg-gradient НЕ змінюється — .glass-item-card та інші
+   картки з градієнт-краєм його й далі читають без змін. */
 .glass-reading-passage {
-  background: var(--glass-card-bg-gradient, var(--glass-item-bg));
+  background: var(--glass-item-bg);
   /* Повна рамка — лише "variant 3" світла тема (--glass-reading-border
      визначений тільки в .light .glass-block/.scene-bar нижче); темна
      лишається без неї (fallback none), той самий вигляд, що й раніше. */
@@ -6863,11 +6872,17 @@ button.scene-bar:active .scene-bar-toggle {
   border-color: #e5484d;
   color: #b42318;
 }
+/* Задача ".row-points-tab glow" (owner report) — box-shadow (гаряче
+   золоте сяйво + білий inset-край) прибрано: .block-tab--active
+   (найближчий аналог, та сама "активна вкладка" роль) у темній темі
+   не має жодного box-shadow, лише border/background/color — цей клас
+   лишався єдиним винятком серед подібних "вкладок" кабінету
+   (.mistakes-chip/.mistakes-chip--current теж без сяйва). Колірне
+   розрізнення correct/partial/wrong нижче — без змін. */
 .dark .row-points-tab {
   background: var(--points-bg);
   border: none;
   color: var(--points-ink);
-  box-shadow: 0 1px 5px rgba(217, 183, 101, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 .dark .row-points-tab--correct {
   background: var(--points-ok-bg);
@@ -6889,7 +6904,6 @@ button.scene-bar:active .scene-bar-toggle {
     background: var(--points-bg);
     border: none;
     color: var(--points-ink);
-    box-shadow: 0 1px 5px rgba(217, 183, 101, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   }
   :root:not(.light) .row-points-tab--correct {
     background: var(--points-ok-bg);
