@@ -18237,10 +18237,10 @@ button.cabinet-nav-item {
    разом із вправами на повторення" (d9dbc1b3, tileDisabledStyle). */
 .cabinet-soon-chip {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   border-radius: 999px;
-  padding: 3px 9px;
+  padding: 2px 7px;
   font-family: var(--font-heading);
   font-size: 11px;
   font-weight: 800;
@@ -19445,6 +19445,45 @@ button.cabinet-nav-item {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--cabinet-link);
+}
+
+/* "Швидкі дії" (quick-actions-card.tsx) — компактний модифікатор ЛИШЕ
+   для ЦІЄЇ картки (grid-level клас на обгортці, не змінює базові
+   .cabinet-tile* правила вище, що й далі служать "Часу повторити",
+   repeat-scenes-card.tsx, із фіксованою висотою 104px, тайтлом-
+   clamp'ом і балом, пришпиленим донизу margin-top:auto). owner report:
+   контент (іконка+підпис) сидів зверху базової 104px-плитки, лишаючи
+   ~40px порожнього місця знизу — тут нижча min-height:84px (не фіксована
+   height, щоб довший 2-рядковий підпис міг розтягнути плитку, а не
+   обрізатись) і контент центрується (justify-content:center) замість
+   анкерування зверху. */
+.cabinet-tile-grid--compact .cabinet-tile {
+  height: auto;
+  min-height: 84px;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+}
+/* min-height:0 (не 28px) — тайтлу тут не потрібно резервувати місце під
+   2 рядки: немає бала, пришпиленого margin-top:auto, що "стрибав" би
+   залежно від довжини підпису (на відміну від .cabinet-tile-title у
+   звичайному режимі вище) — центрування самого .cabinet-tile вже тримає
+   підпис рівно під іконкою за будь-якої кількості рядків. */
+.cabinet-tile-grid--compact .cabinet-tile-title {
+  min-height: 0;
+  padding-bottom: 1px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+/* "Тренування 5 хв" — "Скоро"-чип (.cabinet-soon-chip, top:6px) інакше
+   перекриває іконку за компактної min-height:84px; +10px до базового
+   padding-top:10px (= 20px) опускає центрований вміст ЦІЄЇ плитки
+   рівно під чип, лишаючи іконку на тій самій горизонталі, що в двох
+   інших плиток ряду (grid stretch зрівнює фактичну висоту всіх трьох
+   — асиметричний padding-top саме тому зсуває центр вмісту вниз
+   передбачувано, не "випадково"). */
+.cabinet-tile-grid--compact .cabinet-tile--disabled {
+  padding-top: 20px;
 }
 
 /* "Практика DELF"/"Обрати нову сцену" (quick-actions-card.tsx) —
