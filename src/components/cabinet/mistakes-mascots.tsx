@@ -130,7 +130,7 @@ export function MistakesMascotsLayer({ sceneHash, remainingCount, allDone }: Mis
         <div
           className={`mistakes-mascots-cat mistakes-mascots-cat--right${
             rightCat.bottomOnly ? " mistakes-mascots-cat--bottom-only" : ""
-          }`}
+          }${rightCat.phraseAbove ? " mistakes-mascots-cat--phrase-above" : ""}`}
         >
           <Image
             key={`right-img-${idx}`}

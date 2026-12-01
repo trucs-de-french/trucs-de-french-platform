@@ -16133,6 +16133,12 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
      колись зміниться, це TOкен — теж, в обох місцях (тут і на 768px
      нижче). */
   --cabinet-panel-px: 16px;
+  /* Вертикальний margin панелі (тут 0 — мобільний .cabinet-frame не
+     height:100dvh/overflow:hidden, звичайний документ сам скролиться,
+     мистейки-шар і так вимкнений контейнер-запитом на вузьких
+     в'юпортах) — mistakes-mascots.tsx читає це на 768px нижче, де
+     margin реальний. */
+  --cabinet-panel-my: 0px;
   /* Ховає сам скрол-бар (не скрол) — панель лишається фактичним
      скролером контенту кабінету (mouse wheel/trackpad/клавіатура/touch
      працюють як і раніше, лише без видимої native-доріжки праворуч). */
@@ -16675,6 +16681,15 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
     padding: 26px 28px;
     overscroll-behavior: contain;
     --cabinet-panel-px: 28px;
+    /* Задача "mascots bottom cut off" (owner report) — margin-top і
+       margin-bottom вище ОБИДВА 14px: .cabinet-panel сам НЕ 100dvh
+       (.cabinet-frame — предок, що й є 100dvh/overflow:hidden), тож
+       справжня видима висота панелі — 100dvh мінус ОБИДВА ці відступи.
+       mistakes-mascots.tsx читає це число, щоб sticky-шар не був вищим
+       за реальний scrollport панелі (інакше його нижні 2×14px=28px
+       обрізає сам overflow-y:auto панелі — коти, приземлені на bottom:0
+       того шару, ніколи не бачені). */
+    --cabinet-panel-my: 14px;
   }
 }
 
@@ -24065,8 +24080,17 @@ button.cabinet-nav-item {
     display: block;
     position: sticky;
     top: 0;
-    height: 100dvh;
-    margin-bottom: -100dvh;
+    /* Задача "mascots bottom cut off" (owner report) — height/margin-
+       bottom скоригований на --cabinet-panel-my (панель САМА коротша за
+       100dvh на 2x цей відступ — вище, .cabinet-panel). Без цієї
+       поправки шар був вищим за реальний scrollport панелі, і
+       overflow-y:auto панелі ОБРІЗАВ нижні 2×14px=28px шару — саме там,
+       де bottom:0-коти стоять. Сума height+margin-bottom лишається
+       рівно 0 (не впливає на потік), незалежно від значення
+       --cabinet-panel-my — та сама властивість, що й за фіксованих
+       100dvh/-100dvh, лише з коригувальним доданком. */
+    height: calc(100dvh - (2 * var(--cabinet-panel-my)));
+    margin-bottom: calc(-100dvh + (2 * var(--cabinet-panel-my)));
     pointer-events: none;
     z-index: 5;
   }
@@ -24094,20 +24118,39 @@ button.cabinet-nav-item {
 
 /* full/medium — ширина min(172px, --mm-gutter): кіт ніколи не ширший за
    реальний гаттер (ніколи не заходить на контент-колонку), і ніколи не
-   ширший за 172px (дизайн-максимум). */
+   ширший за 172px (дизайн-максимум). bottom:10px (не 0) — задача
+   "mascots image refresh v2" (owner report): усі приземлені на дно коти
+   тримають 10px запасу від реального нижнього краю шару (STEP 3 вище
+   коригує саму висоту шару, це — додатковий естетичний відступ,
+   окремий від того виправлення). */
 .mistakes-mascots--full .mistakes-mascots-cat,
 .mistakes-mascots--medium .mistakes-mascots-cat {
   width: min(172px, var(--mm-gutter));
 }
 .mistakes-mascots--full .mistakes-mascots-cat--left,
 .mistakes-mascots--medium .mistakes-mascots-cat--left {
-  bottom: 0;
+  bottom: 10px;
 }
 .mistakes-mascots--full .mistakes-mascots-cat--right {
   top: 56px;
 }
 .mistakes-mascots--medium .mistakes-mascots-cat--right {
-  bottom: 0;
+  bottom: 10px;
+  flex-direction: column-reverse;
+}
+
+/* Задача "phraseAbove cats" (owner report) — ЛИШЕ правий кіт full-яруса
+   (лівий і так завжди "фраза згори"; medium/hero-правий — уже
+   column-reverse чи без фрази взагалі): DOM-порядок цього боку завжди
+   картинка-фраза (JSX, mistakes-mascots.tsx), column-reverse тут лише
+   змінює порядок відображення (фраза згори), позицію (top:56px, "теж
+   згори шару") не чіпає — 3 класи в селекторі (специфічність 0,3,0)
+   переможуть .mistakes-mascots--full .mistakes-mascots-cat--right
+   (0,2,0) і .mistakes-mascots-cat--right.mistakes-mascots-cat--bottom-
+   only (0,2,0) незалежно від порядку у файлі, а торкаються лише
+   flex-direction — порядок усе одно важливий (нижче цього блоку), щоб
+   коментар легше читався поруч з іншими ярусними правилами. */
+.mistakes-mascots--full .mistakes-mascots-cat--right.mistakes-mascots-cat--phrase-above {
   flex-direction: column-reverse;
 }
 
@@ -24121,7 +24164,7 @@ button.cabinet-nav-item {
 }
 .mistakes-mascots--hero .mistakes-mascots-cat--left,
 .mistakes-mascots--hero .mistakes-mascots-cat--right {
-  bottom: 0;
+  bottom: 10px;
 }
 .mistakes-mascots--hero .mistakes-mascots-img {
   width: auto;
@@ -24130,29 +24173,29 @@ button.cabinet-nav-item {
   max-height: 400px;
 }
 
-/* Задача "bottomOnly cats" (owner report) — коти з обрізаним низом
-   (motivation-cats.ts, cat-05-bike/cat-07-briller) завжди сидять на дні
-   шару, НЕЗАЛЕЖНО від яруса й боку: правило нижче йде ПІСЛЯ всіх трьох
-   ярусних блоків вище (та сама специфічність — 2 класи — тож перемагає
-   порядком у файлі, а не вагою селектора), отже перебиває навіть
-   .mistakes-mascots--full .mistakes-mascots-cat--right (top:56px). Лівий
-   бік (DOM-порядок завжди фраза-картинка) column-reverse не потребує —
-   звичайний column вже дає "фраза згори"; правий бік (DOM-порядок
-   картинка-фраза) потребує column-reverse, інакше фраза лишилась би
-   знизу. top:auto скасовує успадкований top:56px full-яруса — інакше
-   абсолютно позиційований блок із заданими top І bottom одночасно
-   розтягнувся б між ними, замінивши власну auto-висоту. */
+/* Задача "mascots image refresh v2" (owner report) — новий набір із 13
+   зображень: жоден кіт більше не обрізаний знизу (стара причина
+   translateY(4%)-зсуву, прибраного тут повністю), bottomOnly тепер лише
+   про стійкість/композицію (cat-10-speaker стоїть на колонці, cat-12-
+   bike — колесами на землі), той самий принцип "завжди на дні шару,
+   НЕЗАЛЕЖНО від яруса й боку" — правило нижче йде ПІСЛЯ всіх ярусних
+   блоків вище (та сама специфічність — 2 класи — тож перемагає порядком
+   у файлі), отже перебиває навіть .mistakes-mascots--full
+   .mistakes-mascots-cat--right (top:56px). Лівий бік (DOM-порядок завжди
+   фраза-картинка) column-reverse не потребує — звичайний column вже дає
+   "фраза згори"; правий бік (DOM-порядок картинка-фраза) потребує
+   column-reverse, інакше фраза лишилась би знизу. top:auto скасовує
+   успадкований top:56px full-яруса — інакше абсолютно позиційований
+   блок із заданими top І bottom одночасно розтягнувся б між ними,
+   замінивши власну auto-висоту. */
 .mistakes-mascots-cat--left.mistakes-mascots-cat--bottom-only {
   top: auto;
-  bottom: 0;
+  bottom: 10px;
 }
 .mistakes-mascots-cat--right.mistakes-mascots-cat--bottom-only {
   top: auto;
-  bottom: 0;
+  bottom: 10px;
   flex-direction: column-reverse;
-}
-.mistakes-mascots-cat--bottom-only .mistakes-mascots-img {
-  transform: translateY(4%);
 }
 
 /* Задача "layered cat shadow" (owner report) — два drop-shadow замість
@@ -24160,20 +24203,22 @@ button.cabinet-nav-item {
    кота, м'яка розсіяна тінь (більший офсет/blur, нижча прозорість)
    додає глибину під усією фігурою. Той самий dark/light-перемикач
    (.dark + media-дзеркало), розмір/позиція/колір фраз і самого кота —
-   без змін. */
+   без змін. Задача "mascots image refresh v2" (owner report) —
+   приглушено ще раз (нижчі blur/alpha в обох темах), помітно
+   субтильніше за попередню версію. */
 .mistakes-mascots-img {
   display: block;
   width: 100%;
   height: auto;
   max-width: 100%;
-  filter: drop-shadow(0 2px 3px rgba(30, 20, 80, 0.25)) drop-shadow(0 10px 18px rgba(30, 20, 80, 0.2));
+  filter: drop-shadow(0 1px 2px rgba(30, 20, 80, 0.16)) drop-shadow(0 5px 10px rgba(30, 20, 80, 0.1));
 }
 .dark .mistakes-mascots-img {
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.4));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4)) drop-shadow(0 7px 12px rgba(0, 0, 0, 0.26));
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .mistakes-mascots-img {
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.4));
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4)) drop-shadow(0 7px 12px rgba(0, 0, 0, 0.26));
   }
 }
 
