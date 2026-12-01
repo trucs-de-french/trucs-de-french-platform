@@ -18237,10 +18237,10 @@ button.cabinet-nav-item {
    разом із вправами на повторення" (d9dbc1b3, tileDisabledStyle). */
 .cabinet-soon-chip {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 8px;
+  right: 8px;
   border-radius: 999px;
-  padding: 2px 7px;
+  padding: 3px 9px;
   font-family: var(--font-heading);
   font-size: 11px;
   font-weight: 800;
@@ -19329,20 +19329,12 @@ button.cabinet-nav-item {
 /* Спільна база плиток кабінету — ОДНА .cabinet-tile для обох карток
    правого стовпця Home ("Швидкі дії", quick-actions-card.tsx, і "Час
    повторити", repeat-scenes-card.tsx), щоб border/radius/hover/focus/
-   висота не могли розійтись по двох копіях. min-height (не height) —
-   фікс "тайтл обрізається на 2-му рядку" (owner report, скрін): фіксована
-   height:104px різала другий рядок двохрядкового тайтла (clamp), бо
-   padding+icon+gap+2 рядки тексту потребують БІЛЬШЕ за 104px; grid сам
-   розтягує однакові по висоті плитки в рядку (grid-template-columns на
-   .cabinet-tile-grid, align-items за замовчуванням stretch — те саме
-   align-items:stretch, що .cabinet-home-row3/.cabinet-home-tablet-row2
-   вище задають своєму гріду), тож min-height і justify-content:flex-start
-   (не center) лишають однакову висоту РЯДКА, лише дають вмісту самому
-   визначати, скільки йому треба, замість обрізання. */
+   висота (104px, той самий мокап "Головна: швидкі дії разом із
+   вправами на повторення", d9dbc1b3, project/Main.dc.html, tileBase) не
+   могли розійтись по двох копіях. */
 .cabinet-tile-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: stretch;
   gap: 10px;
 }
 .cabinet-tile {
@@ -19350,17 +19342,11 @@ button.cabinet-nav-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
-  min-height: 120px;
+  justify-content: center;
+  gap: 8px;
+  height: 104px;
   box-sizing: border-box;
-  /* padding-top 20px (не 12) — УСІ плитки резервують те саме місце в
-     куті, що "Скоро"-чип (.cabinet-soon-chip, top:6px) потребує лише в
-     одній з них: однаковий відступ у ВСІХ трьох тримає іконки на ОДНІЙ
-     базовій лінії ряду незалежно від того, чи саме ця плитка показує
-     чип, а не лише в disabled-варіанті (такий варіант опустив би
-     іконку ЛИШЕ в ній, зсунувши ряд). */
-  padding: 20px 6px 10px;
+  padding: 10px 6px;
   border-radius: 18px;
   border: 1.5px solid var(--cabinet-line);
   background: var(--cabinet-card-bg);
@@ -19383,38 +19369,21 @@ button.cabinet-nav-item {
 .dark .cabinet-tile:focus-visible {
   outline-color: var(--cabinet-focus-ring);
 }
-/* min-height — рівно 2 рядки за цим line-height (13px * 1.25 * 2 =
-   32.5px, округлено вгору), щоб однорядковий тайтл (напр. "Відкрити
-   словник") і двохрядковий (напр. "Harry Potter 3. Scène 1") лишали
-   score/бал (чи просто низ плитки без score) на тій самій позиції в
-   усіх плитках одного ряду, а не "стрибали" залежно від довжини назви.
-   padding-bottom:1px — друга стрічка/дескендери (напр. "й", "д") не
-   зрізаються нижньою межею clamp-блоку. */
 .cabinet-tile-title {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
-  min-height: 33px;
-  padding-bottom: 1px;
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 13px;
-  line-height: 1.25;
+  line-height: 1.2;
 }
-/* margin-top:auto — приліплює бал до низу плитки незалежно від того,
-   чи тайтл зайняв 1 чи 2 рядки (той самий ефект, що min-height на
-   тайтлі вище, для елемента ПІСЛЯ нього). nowrap+tabular-nums — довгі
-   значення ("119.8 / 270.5") не загортаються й не "стрибають" по
-   ширині цифра-до-цифри на 320px. */
 .cabinet-tile-score {
-  margin-top: auto;
-  white-space: nowrap;
   font-family: var(--font-heading);
   font-weight: 900;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  font-size: 14px;
   color: var(--cabinet-link);
 }
 
@@ -19442,11 +19411,7 @@ button.cabinet-nav-item {
 }
 
 /* "Тренування 5 хв" — disabled-вигляд (без hover-зміни кольору рамки),
-   та сама колірна пара, що стара .cabinet-quick-action-btn--disabled.
-   Місце для "Скоро"-чипа (top:6px) уже зарезервоване базовим
-   .cabinet-tile padding-top:20px (вище) — тут жодного додаткового
-   відступу не треба, саме тому іконка лишається на тій самій базовій
-   лінії, що в двох інших плиток ряду. */
+   та сама колірна пара, що стара .cabinet-quick-action-btn--disabled. */
 .cabinet-tile--disabled {
   color: #8a8aa8;
   cursor: default;
