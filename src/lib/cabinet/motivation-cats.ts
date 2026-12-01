@@ -27,20 +27,60 @@ export const CATS: MotivationCat[] = [
   { id: "cat-09-graffiti", src: "/mascots/motivation/cat-09-graffiti.webp", width: 485, height: 800 },
 ];
 
-// Без "!" (явна вимога задачі) — тон підтримки, не вигуку.
-export const POOL_FULL: string[] = [
+// Задача "richer phrase pools" (owner report) — явний виняток із
+// загального правила "жодних !" (default-task-labels.ts): це голос кота,
+// не студентський UI-текст, і власний список власниці явно в
+// французькому вигуковому стилі. Суфікс додається РІВНО тут, одним
+// рядком — зміни "!"→щось інше чи прибрати його зовсім торкаються лише
+// цієї константи. НЕРОЗРИВНИЙ пробіл (не звичайний " ") — "!" ніколи не
+// лишається самотнім на новому рядку; splitIntoTwoLines (mistakes-
+// mascots.tsx) ділить рядок лише по звичайних пробілах, тож він і далі
+// клеїть цей суфікс до останнього слова, не чіпаючи його.
+const PHRASE_SUFFIX = "\u00A0!";
+function withSuffix(phrases: string[]): string[] {
+  return phrases.map((p) => `${p}${PHRASE_SUFFIX}`);
+}
+
+export const POOL_FULL: string[] = withSuffix([
   "Tu vas cartonner",
+  "Tu vas faire un carton",
   "Tu en es capable",
   "Ne lâche rien",
   "Crois en toi",
   "Tu vas y arriver",
   "Fonce",
   "Ose rêver",
-];
+  "Tout est possible",
+  "Tu vas gérer",
+  "Tu vas réussir",
+  "Donne le meilleur de toi-même",
+  "Une erreur, une leçon",
+  "Chaque erreur te fait grandir",
+  "Respire et continue",
+  "Garde le cap",
+  "Tu as déjà fait le plus dur",
+]);
 
-export const POOL_MEDIUM: string[] = ["Tu vas assurer", "Tu vas briller", "Tu vas tout déchirer"];
+export const POOL_MEDIUM: string[] = withSuffix([
+  "Tu vas assurer",
+  "Tu vas briller",
+  "Tu vas tout déchirer",
+  "Tu y es presque",
+  "Encore un effort",
+  "La dernière ligne droite",
+  "Tu touches au but",
+  "Tu es presque au bout",
+  "Tu vas gérer",
+]);
 
-export const POOL_HERO: string[] = ["Le meilleur reste à venir", "Tu vas tout déchirer"];
+export const POOL_HERO: string[] = withSuffix([
+  "Le meilleur reste à venir",
+  "Tu vas tout déchirer",
+  "Mission accomplie",
+  "Tu as tout corrigé",
+  "Tu as assuré",
+  "Quel beau travail",
+]);
 
 // Фолбек-ординал (mistakes-mascots.tsx, STEP 2): коли справжня позиція
 // сцени в списку /cabinet/mistakes не дешево доступна на сторінці самої

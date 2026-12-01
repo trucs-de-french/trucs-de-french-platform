@@ -24155,19 +24155,25 @@ button.cabinet-nav-item {
   transform: translateY(4%);
 }
 
+/* Задача "layered cat shadow" (owner report) — два drop-shadow замість
+   одного: щільна контактна тінь (малий офсет/blur) додає "вагу" низу
+   кота, м'яка розсіяна тінь (більший офсет/blur, нижча прозорість)
+   додає глибину під усією фігурою. Той самий dark/light-перемикач
+   (.dark + media-дзеркало), розмір/позиція/колір фраз і самого кота —
+   без змін. */
 .mistakes-mascots-img {
   display: block;
   width: 100%;
   height: auto;
   max-width: 100%;
-  filter: drop-shadow(0 6px 10px rgba(30, 20, 80, 0.25));
+  filter: drop-shadow(0 2px 3px rgba(30, 20, 80, 0.25)) drop-shadow(0 10px 18px rgba(30, 20, 80, 0.2));
 }
 .dark .mistakes-mascots-img {
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.4));
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .mistakes-mascots-img {
-    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.4));
   }
 }
 
@@ -24200,10 +24206,23 @@ button.cabinet-nav-item {
    межею лишається приблизно на тому самому гаттері — ~169px замість
    ~167px), тож при тому самому 120px-гаттері рядок МЕНШИЙ, ніж був із
    Yellowtail (20px замість 22px) — bbox після rotate(7-8deg) лише вужчий
-   за вже звірений безпечний випадок, не потребує повторної перевірки. */
+   за вже звірений безпечний випадок.
+   Задача "richer phrase pools" (owner report) — довші фрази (напр.
+   "Donne le meilleur de toi-même !", "Chaque erreur te fait grandir !")
+   тепер можуть зламатись на 3+ рядки саме на НАЙВУЖЧОМУ 120px-гаттері —
+   висота зростає, а з нею й ширина повернутого bbox (w*cosθ + h*sinθ),
+   тож запас "-8px" від попередньої версії (одно-двострокові фрази) тут
+   замало. "-16px" замість "-8px" звужує фразу на тому самому 120px-
+   гаттері (104px замість 112px), звільняючи достатньо запасу для
+   bbox навіть на 5+ рядків без заходу за справжній край панелі чи
+   контент-колонку (жодного overflow:hidden немає в цьому ланцюжку
+   предків — "clipping" тут завжди означає візуальне накладання, не
+   буквальне обрізання браузером). На звичних ширших гаттерах (де
+   гаттер-8>=164, тобто й гаттер-16 — теж) різниця непомітна: межа 164px
+   і там, і там лишається тим самим стелею. */
 .mistakes-mascots-phrase {
   display: block;
-  width: min(164px, calc(var(--mm-gutter) - 8px));
+  width: min(164px, calc(var(--mm-gutter) - 16px));
   font-size: clamp(20px, calc(var(--mm-gutter) * 0.16), 27px);
   line-height: 1.05;
   text-align: center;
