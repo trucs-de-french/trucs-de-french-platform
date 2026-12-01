@@ -12,7 +12,7 @@ import { WeeklyGoalCard } from "@/components/cabinet/home/weekly-goal-card";
 import { AchievementsHomeCard } from "@/components/cabinet/home/achievements-home-card";
 import { QuoteCard } from "@/components/cabinet/home/quote-card";
 import { QuickActionsCard } from "@/components/cabinet/home/quick-actions-card";
-import { RedoList } from "@/components/cabinet/home/redo-list";
+import { RepeatScenesCard } from "@/components/cabinet/home/repeat-scenes-card";
 import { LibraryCarousel } from "@/components/cabinet/home/library-carousel";
 import { CabinetFooter } from "@/components/cabinet/home/cabinet-footer";
 import type { Profile } from "@/lib/supabase/profile";
@@ -80,7 +80,7 @@ export default async function CabinetHomePage() {
   );
   const continueCard = <ContinueCard lang={lang} target={home.continueTarget} />;
   const quoteCard = <QuoteCard lang={lang} quote={quote} />;
-  const redoList = <RedoList lang={lang} items={home.redoList} totalCount={home.redoCount} />;
+  const repeatScenesCard = <RepeatScenesCard lang={lang} data={home.repeatScenes} />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,13 +119,13 @@ export default async function CabinetHomePage() {
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {quickActionsCard}
-          {redoList}
+          {repeatScenesCard}
         </div>
       </div>
 
       {/* 640–1023px (планшет): привітання/hero/цитата кожна на всю
           ширину окремо, потім 2 колонки [стек ціль+іспит/рівень |
-          швидкі дії], досягнення на всю ширину, "Повторити" на всю
+          швидкі дії], досягнення на всю ширину, "Час повторити" на всю
           ширину. */}
       <div className="hidden flex-col gap-6 sm:flex lg:hidden">
         {continueCard}
@@ -138,11 +138,14 @@ export default async function CabinetHomePage() {
           {quickActionsCard}
         </div>
         {achievementsCard}
-        {redoList}
+        {repeatScenesCard}
       </div>
 
-      {/* >=1024px (десктоп): hero 2fr + цитата 1fr, потім 3 рівні
-          колонки [стек ціль+іспит/рівень | досягнення | швидкі дії]. */}
+      {/* >=1024px (десктоп): hero 2fr + цитата 1fr, потім 3 колонки
+          [стек ціль+іспит/рівень | досягнення | стек швидкі дії+час
+          повторити] — третя колонка тепер 1.2fr (трохи ширша, задача
+          "Час повторити": мокап d9dbc1b3 вживає саме 1fr 1fr 1.2fr),
+          замість окремого повноширинного рядка RedoList під сіткою. */}
       <div className="hidden flex-col gap-6 lg:flex">
         <div className="cabinet-home-hero-row">
           {continueCard}
@@ -154,9 +157,11 @@ export default async function CabinetHomePage() {
             {examOrLevelCard}
           </div>
           {achievementsCard}
-          {quickActionsCard}
+          <div className="cabinet-home-stack">
+            {quickActionsCard}
+            {repeatScenesCard}
+          </div>
         </div>
-        {redoList}
       </div>
 
       <LibraryCarousel lang={lang} items={newLibraryItems} />

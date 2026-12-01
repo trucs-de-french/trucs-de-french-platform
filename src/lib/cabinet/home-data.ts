@@ -12,11 +12,12 @@
 // віджет до порожнього стану — падіння однієї частини не повинно рвати всю
 // Home-сторінку.
 import { createClient } from "@/lib/supabase/server";
-import { computeTaskBest, totalPointsPossibleForTask, BILAN_REDO_THRESHOLD_PERCENT } from "@/lib/exercises/scene-summary";
+import { computeTaskBest, buildSceneSummary, totalPointsPossibleForTask, BILAN_REDO_THRESHOLD_PERCENT } from "@/lib/exercises/scene-summary";
 import { GRADABLE_TASK_TYPES } from "@/lib/exercises/gradable-types";
 import { getDefaultTaskName } from "@/lib/exercises/default-task-labels";
 import { isExamProductType } from "@/lib/cabinet/exam-products";
 import { kyivDateString, addDays, startOfWeekKyiv, computeStreakDays } from "@/lib/cabinet/kyiv-date";
+import { selectRepeatScenes, type RepeatSceneCandidate, type RepeatScenesResult } from "@/lib/cabinet/repeat-scenes";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -88,15 +89,6 @@ export type ContinueTarget = {
   taskTypeName: string | null;
   scenesCompletedInProduct: number;
   scenesTotalInProduct: number;
-};
-
-export type RedoItem = {
-  taskId: string;
-  taskTypeName: string;
-  sceneLabel: string;
-  pointsEarned: number;
-  pointsPossible: number;
-  href: string;
 };
 
 export type PointsByDay = { date: string; points: number };
@@ -198,8 +190,8 @@ export type CabinetHomeData = {
   activeDays: string[];
   weekActiveDays: string[];
   weeklyGoal: { done: number; goal: number };
-  redoList: RedoItem[];
   redoCount: number;
+  repeatScenes: RepeatScenesResult;
   exam: ExamInfo | null;
   showExamCard: boolean;
   delfProductId: string | null;
@@ -217,8 +209,8 @@ const EMPTY_HOME_DATA: CabinetHomeData = {
   activeDays: [],
   weekActiveDays: [],
   weeklyGoal: { done: 0, goal: 3 },
-  redoList: [],
   redoCount: 0,
+  repeatScenes: { state: "empty", items: [] },
   exam: null,
   showExamCard: false,
   delfProductId: null,
@@ -573,9 +565,17 @@ export async function getCabinetHomeData(
   }
   const weeklyGoal = { done: sceneIdsThisWeek.size, goal: weeklyGoalSetting };
 
-  // redoList — усі гардовані завдання користувача з best% < порогу,
-  // за зростанням відсотка, перші 4; redoCount — повна кількість.
-  const redoCandidates: (RedoItem & { percent: number })[] = [];
+  // redoCount — КІЛЬКІСТЬ гардованих завдань користувача з best% < порогу
+  // (той самий фільтр/BILAN_REDO_THRESHOLD_PERCENT, що раніше живив
+  // RedoList — компонент прибрано разом зі СЦЕНОВОЮ карткою "Час
+  // повторити" нижче, лишається лише рахунок для стат-плитки "вправ на
+  // повторення", НЕ торкнутий цією задачею: число й далі рахує ЗАВДАННЯ,
+  // не сцени, тож після заміни списку воно НЕ збігається 1:1 з кількістю
+  // сцен у новій картці — одна слабка сцена може містити кілька таких
+  // завдань, тож redoCount зазвичай БІЛЬШИЙ за кількість сцен у "Час
+  // повторити" (яка теж капована 3, на відміну від цього нічим не
+  // капованого числа).
+  let redoCount = 0;
   try {
     for (const task of tasks) {
       const progress = progressByTaskId.get(task.id);
@@ -589,32 +589,69 @@ export async function getCabinetHomeData(
       if (!best.attempted || best.pointsPossible <= 0) continue;
       const percent = Math.round((100 * best.pointsEarned) / best.pointsPossible);
       if (percent >= BILAN_REDO_THRESHOLD_PERCENT) continue;
-      const product = productById.get(task.product_id);
-      if (!product) continue;
-      const scene = task.scene_id
-        ? (scenesByProduct.get(product.id) ?? []).find((s) => s.id === task.scene_id)
-        : undefined;
-      redoCandidates.push({
-        taskId: task.id,
-        taskTypeName: getDefaultTaskName(task.type, task.config),
-        sceneLabel: scene?.title ?? product.title,
-        pointsEarned: Math.round(best.pointsEarned * 10) / 10,
-        pointsPossible: Math.round(best.pointsPossible * 10) / 10,
-        href: scene
-          ? `/courses/${product.id}/scenes/${scene.id}#task-${task.id}`
-          : `/courses/${product.id}#task-${task.id}`,
-        percent,
+      redoCount++;
+    }
+  } catch {
+    redoCount = 0;
+  }
+
+  // repeatScenes ("Час повторити") — СЦЕНОВИЙ (не задачовий) відбір:
+  // buildSceneSummary (scene-summary.ts) — ТА САМА агрегація, що картка
+  // BILAN сцени — підсумовує pointsEarned/pointsPossible по всіх
+  // гардованих завданнях сцени через computeTaskBest (не перераховує
+  // формулу тут). Лише сцени з >=1 attempted-завданням стають
+  // кандидатами (buildSceneSummary сам повертає null інакше); сцени без
+  // жодного завдання (DELF без сцени — у tasksByScene взагалі не
+  // потрапляють, task.scene_id===null) виключені тим самим фактом, що
+  // tasksByScene будується лише з task.scene_id!==null.
+  let repeatScenes: RepeatScenesResult = { state: "empty", items: [] };
+  try {
+    const candidates: RepeatSceneCandidate[] = [];
+    for (const scene of scenes) {
+      const sceneTasks = tasksByScene.get(scene.id) ?? [];
+      if (sceneTasks.length === 0) continue;
+
+      const summaryInputs = sceneTasks.map((task) => {
+        const progress = progressByTaskId.get(task.id);
+        return {
+          taskId: task.id,
+          taskType: task.type,
+          config: task.config,
+          progress: progress
+            ? { score: progress.score, bestScore: progress.best_score, blockProgress: progress.block_progress }
+            : undefined,
+        };
+      });
+      const summary = buildSceneSummary(summaryInputs);
+      if (!summary) continue;
+
+      // lastAttemptAt — найпізніша спроба серед завдань сцени (ту саму
+      // дату continueTarget вище бере по ВСІХ продуктах, тут — лише в
+      // межах ОДНІЄЇ сцени); сцена без жодної last_attempt_at (не має
+      // статись: summary!==null уже гарантує attempted) безпечно
+      // виключається, бо дата потрібна для сортування "найдовше
+      // занедбане".
+      let lastAttemptAt: string | null = null;
+      for (const task of sceneTasks) {
+        const at = progressByTaskId.get(task.id)?.last_attempt_at;
+        if (at && (!lastAttemptAt || at > lastAttemptAt)) lastAttemptAt = at;
+      }
+      if (!lastAttemptAt) continue;
+
+      candidates.push({
+        sceneId: scene.id,
+        productId: scene.product_id,
+        title: scene.title,
+        pointsEarned: Math.round(summary.pointsEarned * 10) / 10,
+        pointsPossible: Math.round(summary.pointsPossible * 10) / 10,
+        percent: summary.percent,
+        lastAttemptAt,
       });
     }
-    redoCandidates.sort((a, b) => a.percent - b.percent);
+    repeatScenes = selectRepeatScenes(candidates, now);
   } catch {
-    redoCandidates.length = 0;
+    repeatScenes = { state: "empty", items: [] };
   }
-  const redoCount = redoCandidates.length;
-  const redoList: RedoItem[] = redoCandidates.slice(0, 4).map(({ percent, ...rest }) => {
-    void percent;
-    return rest;
-  });
 
   return {
     fullName,
@@ -628,8 +665,8 @@ export async function getCabinetHomeData(
     activeDays,
     weekActiveDays,
     weeklyGoal,
-    redoList,
     redoCount,
+    repeatScenes,
     exam,
     showExamCard,
     delfProductId,
