@@ -11,7 +11,8 @@ import { ErrorReviewBlock } from "@/components/exercises/error-review-block";
 import { ExerciseErrorBoundary } from "@/components/exercises/exercise-error-boundary";
 import { CabinetMobileHeader } from "@/components/cabinet/mobile-header";
 import { MistakesMascotsLayer, MistakesHeroPhrase } from "@/components/cabinet/mistakes-mascots";
-import { MistakesActiveExerciseProvider, computeActiveOrdinal } from "@/lib/cabinet/mistakes-active-exercise";
+import { MistakesActiveExerciseProvider } from "@/lib/cabinet/mistakes-active-exercise";
+import { computeActiveOrdinal } from "@/lib/cabinet/mistakes-active-ordinal";
 import type { Profile } from "@/lib/supabase/profile";
 
 // "Робота над помилками", крок 2 — та сама картка виправлення (ErrorReviewBlock),
@@ -73,6 +74,8 @@ export default async function CabinetMistakesScenePage({
   const sceneIndex = stableIndexFromId(sceneId);
   // initialActiveOrdinal (задача "mascots ordinal mismatch on first
   // paint", owner report) — computeActiveOrdinal (mistakes-active-
+  // ordinal.ts — чистий модуль, БЕЗ "use client", бо цей server-
+  // компонент не може імпортувати нічого з клієнтського mistakes-active-
   // exercise.tsx), ТА САМА функція, що reportActive викличе клієнтським
   // ефектом одразу після монтування ErrorReviewBlock. chipTaskIds тут —
   // "status !== done" над сирим entries: той самий фільтр, що

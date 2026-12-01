@@ -1,6 +1,13 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+// computeActiveOrdinal живе в sibling-файлі БЕЗ "use client" (мистейки-
+// active-ordinal.ts) — фікс "computeActiveOrdinal is on the client":
+// page.tsx (серверний компонент) викликає ЦЮ САМУ функцію напряму для
+// initialOrdinal, а Next.js забороняє server-коду імпортувати будь-що
+// (навіть чисту функцію) з модуля, позначеного "use client". Той самий
+// експорт, той самий файл для обох боків — НЕ дублюється тут.
+import { computeActiveOrdinal } from "./mistakes-active-ordinal";
 
 // Задача "mascots change per exercise" (owner report) — контекст, через
 // який ErrorReviewBlock (openMode="scene") повідомляє mistakes-mascots.tsx,
@@ -14,37 +21,14 @@ type MistakesActiveExerciseContextValue = {
   reportActive: (taskId: string | null, taskOrder: string[]) => void;
 };
 
-// Задача "mascots ordinal mismatch on first paint" (owner report) — ОДНА
-// чиста функція, спільна для сервера (page.tsx, ?task= проти сирого
-// entries) і клієнта (reportActive нижче, вже РЕЗОЛЬВЛЕНИЙ
-// ErrorReviewBlock.expandedTaskId проти capturedTaskOrder): той самий
-// принцип нумерації, що й чипи (deriveMistakesChips, error-review.ts) —
-// 1-based позиція в chipTaskIds (список id, що МАЮТЬ чип — тобто тих, що
-// й сервер, і клієнт будують ОДНАКОВИМ фільтром "status !== done" із
-// того самого вихідного entries одного запиту).
-//
-// Коли taskId не вказує на жоден чип (відсутній у списку — deep-link
-// на вже виправлену/невідому задачу — АБО взагалі null, тобто ?task=
-// немає чи ще не відкрито жодної вправи), фолбек ОДНАКОВИЙ з обох боків:
-// перший чип (ординал 1). Якщо чипів взагалі нема (теоретично — у тому
-// самому ярусі, де цей шар рендериться, remainingCount>0 завжди дає
-// хоч один чип, тож на практиці ця гілка не досягається) — 0.
-export function computeActiveOrdinal(chipTaskIds: string[], taskId: string | null): number {
-  if (chipTaskIds.length === 0) return 0;
-  if (taskId !== null) {
-    const index = chipTaskIds.indexOf(taskId);
-    if (index !== -1) return index + 1;
-  }
-  return 1;
-}
-
 const MistakesActiveExerciseContext = createContext<MistakesActiveExerciseContextValue | null>(null);
 
 export function MistakesActiveExerciseProvider({
   initialOrdinal,
   children,
 }: {
-  // Рахується на СЕРВЕРІ (page.tsx) через computeActiveOrdinal вище —
+  // Рахується на СЕРВЕРІ (page.tsx) через computeActiveOrdinal
+  // (mistakes-active-ordinal.ts, той самий імпорт, що й тут) —
   // ТОЮ Ж функцією й ТОЮ Ж вихідною сутністю (той самий entries одного
   // запиту, лише "status !== done" замість ErrorReviewBlock-ового
   // hiddenAtMountTaskIds-Set, що будується з НЬОГО самого), тож це вже
