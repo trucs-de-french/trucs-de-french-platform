@@ -18314,11 +18314,22 @@ button.cabinet-nav-item {
   height: 67px;
   margin-inline: auto;
 }
+/* Фікс "Перша помилка виправлена" зрізається (owner report, скрін) —
+   назва скорочена окремо (achievements.mistakes1.name, i18n), тут лише
+   знято сам зажим, щоб жоден короткий лейбл (у т.ч. майбутній довший
+   за цей) не міг обрізатись знову: display:block (не -webkit-box) і
+   overflow:visible скасовують line-clamp із базового правила вище
+   (-webkit-line-clamp сам по собі діє лише разом із display:-webkit-
+   box, тож block повністю вимикає обрізання, не лише піднімає ліміт
+   рядків); overflow-wrap:break-word (не anywhere) — перенесення лише
+   на межах слів, коли справді не влазить, а не будь-де навмання. */
 .achievement-badge-row .achievement-badge-title {
-  font-size: 13.5px;
+  display: block;
+  overflow: visible;
+  font-size: 12px;
   line-height: 1.2;
-  -webkit-line-clamp: 3;
-  overflow-wrap: anywhere;
+  text-align: center;
+  overflow-wrap: break-word;
   hyphens: auto;
   text-wrap: balance;
 }
