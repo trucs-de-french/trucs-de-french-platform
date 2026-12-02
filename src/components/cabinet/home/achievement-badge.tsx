@@ -23,6 +23,16 @@ function formatEarnedAt(iso: string, locale: string): string {
   );
 }
 
+// Фікс "1 / виправ- / лення" (owner report, скрін) — нерозривний пробіл
+// (U+00A0) лише ПІСЛЯ ведучого числа лейбла ("1 виправлення", "10
+// вправ", "3 дні поспіль"), щоб перенос рядка ніколи не ставався рівно
+// між числом і першим словом після нього; сам текст лейбла (i18n)
+// лишається незмінним — це чисто типографський штрих при показі, не
+// нова версія перекладу.
+function keepLeadingNumberTogether(label: string): string {
+  return label.replace(/^(\d+)\s/, "$1\u00A0");
+}
+
 const NUMBER_FONT_SIZE_BY_DIGITS: Record<number, number> = { 1: 36, 2: 32, 3: 25, 4: 20 };
 
 function numberFontSize(digitCount: number): number {
@@ -133,12 +143,19 @@ export function AchievementBadge({
   lang: UiLang;
   achievement: AchievementState;
 }) {
-  const label = t(lang, achievement.nameKey);
+  const label = keepLeadingNumberTogether(t(lang, achievement.nameKey));
   const locale = LOCALE_BY_LANG[lang];
   const Icon = CATEGORY_ICON[achievement.category];
   const number = NO_NUMBER_IDS.has(achievement.id)
     ? null
     : NUMBER_LABEL_OVERRIDE[achievement.id] ?? String(achievement.threshold);
+  // isDateCaption — true лише коли caption нижче і Є саме датою здобуття
+  // (earned && earnedAt); коли НЕ earned, caption завжди "N з M" (прогрес),
+  // ніколи дата. Клас лише для того, щоб CSS міг приховати ДАТУ саме на
+  // Home-картці (.achievement-badge-row), не чіпаючи прогрес-рядок під
+  // ще не здобутими бейджами — caption сам лишається тим самим текстом,
+  // Progress/повна сторінка досягнень його й далі показують як є.
+  const isDateCaption = achievement.earned;
   const caption = achievement.earned
     ? achievement.earnedAt
       ? formatEarnedAt(achievement.earnedAt, locale)
@@ -156,7 +173,13 @@ export function AchievementBadge({
           {label}
         </span>
       </div>
-      {caption && <span className="achievement-badge-caption">{caption}</span>}
+      {caption && (
+        <span
+          className={`achievement-badge-caption ${isDateCaption ? "achievement-badge-caption--date" : ""}`}
+        >
+          {caption}
+        </span>
+      )}
     </div>
   );
 }

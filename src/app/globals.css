@@ -18323,20 +18323,38 @@ button.cabinet-nav-item {
    box, тож block повністю вимикає обрізання, не лише піднімає ліміт
    рядків); overflow-wrap:break-word (не anywhere) — перенесення лише
    на межах слів, коли справді не влазить, а не будь-де навмання. */
+/* Фікс "1 / виправ- / лення", "3 / дні поспіль" (owner report, скрін) —
+   перенос рядка розбивав рівно після ведучого числа чи всередині слова.
+   Нерозривний пробіл після числа (keepLeadingNumberTogether,
+   achievement-badge.tsx) вже не дає переносу ПІСЛЯ числа; тут —
+   hyphens:none/overflow-wrap:normal/word-break:normal, щоб перенос міг
+   статись лише НА МЕЖІ слів (ніколи не розриваючи слово), text-
+   wrap:balance лишається — рівні 2 рядки, коли перенос таки потрібен. */
 .achievement-badge-row .achievement-badge-title {
   display: block;
   overflow: visible;
   font-size: 12px;
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: break-word;
-  hyphens: auto;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
   text-wrap: balance;
 }
 .achievement-badge-row .achievement-badge-caption {
   font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* Дата здобуття ("22 листопада") — прибрана ЛИШЕ на Home-картці
+   (owner report): .achievement-badge-caption--date (achievement-
+   badge.tsx) позначає саме дату, не прогрес-рядок під ще не здобутими
+   бейджами ("3 з 5", "11.5 з 100") — та сама .achievement-badge-caption
+   без цього класу лишається видимою тут, і на Progress/повній сторінці
+   досягнень дата й далі показується як раніше (жодного класу-винятку
+   поза .achievement-badge-row). */
+.achievement-badge-row .achievement-badge-caption--date {
+  display: none;
 }
 /* "G1 classic coin with indigo ribbons" (achievement-badge.tsx) — одна й
    та сама SVG-монета в обох темах для earned (gold/indigo градієнт),
