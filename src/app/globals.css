@@ -16504,7 +16504,7 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
      дії"+"Час повторити" (repeat-scenes-card.tsx), а не одну картку. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
   align-items: stretch;
-  gap: 18px;
+  gap: 16px;
 }
 .cabinet-home-tablet-row2 {
   display: grid;
@@ -16518,18 +16518,67 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   gap: 18px;
   min-height: 0;
 }
-/* Компактний нижній ряд десктопа (owner report: цілити ~340px замість
-   ~420px) — padding картки 20-22px (Tailwind p-5 / .achievements-home-
-   card) → 18px, СКОУПЛЕНО лише на картки нижнього ряду десктопа
-   (.cabinet-home-row3), не на .cabinet-card/.p-5 глобально (ці самі
-   клас/компоненти використовуються по всьому кабінету). Планшет/
-   мобільний рендерять ТІ САМІ картки в ІНШИХ обгортках
-   (.cabinet-home-tablet-row2, мобільна сітка <640px), тож цей рядок їх
-   не торкається. Специфічність 2 класи (0,2,0) переважає й Tailwind
-   .p-5 (0,1,0), і власне .achievements-home-card-правило (0,1,0) —
-   порядок у файлі не важливий. */
+/* Компактний нижній ряд десктопа, раунд 2 (owner report: 6 карток
+   ~182px, увесь ряд ~385px, попередній компакт не дав видимої різниці,
+   бо ліва й права колонки вже мали однакову природну висоту — тепер
+   усюди трохи тугіше: padding 18→16, тайтл 21→20px/line-height 24px
+   (риска-акцент лишається 6px під текстом + 4px сама риска — та сама
+   геометрія, лише через менший padding-bottom:10px, не перераховану),
+   gap риска→контент 10px. СКОУПЛЕНО лише на картки нижнього ряду
+   десктопа (.cabinet-home-row3) — ті самі класи/компоненти рендеряться
+   на планшеті/мобільному в ІНШИХ обгортках (.cabinet-home-tablet-row2,
+   мобільна сітка <640px), цей блок їх не торкається. Специфічність 2
+   класи (0,2,0) переважає і Tailwind-утиліти (0,1,0), і власні правила
+   карток (.achievements-home-card тощо, теж 0,1,0) — порядок у файлі
+   не важливий. */
 .cabinet-home-row3 .cabinet-card {
-  padding: 18px;
+  padding: 16px;
+}
+.cabinet-home-row3 .cabinet-card-title {
+  padding-bottom: 10px;
+  font-size: 20px;
+  line-height: 24px;
+}
+.cabinet-home-row3 .cabinet-home-stack {
+  gap: 14px;
+}
+/* Плитки "Швидкі дії"/"Час повторити" — лише в нижньому ряду десктопа
+   (ці самі картки на планшеті/мобільному лишаються на старих 84px,
+   сам клас .cabinet-tile без цього скоупу не торкнутий). Арифметика:
+   8 (padding) + 22 (іконка) + 5 (gap) + 31 (2-рядковий 13px/1.2 тайтл)
+   + 8 (padding) = 74 <= 76 (min-height) — запас 2px без обрізання. */
+.cabinet-home-row3 .cabinet-tile {
+  min-height: 76px;
+  padding: 8px;
+  gap: 5px;
+}
+.cabinet-home-row3 .cabinet-repeat-empty {
+  min-height: 76px;
+}
+/* "Тижнева ціль" — кільце 70→64px (SVG viewBox сам пропорційно
+   масштабує внутрішній текст разом із рамкою, без окремого фікса
+   font-size). gap кореня картки (title-рядок → ряд кільця, Tailwind
+   gap-3=12px у weekly-goal-card.tsx) звужений тут до 8px — трохи
+   тугіше за загальні 10px з інших карток, бо вміст ряду кільця сам
+   компактніший. */
+.cabinet-home-row3 .cabinet-weekly-goal-card {
+  gap: 8px;
+}
+/* 3 класи навмисно (не 2) — .cabinet-weekly-goal-card .cabinet-weekly-
+   ring (нижче, 70px) теж 2-класовий, тож рівна специфічність інакше
+   вирішувалась би порядком у файлі (тут цей блок — РАНІШЕ), а не
+   бажаним переважанням скоупу. */
+.cabinet-home-row3 .cabinet-weekly-goal-card .cabinet-weekly-ring {
+  width: 64px;
+  height: 64px;
+}
+/* "Іспит" — велике число 46→44px, явний line-height:44px (замість
+   дефолтного, трохи більшого за сам font-size) — те, що дає картці
+   природну висоту близько 150px разом зі скороченими padding/тайтлом
+   вище. */
+.cabinet-home-row3 .cabinet-exam-card-number {
+  font-size: 44px;
+  line-height: 44px;
 }
 /* Компактний padding/розмір кільця ціль-тижня — на самому компоненті
    (не лише на дітях .cabinet-home-stack): тепер той самий компактний
@@ -18283,21 +18332,19 @@ button.cabinet-nav-item {
    колонок рядка на десктопі/планшеті, не широка 1fr-колонка поряд з
    Іспит 320px, як було раніше) — той самий розклад, що й колишній
    мобільний <760px варіант, тепер на всіх брейкпоінтах. */
-/* align-content:start (owner report: цілити ~340px замість ~420px,
-   "без великих порожніх ділянок") — grid за замовчуванням (align-
-   content:normal, що для grid-контейнера рахується як stretch)
-   розтягує явні auto-рядки на будь-яку зайву висоту контейнера (ряд
-   .achievement-badge-row сам flex:1 у flex-col картки, тож зайва
-   висота від сусідніх колонок нижнього ряду десктопа інакше лягала б
-   ЗАЙВИМ проміжком МІЖ двома рядками бейджів); start тримає обидва
-   рядки впритул одне до одного вгорі, зайва висота йде ПІСЛЯ останнього
-   рядка (низ картки), не між ними. grid-template-rows:auto — явно, хоч
-   це й так дефолт без заданих рядків. */
+/* align-content:space-evenly (owner report, раунд 2: з align-content:
+   start зайва висота від розтягнутої картки йшла суцільним блоком
+   ПІСЛЯ останнього рядка — "блок знизу" замінено на "блок знизу" ж, не
+   зникло, лише перемістилось; space-evenly натомість розподіляє зайву
+   висоту РІВНИМИ частками над/між/під обома рядками, тож бейджі не
+   тиснуться ні до верху, ні до низу картки, коли та розтягнута вищою
+   за свій природний контент — grid-template-rows:auto лишається явним
+   (дефолт без заданих рядків), хоч це нічого не змінює сам по собі). */
 .achievement-badge-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: auto;
-  align-content: start;
+  align-content: space-evenly;
   justify-items: center;
   align-items: start;
   flex: 1;
@@ -18316,11 +18363,13 @@ button.cabinet-nav-item {
   align-items: center;
   text-align: center;
 }
-/* Компактна версія для home "Останні досягнення" — 54x56 монета (була
-   72x75, потім 64x67) і трохи менший текст, scoped через
+/* Компактна версія для home "Останні досягнення" — 56x56 монета (була
+   72x75, потім 64x67, потім 54x56) і трохи менший текст, scoped через
    .achievement-badge-row (клас лише в achievements-home-card.tsx), не
    торкаючись бейджів на повній сторінці/компактній картці прогресу (ті
-   свого власного розміру не передають, лишаються 72x75/12.5px).
+   свого власного розміру не передають, лишаються 72x75/12.5px). 56x56 —
+   та сама висота, що "Усі досягнення" коло (.achievement-badge-all-
+   circle, теж 56x56) у тому ж ряду, центри збігаються без корекції.
    .achievement-badge сам має фіксовану ширину (96-104px, base-правило
    нижче) — на вузькій 3-колонковій сітці (360px) колонка часом тонша за
    96px, і довгі FR/EN лейбли ("Première scène", "Date d'examen ajoutée")
@@ -18335,7 +18384,7 @@ button.cabinet-nav-item {
   padding-inline: 4px;
 }
 .achievement-badge-row .achievement-badge-coin {
-  width: 54px;
+  width: 56px;
   height: 56px;
   margin-inline: auto;
 }
