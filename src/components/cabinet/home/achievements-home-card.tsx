@@ -54,7 +54,7 @@ export function AchievementsHomeCard({
               className="achievement-badge-all-link"
             >
               <span className="achievement-badge-all-circle">
-                <ArrowRight size={22} strokeWidth={2.4} aria-hidden="true" />
+                <ArrowRight size={20} strokeWidth={2.4} aria-hidden="true" />
               </span>
               <span className="achievement-badge-all-label">{t(lang, "home.achievements.all")}</span>
             </Link>

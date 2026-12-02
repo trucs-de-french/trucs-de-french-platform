@@ -44,7 +44,7 @@ export function WeeklyGoalCard({
 
   return (
     <div className="cabinet-card cabinet-weekly-goal-card flex flex-col gap-3">
-      <div className="flex w-full items-center justify-between">
+      <div className="flex w-full items-baseline justify-between">
         <CardTitle>{t(lang, "home.goal.title")}</CardTitle>
         <Link
           href="/cabinet/settings#learning"
