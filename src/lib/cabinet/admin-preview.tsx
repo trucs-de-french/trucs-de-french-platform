@@ -7,6 +7,7 @@
 // вкладками через подію "storage" (той самий ключ з іншої вкладки).
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { BadgeStats } from "@/lib/cabinet/achievements";
+import type { RepeatScenesResult } from "@/lib/cabinet/repeat-scenes";
 
 export const ADMIN_PREVIEW_STORAGE_KEY = "tdf.adminPreview.v1";
 
@@ -14,11 +15,17 @@ export const ADMIN_PREVIEW_STORAGE_KEY = "tdf.adminPreview.v1";
 // для бейджів, + 2 опціональні поля для картки "Тижнева ціль" на Home
 // (WeeklyGoalCard) — scenes пройдено/ціль ЦЬОГО тижня, окремо від
 // weeksGoalDone (кількість ТИЖНІВ із виконаною ціллю для бейджів 1/4/8/
-// 12 — інша метрика). Зайві поля для computeBadges(stats: BadgeStats,...)
-// не шкодять — передається надмножина, типи сумісні.
+// 12 — інша метрика). + repeatScenes — готовий RepeatScenesResult
+// ("items"/"empty"/"fresh") для картки "Час повторити"
+// (repeat-scenes-card.tsx) — ТА САМА форма, що selectRepeatScenes
+// повертає зі справжніх даних, тож картка рендериться ідентично
+// студентському вигляду, лише з вигаданими сценами. Зайві поля для
+// computeBadges(stats: BadgeStats,...) не шкодять — передається
+// надмножина, типи сумісні.
 export type AdminPreviewStats = BadgeStats & {
   weekScenes?: number;
   weekGoal?: number;
+  repeatScenes?: RepeatScenesResult;
 };
 
 type AdminPreviewContextValue = {

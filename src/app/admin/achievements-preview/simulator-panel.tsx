@@ -7,6 +7,7 @@ import { collectionPresetStats, type BadgeStats } from "@/lib/cabinet/achievemen
 import { useAdminPreview, type AdminPreviewStats } from "@/lib/cabinet/admin-preview";
 import { clearAllCollectionBannerDismissals } from "@/lib/cabinet/collection-banners";
 import { SwitchToggle } from "@/components/cabinet/switch-toggle";
+import type { RepeatScenesResult, RepeatSceneItem } from "@/lib/cabinet/repeat-scenes";
 
 type FormState = {
   scenesCompleted: string;
@@ -60,6 +61,94 @@ function toStats(form: FormState): AdminPreviewStats {
   };
 }
 
+// "Час повторити" (Home, repeat-scenes-card.tsx) — готові RepeatScenesResult-
+// фікстури, ТА САМА форма ("items"/"empty"/"fresh"), що selectRepeatScenes
+// повертає з реальних сцен, тож картка рендерить їх точнісінько як
+// студентський вигляд. sceneId/productId — явно "preview-…", не реальні
+// UUID: клік на плитку веде на /courses/preview-product/scenes/preview-
+// scene-N — неіснуючий курс, Next.js notFound()-404, сторінка не ламається,
+// просто показує "не знайдено" (card.tsx не підтримує "непрацююче" посилання
+// окремо, тож лишаємо реальний href-паттерн, а не "#", саме тому).
+type RepeatPresetKey =
+  | "real"
+  | "threeWeak"
+  | "oneWeakTwoStale"
+  | "twoScenes"
+  | "oneScene"
+  | "empty"
+  | "fresh";
+
+function daysAgoIso(n: number): string {
+  return new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+}
+
+function fakeRepeatItem(
+  partial: Partial<RepeatSceneItem> & { sceneId: string; title: string }
+): RepeatSceneItem {
+  return {
+    productId: "preview-product",
+    shortTitle: null,
+    pointsEarned: 2,
+    pointsPossible: 10,
+    lastAttemptAt: daysAgoIso(1),
+    ...partial,
+  };
+}
+
+const REPEAT_PRESETS: Record<RepeatPresetKey, RepeatScenesResult | undefined> = {
+  real: undefined,
+  threeWeak: {
+    state: "items",
+    items: [
+      fakeRepeatItem({ sceneId: "preview-scene-1", title: "Harry Potter 3. Scène 1", pointsEarned: 2, pointsPossible: 12 }),
+      fakeRepeatItem({
+        sceneId: "preview-scene-2",
+        title: "Перша зустріч",
+        shortTitle: "Зустріч",
+        pointsEarned: 3,
+        pointsPossible: 10,
+      }),
+      fakeRepeatItem({
+        sceneId: "preview-scene-3",
+        title: "Intouchables, grande scène",
+        pointsEarned: 4,
+        pointsPossible: 14,
+      }),
+    ],
+  },
+  oneWeakTwoStale: {
+    state: "items",
+    items: [
+      fakeRepeatItem({ sceneId: "preview-scene-4", title: "Au café", pointsEarned: 1, pointsPossible: 10, lastAttemptAt: daysAgoIso(1) }),
+      fakeRepeatItem({ sceneId: "preview-scene-5", title: "Le marché", pointsEarned: 9, pointsPossible: 10, lastAttemptAt: daysAgoIso(20) }),
+      fakeRepeatItem({ sceneId: "preview-scene-6", title: "La gare", pointsEarned: 10, pointsPossible: 10, lastAttemptAt: daysAgoIso(14) }),
+    ],
+  },
+  twoScenes: {
+    state: "items",
+    items: [
+      fakeRepeatItem({ sceneId: "preview-scene-7", title: "Перша зустріч", pointsEarned: 2, pointsPossible: 10, lastAttemptAt: daysAgoIso(1) }),
+      fakeRepeatItem({ sceneId: "preview-scene-8", title: "Au café", pointsEarned: 9, pointsPossible: 10, lastAttemptAt: daysAgoIso(9) }),
+    ],
+  },
+  oneScene: {
+    state: "items",
+    items: [fakeRepeatItem({ sceneId: "preview-scene-9", title: "Перша зустріч", pointsEarned: 2, pointsPossible: 10 })],
+  },
+  empty: { state: "empty", items: [] },
+  fresh: { state: "fresh", items: [] },
+};
+
+const REPEAT_PRESET_OPTIONS: { key: RepeatPresetKey; labelKey: MessageKey }[] = [
+  { key: "real", labelKey: "achievements.admin.repeatScenes.real" },
+  { key: "threeWeak", labelKey: "achievements.admin.repeatScenes.threeWeak" },
+  { key: "oneWeakTwoStale", labelKey: "achievements.admin.repeatScenes.oneWeakTwoStale" },
+  { key: "twoScenes", labelKey: "achievements.admin.repeatScenes.twoScenes" },
+  { key: "oneScene", labelKey: "achievements.admin.repeatScenes.oneScene" },
+  { key: "empty", labelKey: "achievements.admin.repeatScenes.empty" },
+  { key: "fresh", labelKey: "achievements.admin.repeatScenes.fresh" },
+];
+
 // Адмін-симулятор, тепер на /admin/achievements-preview (вчителі лише,
 // guard — admin/layout.tsx) — читає/пише ГЛОБАЛЬНИЙ override через
 // useAdminPreview() (localStorage, lib/cabinet/admin-preview.tsx), тож
@@ -93,6 +182,21 @@ export function AdminSimulatorPanel({
       setForm(toForm(override, realWeekScenes, realWeekGoal));
     }
   }, [override, realWeekScenes, realWeekGoal]);
+
+  // repeatPreset — ОКРЕМИЙ контрол від числових полів вище (власний
+  // select, не частина FormState/toStats): override — ОДИН плаский
+  // об'єкт у localStorage (AdminPreviewProvider замінює його цілком, не
+  // мерджить), тож і "Застосувати"/колекційні пресети нижче, і цей
+  // select мусять самі домерджити repeatScenes у СВІЙ виклик
+  // setOverride, інакше один контрол стирав би вибір іншого. Початкове
+  // значення завжди "real" (не відновлюється з localStorage точно —
+  // lastAttemptAt у фікстурах лічиться від Date.now() на момент
+  // застосування, тож точний рядок-збіг зі збереженим override.
+  // repeatScenes по перезавантаженню сторінки майже ніколи не
+  // спрацює); сам ОВЕРРАЙД (якщо збережений) і далі застосовується до
+  // картки незалежно — лише видима позиція цього select-а на панелі
+  // може розійтись зі збереженим станом до першого ручного вибору тут.
+  const [repeatPreset, setRepeatPreset] = useState<RepeatPresetKey>("real");
 
   const [confirmMessage, setConfirmMessage] = useState("");
   const [confirmVisible, setConfirmVisible] = useState(false);
@@ -131,10 +235,27 @@ export function AdminSimulatorPanel({
   function applyPreset(collection: number, key: MessageKey) {
     const preset = collectionPresetStats(collection);
     const weekGoal = Math.min(14, Math.max(1, Number(form.weekGoal) || realWeekGoal));
-    const stats: AdminPreviewStats = { ...preset, weekGoal, weekScenes: weekGoal };
+    const stats: AdminPreviewStats = {
+      ...preset,
+      weekGoal,
+      weekScenes: weekGoal,
+      repeatScenes: REPEAT_PRESETS[repeatPreset],
+    };
     setForm(toForm(stats, realWeekScenes, realWeekGoal));
     setOverride(stats);
     confirm(key);
+  }
+
+  // "Час повторити" — застосовується НЕГАЙНО на зміні select-а (не чекає
+  // кнопки "Застосувати"), як і решта контролів override: домерджує
+  // ПОТОЧНИЙ override (якщо активний) чи поточну форму (інакше), щоб не
+  // стерти бейджі/ціль тижня, які вже могли бути застосовані окремо.
+  function applyRepeatPreset(key: RepeatPresetKey) {
+    setRepeatPreset(key);
+    const base = override ?? toStats(form);
+    const stats: AdminPreviewStats = { ...base, repeatScenes: REPEAT_PRESETS[key] };
+    setOverride(stats);
+    confirm("achievements.admin.confirm.apply");
   }
 
   return (
@@ -153,6 +274,20 @@ export function AdminSimulatorPanel({
         {field("delfExercisesDone", "achievements.admin.field.delf")}
         {field("weekScenesDone", "achievements.admin.field.weekScenesDone")}
         {field("weekGoal", "achievements.admin.field.weekGoal", 1, 14)}
+        <label className="achievements-admin-field">
+          <span>{t(lang, "achievements.admin.field.repeatScenes")}</span>
+          <select
+            className="achievements-admin-input"
+            value={repeatPreset}
+            onChange={(e) => applyRepeatPreset(e.target.value as RepeatPresetKey)}
+          >
+            {REPEAT_PRESET_OPTIONS.map((opt) => (
+              <option key={opt.key} value={opt.key}>
+                {t(lang, opt.labelKey)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       <div className="achievements-admin-checkbox-row">
@@ -169,7 +304,7 @@ export function AdminSimulatorPanel({
           type="button"
           className="cabinet-pill-link"
           onClick={() => {
-            setOverride(toStats(form));
+            setOverride({ ...toStats(form), repeatScenes: REPEAT_PRESETS[repeatPreset] });
             confirm("achievements.admin.confirm.apply");
           }}
         >
@@ -180,6 +315,7 @@ export function AdminSimulatorPanel({
           className="achievements-admin-pill-outline"
           onClick={() => {
             setForm(toForm(realStats, realWeekScenes, realWeekGoal));
+            setRepeatPreset("real");
             clear();
             confirm("achievements.admin.confirm.resetReal");
           }}
