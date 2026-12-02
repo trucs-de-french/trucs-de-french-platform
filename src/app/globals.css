@@ -16518,6 +16518,19 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   gap: 18px;
   min-height: 0;
 }
+/* Компактний нижній ряд десктопа (owner report: цілити ~340px замість
+   ~420px) — padding картки 20-22px (Tailwind p-5 / .achievements-home-
+   card) → 18px, СКОУПЛЕНО лише на картки нижнього ряду десктопа
+   (.cabinet-home-row3), не на .cabinet-card/.p-5 глобально (ці самі
+   клас/компоненти використовуються по всьому кабінету). Планшет/
+   мобільний рендерять ТІ САМІ картки в ІНШИХ обгортках
+   (.cabinet-home-tablet-row2, мобільна сітка <640px), тож цей рядок їх
+   не торкається. Специфічність 2 класи (0,2,0) переважає й Tailwind
+   .p-5 (0,1,0), і власне .achievements-home-card-правило (0,1,0) —
+   порядок у файлі не важливий. */
+.cabinet-home-row3 .cabinet-card {
+  padding: 18px;
+}
 /* Компактний padding/розмір кільця ціль-тижня — на самому компоненті
    (не лише на дітях .cabinet-home-stack): тепер той самий компактний
    вигляд на мобільному Home (де ця картка стоїть поруч з Іспитом/
@@ -18270,9 +18283,21 @@ button.cabinet-nav-item {
    колонок рядка на десктопі/планшеті, не широка 1fr-колонка поряд з
    Іспит 320px, як було раніше) — той самий розклад, що й колишній
    мобільний <760px варіант, тепер на всіх брейкпоінтах. */
+/* align-content:start (owner report: цілити ~340px замість ~420px,
+   "без великих порожніх ділянок") — grid за замовчуванням (align-
+   content:normal, що для grid-контейнера рахується як stretch)
+   розтягує явні auto-рядки на будь-яку зайву висоту контейнера (ряд
+   .achievement-badge-row сам flex:1 у flex-col картки, тож зайва
+   висота від сусідніх колонок нижнього ряду десктопа інакше лягала б
+   ЗАЙВИМ проміжком МІЖ двома рядками бейджів); start тримає обидва
+   рядки впритул одне до одного вгорі, зайва висота йде ПІСЛЯ останнього
+   рядка (низ картки), не між ними. grid-template-rows:auto — явно, хоч
+   це й так дефолт без заданих рядків. */
 .achievement-badge-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto;
+  align-content: start;
   justify-items: center;
   align-items: start;
   flex: 1;
@@ -18280,7 +18305,7 @@ button.cabinet-nav-item {
   margin: 0;
   padding: 0;
   column-gap: 8px;
-  row-gap: 16px;
+  row-gap: 12px;
 }
 .achievement-badge-slot {
   flex: none;
@@ -18291,11 +18316,11 @@ button.cabinet-nav-item {
   align-items: center;
   text-align: center;
 }
-/* Компактна версія для home "Останні досягнення" — 64x67 монета (була
-   72x75) і трохи менший текст, scoped через .achievement-badge-row
-   (клас лише в achievements-home-card.tsx), не торкаючись бейджів на
-   повній сторінці/компактній картці прогресу (ті свого власного розміру
-   не передають, лишаються 72x75/12.5px).
+/* Компактна версія для home "Останні досягнення" — 54x56 монета (була
+   72x75, потім 64x67) і трохи менший текст, scoped через
+   .achievement-badge-row (клас лише в achievements-home-card.tsx), не
+   торкаючись бейджів на повній сторінці/компактній картці прогресу (ті
+   свого власного розміру не передають, лишаються 72x75/12.5px).
    .achievement-badge сам має фіксовану ширину (96-104px, base-правило
    нижче) — на вузькій 3-колонковій сітці (360px) колонка часом тонша за
    96px, і довгі FR/EN лейбли ("Première scène", "Date d'examen ajoutée")
@@ -18310,8 +18335,8 @@ button.cabinet-nav-item {
   padding-inline: 4px;
 }
 .achievement-badge-row .achievement-badge-coin {
-  width: 64px;
-  height: 67px;
+  width: 54px;
+  height: 56px;
   margin-inline: auto;
 }
 /* Фікс "Перша помилка виправлена" зрізається (owner report, скрін) —
@@ -18440,9 +18465,9 @@ button.cabinet-nav-item {
   align-items: center;
   gap: 6px;
   width: 100%;
-  /* ~5px офсет — щоб центр 56px кола опинився на тій самій висоті, що
-     центр монет-сусідів (64x67) у цьому ж ряду. */
-  margin-top: 5px;
+  /* Без офсету — 56px коло тепер РІВНО тієї самої висоти, що монети-
+     сусіди в цьому ж ряду (54x56, .achievement-badge-row .achievement-
+     badge-coin), центри збігаються без корекції. */
   text-decoration: none;
 }
 .achievement-badge-all-circle {
@@ -19357,36 +19382,31 @@ button.cabinet-nav-item {
 
 /* Спільна база плиток кабінету — ОДНА .cabinet-tile для обох карток
    правого стовпця Home ("Швидкі дії", quick-actions-card.tsx, і "Час
-   повторити", repeat-scenes-card.tsx), щоб border/radius/hover/focus/
-   висота (104px, той самий мокап "Головна: швидкі дії разом із
-   вправами на повторення", d9dbc1b3, project/Main.dc.html, tileBase) не
-   могли розійтись по двох копіях. Висота ЛИШАЄТЬСЯ фіксованою 104px
-   (owner report: попередня спроба через min-height:120px була відкинута
-   окремим ревертом) — бюджет під це замість зручнішого min-height:
-   8 (padding-top) + 22 (іконка) + 5 (gap) + 28 (2-рядковий тайтл,
-   .cabinet-tile-title) + 5 (gap) + ~16 (бал, 13px) + 8 (padding-bottom)
-   + 3 (border 1.5px*2) = 95px <= 104px, лишає запас без обрізання. */
+   повторити", repeat-scenes-card.tsx), щоб border/radius/hover/focus не
+   могли розійтись по двох копіях. Компактна геометрія (owner report:
+   "~40px порожнього місця знизу" на старій фіксованій 104px-висоті) —
+   тепер ЄДИНА, не модифікатор: відколи "Час повторити" теж прибрав бал
+   (більше немає третього рядка, що міг "стрибнути"), обидві картки
+   однаково тримають лише іконку+підпис, min-height:84px (не фіксована
+   height — довгий 2-рядковий підпис розтягне плитку, а не обріжеться),
+   вміст центрується. Колишній окремий .cabinet-tile-grid--compact
+   модифікатор прибрано — те, що він перекривав, тепер і є базою. */
 .cabinet-tile-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 .cabinet-tile {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* flex-start (не center) — іконка завжди зверху, тайтл під нею,
-     бал (.cabinet-tile-score, margin-top:auto) сам приліплюється до
-     низу, лишаючи іконку на ОДНІЙ базовій лінії в усіх плитках ряду
-     незалежно від того, скільки рядків тайтла й чи є бал узагалі
-     (плитки "Швидкі дії" без балу просто лишають вільний простір
-     знизу, замість центрування всього блоку). */
-  justify-content: flex-start;
-  gap: 5px;
-  height: 104px;
+  justify-content: center;
+  gap: 6px;
+  height: auto;
+  min-height: 84px;
   box-sizing: border-box;
-  padding: 8px 6px;
+  padding: 10px 8px;
   border-radius: 18px;
   border: 1.5px solid var(--cabinet-line);
   background: var(--cabinet-card-bg);
@@ -19409,99 +19429,39 @@ button.cabinet-nav-item {
 .dark .cabinet-tile:focus-visible {
   outline-color: var(--cabinet-focus-ring);
 }
-/* Повна назва, компактний режим (без заданого scenes.short_title) —
-   12px/1.15, 2-рядковий clamp, padding-bottom:1px (другий рядок/
-   дескендери не зрізаються нижньою межею). min-height:28px — РІВНО 2
-   рядки за цим line-height (12 * 1.15 * 2 = 27.6, округлено вгору):
-   однорядковий тайтл (short_title, .cabinet-tile-title--short нижче)
-   і двохрядковий лишають бал/низ плитки на ТІЙ САМІЙ позиції. */
+/* Повна назва (без заданого scenes.short_title) — 2-рядковий clamp,
+   padding-bottom:1px (другий рядок/дескендери не зрізаються нижньою
+   межею). min-height:0 (не зарезервовано під 2 рядки) — немає бала під
+   тайтлом, що міг би "стрибати" залежно від кількості рядків, тож
+   центрування самого .cabinet-tile (justify-content:center вище) само
+   тримає підпис рівно під іконкою за 1 чи 2 рядки. */
 .cabinet-tile-title {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
-  min-height: 28px;
+  min-height: 0;
   padding-bottom: 1px;
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: 12px;
-  line-height: 1.15;
+  font-size: 13px;
+  line-height: 1.2;
 }
-/* Коротка назва (scenes.short_title задано) — ОДИН рядок, той самий
-   зарезервований простір (min-height:28px), що 2-рядковий режим вище
-   (бал нижче не "стрибає" залежно від того, яка саме сцена показана),
-   текст центровано вертикально всередині цього простору через flex.
-   text-overflow:ellipsis — лише запобіжник (адмінська форма й так
+/* Коротка назва (scenes.short_title задано) — ОДИН рядок, центрований
+   тим самим .cabinet-tile justify-content:center, що й 2-рядковий режим
+   вище. text-overflow:ellipsis — лише запобіжник (адмінська форма й так
    обрізає/валідовує до 14 символів на збереженні й у БД-constraint,
    ellipsis не повинен реально спрацювати на нормальних даних). */
 .cabinet-tile-title--short {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 28px;
-  padding-bottom: 1px;
+  display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 13px;
-  line-height: 1.15;
-}
-/* margin-top:auto — приліплює бал до низу плитки незалежно від того,
-   чи тайтл зайняв 1 чи 2 рядки (той самий ефект, що min-height на
-   тайтлі вище, для елемента ПІСЛЯ нього). nowrap+tabular-nums — довгі
-   значення ("119.8 / 270.5") не загортаються й не "стрибають" по
-   ширині цифра-до-цифри на 320px; 13px (не 14) — частина бюджету
-   висоти плитки вище. */
-.cabinet-tile-score {
-  margin-top: auto;
-  white-space: nowrap;
-  font-family: var(--font-heading);
-  font-weight: 900;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--cabinet-link);
-}
-
-/* "Швидкі дії" (quick-actions-card.tsx) — компактний модифікатор ЛИШЕ
-   для ЦІЄЇ картки (grid-level клас на обгортці, не змінює базові
-   .cabinet-tile* правила вище, що й далі служать "Часу повторити",
-   repeat-scenes-card.tsx, із фіксованою висотою 104px, тайтлом-
-   clamp'ом і балом, пришпиленим донизу margin-top:auto). owner report:
-   контент (іконка+підпис) сидів зверху базової 104px-плитки, лишаючи
-   ~40px порожнього місця знизу — тут нижча min-height:84px (не фіксована
-   height, щоб довший 2-рядковий підпис міг розтягнути плитку, а не
-   обрізатись) і контент центрується (justify-content:center) замість
-   анкерування зверху. */
-.cabinet-tile-grid--compact .cabinet-tile {
-  height: auto;
-  min-height: 84px;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 8px;
-}
-/* min-height:0 (не 28px) — тайтлу тут не потрібно резервувати місце під
-   2 рядки: немає бала, пришпиленого margin-top:auto, що "стрибав" би
-   залежно від довжини підпису (на відміну від .cabinet-tile-title у
-   звичайному режимі вище) — центрування самого .cabinet-tile вже тримає
-   підпис рівно під іконкою за будь-якої кількості рядків. */
-.cabinet-tile-grid--compact .cabinet-tile-title {
-  min-height: 0;
-  padding-bottom: 1px;
-  font-size: 13px;
   line-height: 1.2;
-}
-/* "Тренування 5 хв" — "Скоро"-чип (.cabinet-soon-chip, top:6px) інакше
-   перекриває іконку за компактної min-height:84px; +10px до базового
-   padding-top:10px (= 20px) опускає центрований вміст ЦІЄЇ плитки
-   рівно під чип, лишаючи іконку на тій самій горизонталі, що в двох
-   інших плиток ряду (grid stretch зрівнює фактичну висоту всіх трьох
-   — асиметричний padding-top саме тому зсуває центр вмісту вниз
-   передбачувано, не "випадково"). */
-.cabinet-tile-grid--compact .cabinet-tile--disabled {
-  padding-top: 20px;
 }
 
 /* "Практика DELF"/"Обрати нову сцену" (quick-actions-card.tsx) —
@@ -19528,8 +19488,16 @@ button.cabinet-nav-item {
 }
 
 /* "Тренування 5 хв" — disabled-вигляд (без hover-зміни кольору рамки),
-   та сама колірна пара, що стара .cabinet-quick-action-btn--disabled. */
+   та сама колірна пара, що стара .cabinet-quick-action-btn--disabled.
+   padding-top:20px (замість базового 10px) — "Скоро"-чип
+   (.cabinet-soon-chip, top:6px) інакше перекриває іконку за компактної
+   min-height:84px; +10px опускає центрований вміст ЦІЄЇ плитки рівно
+   під чип, лишаючи іконку на тій самій горизонталі, що в двох інших
+   плиток ряду (grid stretch зрівнює фактичну висоту всіх трьох —
+   асиметричний padding-top саме тому зсуває центр вмісту вниз
+   передбачувано, не "випадково"). */
 .cabinet-tile--disabled {
+  padding-top: 20px;
   color: #8a8aa8;
   cursor: default;
 }
@@ -19544,7 +19512,7 @@ button.cabinet-nav-item {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 104px;
+  min-height: 84px;
   box-sizing: border-box;
   padding: 14px 18px;
   border-radius: 18px;

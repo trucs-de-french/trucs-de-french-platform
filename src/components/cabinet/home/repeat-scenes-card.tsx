@@ -14,7 +14,7 @@ const SLOT_ICONS = [Film, RotateCcw, Target] as const;
 
 export function RepeatScenesCard({ lang, data }: { lang: UiLang; data: RepeatScenesResult }) {
   return (
-    <div className="cabinet-card flex h-full flex-col gap-3 p-5">
+    <div className="cabinet-card flex h-full flex-col gap-[10px] p-5">
       <CardTitle>{t(lang, "home.repeat.title")}</CardTitle>
       {data.state === "items" ? (
         <div className="cabinet-tile-grid">
@@ -38,9 +38,6 @@ export function RepeatScenesCard({ lang, data }: { lang: UiLang; data: RepeatSce
                 ) : (
                   <span className="cabinet-tile-title">{item.title}</span>
                 )}
-                <span className="cabinet-tile-score">
-                  {item.pointsEarned} / {item.pointsPossible}
-                </span>
               </Link>
             );
           })}
