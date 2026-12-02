@@ -14537,6 +14537,22 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
   color: var(--cabinet-ink);
 }
+/* Темна тема (owner report, скрін) — border:var(--cabinet-line) у dark
+   резолвиться на var(--border-blue), темно-синій на темно-синьому фоні
+   панелі ((.cabinet-card-bg) — панель "зливалась" зі сторінкою.
+   var(--cabinet-gold) — та сама золота акцентна змінна, що риска під
+   заголовками карток (.cabinet-card-title::after), ОДНАКОВЕ значення
+   (#d9b765) в обох темах, тут лише вжито саме в темній — світла тема
+   (.cabinet-line, кремова) лишається без змін. Без @media (prefers-
+   color-scheme: dark)-дубля навмисно: кабінет завжди форсує клас
+   .dark, не йде на системну тему (той самий факт, задокументований на
+   .dark .cabinet вище, — жодна сусідня dark-тема правка кабінету тут
+   пари не має). Border лишається 1.5px (не стоншується на ретіні —
+   навмисний яскравий контур, не hairline-рамка економних карток). */
+.dark .cabinet-modal-panel {
+  border: 1.5px solid var(--cabinet-gold);
+  box-shadow: 0 0 0 1px rgba(217, 183, 101, 0.25), 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 32px rgba(217, 183, 101, 0.12);
+}
 /* >=1024px (owner report, скрін) — рейка (.cabinet-sidebar, 256px
    розгорнута/88px згорнута, --cabinet-sidebar-w на :root вище) видима
    поруч із контентом, тож центрування по ВСЬОМУ вьюпорту (align-items/
