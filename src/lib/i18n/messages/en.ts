@@ -605,6 +605,8 @@ export const en: Record<MessageKey, string> = {
   "home.exam.save": "Save",
   "home.exam.edit": "Edit",
   "home.exam.editDate": "Change date",
+  "home.exam.dialogTitle": "Change exam date",
+  "home.exam.cancel": "Cancel",
   "home.exam.past": "Exam has passed",
   "home.exam.error": "Couldn't save. Check the date and type.",
   "home.exam.newDate": "New date",

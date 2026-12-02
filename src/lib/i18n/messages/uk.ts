@@ -611,6 +611,8 @@ export const uk = {
   "home.exam.save": "Зберегти",
   "home.exam.edit": "Змінити",
   "home.exam.editDate": "Змінити дату",
+  "home.exam.dialogTitle": "Змінити дату іспиту",
+  "home.exam.cancel": "Скасувати",
   "home.exam.past": "Іспит минув",
   "home.exam.error": "Не вдалося зберегти. Перевір дату й тип.",
   "home.exam.newDate": "Нова дата",
