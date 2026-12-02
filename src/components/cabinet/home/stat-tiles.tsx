@@ -1,6 +1,18 @@
 import { Clapperboard, Flame, Star, RotateCcw, type LucideIcon } from "lucide-react";
-import { t, type MessageKey } from "@/lib/i18n/t";
+import { t } from "@/lib/i18n/t";
+import { plural, type PluralForms } from "@/lib/i18n/plural";
 import type { UiLang } from "@/lib/ui/product-lang";
+
+const REPEAT_SCENES_LABEL_FORMS: Record<UiLang, PluralForms> = {
+  uk: {
+    one: "сцена на повторення",
+    few: "сцени на повторення",
+    many: "сцен на повторення",
+    other: "сцен на повторення",
+  },
+  fr: { one: "scène à revoir", other: "scènes à revoir" },
+  en: { one: "scene to repeat", other: "scenes to repeat" },
+};
 
 // Варіант "C: gold line icon, no tile, big watermark" — ті самі іконки, що
 // в категоріях досягнень (achievement-ui.ts): Сцени/Стрік/Бали/Помилки.
@@ -40,17 +52,22 @@ export function StatTiles({
   pointsThisWeek: number;
   repeatScenesTotal: number;
 }) {
-  const tiles: { icon: LucideIcon; value: number; labelKey: MessageKey }[] = [
-    { icon: Clapperboard, value: scenesCompleted, labelKey: "home.stat.scenes" },
-    { icon: Flame, value: streakDays, labelKey: "home.stat.streak" },
-    { icon: Star, value: pointsThisWeek, labelKey: "home.stat.points" },
-    { icon: RotateCcw, value: repeatScenesTotal, labelKey: "home.stat.redo" },
+  const tiles: { key: string; icon: LucideIcon; value: number; label: string }[] = [
+    { key: "home.stat.scenes", icon: Clapperboard, value: scenesCompleted, label: t(lang, "home.stat.scenes") },
+    { key: "home.stat.streak", icon: Flame, value: streakDays, label: t(lang, "home.stat.streak") },
+    { key: "home.stat.points", icon: Star, value: pointsThisWeek, label: t(lang, "home.stat.points") },
+    {
+      key: "home.stat.redo",
+      icon: RotateCcw,
+      value: repeatScenesTotal,
+      label: plural(lang, repeatScenesTotal, REPEAT_SCENES_LABEL_FORMS[lang]),
+    },
   ];
 
   return (
     <div className="cabinet-stat-grid">
       {tiles.map((tile) => (
-        <StatTile key={tile.labelKey} icon={tile.icon} value={tile.value} label={t(lang, tile.labelKey)} />
+        <StatTile key={tile.key} icon={tile.icon} value={tile.value} label={tile.label} />
       ))}
     </div>
   );

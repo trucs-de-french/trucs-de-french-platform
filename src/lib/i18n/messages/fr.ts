@@ -585,7 +585,6 @@ export const fr: Record<MessageKey, string> = {
   "home.stat.scenes": "scènes terminées",
   "home.stat.streak": "jours d'affilée",
   "home.stat.points": "points cette semaine",
-  "home.stat.redo": "scènes à revoir",
   "home.continue.label": "Continuer",
   "home.continue.start": "Commencer",
   "home.continue.sceneOf": "Scène {n} sur {total}",

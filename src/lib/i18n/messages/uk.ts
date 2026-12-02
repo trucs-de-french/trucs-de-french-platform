@@ -589,7 +589,6 @@ export const uk = {
   "home.stat.scenes": "сцен завершено",
   "home.stat.streak": "днів поспіль",
   "home.stat.points": "балів за тиждень",
-  "home.stat.redo": "сцен на повторення",
   "home.continue.label": "Продовжити",
   "home.continue.start": "Почати",
   "home.continue.sceneOf": "Сцена {n} з {total}",
