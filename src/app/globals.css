@@ -14320,20 +14320,30 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   display: none;
 }
 
+/* Ширина .cabinet-sidebar (sidebar.tsx) — 256px розгорнута/88px
+   згорнута (ті самі числа, що .cabinet-sidebar/.cabinet-sidebar--
+   collapsed нижче, не окремі magic numbers). НА :root (не на .cabinet)
+   — owner report: .cabinet-modal-panel портальований (createPortal)
+   у document.body, ПОЗА .cabinet, тож змінна, задекларована лише там,
+   усередині порталу не існувала (var() без фолбеку падав до auto,
+   панель прилипала до правого краю вьюпорта); :root бачить і портал, і
+   решту документа однаково. :has() на .cabinet-sidebar--collapsed
+   (клас на <aside>, десь усередині .cabinet, collapsed-стан перемикає
+   sidebar.tsx) працює так само через :root, бо :has() перевіряє
+   НАЩАДКІВ свого суб'єкта незалежно від того, який саме елемент він
+   сам є. */
+:root {
+  --cabinet-sidebar-w: 256px;
+}
+:root:has(.cabinet-sidebar--collapsed) {
+  --cabinet-sidebar-w: 88px;
+}
+
 .cabinet {
   /* Висота мобільного .cabinet-bottom-bar (bottom-bar.tsx) — спільна
      змінна, щоб будь-який плаваючий елемент над ним (напр.
      .settings-save-pill-wrap) рахував офсет від того самого числа. */
   --cabinet-bottom-bar-height: 64px;
-  /* Ширина .cabinet-sidebar (sidebar.tsx) — 256px розгорнута/88px
-     згорнута (ті самі числа, що .cabinet-sidebar/.cabinet-sidebar--
-     collapsed нижче, не окремі magic numbers). :has() на .cabinet-
-     sidebar--collapsed (клас на <aside>, тій самій дитині .cabinet,
-     collapsed-стан перемикає sidebar.tsx) — єдине, що читає цю змінну
-     зараз: .cabinet-modal-panel на >=1024px (owner report, "Змінити
-     дату іспиту" центрований по всьому вьюпорту, не по робочій
-     області праворуч від рейки). */
-  --cabinet-sidebar-w: 256px;
   --cabinet-frame-from: #2f2c6b;
   --cabinet-frame-to: #4b46da;
   --cabinet-panel-bg: #f8f3e4;
@@ -14398,9 +14408,6 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
      не тримав рейку при скролі документа (рейка "закінчувалась" посеред
      сторінки). clip не створює scroll-контейнер. */
   overflow-x: clip;
-}
-.cabinet:has(.cabinet-sidebar--collapsed) {
-  --cabinet-sidebar-w: 88px;
 }
 .dark .cabinet {
   /* Variant 3 "Тихий мінімал" — спокійніша/темніша пласка палітра, без
@@ -14531,26 +14538,31 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   color: var(--cabinet-ink);
 }
 /* >=1024px (owner report, скрін) — рейка (.cabinet-sidebar, 256px
-   розгорнута/88px згорнута, --cabinet-sidebar-w вище) видима поруч із
-   контентом, тож центрування по ВСЬОМУ вьюпорту (align-items/justify-
-   content:center на .cabinet-modal-overlay, лишається для <1024px)
-   зсуває панель ліворуч від робочої області. Тут панель сама стає
-   position:fixed з inset-inline-start:var(--cabinet-sidebar-w) +
+   розгорнута/88px згорнута, --cabinet-sidebar-w на :root вище) видима
+   поруч із контентом, тож центрування по ВСЬОМУ вьюпорту (align-items/
+   justify-content:center на .cabinet-modal-overlay, лишається для
+   <1024px) зсуває панель ліворуч від робочої області. Тут панель сама
+   стає position:fixed з inset-inline-start:var(--cabinet-sidebar-w) +
    inset-inline-end:0 + margin-inline:auto — центр лише в межах
    робочої області праворуч від рейки, яка автоматично звужується,
    коли рейку згортають (та сама змінна). inset-block:0+margin-block:
    auto+height:fit-content — та сама вертикальна поведінка, що й
    раніше (flex-центрування оверлея тут уже не задіяне для панелі, бо
-   fixed+inset виходить із потоку оверлея повністю). */
+   fixed+inset виходить із потоку оверлея повністю). Фолбек ,256px у
+   обох var() — якщо змінна колись знову опиниться недосяжною
+   (наприклад, цю розмітку скопіюють у ще один портал поза :root-
+   видимістю), inset-inline-start/width не падають до auto/0 (що раніше
+   й прилипило панель до правого краю), а тихо повертаються до
+   розгорнутої ширини рейки замість зламаної розкладки. */
 @media (min-width: 1024px) {
   .cabinet-modal-panel {
     position: fixed;
-    inset-inline-start: var(--cabinet-sidebar-w);
+    inset-inline-start: var(--cabinet-sidebar-w, 256px);
     inset-inline-end: 0;
     inset-block: 0;
     margin: auto;
     height: fit-content;
-    width: min(380px, calc(100% - var(--cabinet-sidebar-w) - 32px));
+    width: min(380px, calc(100% - var(--cabinet-sidebar-w, 256px) - 32px));
     max-width: none;
   }
 }
