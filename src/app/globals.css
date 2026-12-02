@@ -18422,8 +18422,22 @@ button.cabinet-nav-item {
   hyphens: none;
   text-wrap: balance;
 }
+/* Фікс "прогрес-підпис виглядає як назва" (owner report, "3 з 5"/
+   "11.5 з 100" проти "5 сцен"/"100 балів") — попередній скоуп лише
+   ПІДНІМАВ розмір (12.5px, навіть більше за тайтл тут-таки — 12px), не
+   опускав. 11px/1.2/regular — явно другорядний текст проти 12px/800
+   тайтла, той самий --cabinet-muted (вже був, theme-aware), той самий
+   --font-body (вже був — серіф, інший за --font-heading тайтла, тож
+   requirement "лишити серіф, якщо не той самий, що в тайтла" тут не
+   застосовний буквально, бо шрифти вже різні). margin-top:1px — той
+   самий відступ, що базове правило вже давало (не змінено по суті,
+   лише перенесено сюди явно для скоупу). */
 .achievement-badge-row .achievement-badge-caption {
-  font-size: 12.5px;
+  margin-top: 1px;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
