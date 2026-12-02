@@ -16792,11 +16792,29 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   text-transform: uppercase;
   color: var(--cabinet-muted);
 }
+/* Рядок 2 (owner report, скрін) — число+"днів" ПОРЯД із назвою+датою
+   іспиту, вирівняні по центру одне проти одного (align-items:center),
+   ОКРЕМО від підпису-капс рядком вище (.cabinet-exam-card-small-label
+   лишається прямим нащадком .cabinet-exam-card-left, НЕ цього рядка —
+   інакше center рахувався б і проти підпису, зсуваючи праву колонку
+   вгору, саме той баг, що тут фіксується). margin-top:2px — той самий
+   відступ, що раніше був на .cabinet-exam-card-countdown (перенесено
+   сюди, бо тепер підпис і рядок 2 — прямі сусіди в одній колонці,
+   ВИСОТА картки не змінюється, лише перегрупування). flex-wrap:wrap —
+   на вузьких екранах права колонка падає під число (margin-left:auto
+   лишає її прилиплою до правого краю й у власному рядку), а не
+   стискається. */
+.cabinet-exam-card-row2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 2px;
+}
 .cabinet-exam-card-countdown {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-top: 2px;
 }
 .cabinet-exam-card-number {
   font-family: var(--font-heading);

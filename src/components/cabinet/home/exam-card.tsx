@@ -301,21 +301,21 @@ export function ExamCard({ lang, exam }: { lang: UiLang; exam: ExamInfo | null }
         exam && (
           <div className="cabinet-exam-card-body">
             {exam.daysLeft > 0 ? (
-              <>
-                <div className="cabinet-exam-card-left">
-                  <p className="cabinet-exam-card-small-label">
-                    {t(lang, exam.daysLeft === 1 ? "home.exam.daysLeftLabelOne" : "home.exam.daysLeftLabel")}
-                  </p>
+              <div className="cabinet-exam-card-left">
+                <p className="cabinet-exam-card-small-label">
+                  {t(lang, exam.daysLeft === 1 ? "home.exam.daysLeftLabelOne" : "home.exam.daysLeftLabel")}
+                </p>
+                <div className="cabinet-exam-card-row2">
                   <div className="cabinet-exam-card-countdown">
                     <span className="cabinet-exam-card-number">{exam.daysLeft}</span>
                     <span className="cabinet-exam-card-unit">{plural(lang, exam.daysLeft, DAY_UNIT_FORMS[lang])}</span>
                   </div>
+                  <div className="cabinet-exam-card-right">
+                    <p className="cabinet-exam-card-name">{exam.type}</p>
+                    <p className="cabinet-exam-card-date">{formatDateNumeric(exam.date, lang)}</p>
+                  </div>
                 </div>
-                <div className="cabinet-exam-card-right">
-                  <p className="cabinet-exam-card-name">{exam.type}</p>
-                  <p className="cabinet-exam-card-date">{formatDateNumeric(exam.date, lang)}</p>
-                </div>
-              </>
+              </div>
             ) : exam.daysLeft === 0 ? (
               <div className="cabinet-exam-card-left">
                 <p className="cabinet-exam-card-small-label">{t(lang, "home.exam.title")}</p>
