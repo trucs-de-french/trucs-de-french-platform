@@ -11,6 +11,18 @@
 // ExamForm сама (поля/валідація/saveExam/помилка) НЕ змінена — лише
 // переїхала з картки в модалку, і отримала доданий Cancel-ряд поруч
 // із Save (та сама forma, той самий handleSubmit).
+//
+// Фікс "панель без фону" (owner report, скрін) — createPortal(...,
+// document.body) кладе модалку ПОЗА .cabinet (усі --cabinet-* токени,
+// включно з --cabinet-card-bg/-line/-ink/-muted тощо, задекларовані
+// лише на .cabinet/.dark .cabinet, globals.css) — у вузлі document.body
+// var(--cabinet-card-bg) не має звідки взятись, тож background-color
+// (і border-color/color, що теж на var() без фолбеку) падають до
+// початкового значення (transparent/currentcolor): карти Home позаду
+// просвічували крізь "порожню" панель. .cabinet-modal-overlay нижче
+// ПЕРЕВИЗНАЧАЄ ту саму підмножину --cabinet-* змінних ПРЯМО на своєму
+// корені (значення ідентичні .cabinet/.dark .cabinet) — ОДНЕ самостійне
+// дерево стилів, не залежне від того, де в DOM опиниться портал.
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { t } from "@/lib/i18n/t";
@@ -62,7 +74,7 @@ function ExamForm({
   }
 
   return (
-    <form action={handleSubmit} className="flex flex-col gap-2">
+    <form action={handleSubmit} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1">
         <span className="text-xs font-semibold text-[var(--cabinet-muted)]">{t(lang, "home.exam.type")}</span>
         <CabinetSelect
@@ -77,7 +89,7 @@ function ExamForm({
         <DatePicker name="examDate" min={todayStr} defaultValue={exam?.date ?? null} lang={lang} />
       </label>
       {error && <p className="text-xs text-red-600">{error}</p>}
-      <div className="mt-1 flex justify-end gap-2">
+      <div className="mt-4 flex justify-end gap-2">
         <button
           type="button"
           onClick={onCancel}
@@ -166,16 +178,16 @@ function ExamEditDialog({
   }, [onClose, triggerRef]);
 
   return createPortal(
-    <div className={`fixed inset-0 ${Z_MODAL} flex items-center justify-center bg-black/30 p-4`} onClick={onClose}>
+    <div className={`cabinet-modal-overlay ${Z_MODAL}`} onClick={onClose}>
       <div
         ref={containerRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="cabinet-card flex w-full max-w-[380px] flex-col gap-3 p-5"
+        className="cabinet-modal-panel"
       >
-        <h3 id={titleId} className="font-heading text-lg font-extrabold text-[var(--cabinet-ink)]">
+        <h3 id={titleId} className="cabinet-card-title">
           {t(lang, exam ? "home.exam.dialogTitle" : "home.exam.setup")}
         </h3>
         <ExamForm lang={lang} exam={exam} onDone={onClose} onCancel={onClose} />

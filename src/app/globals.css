@@ -14453,6 +14453,72 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   --cabinet-continue-to: var(--gradient-indigo-to);
 }
 
+/* Модалка, портальована в document.body (exam-card.tsx ExamEditDialog,
+   той самий createPortal-рецепт, що delete-account-dialog.tsx/avatar-
+   crop-modal.tsx) — ПОЗА .cabinet, тож --cabinet-* звідти (задекларовані
+   лише на .cabinet/.dark .cabinet вище) там не існують: var() без
+   фолбеку падає до initial (background-color -> transparent, border/
+   color теж), звідси "панель без фону" (owner report). Той самий
+   підсписок значень, що .cabinet/.dark .cabinet вище, передекларований
+   ПРЯМО на корені оверлея — самостійне дерево, байдуже, куди портал
+   фактично вставить DOM-вузол. */
+.cabinet-modal-overlay {
+  --cabinet-card-bg: #ffffff;
+  --cabinet-line: #e4cf94;
+  --cabinet-ink: #1a1640;
+  --cabinet-muted: #6a5d40;
+  --cabinet-primary: #3b36c4;
+  --cabinet-link: var(--cabinet-primary);
+  --cabinet-ghost-fg: var(--cabinet-ink);
+  --cabinet-ghost-bg-hover: transparent;
+  --cabinet-btn-border: transparent;
+  --cabinet-on-gold: #1a1640;
+  --cabinet-focus-ring: transparent;
+  --cabinet-surface-2: var(--cabinet-card-bg);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 14, 56, 0.45);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+.dark .cabinet-modal-overlay {
+  --cabinet-card-bg: var(--surface-2);
+  --cabinet-line: var(--border-blue);
+  --cabinet-ink: #f6f1e3;
+  --cabinet-muted: #b4b1dd;
+  --cabinet-primary: #a5a1ff;
+  --cabinet-link: #f3d98b;
+  --cabinet-ghost-fg: #f3d98b;
+  --cabinet-ghost-bg-hover: rgba(217, 183, 101, 0.1);
+  --cabinet-btn-border: #d9b765;
+  --cabinet-focus-ring: rgba(217, 183, 101, 0.35);
+  --cabinet-surface-2: var(--surface-1);
+  --cabinet-field-bg: var(--surface-3);
+}
+/* Панель — явний фон/межа/тінь (не .cabinet-card: той самий набір
+   властивостей, але свій radius:24px/padding:22px/тінь, прямо названі
+   в задачі, замість боротьби з чужими 22px/10px-30px). width:calc(100%
+   - 32px) — 16px поля з кожного боку на вузьких екранах без окремого
+   padding на оверлеї (той самий ефект, явно, а не побічний продукт
+   чужого p-4). */
+.cabinet-modal-panel {
+  width: calc(100% - 32px);
+  max-width: 380px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+  border-radius: 24px;
+  border: 1.5px solid var(--cabinet-line);
+  background-color: var(--cabinet-card-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  color: var(--cabinet-ink);
+}
+
 /* Базова картка Home-віджетів (statTile/continue/chart/redo/profile/exam/
    calendar/goal) — лише фон+border+radius+тінь, решта (grid/spacing/flex)
    навмисно через Tailwind-утиліти прямо в розмітці (мінімум нового CSS). */
