@@ -1,29 +1,37 @@
 "use client";
 
-// Редагування дати іспиту — модалка (createPortal, Z_MODAL), той самий
-// патерн, що delete-account-dialog.tsx/avatar-crop-modal.tsx (ОДИН
-// слухач keydown на document, доки модалка змонтована: Esc = закрити,
-// Tab-трап через querySelectorAll фокусованих елементів усередині
-// контейнера). Раніше форма (ExamForm) рендерилась ПРЯМО в картці —
-// owner report: картка роздувалась під час редагування, а
-// .cabinet-home-row3 (align-items:stretch) розтягував усі СУСІДНІ
-// картки на ту саму висоту, лишаючи під ними велике порожнє місце.
-// ExamForm сама (поля/валідація/saveExam/помилка) НЕ змінена — лише
-// переїхала з картки в модалку, і отримала доданий Cancel-ряд поруч
-// із Save (та сама forma, той самий handleSubmit).
+// Редагування дати іспиту — ДВА контейнери навколо ОДНІЄЇ ExamForm
+// (поля/валідація/saveExam/помилка не продубльовані): модалка
+// (ExamEditDialog, createPortal, >=640px) чи інлайн прямо в картці
+// (<640px, owner report: "старий" поведінка картки, що росте, має
+// лишитись на телефоні — модалка з попередньої задачі лишається лише
+// для планшета/десктопа). Рішення — на КЛІКУ по "Змінити дату"
+// (window.matchMedia("(min-width: 640px)").matches), не на рендері:
+// лінк сам завжди однаковий DOM (жодної SSR/гідратаційної різниці),
+// інлайн-форма/модалка з'являються лише ПІСЛЯ кліка, клієнтським
+// станом. isWide — окремо, лише для aria-атрибутів тригера
+// (aria-haspopup="dialog" на >=640px, aria-expanded на телефоні) —
+// useSyncExternalStore (subscribeWide/getWideSnapshot/
+// getWideServerSnapshot нижче), а не useState+setState у ефекті
+// (react-hooks/set-state-in-effect: цей рецепт саме для підписки на
+// зовнішнє API, matchMedia). getServerSnapshot=false — сервер і ПЕРШИЙ
+// клієнтський рендер бачать однакове значення (жодної гідратаційної
+// різниці), лише НАСТУПНИЙ рендер після монтування може показати
+// справжнє "true" на широких екранах.
 //
-// Фікс "панель без фону" (owner report, скрін) — createPortal(...,
-// document.body) кладе модалку ПОЗА .cabinet (усі --cabinet-* токени,
-// включно з --cabinet-card-bg/-line/-ink/-muted тощо, задекларовані
-// лише на .cabinet/.dark .cabinet, globals.css) — у вузлі document.body
-// var(--cabinet-card-bg) не має звідки взятись, тож background-color
-// (і border-color/color, що теж на var() без фолбеку) падають до
-// початкового значення (transparent/currentcolor): карти Home позаду
-// просвічували крізь "порожню" панель. .cabinet-modal-overlay нижче
-// ПЕРЕВИЗНАЧАЄ ту саму підмножину --cabinet-* змінних ПРЯМО на своєму
-// корені (значення ідентичні .cabinet/.dark .cabinet) — ОДНЕ самостійне
-// дерево стилів, не залежне від того, де в DOM опиниться портал.
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+// useEditorFocusLifecycle — спільний для обох режимів: фокус на
+// перше поле при відкритті, Esc закриває, фокус повертається на
+// triggerRef при закритті (той самий принцип, що delete-account-
+// dialog.tsx/avatar-crop-modal.tsx). Tab-трап — ЛИШЕ в діалозі
+// (інлайн-форма — звичайна частина сторінки, Tab з неї має виходити
+// на решту картки/сторінки, не замикатись).
+//
+// Перетин межі 640px, доки редактор відкритий (ресайз/поворот) —
+// закриває редактор (скасовує, не зберігає): окремий ефект реагує на
+// ЗМІНУ isWide (didMountRef пропускає перший виклик при монтуванні),
+// викликає setEditing("none") — безпечний no-op, якщо нічого й не
+// було відкрито.
+import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { t } from "@/lib/i18n/t";
 import { plural, type PluralForms } from "@/lib/i18n/plural";
@@ -37,15 +45,36 @@ import { CabinetSelect } from "@/components/cabinet/cabinet-select";
 import { formatDateNumeric } from "@/lib/cabinet/format-date";
 import { Z_MODAL } from "@/lib/z-layers";
 
+const WIDE_QUERY = "(min-width: 640px)";
+
+// isWide через useSyncExternalStore (не useState+setState-у-ефекті) —
+// React-рецепт саме для підписки на зовнішнє (matchMedia): getSnapshot
+// читає живе значення синхронно на кожному рендері, subscribe лише
+// слухає "change". getServerSnapshot=false — той самий SSR-безпечний
+// дефолт, що раніше (сервер і ПЕРШИЙ клієнтський рендер бачать
+// однакове "false", лише НАСТУПНИЙ рендер після гідратації може
+// показати справжнє "true" на широких екранах).
+function subscribeWide(callback: () => void): () => void {
+  const mql = window.matchMedia(WIDE_QUERY);
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
+function getWideSnapshot(): boolean {
+  return window.matchMedia(WIDE_QUERY).matches;
+}
+function getWideServerSnapshot(): boolean {
+  return false;
+}
+
 const DAY_UNIT_FORMS: Record<UiLang, PluralForms> = {
   uk: { one: "день", few: "дні", many: "днів", other: "днів" },
   fr: { one: "jour", other: "jours" },
   en: { one: "day", other: "days" },
 };
 
-// Поля/валідація/дія збереження — ТОЧНІСІНЬКО ті самі, що були прямо в
-// картці; єдина зміна презентації тут — доданий onCancel-ряд поруч із
-// Save (той самий <form>, той самий handleSubmit).
+// Поля/валідація/дія збереження — ОДНА форма для обох режимів (інлайн
+// і модалка), жодної дубльованої логіки: лише контейнер навколо неї
+// різний.
 function ExamForm({
   lang,
   exam,
@@ -111,15 +140,46 @@ function ExamForm({
   );
 }
 
-// Модалка — ОДИН і той самий слухач keydown на document, доки
-// змонтована (Esc закриває, Tab трапиться в межах containerRef, той
-// самий рецепт, що avatar-crop-modal.tsx). focusin на перший
-// фокусований елемент усередині (CabinetSelect-тригер, завжди перший
-// <button> у DOM-порядку, перед Cancel/Save) — через querySelector у
-// ефекті монтування, бо CabinetSelect/DatePicker не передають ref
-// назовні. Фокус повертається на triggerRef (кнопка "Змінити дату" в
-// картці) при закритті — той самий елемент, що відкрив модалку,
-// незалежно від того, як її закрили (Save/Cancel/Esc/backdrop).
+// Спільний для обох режимів: фокус на перше фокусоване поле всередині
+// containerRef при active=true, Esc закриває, фокус повертається на
+// triggerRef при закритті (цей ефект демонтується разом із редактором,
+// що й запускає return-функцію). Tab-трап НЕ тут — лише в діалозі
+// нижче, інлайн-форма лишається звичайною частиною потоку сторінки.
+function useEditorFocusLifecycle(
+  active: boolean,
+  containerRef: React.RefObject<HTMLElement | null>,
+  triggerRef: React.RefObject<HTMLButtonElement | null>,
+  onClose: () => void
+) {
+  useEffect(() => {
+    if (!active) return;
+    const root = containerRef.current;
+    const first = root?.querySelector<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    first?.focus();
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    const trigger = triggerRef.current;
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      trigger?.focus();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+}
+
+// Модалка (>=640px) — createPortal/Z_MODAL, той самий патерн, що
+// delete-account-dialog.tsx/avatar-crop-modal.tsx. Фокус/Esc/повернення
+// фокуса — useEditorFocusLifecycle вище; Tab-трап — окремий ефект тут,
+// лише для діалогу (querySelectorAll фокусованих елементів усередині
+// containerRef, замкнути перший/останній).
 function ExamEditDialog({
   lang,
   exam,
@@ -134,48 +194,30 @@ function ExamEditDialog({
   const containerRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
-    const root = containerRef.current;
-    const first = root?.querySelector<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    first?.focus();
+  useEditorFocusLifecycle(true, containerRef, triggerRef, onClose);
 
+  useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      if (e.key !== "Tab") return;
+      const current = containerRef.current;
+      if (!current) return;
+      const focusables = current.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusables.length === 0) return;
+      const firstEl = focusables[0];
+      const lastEl = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) {
         e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key === "Tab") {
-        const current = containerRef.current;
-        if (!current) return;
-        const focusables = current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusables.length === 0) return;
-        const firstEl = focusables[0];
-        const lastEl = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === firstEl) {
-          e.preventDefault();
-          lastEl.focus();
-        } else if (!e.shiftKey && document.activeElement === lastEl) {
-          e.preventDefault();
-          firstEl.focus();
-        }
+        lastEl.focus();
+      } else if (!e.shiftKey && document.activeElement === lastEl) {
+        e.preventDefault();
+        firstEl.focus();
       }
     }
     document.addEventListener("keydown", onKeyDown);
-    // trigger — копія triggerRef.current ЗАРАЗ (на монтуванні), а не
-    // читання ref у самому cleanup: той самий React-попереджений
-    // принцип, що звичайний DOM-вузол міг змінитись/розмонтуватись до
-    // виклику cleanup.
-    const trigger = triggerRef.current;
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      trigger?.focus();
-    };
-  }, [onClose, triggerRef]);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   return createPortal(
     <div className={`cabinet-modal-overlay ${Z_MODAL}`} onClick={onClose}>
@@ -201,15 +243,39 @@ function ExamEditDialog({
 // ширинах (<640px теж, не лише планшет/десктоп): колишній окремий
 // ring-дизайн (variant="default") прибрано — мобільний Home тепер бере
 // той самий компонент/стан/копірайт/i18n, що й десктоп, через
-// examOrLevelCard у cabinet/page.tsx. Картка сама більше НІКОЛИ не
-// показує форму — лише "view"-вміст (заголовок+лінк, і за наявності
-// exam — відлік/назва/дата), природна висота не змінюється між
-// відкритою й закритою модалкою.
+// examOrLevelCard у cabinet/page.tsx. "editing" — один стан замість
+// двох окремих булевих: "none"/"dialog"/"inline", обирається на кліку
+// тригера за ЖИВИМ matchMedia (не за кешованим isWide-станом — isWide
+// лише для aria, окремо онеджується тим самим слухачем нижче).
 export function ExamCard({ lang, exam }: { lang: UiLang; exam: ExamInfo | null }) {
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<"none" | "dialog" | "inline">("none");
+  const isWide = useSyncExternalStore(subscribeWide, getWideSnapshot, getWideServerSnapshot);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const inlineRef = useRef<HTMLDivElement>(null);
   const isPast = !!exam && exam.daysLeft < 0;
   const triggerLabelKey = !exam ? "home.exam.setup" : isPast ? "home.exam.newDate" : "home.exam.editDate";
+
+  // Перетин межі 640px, доки редактор відкритий — закрити (скасувати,
+  // не зберігати): реакція на ЗМІНУ isWide (не на кожен рендер — didMount
+  // пропускає перший виклик при монтуванні), щоб не лишити й модалку, й
+  // інлайн-форму разом чи завислий стан.
+  const didMountRef = useRef(false);
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    setEditing("none");
+  }, [isWide]);
+
+  function openEditor() {
+    setEditing(window.matchMedia(WIDE_QUERY).matches ? "dialog" : "inline");
+  }
+  function closeEditor() {
+    setEditing("none");
+  }
+
+  useEditorFocusLifecycle(editing === "inline", inlineRef, triggerRef, closeEditor);
 
   return (
     <div className="cabinet-card cabinet-exam-card">
@@ -218,54 +284,62 @@ export function ExamCard({ lang, exam }: { lang: UiLang; exam: ExamInfo | null }
         <button
           ref={triggerRef}
           type="button"
-          onClick={() => setDialogOpen(true)}
-          aria-haspopup="dialog"
+          onClick={openEditor}
+          aria-haspopup={isWide ? "dialog" : undefined}
+          aria-expanded={!isWide ? editing === "inline" : undefined}
           className="cabinet-card-link"
         >
           {t(lang, triggerLabelKey)}
         </button>
       </div>
-      {exam && (
-        <div className="cabinet-exam-card-body">
-          {exam.daysLeft > 0 ? (
-            <>
-              <div className="cabinet-exam-card-left">
-                <p className="cabinet-exam-card-small-label">
-                  {t(lang, exam.daysLeft === 1 ? "home.exam.daysLeftLabelOne" : "home.exam.daysLeftLabel")}
-                </p>
-                <div className="cabinet-exam-card-countdown">
-                  <span className="cabinet-exam-card-number">{exam.daysLeft}</span>
-                  <span className="cabinet-exam-card-unit">{plural(lang, exam.daysLeft, DAY_UNIT_FORMS[lang])}</span>
-                </div>
-              </div>
-              <div className="cabinet-exam-card-right">
-                <p className="cabinet-exam-card-name">{exam.type}</p>
-                <p className="cabinet-exam-card-date">{formatDateNumeric(exam.date, lang)}</p>
-              </div>
-            </>
-          ) : exam.daysLeft === 0 ? (
-            <div className="cabinet-exam-card-left">
-              <p className="cabinet-exam-card-small-label">{t(lang, "home.exam.title")}</p>
-              <p className="cabinet-exam-card-today">{t(lang, "home.exam.todayBig")}</p>
-              <p className="cabinet-exam-card-hint">{t(lang, "home.exam.todayHint")}</p>
-            </div>
-          ) : (
-            <>
-              <div className="cabinet-exam-card-left">
-                <p className="cabinet-exam-card-small-label">{t(lang, "home.exam.past")}</p>
-                <p className="cabinet-exam-card-past-question">{t(lang, "home.exam.pastQuestion")}</p>
-                <p className="cabinet-exam-card-hint">{t(lang, "home.exam.pastHint")}</p>
-              </div>
-              <div className="cabinet-exam-card-right">
-                <p className="cabinet-exam-card-name">{exam.type}</p>
-                <p className="cabinet-exam-card-date">{formatDateNumeric(exam.date, lang)}</p>
-              </div>
-            </>
-          )}
+      {editing === "inline" ? (
+        <div ref={inlineRef} className="w-full">
+          {!exam && <p className="mb-2 text-sm text-[var(--cabinet-muted)]">{t(lang, "home.exam.setup")}</p>}
+          <ExamForm lang={lang} exam={exam} onDone={closeEditor} onCancel={closeEditor} />
         </div>
+      ) : (
+        exam && (
+          <div className="cabinet-exam-card-body">
+            {exam.daysLeft > 0 ? (
+              <>
+                <div className="cabinet-exam-card-left">
+                  <p className="cabinet-exam-card-small-label">
+                    {t(lang, exam.daysLeft === 1 ? "home.exam.daysLeftLabelOne" : "home.exam.daysLeftLabel")}
+                  </p>
+                  <div className="cabinet-exam-card-countdown">
+                    <span className="cabinet-exam-card-number">{exam.daysLeft}</span>
+                    <span className="cabinet-exam-card-unit">{plural(lang, exam.daysLeft, DAY_UNIT_FORMS[lang])}</span>
+                  </div>
+                </div>
+                <div className="cabinet-exam-card-right">
+                  <p className="cabinet-exam-card-name">{exam.type}</p>
+                  <p className="cabinet-exam-card-date">{formatDateNumeric(exam.date, lang)}</p>
+                </div>
+              </>
+            ) : exam.daysLeft === 0 ? (
+              <div className="cabinet-exam-card-left">
+                <p className="cabinet-exam-card-small-label">{t(lang, "home.exam.title")}</p>
+                <p className="cabinet-exam-card-today">{t(lang, "home.exam.todayBig")}</p>
+                <p className="cabinet-exam-card-hint">{t(lang, "home.exam.todayHint")}</p>
+              </div>
+            ) : (
+              <>
+                <div className="cabinet-exam-card-left">
+                  <p className="cabinet-exam-card-small-label">{t(lang, "home.exam.past")}</p>
+                  <p className="cabinet-exam-card-past-question">{t(lang, "home.exam.pastQuestion")}</p>
+                  <p className="cabinet-exam-card-hint">{t(lang, "home.exam.pastHint")}</p>
+                </div>
+                <div className="cabinet-exam-card-right">
+                  <p className="cabinet-exam-card-name">{exam.type}</p>
+                  <p className="cabinet-exam-card-date">{formatDateNumeric(exam.date, lang)}</p>
+                </div>
+              </>
+            )}
+          </div>
+        )
       )}
-      {dialogOpen && (
-        <ExamEditDialog lang={lang} exam={exam} onClose={() => setDialogOpen(false)} triggerRef={triggerRef} />
+      {editing === "dialog" && (
+        <ExamEditDialog lang={lang} exam={exam} onClose={closeEditor} triggerRef={triggerRef} />
       )}
     </div>
   );
