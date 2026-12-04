@@ -23,6 +23,7 @@ import { rowToSavedWord } from "@/lib/cabinet/saved-words";
 import { isWeak, type WordTrainingStats } from "@/lib/cabinet/word-training";
 import { QUESTION_TYPES, countEligibleWords, type SessionWord } from "@/lib/cabinet/word-training-session";
 import { buildErrorReviewEntry, type MistakeRowLike } from "@/lib/exercises/error-review";
+import { sanitizeConfigForStudent } from "@/lib/exercises/sanitize";
 import type { Train5EasyTaskType, Train5MistakeCandidate } from "./train5-session";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
@@ -85,7 +86,17 @@ async function loadWeakWords(supabase: SupabaseClient, userId: string): Promise<
   return weak.filter((sw) => countEligibleWords([sw], QUESTION_TYPES, () => 0.5, allSessionWords) > 0);
 }
 
-async function loadEasyMistakeItems(supabase: SupabaseClient, userId: string): Promise<Train5MistakeCandidate[]> {
+type EasyMistakeLoadResult = {
+  items: Train5MistakeCandidate[];
+  // Санітизований config (sanitizeConfigForStudent, той самий, що
+  // error-review-block.tsx/ErrorReviewEntryData.config чи звичайна
+  // сторінка сцени) — ЛИШЕ на taskId, що реально дав бодай один
+  // remainingItemId нижче (не на всі easyTasks), тож клієнт отримує
+  // config рівно для задач, що насправді зʼявляться в сесії.
+  taskConfigs: Record<string, Record<string, unknown>>;
+};
+
+async function loadEasyMistakeItems(supabase: SupabaseClient, userId: string): Promise<EasyMistakeLoadResult> {
   const { data: mistakeRows, error: mistakesError } = await supabase
     .from("mistakes")
     .select("task_id, ai_feedback, created_at")
@@ -93,7 +104,7 @@ async function loadEasyMistakeItems(supabase: SupabaseClient, userId: string): P
     .order("created_at", { ascending: false })
     .limit(MAX_MISTAKE_ROWS);
   if (mistakesError) throw mistakesError;
-  if (!mistakeRows || mistakeRows.length === 0) return [];
+  if (!mistakeRows || mistakeRows.length === 0) return { items: [], taskConfigs: {} };
 
   const taskIds = [...new Set(mistakeRows.map((m) => m.task_id))];
 
@@ -104,7 +115,7 @@ async function loadEasyMistakeItems(supabase: SupabaseClient, userId: string): P
   if (tasksError) throw tasksError;
 
   const easyTasks = (taskRows ?? []).filter((t) => EASY_TASK_TYPES.has(t.type as Train5EasyTaskType));
-  if (easyTasks.length === 0) return [];
+  if (easyTasks.length === 0) return { items: [], taskConfigs: {} };
   const easyTaskIds = easyTasks.map((t) => t.id);
 
   const groupIds = [...new Set(easyTasks.map((t) => t.task_group_id).filter((id): id is string => !!id))];
@@ -140,6 +151,7 @@ async function loadEasyMistakeItems(supabase: SupabaseClient, userId: string): P
   const correctionByTask = new Map(easyTaskIds.map((id, i) => [id, correctionResults[i]]));
 
   const items: Train5MistakeCandidate[] = [];
+  const taskConfigs: Record<string, Record<string, unknown>> = {};
   for (const task of easyTasks) {
     if (latestScoreByTask.get(task.id) === 100) continue;
     const sceneId = task.scene_id ?? (task.task_group_id ? groupSceneById.get(task.task_group_id) ?? null : null);
@@ -159,29 +171,35 @@ async function loadEasyMistakeItems(supabase: SupabaseClient, userId: string): P
       config: task.config as Record<string, unknown> | null,
     });
 
+    if (entry.remainingItemIds.length === 0) continue;
+    const taskType = task.type as Train5EasyTaskType;
+    taskConfigs[task.id] = sanitizeConfigForStudent(taskType, (task.config ?? {}) as Record<string, unknown>);
     for (const itemId of entry.remainingItemIds) {
-      items.push({ taskId: task.id, itemId, taskType: task.type as Train5EasyTaskType, sceneId });
+      items.push({ taskId: task.id, itemId, taskType, sceneId });
     }
   }
 
-  return items;
+  return { items, taskConfigs };
 }
 
 export type Train5Candidates = {
   weakWords: SessionWord[];
   mistakeItems: Train5MistakeCandidate[];
+  taskConfigs: Record<string, Record<string, unknown>>;
   counts: { weak: number; mistakes: number };
 };
 
 export async function loadTrain5Candidates(supabase: SupabaseClient, userId: string): Promise<Train5Candidates> {
-  const [weakWords, mistakeItems] = await Promise.all([
+  const [weakWords, easyMistakes] = await Promise.all([
     loadWeakWords(supabase, userId),
     loadEasyMistakeItems(supabase, userId),
   ]);
+  const { items: mistakeItems, taskConfigs } = easyMistakes;
 
   return {
     weakWords,
     mistakeItems,
+    taskConfigs,
     counts: { weak: weakWords.length, mistakes: mistakeItems.length },
   };
 }

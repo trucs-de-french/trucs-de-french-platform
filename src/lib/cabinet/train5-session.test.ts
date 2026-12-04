@@ -5,8 +5,10 @@ import {
   buildTrain5Session,
   isTrain5Eligible,
   selectMistakeItems,
+  summarizeTrain5Outcomes,
   TRAIN5_MAX_PER_TASK_PRIMARY,
   type Train5MistakeCandidate,
+  type Train5Outcome,
   type Train5Question,
 } from "./train5-session";
 import type { SessionWord } from "./word-training-session";
@@ -148,6 +150,27 @@ assert(isTrain5Eligible(0, 1), "isTrain5Eligible: 1 mistake is eligible");
   const r1 = buildTrain5Session(w, m, seededRng(42));
   const r2 = buildTrain5Session(w, m, seededRng(42));
   assert(JSON.stringify(r1) === JSON.stringify(r2), "determinism: same seed gives identical plan");
+}
+
+// --- summarizeTrain5Outcomes ---------------------------------------------
+{
+  const outcomes: Train5Outcome[] = [
+    { kind: "word", wordId: "w1", correct: true },
+    { kind: "word", wordId: "w2", correct: false },
+    { kind: "mistake", taskId: "t1", itemId: "0", correctFirstTry: true },
+    { kind: "mistake", taskId: "t1", itemId: "1", correctFirstTry: false },
+    { kind: "mistake", taskId: "t2", itemId: "0", correctFirstTry: null },
+  ];
+  const summary = summarizeTrain5Outcomes(outcomes);
+  assert(summary.wordsCorrect === 1 && summary.wordsTotal === 2, "summarize: words 1/2");
+  assert(summary.mistakesCorrected === 1 && summary.mistakesTotal === 3, "summarize: mistakes 1/3 (skip counted in total, not corrected)");
+}
+{
+  const summary = summarizeTrain5Outcomes([]);
+  assert(
+    summary.wordsCorrect === 0 && summary.wordsTotal === 0 && summary.mistakesCorrected === 0 && summary.mistakesTotal === 0,
+    "summarize: empty outcomes -> all zero"
+  );
 }
 
 if (failures > 0) {

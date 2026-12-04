@@ -165,6 +165,53 @@ export function isTrain5Eligible(weakCount: number, mistakeCount: number): boole
   return weakCount + mistakeCount >= 1;
 }
 
+// --- Крок 3/4: підсумок результатів ------------------------------------
+
+// Результат ОДНОГО питання сесії (train5-play-view.tsx збирає масив цього
+// типу, по одному на кожне фактично показане питання) — kind:"mistake"
+// з correctFirstTry:null означає "пропущено" (кнопка "Далі" натиснута без
+// жодного practice/check, дозволено задачею, на відміну від kind:"word",
+// де відповідь завжди ОБОВ'ЯЗКОВА перед переходом далі, той самий
+// принцип, що train-play-view.tsx: cards — "Ще вчу"/"Знаю", інші —
+// "Перевірити" завжди активне лише після вибору).
+export type Train5WordOutcome = { kind: "word"; wordId: string; correct: boolean };
+export type Train5MistakeOutcome = { kind: "mistake"; taskId: string; itemId: string; correctFirstTry: boolean | null };
+export type Train5Outcome = Train5WordOutcome | Train5MistakeOutcome;
+
+export type Train5OutcomeSummary = {
+  wordsCorrect: number;
+  wordsTotal: number;
+  mistakesCorrected: number;
+  mistakesTotal: number;
+};
+
+// "слів: X з Y"/"помилок виправлено: A з B" на екрані результатів (крок
+// 4, тимчасова версія — крок 3) — mistakesCorrected рахує лише
+// correctFirstTry===true (перша спроба правильна), НЕ "урешті-решт
+// правильно після кількох спроб" — той самий суворіший критерій, що
+// "виправлено" означає в самій "Роботі над помилками" (save_mistake_
+// correction пише елемент у corrected_item_ids лише коли r.correct у
+// ЦІЙ конкретній спробі, байдуже, якій за номером — тут же явно рахуємо
+// ПЕРШУ, для чеснішого "з перших спроб" підсумку короткої 5-хвилинної
+// сесії). Пропущені (correctFirstTry===null) входять у mistakesTotal, не
+// у mistakesCorrected.
+export function summarizeTrain5Outcomes(outcomes: Train5Outcome[]): Train5OutcomeSummary {
+  let wordsCorrect = 0;
+  let wordsTotal = 0;
+  let mistakesCorrected = 0;
+  let mistakesTotal = 0;
+  for (const o of outcomes) {
+    if (o.kind === "word") {
+      wordsTotal++;
+      if (o.correct) wordsCorrect++;
+    } else {
+      mistakesTotal++;
+      if (o.correctFirstTry === true) mistakesCorrected++;
+    }
+  }
+  return { wordsCorrect, wordsTotal, mistakesCorrected, mistakesTotal };
+}
+
 export function buildTrain5Session(
   weakWords: SessionWord[],
   mistakeItems: Train5MistakeCandidate[],

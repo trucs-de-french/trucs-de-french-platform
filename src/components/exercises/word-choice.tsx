@@ -61,6 +61,10 @@ function buildWordChoiceRows(
 export type WordChoicePracticeProps = {
   onlyItemIds: string[];
   failedAttempts: Record<string, number>;
+  // "Тренування 5 хв" (крок 3) — той самий прапор, що FillBlankPracticeProps.
+  refreshAfterCheck?: boolean;
+  // "Тренування 5 хв" (крок 3) — той самий коллбек, що FillBlankPracticeProps.
+  onItemChecked?: (itemId: string, correct: boolean) => void;
 };
 
 // Плитка-варіант усередині картки речення — крем/лавандові пілюлі
@@ -149,7 +153,7 @@ export function WordChoiceExercise({
   // Задача "stay until next open" — знімок onlyItemIds, заморожений на
   // монтуванні (shownPracticeItemIds, error-review.ts).
   const [practiceSnapshotIds] = useState<string[]>(() => practice?.onlyItemIds ?? []);
-  const practiceCheck = usePracticeCheck(taskId);
+  const practiceCheck = usePracticeCheck(taskId, { refreshAfterCheck: practice?.refreshAfterCheck });
   const [practiceResults, setPracticeResults] = useState<Record<string, boolean>>({});
   const [practiceFailedAttempts, setPracticeFailedAttempts] = useState<Record<string, number>>(
     practice?.failedAttempts ?? {}
@@ -184,6 +188,7 @@ export function WordChoiceExercise({
       return next;
     });
     setPracticeFailedAttempts(result.failedAttempts);
+    for (const r of result.results) practice?.onItemChecked?.(r.itemId, r.correct);
     // Задача "unify attempt/reveal behaviour" — без автоматичного
     // розкриття (shouldAutoReveal, error-review.ts, завжди false), лише
     // кнопкою "Відповідь" (BUTTON_REVEAL_ANSWER, reveal(id, true)).
