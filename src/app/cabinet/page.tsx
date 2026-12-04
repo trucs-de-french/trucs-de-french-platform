@@ -97,29 +97,31 @@ export default async function CabinetHomePage() {
         level={profile?.french_level ?? null}
       />
 
-      {/* <640px: той самий порядок блоків, що й раніше ("Продовжити"
-          лишається на своєму місці), але "Ціль тижня"+"Іспит/Рівень"
-          тепер той самий компактний cabinet-home-stack, що на планшеті/
-          десктопі (той самий компонент/стан/копірайт/i18n), замість
-          старого великого ring-дизайну. Дві картки стоять ОДНА ПІД
+      {/* <640px: новий порядок блоків (owner report) — Продовжити →
+          Швидкі дії → Цитата дня → Час повторити → Останні досягнення →
+          стек Ціль тижня+Іспит/Рівень → карусель бібліотеки (ця остання
+          й GreetingHero вище лишаються спільними для всіх breakpoint-ів,
+          не в цьому блоці). Один плаский flex-стовпець (замість
+          колишнього cabinet-home-split 2→1 колонки + окремої сітки
+          Швидкі дії/Час повторити) — ці дві картки розведені Цитатою
+          між ними, тож спільна сітка для них більше не підходить.
+          "Ціль тижня"+"Іспит/Рівень" лишаються тим самим компактним
+          cabinet-home-stack, що на планшеті/десктопі (той самий
+          компонент/стан/копірайт/i18n). Дві картки стоять ОДНА ПІД
           ОДНОЮ (full-width), не поруч: .cabinet-exam-card-body вже
           впритул заповнює ~290px контенту картки на 360px екрані
           (46px-цифра+підпис зліва, назва типу іспиту+дата справа) —
           удвічі вужча колонка "поруч" переповнила б довгу FR/EN назву
           типу іспиту (DALF C1/C2) чи дату. */}
       <div className="flex flex-col gap-6 sm:hidden">
-        <div className="cabinet-home-split">
-          {achievementsCard}
-          <div className="cabinet-home-stack">
-            {weeklyGoalCard}
-            {examOrLevelCard}
-          </div>
-          {continueCard}
-          {quoteCard}
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {quickActionsCard}
-          {repeatScenesCard}
+        {continueCard}
+        {quickActionsCard}
+        {quoteCard}
+        {repeatScenesCard}
+        {achievementsCard}
+        <div className="cabinet-home-stack">
+          {weeklyGoalCard}
+          {examOrLevelCard}
         </div>
       </div>
 
