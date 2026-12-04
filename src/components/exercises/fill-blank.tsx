@@ -568,57 +568,81 @@ export function FillBlankExercise({
                 // принцип, що table_fill: лампочка не рендериться взагалі,
                 // щойно в полі є текст (padding симетричний замість місця під
                 // лампочку), а не просто ховається.
-                <span className="relative mx-1 inline-block align-middle fill-blank-field-wrap">
-                  <input
-                    ref={diacritics.fieldRef(String(i))}
-                    value={answers[i]}
-                    onChange={(e) => updateAnswer(i, e.target.value)}
-                    onFocus={() => diacritics.onFocus(String(i))}
-                    onBlur={diacritics.onBlur}
-                    disabled={
-                      isPractice ? practiceCheck.pending || practiceResults[String(i)] === true : !!result
-                    }
-                    // placeholder — переклад (поки лампочку не натиснули й
-                    // поле порожнє) переважає дефолтний "впишіть слово";
-                    // title — повний переклад, навіть якщо truncate обрізав
-                    // видиму частину (довгий переклад, вузьке поле).
-                    placeholder={
-                      result
-                        ? undefined
-                        : visibleTranslations.has(i) && !answers[i] && hints[i]
-                          ? hints[i]
-                          : !answers[i]
-                            ? fillBlankFieldPlaceholder(lang)
-                            : undefined
-                    }
-                    title={hints[i] ?? undefined}
-                    className={`fill-blank-field h-[28px] w-[170px] truncate rounded-lg border text-center text-base placeholder:text-[13px] placeholder:font-bold placeholder:text-[#b8a67a] placeholder:not-italic ${
-                      !result && !isDelf && !isPractice && hints[i] && !answers[i] ? "pl-[12px] pr-[30px]" : "px-[12px]"
-                    } ${hasWordBank ? "scroll-mt-[71px] sm:scroll-mt-[27vh]" : ""} ${
-                      isPractice
-                        ? practiceResults[String(i)] === true
-                          ? "exercise-field exercise-field--correct border-green-500 bg-green-50"
-                          : practiceResults[String(i)] === false
-                            ? "exercise-field exercise-field--wrong border-red-500 bg-red-50"
-                            : "exercise-field border-[rgba(217,183,101,0.7)] bg-white"
-                        : detail
-                          ? detail.blanks[i]?.isCorrect
+                // Задача "cabinet phone: input+reveal stay together" —
+                // .fill-blank-answer-group обгортає поле і кнопку
+                // "Відповідь" РАЗОМ (inline-flex лише на телефоні в
+                // кабінеті, .cabinet-panel, globals.css): перенос рядка
+                // може розірвати групу ЦІЛОЮ на новий рядок, але не саму
+                // кнопку від поля. Поза кабінетом/на desktop/планшеті клас
+                // без жодного власного display/розмірного правила —
+                // поточна розмітка (два окремі inline-елементи в тексті
+                // речення) лишається пікселево незмінною.
+                <span className="fill-blank-answer-group">
+                  <span className="relative mx-1 inline-block align-middle fill-blank-field-wrap">
+                    <input
+                      ref={diacritics.fieldRef(String(i))}
+                      value={answers[i]}
+                      onChange={(e) => updateAnswer(i, e.target.value)}
+                      onFocus={() => diacritics.onFocus(String(i))}
+                      onBlur={diacritics.onBlur}
+                      disabled={
+                        isPractice ? practiceCheck.pending || practiceResults[String(i)] === true : !!result
+                      }
+                      // placeholder — переклад (поки лампочку не натиснули й
+                      // поле порожнє) переважає дефолтний "впишіть слово";
+                      // title — повний переклад, навіть якщо truncate обрізав
+                      // видиму частину (довгий переклад, вузьке поле).
+                      placeholder={
+                        result
+                          ? undefined
+                          : visibleTranslations.has(i) && !answers[i] && hints[i]
+                            ? hints[i]
+                            : !answers[i]
+                              ? fillBlankFieldPlaceholder(lang)
+                              : undefined
+                      }
+                      title={hints[i] ?? undefined}
+                      className={`fill-blank-field h-[28px] w-[170px] truncate rounded-lg border text-center text-base placeholder:text-[13px] placeholder:font-bold placeholder:text-[#b8a67a] placeholder:not-italic ${
+                        !result && !isDelf && !isPractice && hints[i] && !answers[i] ? "pl-[12px] pr-[30px]" : "px-[12px]"
+                      } ${hasWordBank ? "scroll-mt-[71px] sm:scroll-mt-[27vh]" : ""} ${
+                        isPractice
+                          ? practiceResults[String(i)] === true
                             ? "exercise-field exercise-field--correct border-green-500 bg-green-50"
-                            : "exercise-field exercise-field--wrong border-red-500 bg-red-50"
-                          : hintedBlanks.has(i)
-                            ? "border-sky-400 bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400"
-                            : "exercise-field border-[rgba(217,183,101,0.7)] bg-white"
-                    }`}
-                  />
-                  {!result && !isDelf && !isPractice && hints[i] && !answers[i] && (
-                    <HintBulb
-                      state={translationHints.has(i) ? "used" : "available"}
-                      label={t("dragdrop.hintTranslation")}
-                      onClick={() => toggleTranslationHint(i)}
-                      className="fill-blank-field-lamp"
+                            : practiceResults[String(i)] === false
+                              ? "exercise-field exercise-field--wrong border-red-500 bg-red-50"
+                              : "exercise-field border-[rgba(217,183,101,0.7)] bg-white"
+                          : detail
+                            ? detail.blanks[i]?.isCorrect
+                              ? "exercise-field exercise-field--correct border-green-500 bg-green-50"
+                              : "exercise-field exercise-field--wrong border-red-500 bg-red-50"
+                            : hintedBlanks.has(i)
+                              ? "border-sky-400 bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400"
+                              : "exercise-field border-[rgba(217,183,101,0.7)] bg-white"
+                      }`}
                     />
+                    {!result && !isDelf && !isPractice && hints[i] && !answers[i] && (
+                      <HintBulb
+                        state={translationHints.has(i) ? "used" : "available"}
+                        label={t("dragdrop.hintTranslation")}
+                        onClick={() => toggleTranslationHint(i)}
+                        className="fill-blank-field-lamp"
+                      />
+                    )}
+                    {detail?.blanks[i]?.hintUsed && <HintUsedBadge />}
+                  </span>
+                  {isPractice && practiceSet.has(String(i)) && !practiceCheck.revealed[String(i)] && (
+                    <button
+                      type="button"
+                      onClick={() => practiceCheck.reveal(String(i), true)}
+                      disabled={!!practiceCheck.revealPending[String(i)]}
+                      aria-label={t("button.showAnswer")}
+                      title={t("button.showAnswer")}
+                      className={`ml-1 ${BUTTON_REVEAL_ANSWER}`}
+                    >
+                      <Eye size={14} aria-hidden="true" />
+                      {t("button.answerShort")}
+                    </button>
                   )}
-                  {detail?.blanks[i]?.hintUsed && <HintUsedBadge />}
                 </span>
               )}
               {i < blankCount && isPractice && practiceSet.has(String(i)) && practiceResults[String(i)] === false && (
@@ -630,19 +654,6 @@ export function FillBlankExercise({
                 <span className="ml-1 text-xs text-amber-700 dark:text-amber-400">
                   {t("answer.correctInlineParen", { value: practiceCheck.revealed[String(i)].join(" / ") })}
                 </span>
-              )}
-              {i < blankCount && isPractice && practiceSet.has(String(i)) && !practiceCheck.revealed[String(i)] && (
-                <button
-                  type="button"
-                  onClick={() => practiceCheck.reveal(String(i), true)}
-                  disabled={!!practiceCheck.revealPending[String(i)]}
-                  aria-label={t("button.showAnswer")}
-                  title={t("button.showAnswer")}
-                  className={`ml-1 ${BUTTON_REVEAL_ANSWER}`}
-                >
-                  <Eye size={14} aria-hidden="true" />
-                  {t("button.answerShort")}
-                </button>
               )}
               {i < blankCount && !result && !isPractice && visibleTranslations.has(i) && hints[i] && answers[i] && (
                 <span className="text-xs italic text-[var(--text-muted-hint)] dark:text-[var(--text-muted-caption)]" title={hints[i] ?? undefined}>

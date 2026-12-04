@@ -5009,6 +5009,71 @@ button, input, textarea, select, label, nav, aside {
     height: 40px;
   }
 }
+/* Задача "cabinet phone: compact blank input + reveal button" (owner
+   report) — ЛИШЕ .cabinet-panel (error-review, /cabinet/mistakes/
+   [sceneId]) на телефоні (<768px, той самий брейкпоінт, що .word-pool
+   pinned-режим): публічна сторінка сцени/задачі НЕ має .cabinet-panel-
+   предка, тож жодне з правил нижче на неї не діє, байтово незмінна.
+   .fill-blank-field-wrap/.fill-blank-field — глобальні класи (15+
+   місць використання реального input немає, лише fill_blank), тому
+   .cabinet-panel-префікс тут обов'язковий, а не "про всяк випадок". */
+@media (max-width: 767px) {
+  /* Поле "впишіть слово" — нижче (34px замість 40px/28px) і вужче
+     (8.5rem замість фіксованих w-[170px]) — min/max-width тримають його
+     придатним для коротких/довгих слів без розтягування на всю ширину
+     картки. font-size лишається 16px (запобігає авто-зуму iOS на фокус
+     інпута), line-height 1.2 — текст не підрізається в нижчому полі.
+     border-radius:999px — пілюля замість rounded-lg (8px) решти сторінок. */
+  .cabinet-panel .fill-blank-field {
+    height: 34px;
+    width: 8.5rem;
+    min-width: 7rem;
+    max-width: calc(100% - 5.5rem);
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 16px;
+    line-height: 1.2;
+  }
+  /* Група "поле+кнопка" — inline-flex, nowrap: перенос рядка може
+     розірвати групу ЦІЛОЮ на новий рядок (звичайний inline-елемент у
+     тексті речення), але ніколи не саму кнопку від поля (flex-wrap:
+     nowrap усередині групи). vertical-align:middle — та сама причина,
+     що .reveal-answer-pill вище (рядок речення, не власний flex-рядок
+     вправи), центрує групу з навколишнім текстом. */
+  .fill-blank-answer-group {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    align-items: center;
+    gap: 6px;
+    vertical-align: middle;
+  }
+  /* Кнопка "Відповідь" — нижче й менша (28px замість глобального
+     min-height:44px нижче в цьому файлі, .reveal-answer-pill), лише тут
+     (.cabinet-panel-префікс): решта 14 місць вживання того самого класу
+     (letter_gaps/table_fill/matching/...), і сам fill_blank на публічній
+     сторінці, лишаються з розширеною 44px зоною дотику незмінними.
+     position:relative — опорна точка для ::before нижче (розширена зона
+     дотику ПОВЕРХ 28px видимого розміру, той самий прийом, що
+     .practice-reveal-pill вище), без зміни видимого розміру самої пілюлі. */
+  .cabinet-panel .reveal-answer-pill {
+    position: relative;
+    min-height: 28px;
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .cabinet-panel .reveal-answer-pill svg {
+    width: 14px;
+    height: 14px;
+  }
+  .cabinet-panel .reveal-answer-pill::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
 /* Задача "fill_blank practice: show solved words instead of dashed dots"
    — слово пропуску поза практикою, що сервер підтвердив правильним
    (fill-blank.tsx, config.solvedTexts), замінює нейтральну заглушку
@@ -10955,6 +11020,29 @@ button.scene-bar:active .scene-bar-toggle {
   .cabinet-panel .word-pool-hint {
     display: none;
   }
+  /* Задача "cabinet phone: smaller pinned word pool" (owner report) —
+     ЛИШЕ .cabinet-panel: публічна сторінка сцени лишається з мобільним
+     розміром пулу/чипів, що й був (padding/gap/висота чипів нижче тут
+     не торкаються голого .word-pool/.word-pool-chip без .cabinet-panel-
+     префікса). gap:6px — між заголовним рядком (лейбл+пілюлі) і
+     каруселлю чипів (той самий flex-column gap самого .word-pool). */
+  .cabinet-panel .word-pool {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .cabinet-panel .word-pool-chip {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 14px;
+    border-radius: 999px;
+  }
+  .cabinet-panel .word-pool-chips {
+    gap: 8px;
+  }
+  .cabinet-panel .word-pool-count {
+    height: 22px;
+    font-size: 11px;
+  }
   .word-pool-chips {
     position: relative;
     flex-wrap: nowrap;
@@ -11055,6 +11143,14 @@ button.scene-bar:active .scene-bar-toggle {
     background: rgba(255, 255, 255, 0.08);
     border-color: var(--gold-border-dark-35);
     color: #f6dc8e;
+  }
+  /* Задача "cabinet phone: smaller pinned word pool" — стрілки каруселі
+     менші ЛИШЕ в кабінеті (44px→32px), той самий принцип, що решта
+     .cabinet-panel-правил пінованого пулу вище; публічна сторінка сцени
+     лишається з 44px стрілками, що й були. */
+  .cabinet-panel .word-pool-arrow {
+    width: 32px;
+    height: 32px;
   }
 }
 @media (max-width: 640px) and (prefers-color-scheme: dark) {
