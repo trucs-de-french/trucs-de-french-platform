@@ -147,6 +147,14 @@ export function sortColumnsPoolCountLabel(lang: UiLang, remaining: number): stri
 export function fillBlankFieldPlaceholder(lang: UiLang): string {
   return t(lang, "placeholder.typeWord");
 }
+// Короткий варіант (кабінет+телефон, <640px, fill-blank.tsx) — той самий
+// принцип, що placeholder.dragWordFull/-Short нижче, лише тут він вибирається
+// в JS (matchMedia, fill-blank.tsx), а не в CSS: справжній HTML-атрибут
+// placeholder може нести лише ОДИН текст одночасно (на відміну від
+// drag_drop/image_match — там це видимий <span>, що CSS ховає/показує).
+export function fillBlankFieldPlaceholderShort(lang: UiLang): string {
+  return t(lang, "placeholder.typeWordShort");
+}
 export function dragDropSlotPlaceholder(lang: UiLang): string {
   return t(lang, "placeholder.dragWordFull");
 }

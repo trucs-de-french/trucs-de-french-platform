@@ -5255,20 +5255,39 @@ button, input, textarea, select, label, nav, aside {
   .cabinet-panel .fill-blank-body {
     gap: 16px;
   }
-  /* Задача "fill_blank phone: eye back to a separate button" (owner
-     report) — повертає поле до розмірів ДО a5e3b27 (767px-блок вище:
-     11.5rem/10.5rem/34px), лише max-width вужчий (calc(100% - 2.5rem)
-     замість calc(100% - 6rem)): око більше не всередині поля (не
-     absolute, не займає праве padding поля), а окрема маленька кругла
-     кнопка ПОРЯД, тож резерву під неї на всю колишню широчінь пілюлі-з-
-     текстом більше не треба — 2.5rem (40px) із запасом покриває саму
-     30px-кнопку плюс gap. Плейсхолдер "впишіть слово" знову цілком
-     видимий без обрізання (та сама причина, що й сам a5e3b27-відкат). */
+  /* Задача "cabinet phone: tighten fill_blank blank" (owner report,
+     наступний прохід ПІСЛЯ "eye back to a separate button") — поле
+     звужене до 6.5rem (min 6rem, той самий max-width calc(100% - 2.5rem)):
+     попередні 11.5rem/10.5rem рахувались під повний плейсхолдер "впишіть
+     слово" (центрований текстом), і на вузькому полі-пілюлі лишали ~60-
+     70px порожнього місця МІЖ кінцем видимого слова-плейсхолдера й правим
+     краєм поля (симетричний text-align:center padding навколо короткого
+     тексту в завеликому полі) — саме це порожнє місце одразу перед круглою
+     кнопкою читалось як "великий проміжок між полем і оком", хоча
+     справжній flex-gap групи нижче весь час лишався 4px. Короткий
+     плейсхолдер "впишіть" (fill-blank.tsx, isCabinetPhonePlaceholder) і
+     вужче поле прибирають цей внутрішній залишок разом. height:30px
+     (замість 34px) — рівно рядок тексту абзацу (line-height:1.5 на
+     1.25rem = 30px, .cabinet-panel .glass-reading-passage вище) — рядки
+     з пропуском більше НЕ вищі за звичайні текстові рядки (задача, п.5). */
   .cabinet-panel .fill-blank-field {
-    width: 11.5rem;
-    min-width: 10.5rem;
+    width: 6.5rem;
+    min-width: 6rem;
     max-width: calc(100% - 2.5rem);
-    height: 34px;
+    height: 30px;
+  }
+  /* Обгортка поля (.fill-blank-field-wrap, inline-block) несе mx-1 на
+     публічній сторінці/десктопі, а на <640px (безумовне правило вище в
+     цьому файлі) — margin:4px 2px: ті 4px зверху/знизу — ДРУГА (разом із
+     34px-висотою поля, вже виправленою вище) причина завищеного рядка
+     (inline-block margin розширює line box навіть з vertical-align:middle
+     на самій обгортці), а 2px справа додавались ПОВЕРХ gap:4px групи
+     нижче, заважаючи йому лишитись рівно 4px. Тут — повний скид margin у
+     кабінетному телефонному контексті (вищий специфічність, 3 класи,
+     перебиває безумовне правило незалежно від порядку у файлі): всю
+     видиму відстань/вертикальне вирівнювання дає сама група нижче. */
+  .cabinet-panel .fill-blank-slot .fill-blank-field-wrap {
+    margin: 0;
   }
   /* Група "поле+кнопка" — inline-flex/nowrap/gap:4px: та сама схема, що
      767px-блок вище (.practice-answer-group там), лише менший gap (4px
@@ -5278,12 +5297,19 @@ button, input, textarea, select, label, nav, aside {
      СПІЛЬНІ класи з drag_drop (eb49eed), а ця задача explicitly НЕ
      чіпає drag_drop: .fill-blank-slot — клас лише на обгортці
      fill-blank.tsx (кожен <span key={i}>), drag-drop.tsx його не
-     рендерить, тож увесь цей блок правил на drag_drop не впливає. */
+     рендерить, тож увесь цей блок правил на drag_drop не впливає.
+     justify-content:flex-start/width:auto/flex:0 0 auto — явно, щоб
+     жодне майбутнє правило з вищою специфічністю не розтягло групу на всю
+     ширину рядка (задача прямо попереджає про цей клас багів: flex-grow,
+     width:100%, justify-content:space-between). */
   .cabinet-panel .fill-blank-slot .practice-answer-group {
     display: inline-flex;
+    flex: 0 0 auto;
     flex-wrap: nowrap;
     align-items: center;
+    justify-content: flex-start;
     gap: 4px;
+    width: auto;
     vertical-align: middle;
   }
   /* Кнопка "Відповідь" — знову СТАТИЧНА кругла кнопка ПОРЯД із полем

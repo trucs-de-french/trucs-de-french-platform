@@ -68,6 +68,7 @@ export const en: Record<MessageKey, string> = {
   "placeholder.dragWordFull": "drag the word",
   "placeholder.dragWordShort": "drag",
   "placeholder.typeWord": "type the word",
+  "placeholder.typeWordShort": "type",
 
   "summary.title": "Exercise summary",
   "summary.total": "Total: {value}",

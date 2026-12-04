@@ -71,6 +71,7 @@ export const uk = {
   "placeholder.dragWordFull": "перетягніть слово",
   "placeholder.dragWordShort": "перетягніть",
   "placeholder.typeWord": "впишіть слово",
+  "placeholder.typeWordShort": "впишіть",
 
   "summary.title": "Підсумок завдання",
   "summary.total": "Загалом: {value}",

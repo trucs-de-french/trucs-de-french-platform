@@ -70,6 +70,7 @@ export const fr: Record<MessageKey, string> = {
   "placeholder.dragWordFull": "glissez le mot",
   "placeholder.dragWordShort": "glissez",
   "placeholder.typeWord": "écrivez le mot",
+  "placeholder.typeWordShort": "écrivez",
 
   "summary.title": "Bilan de l'exercice",
   "summary.total": "Total : {value}",

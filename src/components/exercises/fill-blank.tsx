@@ -28,6 +28,7 @@ import {
   crossOutPoolLabel,
   fillBlankWordPoolUsedLabel,
   fillBlankFieldPlaceholder,
+  fillBlankFieldPlaceholderShort,
   poolRemainingLabel,
   poolIntruderLabel,
   poolIntruderCount,
@@ -151,6 +152,25 @@ export function FillBlankExercise({
   practice?: FillBlankPracticeProps;
 }) {
   const { t, lang } = useT();
+  // Задача "cabinet phone: tighten fill_blank blank" (owner report) —
+  // короткий плейсхолдер "впишіть" (замість "впишіть слово") ЛИШЕ на
+  // телефоні (<640px) ВСЕРЕДИНІ кабінету (.cabinet-panel, cabinet/layout.tsx):
+  // SSR-дефолт false (довгий плейсхолдер) — ідентичний HTML на сервері й при
+  // гідратації, як use-working-tile-layout.ts/matching-board.tsx вище
+  // (matchMedia + addEventListener("change"), не useLayoutEffect). document.
+  // querySelector(".cabinet-panel") — та сама перевірка, що робить десктоп/
+  // планшет/публічну сторінку сцени незмінними (там .cabinet-panel-предка
+  // немає взагалі), а не isPractice: FillBlankExercise рендериться і в
+  // error-review-block.tsx (кабінет), і в exercise-card.tsx (сцена/сторінка
+  // помилок по сцені), isPractice сам по собі не відрізняє кабінет від сцени.
+  const [isCabinetPhonePlaceholder, setIsCabinetPhonePlaceholder] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639.98px)");
+    const update = () => setIsCabinetPhonePlaceholder(mq.matches && !!document.querySelector(".cabinet-panel"));
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
   const segments = config.template.split("{{}}");
   const blankCount = segments.length - 1;
   const [answers, setAnswers] = useState<string[]>(() => Array(blankCount).fill(""));
@@ -597,18 +617,26 @@ export function FillBlankExercise({
                         isPractice ? practiceCheck.pending || practiceResults[String(i)] === true : !!result
                       }
                       // placeholder — переклад (поки лампочку не натиснули й
-                      // поле порожнє) переважає дефолтний "впишіть слово";
-                      // title — повний переклад, навіть якщо truncate обрізав
-                      // видиму частину (довгий переклад, вузьке поле).
+                      // поле порожнє) переважає дефолтний "впишіть слово"
+                      // ("впишіть" — коротка версія, isCabinetPhonePlaceholder
+                      // вище, лише кабінет+телефон); title — повний переклад,
+                      // навіть якщо truncate обрізав видиму частину (довгий
+                      // переклад, вузьке поле); aria-label — завжди повний
+                      // текст ("впишіть слово"), незалежно від скороченого
+                      // видимого плейсхолдера (доступне ім'я поля не має
+                      // залежати від розміру екрана).
                       placeholder={
                         result
                           ? undefined
                           : visibleTranslations.has(i) && !answers[i] && hints[i]
                             ? hints[i]
                             : !answers[i]
-                              ? fillBlankFieldPlaceholder(lang)
+                              ? isCabinetPhonePlaceholder
+                                ? fillBlankFieldPlaceholderShort(lang)
+                                : fillBlankFieldPlaceholder(lang)
                               : undefined
                       }
+                      aria-label={fillBlankFieldPlaceholder(lang)}
                       title={hints[i] ?? undefined}
                       className={`fill-blank-field h-[28px] w-[170px] truncate rounded-lg border text-center text-base placeholder:text-[13px] placeholder:font-bold placeholder:text-[#b8a67a] placeholder:not-italic ${
                         !result && !isDelf && !isPractice && hints[i] && !answers[i] ? "pl-[12px] pr-[30px]" : "px-[12px]"
