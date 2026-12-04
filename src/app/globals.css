@@ -10924,6 +10924,37 @@ button.scene-bar:active .scene-bar-toggle {
     border-top-color: var(--gold-border-dark-30);
     border-bottom-color: var(--gold-border-dark-30);
   }
+  /* Задача "sticky word pool in cabinet error review" (owner report) —
+     .cabinet-panel (globals.css, базове правило) має overflow-y:auto
+     БЕЗУМОВНО, не лише на >=768px: на desktop/планшеті .cabinet-frame
+     сам height:100dvh;overflow:hidden (globals.css, медіа 768px), тож
+     .cabinet-panel там справжній обмежений скролпорт і sticky всередині
+     нього коректно липне (той самий трюк, що .mistakes-mascots-sticky,
+     навмисно вимкнений нижче 952px контейнер-запитом із тієї ж причини).
+     На <768px .cabinet-frame — лише min-height:100vh, без власної
+     обмеженої висоти: реальний скрол іде по документу, а не по
+     .cabinet-panel, але overflow-y:auto все одно формально робить
+     .cabinet-panel "найближчим предком-скролером" для sticky-нащадків —
+     лишаючись сам нерухомим у власній системі відліку, він ламає sticky
+     .word-pool (пул просто їде з документом, як і з position:static).
+     :has() — те саме прийняте в цьому файлі обмеження (.glass-block:
+     has(.task-header-strip-anchor) вище), застосовує фікс лише до
+     панелі, що РЕАЛЬНО містить пул слів (сторінка "Робота над
+     помилками" й будь-яка інша, що колись отримає цей тип задачі), не
+     зачіпаючи .cabinet-panel на решті кабінетних сторінок. */
+  .cabinet-panel:has(.word-pool) {
+    overflow-y: visible;
+  }
+  /* Компактний закріплений вигляд пулу ЛИШЕ в кабінеті (той самий
+     елемент .word-pool-progress/.word-pool-hint — публічна сторінка
+     сцени їх на телефоні не ховає, задача просить міняти лише кабінетний
+     error-review): прогрес-рядок і підказка "Затисніть слово..."
+     займають третину екрана, тому в закріпленому стані лишається лише
+     заголовок (лейбл+пілюлі) і сам трек чипів зі стрілками. */
+  .cabinet-panel .word-pool-progress,
+  .cabinet-panel .word-pool-hint {
+    display: none;
+  }
   .word-pool-chips {
     position: relative;
     flex-wrap: nowrap;
