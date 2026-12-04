@@ -193,21 +193,28 @@ export function SortableTileRow({
     setTouchDragState(null);
   }
 
-  // Задача "letter_rearrangement: cancel selection by tapping outside" —
-  // ЛИШЕ letterTile (reorder.tsx не передає letterTile, тож цей ефект там
-  // ніколи не активується — байтово незмінна поведінка reorder): клік, не
-  // перехоплений жодною плиткою (data-letter-tile нижче, через closest —
-  // ловить і клік по ІНШІЙ плитці, своєї чи сусідньої картки, той самий
-  // принцип, що й раніше, "as before"), чи Escape — скидає selected. "click",
-  // не "pointerdown" (задача явно вимагає) — початок скролу тачем не має
-  // скасовувати вибір. Слухач існує лише доки selected!==null (ефект сам
-  // знімається, коли clickTile уже скинув вибір будь-яким іншим шляхом) і
-  // знімається при демонтажі — звичайний effect cleanup.
+  // Задача "cancel tile selection by tapping outside" — спершу зроблено
+  // ЛИШЕ для letterTile (letter_rearrangement), потім поширено на УСІХ
+  // споживачів SortableTileRow (reorder.tsx теж тримає selection у ТІЙ
+  // САМІЙ змінній selected, той самий clickTile нижче — баг був не в
+  // іншій логіці, а в тому, що цей ефект раніше явно вимагав letterTile):
+  // клік, не перехоплений жодною плиткою (data-tile-index нижче —
+  // безумовний атрибут на КОЖНІЙ плитці, letterTile чи ні; closest ловить
+  // і клік по ІНШІЙ плитці, своєї чи сусідньої картки/рядка — той самий
+  // принцип, що й раніше, "as before": clickTile сам вирішує далі, що
+  // робити з таким кліком), чи Escape — скидає selected. "click", не
+  // "pointerdown" (задача явно вимагає) — початок скролу/драгу тачем не
+  // має скасовувати вибір; drag і click-select — вже взаємовиключні
+  // режими (handleTouchPointerMove вище сам скидає selected, щойно рух
+  // перетне порог), тож цей ефект ніколи не заважає перетягуванню.
+  // Слухач існує лише доки selected!==null (ефект сам знімається, коли
+  // clickTile уже скинув вибір будь-яким іншим шляхом) і знімається при
+  // демонтажі — звичайний effect cleanup.
   useEffect(() => {
-    if (!letterTile || selected === null) return;
+    if (selected === null) return;
     function handleDocumentClick(e: MouseEvent) {
       const target = e.target as HTMLElement | null;
-      if (target?.closest("[data-letter-tile]")) return;
+      if (target?.closest("[data-tile-index]")) return;
       setSelected(null);
     }
     function handleKeyDown(e: KeyboardEvent) {
@@ -219,7 +226,7 @@ export function SortableTileRow({
       document.removeEventListener("click", handleDocumentClick);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [letterTile, selected]);
+  }, [selected]);
 
   // Задача "Tile rows (reorder, letters): neutral start, blue selected
   // tile, live green/red after manipulation" — пріоритет станів плитки,
