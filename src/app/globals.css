@@ -4985,6 +4985,47 @@ button, input, textarea, select, label, nav, aside {
     padding-left: 12px;
   }
 }
+/* Задача "fill-blank input: vertically center placeholder/typed text"
+   (owner report) — висота (h-[28px] десктоп/Tailwind-утиліта тут не
+   чіпається; 40px/34px мобільні перевизначення нижче й у .cabinet-panel
+   блоці теж незмінні) і горизонтальний padding лишаються Tailwind-
+   утилітами в fill-blank.tsx (px-[12px] тощо, тут не дублюються) —
+   рівно ЦІ три властивості (box-sizing/padding-block/line-height) були
+   відсутні як явне unlayered-правило, тож текст центрувався ЛИШЕ як
+   типовий UA-дефолт <input> (напіввисота рядка against вмістовий box) —
+   з text-base (Tailwind, 16px/line-height 1.5=24px) цей рядок майже
+   впритул до вмістового бокса (28px border-box мінус рамка), де навіть
+   невеликий дисбаланс напіввідступів (line-height трохи більший за
+   вмістовий box) чи власні метрики шрифту (Lora, успадкований з body,
+   як і решта сторінки — не Nunito/--font-heading) штовхають рядок
+   глифів вниз від геометричного центру. line-height:1.2 (менший за
+   типовий 1.5, дає реальний запас у вмістовому боксі на центрування) +
+   padding-block:0 (явно, а не "ніяке горизонтальне не заважає
+   вертикальному") + box-sizing:border-box (явно, не лише Tailwind
+   preflight) — та сама трійка в УСІХ трьох контекстах (публічна
+   сторінка/кабінет десктоп/кабінет телефон): правило тут безумовне
+   (поза медіа-запитом), мобільні/кабінетні перевизначення нижче й далі
+   задають лише height/width/font-size/padding-inline, успадковуючи цю
+   трійку без потреби повторювати. padding-bottom:1px — оптична
+   довідка "усе ще на 1px нижче" (той самий принцип корекції, що задача
+   прямо дозволяє, НЕ transform — зберігає box-sizing/layout іншого
+   коду, що читає висоту інпута). */
+.fill-blank-field {
+  box-sizing: border-box;
+  padding-block: 0;
+  padding-bottom: 1px;
+  line-height: 1.2;
+}
+/* ::placeholder — та сама line-height, щоб ВЛАСНИЙ текст плейсхолдера
+   центрувався тим самим принципом у своєму рядку; font-size/font-weight/
+   колір плейсхолдера (13px/напівжирний/бурштиновий, Tailwind-утиліти в
+   fill-blank.tsx) НЕ зрівняні з інпутом навмисно — задача п.4 прямо
+   забороняє чіпати кольори/розміри/текст, а ця відмінність навмисна
+   (переклад-підказка проти "впишіть слово", має виглядати інакше, не
+   лише центр інший) — тут лише вертикальне центрування, не вигляд. */
+.fill-blank-field::placeholder {
+  line-height: 1.2;
+}
 @media (max-width: 640px) {
   /* 38px (leading-[38px], fill-blank.tsx) → 1.5: та сама причина/підхід,
      що .drag-drop-row-text вище — фіксований line-height абзацу існував
@@ -5018,18 +5059,26 @@ button, input, textarea, select, label, nav, aside {
    місць використання реального input немає, лише fill_blank), тому
    .cabinet-panel-префікс тут обов'язковий, а не "про всяк випадок". */
 @media (max-width: 767px) {
-  /* Поле "впишіть слово" — нижче (34px замість 40px/28px) і вужче
-     (8.5rem замість фіксованих w-[170px]) — min/max-width тримають його
-     придатним для коротких/довгих слів без розтягування на всю ширину
-     картки. font-size лишається 16px (запобігає авто-зуму iOS на фокус
+  /* Поле "впишіть слово" — нижче (34px замість 40px/28px) і ширше за
+     задачу "cabinet phone: wider blank input" (owner report): 8.5rem
+     обрізав плейсхолдер ("впишіть сло…") — 11.5rem (min 10.5rem, max
+     calc(100% - 6rem), той самий принцип, 6rem лишає місце пілюлі+
+     розділовому знаку після групи на вузькому екрані) показує його
+     цілком. font-size лишається 16px (запобігає авто-зуму iOS на фокус
      інпута), line-height 1.2 — текст не підрізається в нижчому полі.
      border-radius:999px — пілюля замість rounded-lg (8px) решти сторінок. */
   .cabinet-panel .fill-blank-field {
     height: 34px;
-    width: 8.5rem;
-    min-width: 7rem;
-    max-width: calc(100% - 5.5rem);
+    width: 11.5rem;
+    min-width: 10.5rem;
+    max-width: calc(100% - 6rem);
     padding: 0 12px;
+    /* 1px — той самий оптичний нюанс вертикального центрування, що
+       базове безумовне правило .fill-blank-field вище: padding:0 12px
+       тут (шорткат) скидає padding-bottom назад до 0, тож нюанс треба
+       повторити ЦИМ ЖЕ значенням, інакше кабінетний мобільний інпут
+       лишився б без корекції, яку мають публічна сторінка й десктоп. */
+    padding-bottom: 1px;
     border-radius: 999px;
     font-size: 16px;
     line-height: 1.2;
@@ -5067,6 +5116,17 @@ button, input, textarea, select, label, nav, aside {
     padding: 0 10px;
     font-size: 12px;
     gap: 5px;
+    /* Задача "cabinet phone: tighten input+pill gap" (owner report) —
+       кнопка (fill-blank.tsx/drag-drop.tsx) несе ml-1 (Tailwind,
+       0.25rem) для РЕШТИ 14 застосувань класу поза .practice-answer-
+       group (там немає власного flex-gap, відступ дає лише цей margin,
+       НЕ торкається тут). Усередині групи margin ДОДАВАВСЯ ПОВЕРХ
+       gap:6px самої групи (6+4=10px видимого проміжку) — тут margin
+       скинутий, лишається рівно gap групи. Unlayered-правило тут
+       перебиває Tailwind-утиліту ml-1 (@layer utilities) незалежно від
+       порядку в файлі — Tailwind v4, cascade layers (той самий принцип,
+       що .glass-reading-passage line-height вище). */
+    margin-left: 0;
   }
   .cabinet-panel .reveal-answer-pill svg {
     width: 14px;
@@ -9715,6 +9775,11 @@ button.scene-bar:active .scene-bar-toggle {
   font-family: var(--font-heading);
   font-weight: 600;
   font-size: 14px;
+  /* Задача "vertically center reveal pill label/icon" (owner report) —
+     align-items:center тут уже був; line-height:1 — явно, щоб текстовий
+     flex-дитина не мала зайвого простору над/під рядком глифів, що
+     зсунуло б середину cross-axis-центрування від середини самої іконки. */
+  line-height: 1;
   background: #fffdf6;
   border: 1px solid #d9b765;
   color: #3b36c4;
@@ -9802,6 +9867,11 @@ button.scene-bar:active .scene-bar-toggle {
   font-family: var(--font-heading);
   font-size: 12px;
   font-weight: 500;
+  /* Задача "vertically center reveal pill label/icon" (owner report) —
+     той самий принцип, що .practice-reveal-pill вище: align-items:center
+     тут уже був, line-height:1 прибирає зайвий простір над/під рядком
+     тексту "Відповідь" у flex-дитині. */
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition: border-color 150ms, background-color 150ms, transform 80ms;
@@ -11034,8 +11104,19 @@ button.scene-bar:active .scene-bar-toggle {
     padding: 8px 10px;
     gap: 6px;
   }
+  /* min-height:34px поряд із height:34px — обов'язково: окреме правило
+     ЕТАП W (@media max-width:640px, "варіант 3" карусель, нижче в
+     файлі) дає ГОЛОМУ .word-pool-chip (без .cabinet-panel-префікса)
+     min-height:44px;height:auto. Специфічність .cabinet-panel
+     .word-pool-chip (0,0,2,0) вища за той однокласовий селектор
+     (0,0,1,0), тож height:34px тут і так перебиває його height:auto —
+     але min-height власної властивості не мав, тож чуже min-height:44px
+     лишалось нечіпаним і все одно розтягувало бокс до 44px (задача
+     "MOTS À BARRER pool pills still tall" — саме ця прогалина, не
+     порядок правил у файлі). */
   .cabinet-panel .word-pool-chip {
     height: 34px;
+    min-height: 34px;
     padding: 0 12px;
     font-size: 14px;
     border-radius: 999px;
