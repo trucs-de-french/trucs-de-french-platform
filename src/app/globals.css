@@ -3488,6 +3488,16 @@ button, input, textarea, select, label, nav, aside {
    стати containing-block для position:fixed-нащадків (iOS pseudo-
    fullscreen/Fullscreen API) навіть випадково. */
 :root {
+  /* Задача "same dense glass opacity in both themes" (owner report) —
+     ОДНЕ число для обох тем: світла панель (--glass-surface, суцільний
+     крем) опускається з 1.0 до цієї альфи (трохи прозоріша, ніж була),
+     темна піднімається з 0.82 до неї (щільніша). Сам --glass-panel-bg
+     нижче (світлий/.dark/медіа-пари) лишається явним rgba() літералом
+     за браузерну сумісність (color-mix()/relative color syntax тут не
+     використані) — ця змінна лише документує/фіксує ЄДИНЕ число, з
+     якого обидва rgba-літерали рахувались, не бере участі в обчисленні
+     кольору сама. */
+  --glass-panel-alpha: 0.9;
   --glass-panel-bg: rgba(255, 255, 255, 0.68);
   --glass-panel-border: rgba(184, 144, 47, 0.5);
   --glass-panel-shadow: 0 8px 28px rgba(40, 50, 110, 0.18);
@@ -3536,9 +3546,34 @@ button, input, textarea, select, label, nav, aside {
    — системна prefers-color-scheme: dark як резерв, якщо немає явного
    .light; інакше (типове :root, тема невідома чи не встановлена) —
    світлі значення вище лишаються дефолтом. */
+/* Задача "same dense glass opacity in both themes" (owner report) —
+   .glass-block-panel ДОДАНО в цей селектор (раніше був лише .glass-
+   block/.scene-bar): ScriptSection/VocabSection (script-section.tsx/
+   vocab-section.tsx) і відео-панель (.glass-panel--video, page.tsx)
+   рендерять ГОЛИЙ .glass-block-panel, БЕЗ предка .glass-block/.scene-bar
+   (навмисне архітектурне рішення, задокументоване в тих файлах — "Script/
+   Vocab лишені скляними і в темній темі, панель лишається світлою"), тож
+   жоден із темних токенів нижче раніше на них не потрапляв: такий
+   .glass-block-panel успадковував СВІТЛИЙ :root-дефолт УСІХ --glass-*
+   токенів одразу (не лише фону) — білувата rgba(255,255,255,.68) панель
+   плюс темно-синій --glass-text на ній (читабельно самій по собі), але
+   занадто прозора на темному фоні сторінки (сама проблема-виправлення),
+   і колір тексту тепер МАВ БИ стати нечитабельним, щойно фон реально
+   стане темним — якби сюди додався лише фон, без решти токенів. Тому тут
+   додано ЦІЛИЙ блок (фон+рамка+текст+item/answer), не точкове фіксування
+   самого фону: --glass-text нижче (var(--card-ink), світлий) коректно
+   стає кольором і .vocab-row-word (inline style, vocab-section.tsx), і
+   .dark .vocab-translation (той самий var(--glass-text), globals.css,
+   колишній окремий патч лишається — тепер просто резолвиться у вірний
+   світлий колір разом із новим фоном, не конфліктує). */
 .dark .glass-block,
-.dark .scene-bar {
-  --glass-panel-bg: rgba(10, 16, 48, 0.82);
+.dark .scene-bar,
+.dark .glass-block-panel {
+  /* 0.82 → 0.9 (--glass-panel-alpha, :root вище) — та сама щільність,
+     що світла "variant 3" панель нижче отримує у відповідному правилі,
+     лише темний відтінок (10,16,48 — той самий --dark-blue-fill-рядок,
+     що решта кабінетних темних поверхонь) замість світлого крему. */
+  --glass-panel-bg: rgba(10, 16, 48, 0.9);
   --glass-panel-border: var(--gold-border-dark-50);
   --glass-panel-border-width: var(--border-card);
   --glass-panel-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
@@ -3568,9 +3603,13 @@ button, input, textarea, select, label, nav, aside {
   --glass-accent-bar: #e8c46a;
 }
 @media (prefers-color-scheme: dark) {
+  /* Той самий .glass-block-panel-додаток, що .dark-пара вище (ОДНА й та
+     сама причина — голий .glass-block-panel ScriptSection/VocabSection/
+     відео-панелі, без .glass-block/.scene-bar предка). */
   :root:not(.light) .glass-block,
-  :root:not(.light) .scene-bar {
-    --glass-panel-bg: rgba(10, 16, 48, 0.82);
+  :root:not(.light) .scene-bar,
+  :root:not(.light) .glass-block-panel {
+    --glass-panel-bg: rgba(10, 16, 48, 0.9);
     --glass-panel-border: var(--gold-border-dark-50);
     --glass-panel-border-width: var(--border-card);
     --glass-panel-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
@@ -3600,26 +3639,37 @@ button, input, textarea, select, label, nav, aside {
   }
 }
 
-/* "Variant 3" світла тема — непрозора панель+картки з золотою рамкою
+/* "Variant 3" світла тема — щільна панель+картки з золотою рамкою
    (замінює "скляний" напівпрозорий варіант 2/4 ЛИШЕ в явній світлій темі,
-   ЛИШЕ всередині .glass-block/.scene-bar — той самий принцип захисту, що
-   й .dark-блок вище: елементи поза скляним контейнером (відео-панель,
-   Скрипт/Вокабуляр — SectionHeaderBar+панель окремими сиблінгами без
-   спільного .glass-block, свідомо лишені "скляними" за проханням
-   користувача) успадковують лише дефолт :root вище, без змін). Токени, що
-   збігаються зі старим значенням (--glass-text, --glass-text-secondary,
-   --glass-answer-text, --glass-focus-ring), сюди НЕ дублюються — лишаються
-   на успадкування з :root. */
+   ЛИШЕ всередині .glass-block/.scene-bar/.glass-block-panel — той самий
+   принцип захисту, що й .dark-блок вище: елементи поза цими трьома
+   класами успадковують лише дефолт :root, без змін). Задача "same dense
+   glass opacity in both themes" (owner report) розповсюдила ЦЕЙ самий
+   принцип (щільна панель, не напівпрозоре скло) і на .dark-блок вище —
+   відео-панель/Скрипт/Вокабуляр (голий .glass-block-panel, без предка
+   .glass-block/.scene-bar) раніше були свідомо лишені "скляними" саме в
+   темній темі (ТІЛЬКИ в ній; світла "variant 3" уже тоді давала їм
+   щільну панель через .glass-block-panel у цьому ж селекторі) — тепер
+   обидві теми однаково щільні. Токени, що збігаються зі старим
+   значенням (--glass-text, --glass-text-secondary, --glass-answer-text,
+   --glass-focus-ring), сюди НЕ дублюються — лишаються на успадкування
+   з :root. */
 .light .glass-block,
 .light .scene-bar,
 .light .glass-block-panel {
-  /* --glass-surface (единий непрозорий теплий крем, визначений на корені
-     .light нижче біля --glass-card-bg-gradient) — панель задачі й
-     панелі Скрипту/Вокабуляру (ScriptSection/VocabSection рендерять
-     .glass-block-panel без спільного предка .glass-block/.scene-bar,
-     тож .glass-block-panel тут у СЕЛЕКТОРІ, не лише як нащадок, —
-     токени застосовуються напряму й на них). */
-  --glass-panel-bg: var(--glass-surface);
+  /* .glass-block-panel тут у СЕЛЕКТОРІ, не лише як нащадок — панель
+     задачі й панелі Скрипту/Вокабуляру/відео (ScriptSection/VocabSection/
+     .glass-panel--video рендерять .glass-block-panel без спільного
+     предка .glass-block/.scene-bar) теж читають токени напряму.
+     Задача "same dense glass opacity in both themes" (owner report) —
+     раніше тут був var(--glass-surface) (суцільний крем, альфа 1.0,
+     той самий токен, що кнопки/плитки нижче за файлом — той --glass-
+     surface НЕ чіпається, лишається суцільним для них). Тепер явний
+     rgba() на тій самій базовій фарбі (#fdf8ea = 253,248,234) з
+     --glass-panel-alpha (:root вище, 0.9) — панель стає трохи
+     прозорішою, ніж була (1.0→0.9), щоб зрівнятись із темною щільністю
+     нижче, а не лишитись єдиною суцільною серед двох тем. */
+  --glass-panel-bg: rgba(253, 248, 234, 0.9);
   --glass-panel-border: #d9b765;
   --glass-panel-border-width: 1.5px;
   --glass-panel-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
@@ -3671,7 +3721,8 @@ button, input, textarea, select, label, nav, aside {
   :root:not(.dark) .glass-block,
   :root:not(.dark) .scene-bar,
   :root:not(.dark) .glass-block-panel {
-    --glass-panel-bg: var(--glass-surface);
+    /* Той самий --glass-panel-alpha-перехід, що .light-пара вище. */
+    --glass-panel-bg: rgba(253, 248, 234, 0.9);
     --glass-panel-border: #d9b765;
     --glass-panel-border-width: 1.5px;
     --glass-panel-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
