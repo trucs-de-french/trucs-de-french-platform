@@ -5034,13 +5034,17 @@ button, input, textarea, select, label, nav, aside {
     font-size: 16px;
     line-height: 1.2;
   }
-  /* Група "поле+кнопка" — inline-flex, nowrap: перенос рядка може
+  /* Група "поле/слот+кнопка" — inline-flex, nowrap: перенос рядка може
      розірвати групу ЦІЛОЮ на новий рядок (звичайний inline-елемент у
      тексті речення), але ніколи не саму кнопку від поля (flex-wrap:
      nowrap усередині групи). vertical-align:middle — та сама причина,
      що .reveal-answer-pill вище (рядок речення, не власний flex-рядок
-     вправи), центрує групу з навколишнім текстом. */
-  .fill-blank-answer-group {
+     вправи), центрує групу з навколишнім текстом. Назва generic
+     (.practice-answer-group, не .fill-blank-*) — задача "drag_drop
+     reveal pill parity" поширила ту саму групу на слот+пілюля
+     drag_drop (drag-drop.tsx, лише error-review), той самий клас, без
+     дублю CSS. */
+  .practice-answer-group {
     display: inline-flex;
     flex-wrap: nowrap;
     white-space: nowrap;

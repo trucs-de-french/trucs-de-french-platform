@@ -569,15 +569,17 @@ export function FillBlankExercise({
                 // щойно в полі є текст (padding симетричний замість місця під
                 // лампочку), а не просто ховається.
                 // Задача "cabinet phone: input+reveal stay together" —
-                // .fill-blank-answer-group обгортає поле і кнопку
+                // .practice-answer-group обгортає поле і кнопку
                 // "Відповідь" РАЗОМ (inline-flex лише на телефоні в
                 // кабінеті, .cabinet-panel, globals.css): перенос рядка
                 // може розірвати групу ЦІЛОЮ на новий рядок, але не саму
                 // кнопку від поля. Поза кабінетом/на desktop/планшеті клас
                 // без жодного власного display/розмірного правила —
                 // поточна розмітка (два окремі inline-елементи в тексті
-                // речення) лишається пікселево незмінною.
-                <span className="fill-blank-answer-group">
+                // речення) лишається пікселево незмінною. Generic назва
+                // (не .fill-blank-*) — той самий клас бере drag_drop
+                // (drag-drop.tsx, лише error-review).
+                <span className="practice-answer-group">
                   <span className="relative mx-1 inline-block align-middle fill-blank-field-wrap">
                     <input
                       ref={diacritics.fieldRef(String(i))}

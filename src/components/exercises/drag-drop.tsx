@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Eye } from "lucide-react";
 import type { DragDropPublic, DragDropDetail, DragDropAnswer, GradeResult } from "@/lib/exercises/types";
 import { useExerciseCheck } from "./use-exercise-check";
 import { usePracticeCheck } from "./use-practice-check";
@@ -12,7 +13,7 @@ import { hintExplanationText } from "./hint-explanation";
 import { DEFAULT_INSTRUCTIONS, DEFAULT_TRANSLATION_EN, taskTranslationLine } from "@/lib/exercises/default-instructions";
 import { TaskPanelHeader } from "./task-panel-header";
 import { BlockTabs } from "./block-navigation";
-import { BUTTON_CHECK } from "@/lib/button-styles";
+import { BUTTON_CHECK, BUTTON_REVEAL_ANSWER } from "@/lib/button-styles";
 import { stillWrongIds, maxFailedAttempts, prunePracticeResults } from "@/lib/exercises/error-review";
 import { normalizeGapBefore } from "@/lib/exercises/format-reveal-answer";
 import { PracticeAttemptFooter } from "./practice-attempt-footer";
@@ -220,6 +221,19 @@ export function DragDropExercise({
   // практиці).
   const isPractice = !!practice;
   const practiceCheck = usePracticeCheck(taskId);
+  // Задача "drag_drop reveal pill parity" — та сама пілюля "Відповідь"
+  // (BUTTON_REVEAL_ANSWER), що fill_blank/table_fill/..., замість
+  // лампочки-перекладу, ЛИШЕ в практиці. Елемент тут — РЕЧЕННЯ (sentence.id,
+  // docs/error-review-types-audit.md: "drag_drop не підтримує блоки"), не
+  // окремий пропуск, тож усі пропуски одного речення показують/ховають свою
+  // пілюлю РАЗОМ і одне reveal(s.id, true) розкриває слова для УСІХ
+  // пропусків речення одночасно (той самий масив revealed[s.id], що вже
+  // читає панель "Правильні відповіді" нижче). practiceOnlyItemIds — ЖИВИЙ
+  // (не заморожений) practice.onlyItemIds, той самий принцип, що
+  // practiceSet у fill-blank.tsx: пілюля ховається сама, щойно сервер
+  // підтвердив речення виправленим і прибрав його з onlyItemIds (після
+  // router.refresh() усередині practiceCheck.check), без локального стану.
+  const practiceOnlyItemIds = useMemo(() => new Set(practice?.onlyItemIds ?? []), [practice?.onlyItemIds]);
   const [practiceSentenceResults, setPracticeSentenceResults] = useState<Record<string, boolean>>({});
   const [practiceFailedAttempts, setPracticeFailedAttempts] = useState<Record<string, number>>(
     practice?.failedAttempts ?? {}
@@ -336,48 +350,54 @@ export function DragDropExercise({
                 <p className="break-words leading-[2.6] [overflow-wrap:anywhere]">
                   {segments.map((seg, i) => {
                     const gi = offset + i;
-                    const hint = s.hints?.[i];
                     const slotFilled = placed[gi] !== null;
+                    // Задача "drag_drop reveal pill parity" — ЖОДНОЇ
+                    // лампочки-перекладу в практиці (requirement 2):
+                    // .practice-answer-group обгортає слот і пілюлю
+                    // РАЗОМ (та сама група/клас, що fill-blank.tsx), щоб
+                    // перенос рядка розривав групу ЦІЛОЮ, не саму пілюлю
+                    // від слота.
+                    const sentenceRevealed = practiceCheck.revealed[s.id];
                     return (
                       <span key={i}>
                         {frenchNbsp(seg)}
                         {i < blankCount && (
-                          <button
-                            type="button"
-                            onClick={() => clickSlot(gi)}
-                            {...slotDragProps(gi)}
-                            {...slotDropProps(gi)}
-                            aria-pressed={selected !== null && placed[gi] === selected}
-                            title={!slotFilled && visibleHints.has(gi) ? hint ?? undefined : undefined}
-                            className={`mx-1 inline-flex min-h-11 min-w-[5.5rem] max-w-full select-none items-center justify-center whitespace-normal break-words px-3 py-1.5 align-middle text-base sm:min-w-[6.5rem] ${slotClass(
-                              hoveredSlot === gi ? "hover" : slotFilled ? "filled" : "empty",
-                              {
-                                rounded: "lg",
-                                emptyBg: "subtle",
-                                selectableHint: selected !== null && placed[gi] === null,
-                              }
-                            )} ${selected !== null && placed[gi] === selected ? "ring-2 ring-black dark:ring-white" : ""}`}
-                          >
-                            {slotFilled ? (
-                              config.bank[placed[gi] as number]
-                            ) : visibleHints.has(gi) && hint ? (
-                              <span className="truncate text-[var(--text-muted-hint)] dark:text-[var(--text-muted-caption)]">{hint}</span>
-                            ) : (
-                              ""
+                          <span className="practice-answer-group">
+                            <button
+                              type="button"
+                              onClick={() => clickSlot(gi)}
+                              {...slotDragProps(gi)}
+                              {...slotDropProps(gi)}
+                              aria-pressed={selected !== null && placed[gi] === selected}
+                              className={`mx-1 inline-flex min-h-11 min-w-[5.5rem] max-w-full select-none items-center justify-center whitespace-normal break-words px-3 py-1.5 align-middle text-base sm:min-w-[6.5rem] ${slotClass(
+                                hoveredSlot === gi ? "hover" : slotFilled ? "filled" : "empty",
+                                {
+                                  rounded: "lg",
+                                  emptyBg: "subtle",
+                                  selectableHint: selected !== null && placed[gi] === null,
+                                }
+                              )} ${selected !== null && placed[gi] === selected ? "ring-2 ring-black dark:ring-white" : ""}`}
+                            >
+                              {slotFilled ? config.bank[placed[gi] as number] : ""}
+                            </button>
+                            {practiceOnlyItemIds.has(s.id) && !sentenceRevealed && (
+                              <button
+                                type="button"
+                                onClick={() => practiceCheck.reveal(s.id, true)}
+                                disabled={!!practiceCheck.revealPending[s.id]}
+                                aria-label={t("button.showAnswer")}
+                                title={t("button.showAnswer")}
+                                className={`ml-1 ${BUTTON_REVEAL_ANSWER}`}
+                              >
+                                <Eye size={14} aria-hidden="true" />
+                                {t("button.answerShort")}
+                              </button>
                             )}
-                          </button>
+                          </span>
                         )}
-                        {i < blankCount && hint && (
-                          <HintBulb
-                            state={translationHints.has(gi) ? "used" : "available"}
-                            label={t("dragdrop.hintTranslation")}
-                            onClick={() => toggleTranslationHint(gi)}
-                            className="!inline-flex align-middle"
-                          />
-                        )}
-                        {i < blankCount && visibleHints.has(gi) && hint && slotFilled && (
-                          <span className="text-xs italic text-[var(--text-muted-hint)] dark:text-[var(--text-muted-caption)]" title={hint}>
-                            ({hint})
+                        {i < blankCount && sentenceRevealed && (
+                          <span className="ml-1 text-xs text-amber-700 dark:text-amber-400">
+                            {t("answer.correctInlineParen", { value: sentenceRevealed[i] ?? "" })}
                           </span>
                         )}
                       </span>
