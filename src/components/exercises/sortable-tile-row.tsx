@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { SELECTED_TILE_CLASS, LIVE_CORRECT_CLASS, LIVE_INCORRECT_CLASS } from "./selection-style";
 import { arrayMove, computeInsertIndex, resolveDropSide } from "@/lib/sortable-list";
 
@@ -193,6 +193,34 @@ export function SortableTileRow({
     setTouchDragState(null);
   }
 
+  // Задача "letter_rearrangement: cancel selection by tapping outside" —
+  // ЛИШЕ letterTile (reorder.tsx не передає letterTile, тож цей ефект там
+  // ніколи не активується — байтово незмінна поведінка reorder): клік, не
+  // перехоплений жодною плиткою (data-letter-tile нижче, через closest —
+  // ловить і клік по ІНШІЙ плитці, своєї чи сусідньої картки, той самий
+  // принцип, що й раніше, "as before"), чи Escape — скидає selected. "click",
+  // не "pointerdown" (задача явно вимагає) — початок скролу тачем не має
+  // скасовувати вибір. Слухач існує лише доки selected!==null (ефект сам
+  // знімається, коли clickTile уже скинув вибір будь-яким іншим шляхом) і
+  // знімається при демонтажі — звичайний effect cleanup.
+  useEffect(() => {
+    if (!letterTile || selected === null) return;
+    function handleDocumentClick(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("[data-letter-tile]")) return;
+      setSelected(null);
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setSelected(null);
+    }
+    document.addEventListener("click", handleDocumentClick);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("click", handleDocumentClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [letterTile, selected]);
+
   // Задача "Tile rows (reorder, letters): neutral start, blue selected
   // tile, live green/red after manipulation" — пріоритет станів плитки,
   // найвищий спочатку: обрана (click-to-select) чи зараз тягнута (drag) —
@@ -248,6 +276,7 @@ export function SortableTileRow({
           <button
             type="button"
             data-tile-index={i}
+            data-letter-tile={letterTile ? "true" : undefined}
             draggable={!locked && i >= lockedCount}
             onDragStart={(e: DragEvent) => {
               e.dataTransfer.setData("text/plain", String(i));
