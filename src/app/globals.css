@@ -5189,6 +5189,116 @@ button, input, textarea, select, label, nav, aside {
     inset: -6px;
   }
 }
+/* Задача "inline fill_blank layout, variant A" (owner report) — ЛИШЕ
+   .cabinet-panel і ЛИШЕ <640px (639.98px — явно під Tailwind-
+   брейкпоінтом sm:640px, щоб не перекритись рівно на 640px): речення
+   fill_blank стає звичайним абзацом, кожен пропуск — inline-елемент,
+   що тече текстом, а не "окремий рядок на всю ширину" (та сама причина
+   псевдо-блочного вигляду — .practice-answer-group (767px-блок вище)
+   лишався inline-level, але БЕЗ кнопки-ока-всередині поля сама група
+   (поле 11.5rem + gap + видима пілюля-з-текстом) була майже такою ж
+   широкою, як увесь рядок картки, тож переносилась ЦІЛКОМ на свій
+   рядок — вигляд "окремого рядка", хоч технічно й inline). Нічого тут
+   не чіпає desktop/планшет/публічну сторінку сцени — ті самі класи на
+   767px-блоці вище чи власних десктопних Tailwind-утилітах лишаються
+   незмінними поза цим вужчим медіа-запитом. */
+@media (max-width: 639.98px) {
+  /* Абзац — менший кегль (20px) і звичайний line-height (1.5) замість
+     десктопного leading-[38px] (Tailwind-утиліта, перебита unlayered-
+     правилом тут незалежно від порядку у файлі — Tailwind v4 cascade
+     layers, той самий принцип, що решта таких правил у цьому файлі). */
+  .cabinet-panel .glass-reading-passage {
+    font-size: 1.25rem;
+    line-height: 1.5;
+  }
+  /* Тіло вправи (банк+речення, fill-blank.tsx) — явний gap 16px (та
+     сама величина, що EXERCISE_BODY_ITEMS_GAP/gap-4 уже дає; тут явно,
+     щоб ніяке інше unlayered-правило з вищою специфічністю випадково не
+     підмінило його згодом без цього якоря). */
+  .cabinet-panel .fill-blank-body {
+    gap: 16px;
+  }
+  /* Поле — вужче (7rem/min 6rem/max 100% рядка замість 11.5rem/767px-
+     блоку вище) і трохи нижче (30px замість 34px); inline-block/
+     vertical-align лишаються тими самими, що вже є в JSX (fill-blank.tsx)
+     — тут лише розміри вужчого брейкпоінта. max-width:100% — відсотки
+     на input рахуються від containing block (.glass-reading-passage,
+     найближчий БЛОКОВИЙ предок — inline-обгортки між ними на це не
+     впливають), критично на 320px, щоб довге слово в полі не виштовхало
+     картку в горизонтальний скрол. */
+  .cabinet-panel .fill-blank-field {
+    width: 7rem;
+    min-width: 6rem;
+    max-width: 100%;
+    height: 30px;
+  }
+  /* Праве padding поля — резерв під кнопку-око нижче, абсолютно
+     позиціоновану ВСЕРЕДИНІ поля, ЛИШЕ поки пілюля реально змонтована
+     (не розкрито): без цього тексту заходив би під іконку. */
+  .cabinet-panel .practice-answer-group:has(.reveal-answer-pill) .fill-blank-field {
+    padding-right: 28px;
+  }
+  /* Група "поле+кнопка" — опорна точка (position:relative) для
+     кнопки-ока нижче (position:absolute ВСЕРЕДИНІ поля, не окрема
+     пілюля збоку з gap-розривом, задача "problem 2"). gap:0 — flex-gap
+     тут уже без ефекту (кнопка absolute, не бере участі в розкладці
+     потоку самої групи), лишений лише як документація наміру.
+     .fill-blank-slot-предок у СЕЛЕКТОРІ (не просто .cabinet-panel) —
+     .practice-answer-group/.reveal-answer-pill СПІЛЬНІ класи з
+     drag_drop (eb49eed), а ця задача explicitly НЕ чіпає drag_drop:
+     .fill-blank-slot — клас лише на обгортці fill-blank.tsx (кожен
+     <span key={i}>), drag-drop.tsx його не рендерить, тож увесь цей
+     блок правил на drag_drop не впливає. */
+  .cabinet-panel .fill-blank-slot .practice-answer-group {
+    position: relative;
+    gap: 0;
+  }
+  /* Кнопка "Відповідь" — кругла іконка-лише, без видимого тексту,
+     absolute усередині правого краю поля. font-size:0 — текстовий
+     вузол "Відповідь" (лишається в DOM і в aria-label/title, fill-
+     blank.tsx не змінений) займає нуль видимого місця; сама іконка
+     (Eye, явний px-розмір проп, не em-залежний) лишається видимою.
+     24×24 видимий розмір + ::before нижче (inset:-4px → 32×32 зона
+     дотику) — той самий прийом, що .reveal-answer-pill::before вище,
+     лише менший inset під меншу видиму кнопку. Колір/фон/рамка іконки —
+     прозорий фон і без рамки (кнопка сидить ПОВЕРХ власного фону поля,
+     не поряд із власним), колір самого SVG лишається успадкованим
+     (color, не перевизначений тут) — та сама золотисто-брунатна/
+     золота родина, що решта .reveal-answer-pill. */
+  .cabinet-panel .fill-blank-slot .reveal-answer-pill {
+    position: absolute;
+    right: 3px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    min-height: 0;
+    padding: 0;
+    margin-left: 0;
+    border: none;
+    background: transparent;
+    border-radius: 50%;
+    font-size: 0;
+    gap: 0;
+  }
+  .cabinet-panel .fill-blank-slot .reveal-answer-pill::before {
+    inset: -4px;
+  }
+  .cabinet-panel .fill-blank-slot .reveal-answer-pill svg {
+    width: 16px;
+    height: 16px;
+  }
+  /* Після розкриття — слово в золотих дужках (.fill-blank-revealed-word,
+     fill-blank.tsx) лишається ЄДИНИМ видимим у цьому слоті: ховаємо
+     саму групу (поле+кнопка) повністю через :has() на батьківському
+     .fill-blank-slot, щоб стрибок розмітки не перевищував ширину самого
+     слова (задача "problem 3") — DOM/стан не прибирається, .practice-
+     answer-group і далі змонтований, лише візуально прибраний у цьому
+     слоті на цьому брейкпоінті. */
+  .cabinet-panel .fill-blank-slot:has(.fill-blank-revealed-word) .practice-answer-group {
+    display: none;
+  }
+}
 /* Задача "fill_blank practice: show solved words instead of dashed dots"
    — слово пропуску поза практикою, що сервер підтвердив правильним
    (fill-blank.tsx, config.solvedTexts), замінює нейтральну заглушку

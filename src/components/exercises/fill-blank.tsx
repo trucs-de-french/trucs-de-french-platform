@@ -429,7 +429,7 @@ export function FillBlankExercise({
           банку: банк суто довідковий (клік лише візуально викреслює/
           повертає слово, не впливає на answers/submit), стоїть перед
           реченням, щоб студент бачив підказки одразу. */}
-      <div className={`flex flex-col ${EXERCISE_BODY_ITEMS_GAP}`}>
+      <div className={`fill-blank-body flex flex-col ${EXERCISE_BODY_ITEMS_GAP}`}>
         {config.wordBank && config.wordBank.length > 0 && (
           // Спільний липкий трей (.word-pool*, globals.css) — той самий, що
           // image_match (image-match.tsx) і drag_drop (drag-drop.tsx) нижче.
@@ -533,7 +533,7 @@ export function FillBlankExercise({
 
         <p className="glass-reading-passage break-words leading-[38px] [overflow-wrap:anywhere]">
           {segments.map((seg, i) => (
-            <span key={i}>
+            <span key={i} className="fill-blank-slot">
               {frenchNbsp(seg)}
               {i < blankCount && isPractice && !practiceSet.has(String(i)) && (
                 // Пропуск ПОЗА поточною практикою (вже виправлений чи не
@@ -653,7 +653,14 @@ export function FillBlankExercise({
                 </span>
               )}
               {i < blankCount && isPractice && practiceSet.has(String(i)) && practiceCheck.revealed[String(i)] && (
-                <span className="ml-1 text-xs text-amber-700 dark:text-amber-400">
+                // fill-blank-revealed-word — стабільний якір для
+                // .fill-blank-slot:has(...) у кабінетній телефонній CSS
+                // (задача "inline fill_blank layout, variant A"): щойно
+                // слово розкрито, .practice-answer-group (поле+кнопка)
+                // ховається ЛИШЕ там (:has()), і це слово лишається
+                // ЄДИНИМ, що видно в цьому слоті — без зайвого стрибка
+                // розмітки понад ширину самого слова.
+                <span className="fill-blank-revealed-word ml-1 text-xs text-amber-700 dark:text-amber-400">
                   {t("answer.correctInlineParen", { value: practiceCheck.revealed[String(i)].join(" / ") })}
                 </span>
               )}
