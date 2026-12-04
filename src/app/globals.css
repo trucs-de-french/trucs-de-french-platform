@@ -4292,6 +4292,40 @@ button, input, textarea, select, label, nav, aside {
     color: var(--cabinet-instruction-text);
   }
 }
+/* Задача "cabinet phone: bring back pool drag hints" (owner report) —
+   другий рядок під .task-panel-instruction-uk ("Розкладіть елементи по
+   колонках." тощо, task-panel-header.tsx), той самий текст/та сама
+   touch-mouse CSS-перемичка, що .word-pool-hint усередині самого пулу
+   (сторінка сцени/десктоп/планшет і далі бачать ЛИШЕ пулову версію —
+   ця прихована ВСЮДИ поза .cabinet-panel нижче). span.word-pool-hint-
+   touch/-mouse — ТІ САМІ класи, що .word-pool-hint уже використовує
+   (globals.css вище, @media (max-width:640px),(pointer:coarse)) —
+   жодного нового перемикача дотику/миші. */
+.task-panel-cabinet-drag-hint {
+  display: none;
+}
+@media (max-width: 639.98px) {
+  /* Пул на цьому брейкпоінті в кабінеті закріплений і компактний
+     (.cabinet-panel .word-pool-hint{display:none}, globals.css вище) —
+     ЛИШЕ тут показуємо дублікат у заголовку, щоб підказка не зникала
+     цілком, не повертаючи пулу колишню висоту. */
+  .cabinet-panel .task-panel-cabinet-drag-hint {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: #6a5d40;
+  }
+  .dark .cabinet-panel .task-panel-cabinet-drag-hint {
+    color: var(--text-muted-caption);
+  }
+}
+@media (max-width: 639.98px) and (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-panel .task-panel-cabinet-drag-hint {
+    color: var(--text-muted-caption);
+  }
+}
 @media (max-width: 480px) {
   .task-panel-instruction-fr,
   .task-panel-instruction-slash {

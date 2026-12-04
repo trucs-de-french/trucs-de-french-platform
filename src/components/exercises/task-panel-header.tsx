@@ -23,7 +23,31 @@ import { useT } from "@/lib/i18n/context";
 // "/" рендериться лише коли ОБИДВА тексти не пусті; лишається всередині
 // того самого inline-елемента, що й FR-текст (fr-group), тож не може
 // перенестись на новий рядок окремо чи опинитись після UK-тексту.
-export function TaskInstructionLine({ fr, uk }: { fr?: string | null; uk?: string | null }) {
+// cabinetDragHintTouch/cabinetDragHintMouse — задача "cabinet phone: bring
+// back pool drag hints" (owner report): сцена вже показує цю саму
+// підказку ВСЕРЕДИНІ самого пулу (.word-pool-hint, globals.css) — там
+// вона й лишається для публічної сторінки/десктопа/планшета. У кабінеті
+// на телефоні (<640px) пул закріплений і компактний, .word-pool-hint там
+// СХОВАНИЙ (окрема задача, 8464e64/f08e47a) — ЦЕЙ другий рядок під UK-
+// підзавданням, видимий ЛИШЕ в .cabinet-panel на тому самому вужчому
+// брейкпоінті (globals.css, .task-panel-cabinet-drag-hint), — дублікат
+// ТОГО САМОГО тексту (ніякого нового формулювання), що й ніколи не
+// показується РАЗОМ із пуловою версією (одна завжди CSS-схована, коли
+// друга видима). touch/mouse — ТІ САМІ два <span> і той самий CSS-
+// перемикач (.word-pool-hint-touch/-mouse, globals.css), що вже вмикає/
+// вимикає потрібний варіант за (max-width:640px),(pointer:coarse) —
+// жодної нової детекції дотику/миші тут не додано.
+export function TaskInstructionLine({
+  fr,
+  uk,
+  cabinetDragHintTouch,
+  cabinetDragHintMouse,
+}: {
+  fr?: string | null;
+  uk?: string | null;
+  cabinetDragHintTouch?: string | null;
+  cabinetDragHintMouse?: string | null;
+}) {
   if (!fr && !uk) return null;
   return (
     <div className="task-panel-instruction-line">
@@ -48,6 +72,12 @@ export function TaskInstructionLine({ fr, uk }: { fr?: string | null; uk?: strin
           dangerouslySetInnerHTML={{ __html: uk }}
         />
       )}
+      {(cabinetDragHintTouch || cabinetDragHintMouse) && (
+        <p className="task-panel-cabinet-drag-hint" aria-hidden="false">
+          {cabinetDragHintTouch && <span className="word-pool-hint-touch">{cabinetDragHintTouch}</span>}
+          {cabinetDragHintMouse && <span className="word-pool-hint-mouse">{cabinetDragHintMouse}</span>}
+        </p>
+      )}
     </div>
   );
 }
@@ -56,6 +86,8 @@ export function TaskPanelHeader({
   pointsText,
   instructionText,
   subInstructionText,
+  cabinetDragHintTouch,
+  cabinetDragHintMouse,
   hintText,
   counter,
   rightContent,
@@ -80,6 +112,12 @@ export function TaskPanelHeader({
   // БД, не довіряти без санітизації навіть повторно.
   instructionText?: string;
   subInstructionText?: string;
+  // Текст пулової підказки "затисніть/перетягніть" (pool.dragHint*,
+  // default-task-labels.ts/i18n) — відсутній/null для типів без пулу
+  // (showInstructionLine тоді просто без другого рядка). Див. коментар
+  // над TaskInstructionLine нижче.
+  cabinetDragHintTouch?: string | null;
+  cabinetDragHintMouse?: string | null;
   // Готовий текст підказки (hintExplanationText, hint-explanation.tsx) —
   // відсутній/null — пілюля підказки не рендериться.
   hintText?: string | null;
@@ -118,7 +156,14 @@ export function TaskPanelHeader({
 
   return (
     <div className="task-panel-header" data-task-header="">
-      {showInstructionLine && <TaskInstructionLine fr={safeText} uk={safeSub} />}
+      {showInstructionLine && (
+        <TaskInstructionLine
+          fr={safeText}
+          uk={safeSub}
+          cabinetDragHintTouch={cabinetDragHintTouch}
+          cabinetDragHintMouse={cabinetDragHintMouse}
+        />
+      )}
       {showPillsRow && (
         <div className="task-panel-pills-row">
           <div className="task-panel-pills-left">

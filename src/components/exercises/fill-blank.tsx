@@ -402,6 +402,12 @@ export function FillBlankExercise({
           uk: defaultSubInstruction,
           en: defaultSubInstructionEn,
         })}
+        // Задача "cabinet phone: bring back pool drag hints" — та сама
+        // умова, що .word-pool-hint нижче (банк існує й не порожній);
+        // crossOutHint — ОДИН текст без touch/mouse пари (клік, не
+        // драг), тож той самий рядок в обидва пропи.
+        cabinetDragHintTouch={config.wordBank && config.wordBank.length > 0 ? t("pool.crossOutHint") : null}
+        cabinetDragHintMouse={config.wordBank && config.wordBank.length > 0 ? t("pool.crossOutHint") : null}
         // Задача "Hint legend: restore and keep the bulb explanation
         // visible above the task in all hint exercises" — hasWordBank
         // прибрано з умови: лампочка-переклад усередині поля

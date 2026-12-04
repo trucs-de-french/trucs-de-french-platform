@@ -215,7 +215,7 @@ function ErrorReviewPractice({
   plaqueText?: string;
   snapshotIds?: string[];
 }) {
-  const { lang } = useT();
+  const { t, lang } = useT();
   if (!entry.config) return null;
   const isSceneBlockable = !!snapshotIds && SCENE_BLOCKABLE_TASK_TYPES.has(entry.taskType);
   const onlyItemIds = isSceneBlockable ? snapshotIds! : entry.remainingItemIds;
@@ -485,6 +485,25 @@ function ErrorReviewPractice({
   // показати (plaqueText falsy і немає вкладок) — жодної порожньої
   // плашки, жодного дубля для типів, що вже малюють власну (ті не
   // потрапляють у цю гілку взагалі).
+  // Задача "cabinet phone: bring back pool drag hints" — ЛИШЕ drag_drop/
+  // image_match із цих 7 типів мають пул узагалі (решта: multiple_choice/
+  // true_false/word_choice/listening/reorder — без пулу, без підказки).
+  // На відміну від fill_blank/sort_columns (вище, малюють TaskPanelHeader
+  // САМІ, з живим pool.length/remaining у своєму ж рендері), цей
+  // TaskPanelHeader — СИБЛІНГ exerciseNode, не предок/нащадок: тут немає
+  // доступу до ЖИВОГО client-side стану "скільки слів іще в пулі"
+  // (placed/usedBankIndices — лише усередині DragDropExercise/
+  // ImageMatchExercise). Текст тут тому СТАЛИЙ (завжди видимий у
+  // кабінетному заголовку на телефоні, не зникає, коли студент розставив
+  // усі слова) — той самий компроміс репортується в summary задачі,
+  // повне "живе" вимкнення вимагало б підняти стан пулу із самого
+  // компонента вправи сюди (більший рефактор, тут не зроблений).
+  const cabinetDragHint =
+    entry.taskType === "drag_drop"
+      ? { touch: t("pool.dragHintGap"), mouse: t("pool.dragHintGapMouse") }
+      : entry.taskType === "image_match"
+        ? { touch: t("pool.dragHintImage"), mouse: t("pool.dragHintImageMouse") }
+        : null;
   return (
     <div className={EXERCISE_STACK}>
       {mediaNode}
@@ -496,6 +515,8 @@ function ErrorReviewPractice({
           lang,
           { uk: instructionDefaults?.subInstruction ?? "", en: DEFAULT_TRANSLATION_EN[entry.taskType as TaskTypeKey] }
         )}
+        cabinetDragHintTouch={cabinetDragHint?.touch}
+        cabinetDragHintMouse={cabinetDragHint?.mouse}
       />
       {exerciseNode}
     </div>

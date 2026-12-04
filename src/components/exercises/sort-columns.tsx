@@ -349,6 +349,13 @@ export function SortColumnsExercise({
         hintText={
           hintsEnabled ? config.hintLegend?.[lang]?.trim() || hintExplanationText("sort_columns", lang) : null
         }
+        // Задача "cabinet phone: bring back pool drag hints" — та сама
+        // підказка/та сама умова (pool.length > 0), що .word-pool-hint
+        // нижче (ховається в .cabinet-panel на телефоні): тут видима
+        // ЛИШЕ в тому ж контексті (task-panel-header.tsx/.task-panel-
+        // cabinet-drag-hint, globals.css), ніколи РАЗОМ із нею.
+        cabinetDragHintTouch={pool.length > 0 ? t("pool.dragHintColumn") : null}
+        cabinetDragHintMouse={pool.length > 0 ? t("pool.dragHintColumnMouse") : null}
       />
 
       <div className="word-pool" {...poolDropProps()} onClick={clickPool}>
