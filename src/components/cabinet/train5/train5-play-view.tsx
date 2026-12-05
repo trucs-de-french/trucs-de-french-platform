@@ -22,12 +22,13 @@ import {
   type Train5Question,
   type Train5Word,
 } from "@/lib/cabinet/train5-session";
+import type { QuestionType } from "@/lib/cabinet/word-training-session";
 import { recordTrainingResults } from "@/app/cabinet/dictionary/train/actions";
 import { TrainWordQuestionCard } from "@/components/cabinet/dictionary/train-question-block";
-import { Train5FinishedPanel } from "./train5-finished-panel";
+import { Train5ResultsPanel } from "./train5-finished-panel";
 
 type SaveState = "idle" | "saving" | "error" | "saved";
-type WordResult = { word: Train5Word; correct: boolean };
+type WordResult = { word: Train5Word; type: QuestionType; correct: boolean };
 
 export function Train5PlayView({
   lang,
@@ -93,7 +94,7 @@ export function Train5PlayView({
 
   function recordResult(correct: boolean) {
     if (!question) return;
-    setResults((prev) => [...prev, { word: question.word, correct }]);
+    setResults((prev) => [...prev, { word: question.word, type: question.question.type, correct }]);
   }
 
   function handleCheck() {
@@ -187,10 +188,9 @@ export function Train5PlayView({
 
   if (!question) {
     return (
-      <Train5FinishedPanel
+      <Train5ResultsPanel
         lang={lang}
-        correct={results.filter((r) => r.correct).length}
-        total={results.length}
+        results={results}
         saveState={saveState}
         onRetrySave={saveWordOutcomes}
         onAgain={handleAgain}

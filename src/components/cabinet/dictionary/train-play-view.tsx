@@ -2,20 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, ArrowLeft, Layers, Languages, Shuffle, AlignLeft, SpellCheck, ArrowLeftRight } from "lucide-react";
+import { X, ArrowLeft } from "lucide-react";
 import { t } from "@/lib/i18n/t";
-import type { MessageKey } from "@/lib/i18n/messages/uk";
 import type { UiLang } from "@/lib/ui/product-lang";
 import type { PartOfSpeech } from "@/lib/vocab-categories";
 import type { TrainingFilter, TrainingLimit } from "@/lib/cabinet/word-training";
-import { TrainWordQuestionCard, TRAIN_TYPE_CHIP_KEY as TYPE_CHIP_KEY } from "./train-question-block";
+import { TrainWordQuestionCard } from "./train-question-block";
+import { ENCOURAGEMENT_KEY, TrainResultsBreakdown, TrainResultsReviewSection } from "./train-results-shared";
 import {
   accuracyBand,
   buildSession,
   buildTypeBreakdown,
   selectWordsByIds,
   wrongSavedWordIds,
-  type AccuracyBand,
   type BuildSessionResult,
   type Question,
   type QuestionType,
@@ -35,43 +34,6 @@ export type TrainSetupParams = {
   category: PartOfSpeech | "none" | "all";
   limit: TrainingLimit;
   types: QuestionType[];
-};
-
-// Та сама іконка-мапа, що EXERCISE_TYPES у train-setup-view.tsx (окрема
-// копія навмисно — звідти не експортується, а переносити цілий масив
-// сюди заради 4 іконок не варто) — для рядків "Слова для повторення" на
-// екрані результатів.
-// lettersMissing/reverseChoice (train5-session.ts) — ЦЕЙ екран їх
-// ніколи не рендерить (enabledTypes тут завжди ⊆ QUESTION_TYPES, старий
-// словник), запис лише щоб Record<QuestionType, ...> типово покривав
-// ширший QuestionType union — "Слова для повторення" нижче все одно
-// ніколи не покаже ці два типи.
-const TYPE_ICON: Record<QuestionType, typeof Layers> = {
-  cards: Layers,
-  choice: Languages,
-  unscramble: Shuffle,
-  gap: AlignLeft,
-  lettersMissing: SpellCheck,
-  reverseChoice: ArrowLeftRight,
-};
-
-// Короткі назви лише для пілюль розбивки на екрані результатів (рядок
-// "Слова для повторення" і решта фічі лишаються на довгих TYPE_CHIP_KEY
-// назвах) — пілюлі в один рядок без wrap, довге "Речення з пропуском"
-// там не влізло б навіть на 4 типи.
-const SHORT_TYPE_KEY: Record<QuestionType, MessageKey> = {
-  cards: "cabinet.dictionary.train.results.shortCards",
-  choice: "cabinet.dictionary.train.results.shortChoice",
-  unscramble: "cabinet.dictionary.train.results.shortUnscramble",
-  gap: "cabinet.dictionary.train.results.shortGap",
-  lettersMissing: "cabinet.dictionary.train.results.shortLettersMissing",
-  reverseChoice: "cabinet.dictionary.train.results.shortReverseChoice",
-};
-
-const ENCOURAGEMENT_KEY: Record<AccuracyBand, MessageKey> = {
-  low: "cabinet.dictionary.train.results.encouragementLow",
-  mid: "cabinet.dictionary.train.results.encouragementMid",
-  high: "cabinet.dictionary.train.results.encouragementHigh",
 };
 
 type Phase = "answering" | "checked";
@@ -377,50 +339,8 @@ export function TrainPlayView({
         </h2>
         <p className="train-results-encouragement">{t(lang, ENCOURAGEMENT_KEY[band])}</p>
 
-        {breakdown.length > 0 && (
-          <ul className="train-results-breakdown">
-            {breakdown.map((entry) => {
-              const Icon = TYPE_ICON[entry.type];
-              const ariaLabel = t(lang, "cabinet.dictionary.train.results.breakdownAria", {
-                type: t(lang, TYPE_CHIP_KEY[entry.type]),
-                correct: entry.correct,
-                total: entry.total,
-              });
-              return (
-                <li key={entry.type} className="train-results-breakdown-item" aria-label={ariaLabel}>
-                  <Icon size={15} aria-hidden="true" className="train-results-breakdown-icon" />
-                  <span className="train-results-breakdown-name">{t(lang, SHORT_TYPE_KEY[entry.type])}</span>
-                  <span>
-                    {entry.correct}/{entry.total}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {wrongWords.length === 0 ? (
-          <p className="train-results-congrats">{t(lang, "cabinet.dictionary.train.results.allCorrect")}</p>
-        ) : (
-          <div className="train-results-review">
-            <h3 className="train-results-review-title">{t(lang, "cabinet.dictionary.train.results.reviewListTitle")}</h3>
-            <ul className="train-results-review-list">
-              {wrongWords.map((w) => {
-                const Icon = TYPE_ICON[w.type];
-                const fullText = w.translation ? `${w.word} — ${w.translation}` : w.word;
-                return (
-                  <li key={w.id} className="train-results-review-item" title={fullText}>
-                    <Icon size={16} aria-hidden="true" className="train-results-review-icon" />
-                    <span className="train-results-review-text">
-                      <span className="train-results-review-word">{w.word}</span>
-                      {w.translation && <span className="train-results-review-translation"> · {w.translation}</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
+        <TrainResultsBreakdown lang={lang} breakdown={breakdown} />
+        <TrainResultsReviewSection lang={lang} wrongWords={wrongWords} />
 
         {skippedCount > 0 && (
           <p className="train-status-text">{t(lang, "cabinet.dictionary.train.results.skipped", { count: skippedCount })}</p>

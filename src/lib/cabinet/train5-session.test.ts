@@ -5,6 +5,7 @@ import {
   buildTrain5Session,
   dedupeMistakeCandidates,
   isTrain5Eligible,
+  selectAddableMistakeWords,
   selectMistakeWords,
   TRAIN5_MAX_PER_TASK_PRIMARY,
   type Train5MistakeWordCandidate,
@@ -257,6 +258,44 @@ assert(isTrain5Eligible(0, 1), "isTrain5Eligible: 1 mistake is eligible");
   const r1 = buildTrain5Session(w, m, seededRng(42));
   const r2 = buildTrain5Session(w, m, seededRng(42));
   assert(JSON.stringify(r1) === JSON.stringify(r2), "determinism: same seed gives identical plan");
+}
+
+// --- selectAddableMistakeWords (крок 4: "Додати до словника") ----------
+{
+  const savedAlready: Train5Word = { ...weakWord(0), source: "mistake", savedWordId: "sw-already" };
+  const noTranslation: Train5Word = mistakeWord("t1", 1, { translation: null });
+  const blankTranslation: Train5Word = mistakeWord("t1", 2, { translation: "   " });
+  const addable1 = mistakeWord("t1", 3);
+  const addable1Dup = mistakeWord("t2", 3); // той самий key (errAt(3)), інша задача
+  const addable2 = mistakeWord("t1", 4);
+
+  const result = selectAddableMistakeWords([
+    savedAlready,
+    noTranslation,
+    blankTranslation,
+    addable1,
+    addable1Dup,
+    addable2,
+  ]);
+  const keys = result.map((w) => w.key);
+  assert(!keys.includes(savedAlready.key), "selectAddableMistakeWords: excludes a word that already has savedWordId");
+  assert(!keys.includes(noTranslation.key), "selectAddableMistakeWords: excludes a word with no translation");
+  assert(!keys.includes(blankTranslation.key), "selectAddableMistakeWords: excludes a word with a blank translation");
+  assert(keys.includes(addable1.key) && keys.includes(addable2.key), "selectAddableMistakeWords: includes mistake words with a translation and no savedWordId");
+  assert(
+    result.filter((w) => w.key === addable1.key).length === 1,
+    "selectAddableMistakeWords: dedupes by key even across different tasks"
+  );
+  assert(
+    result.find((w) => w.key === addable1.key)!.translation === addable1.translation!.trim(),
+    "selectAddableMistakeWords: translation is trimmed"
+  );
+
+  assert(selectAddableMistakeWords([]).length === 0, "selectAddableMistakeWords: empty input -> empty output");
+  assert(
+    selectAddableMistakeWords([weakWord(5)]).length === 0,
+    "selectAddableMistakeWords: a saved (non-mistake) word is never offered"
+  );
 }
 
 if (failures > 0) {

@@ -275,3 +275,36 @@ export function buildTrain5Session(
 
   return { questions: ordered, wordCount: ordered.length, skippedWords };
 }
+
+// --- Крок 4: "Додати до словника" ---------------------------------------
+
+// Слово, придатне для пропозиції "Додати до словника" на екрані
+// результатів (задача, п.5): mistake-слово БЕЗ savedWordId (той, що вже
+// має savedWordId, уже в словнику — нічого пропонувати) і З перекладом
+// (saveWord, actions.ts, технічно НЕ вимагає translation — поле
+// nullable у БД — але слово без перекладу в словнику не несе користі,
+// тож тут свідомо не пропонується; картка просто не отримує кнопки,
+// задача сама це дозволяє: "do not offer that word, show it without a
+// button"). translation тут УЖЕ non-null/non-empty (обрізаний) — рівно
+// те поле, що SavedWordInput.translation очікує.
+export type Train5AddableWord = {
+  key: string;
+  fr: string;
+  translation: string;
+  pos: PartOfSpeech | null;
+  contextFr: string | null;
+};
+
+export function selectAddableMistakeWords(words: Train5Word[]): Train5AddableWord[] {
+  const seen = new Set<string>();
+  const out: Train5AddableWord[] = [];
+  for (const w of words) {
+    if (w.source !== "mistake" || w.savedWordId !== null) continue;
+    const translation = w.translation?.trim();
+    if (!translation) continue;
+    if (seen.has(w.key)) continue;
+    seen.add(w.key);
+    out.push({ key: w.key, fr: w.fr, translation, pos: w.pos, contextFr: w.contextFr });
+  }
+  return out;
+}

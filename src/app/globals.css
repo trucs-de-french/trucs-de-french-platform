@@ -21129,11 +21129,29 @@ button.cabinet-nav-item {
 .dark .train-cta-note {
   color: #aaa8c2;
 }
+/* white-space:nowrap/padding/line-height — задача "Тренування 5 хв",
+   крок 4 (owner screenshot: тимчасова train5-панель перед цим коміту
+   показувала "До кабінету" переламаним на 2 рядки в завузькому пілюлі).
+   Справжня причина була в самій train5-панелі (відсутній клас
+   .train-results — без container-type:inline-size @container-правило
+   .train-results-secondary-row нижче резолвилось проти ІНШОГО, ширшого
+   предка, форсуючи рядок замість стовпця на вузькому телефоні; і <a
+   href> замість <button> — inline-елемент ігнорує width/min-height
+   звідси) — обидва виправлені в самій панелі (train5-finished-panel.tsx),
+   не тут. Явний nowrap/padding/line-height тут — той самий текст
+   кнопок ("Ще раунд"/"До кабінету"/"Повторити помилки"/"Мій словник")
+   ОДНАКОВО короткий і без цього ніколи не переносився б на практиці,
+   але явний захист дешевший за повторний інцидент: тепер жодна майбутня
+   довша підпис-кнопка на цьому класі не зможе випадково перенестись чи
+   стиснутись у вузькому @container-рядку. */
 .train-cta-button {
   width: 100%;
   min-height: 52px;
+  padding: 0 20px;
   border-radius: 999px;
   font-size: 16px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 .train-cta-button:disabled {
   opacity: 0.5;
@@ -21916,6 +21934,75 @@ button.cabinet-nav-item {
   opacity: 0.65;
 }
 
+/* "Додати до словника" (train5-finished-panel.tsx, крок 4) — та сама
+   .train-results-review/-review-item/-review-list розкладка вище
+   (plytki "Слова для повторення"), лише кожен рядок додатково несе
+   кнопку/пілюлю праворуч (.save-word-pill, уже існуючий клас) — тут
+   лише gap+flex-shrink:0 на самій кнопці, кольори цілком успадковані
+   від .save-word-pill (обидві теми вже визначені там). */
+.train5-add-word-item {
+  justify-content: space-between;
+  gap: 10px;
+}
+.train5-add-word-btn,
+.train5-add-word-done {
+  flex-shrink: 0;
+}
+.train5-add-all-link {
+  align-self: center;
+  margin-top: 10px;
+}
+/* .save-word-error (базове правило вище) калібрований під світлу/
+   лавандову поверхню (той самий колір в обох темах САЙТУ, бо там
+   справжня поверхня-картка сама завжди лишається світлою) — тут,
+   усередині .train-card, поверхня-картка САМА стає темною в темній
+   темі сайту (.dark .train-card вище), тож темний варіант потрібен тут
+   явно: той самий accessible янтар, що .save-word-error--on-dark уже
+   визначає для "завжди темних" поверхонь (відеокартка), лише підв'язаний
+   до теми САЙТУ (.dark), а не до surface-пропса компонента. */
+.dark .train5-add-word-item .save-word-error {
+  color: #fbbf86;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .train5-add-word-item .save-word-error {
+    color: #fbbf86;
+  }
+}
+/* .save-word-pill--primary/--saved (базові правила вище) так само
+   калібровані під завжди-світлу поверхню — та сама причина, що
+   .save-word-error вище. train-card тут стає темним у темній темі
+   сайту, тож ті самі кольори, що -on-dark-варіанти вже визначають для
+   "завжди темних" поверхонь (відеокартка), повторно застосовані тут за
+   темою САЙТУ (.dark), не за surface-пропсом (якого в train5-finished-
+   panel.tsx узагалі немає — там прямий виклик saveWord, без
+   SaveWordButton/SavedWordsProvider). */
+.dark .train5-add-word-btn {
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #1a1640;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .train5-add-word-btn {
+    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    background-origin: border-box;
+    background-clip: border-box;
+    color: #1a1640;
+  }
+}
+.dark .train5-add-word-done {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(246, 220, 142, 0.55);
+  color: #f6f1e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .train5-add-word-done {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(246, 220, 142, 0.55);
+    color: #f6f1e0;
+  }
+}
+
 .train-results-save-error {
   display: flex;
   flex-direction: column;
@@ -21985,6 +22072,7 @@ button.cabinet-nav-item {
 .train-results-secondary-row {
   display: flex;
   flex-direction: column;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 10px;
 }
