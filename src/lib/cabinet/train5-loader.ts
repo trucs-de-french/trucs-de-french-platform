@@ -12,12 +12,15 @@
 // countEligibleWords (word-training-session.ts), та сама функція, що
 // рахує "Почати · N слів" на setup-екрані словника — не нова перевірка.
 //
-// Відкриті помилки: обмежено 4 "легкими" типами (multiple_choice/
-// fill_blank/true_false/word_choice) ДО запиту RPC
-// get_mistake_correction_state — на відміну від повного списку
-// /cabinet/mistakes (page.tsx: RPC на КОЖНУ задачу з помилкою серед 15
-// включених типів), тут RPC лише на задачі цих 4 типів. buildErrorReviewEntry
-// (error-review.ts) — та сама функція групування, що й там, не копія.
+// Відкриті помилки: обмежено 2 "слово-рівневими" типами (letter_gaps/
+// letter_rearrangement — задача-відкат "mistake questions too big for
+// 5 min", train5-session.ts: один елемент цих двох типів = одне слово,
+// на відміну від попередньої версії з 4 речення-рівневими типами) ДО
+// запиту RPC get_mistake_correction_state — на відміну від повного
+// списку /cabinet/mistakes (page.tsx: RPC на КОЖНУ задачу з помилкою
+// серед 15 включених типів), тут RPC лише на задачі цих 2 типів.
+// buildErrorReviewEntry (error-review.ts) — та сама функція групування,
+// що й там, не копія.
 import { createClient } from "@/lib/supabase/server";
 import { rowToSavedWord } from "@/lib/cabinet/saved-words";
 import { isWeak, type WordTrainingStats } from "@/lib/cabinet/word-training";
@@ -31,7 +34,7 @@ type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 const MAX_WORDS = 1000;
 const MAX_MISTAKE_ROWS = 500;
 
-const EASY_TASK_TYPES = new Set<Train5EasyTaskType>(["multiple_choice", "fill_blank", "true_false", "word_choice"]);
+const EASY_TASK_TYPES = new Set<Train5EasyTaskType>(["letter_gaps", "letter_rearrangement"]);
 
 function isUndefinedTableError(error: { code?: string } | null): boolean {
   return error?.code === "42P01";

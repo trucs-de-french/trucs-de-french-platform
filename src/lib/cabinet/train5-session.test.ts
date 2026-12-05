@@ -44,7 +44,7 @@ function words(n: number): SessionWord[] {
 
 function mistakes(spec: { taskId: string; count: number; taskType?: Train5MistakeCandidate["taskType"] }[]): Train5MistakeCandidate[] {
   const out: Train5MistakeCandidate[] = [];
-  for (const { taskId, count, taskType = "multiple_choice" } of spec) {
+  for (const { taskId, count, taskType = "letter_gaps" } of spec) {
     for (let i = 0; i < count; i++) {
       out.push({ taskId, itemId: `${taskId}-item${i}`, taskType, sceneId: "scene-1" });
     }

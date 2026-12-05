@@ -98,6 +98,15 @@ export type LetterGapsPracticeProps = {
   // виправлений в ІНШОМУ вікні (RISK 3), коректно зник і тут. Для флет-
   // режиму збігається з onlyItemIds (той самий live-набір).
   liveRemainingItemIds?: string[];
+  // "Тренування 5 хв" (крок 3, той самий прапор/коллбек, що FillBlankPracticeProps):
+  // refreshAfterCheck:false вимикає router.refresh() на кожен check();
+  // onItemChecked — викликається після кожного practice/check для
+  // кожного r.itemId, щоб зовнішній компонент (train5-mistake-question.tsx)
+  // дізнався "елемент відповіли" без доступу до внутрішнього usePracticeCheck.
+  // undefined в обох — error-review-block.tsx не передає, поведінка
+  // байтово незмінна.
+  refreshAfterCheck?: boolean;
+  onItemChecked?: (itemId: string, correct: boolean) => void;
 };
 
 // Той самий normalize (trim+lowercase, БЕЗ прибирання діакритики), що
@@ -328,7 +337,7 @@ export function LetterGapsExercise({
   // від onlyItemIds САМЕ для цих 4 chunk-based типів (для решти 7 — те
   // саме значення).
   const [practiceSnapshotIds] = useState<string[]>(() => practice?.onlyItemIds ?? []);
-  const practiceCheck = usePracticeCheck(taskId);
+  const practiceCheck = usePracticeCheck(taskId, { refreshAfterCheck: practice?.refreshAfterCheck });
   const [practiceResults, setPracticeResults] = useState<Record<string, boolean>>({});
   const [practiceFailedAttempts, setPracticeFailedAttempts] = useState<Record<string, number>>(
     practice?.failedAttempts ?? {}
@@ -394,6 +403,7 @@ export function LetterGapsExercise({
       return next;
     });
     setPracticeFailedAttempts(result.failedAttempts);
+    for (const r of result.results) practice?.onItemChecked?.(r.itemId, r.correct);
     if (blockIndex !== undefined) setPracticeBlockAttempted((prev) => ({ ...prev, [blockIndex]: true }));
     // Задача "unify attempt/reveal behaviour" — без автоматичного
     // розкриття в жодному потоці (shouldAutoReveal, error-review.ts,

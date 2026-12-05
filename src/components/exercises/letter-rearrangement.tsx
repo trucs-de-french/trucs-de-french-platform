@@ -56,6 +56,10 @@ export type LetterRearrangementPracticeProps = {
   // Задача "stay until next open" — ЖИВИЙ remainingItemIds (сервер),
   // окремо від onlyItemIds вище (той самий принцип, що letter-gaps.tsx).
   liveRemainingItemIds?: string[];
+  // "Тренування 5 хв" (крок 3) — той самий прапор/коллбек, що
+  // LetterGapsPracticeProps (letter-gaps.tsx).
+  refreshAfterCheck?: boolean;
+  onItemChecked?: (itemId: string, correct: boolean) => void;
 };
 
 export function LetterRearrangementExercise({
@@ -264,7 +268,7 @@ export function LetterRearrangementExercise({
   // Задача "stay until next open" — знімок onlyItemIds, заморожений на
   // монтуванні (той самий принцип, що letter-gaps.tsx/matching.tsx).
   const [practiceSnapshotIds] = useState<string[]>(() => practice?.onlyItemIds ?? []);
-  const practiceCheck = usePracticeCheck(taskId);
+  const practiceCheck = usePracticeCheck(taskId, { refreshAfterCheck: practice?.refreshAfterCheck });
   const [practiceResults, setPracticeResults] = useState<Record<string, boolean>>({});
   const [practiceFailedAttempts, setPracticeFailedAttempts] = useState<Record<string, number>>(
     practice?.failedAttempts ?? {}
@@ -327,6 +331,7 @@ export function LetterRearrangementExercise({
       return next;
     });
     setPracticeFailedAttempts(result.failedAttempts);
+    for (const r of result.results) practice?.onItemChecked?.(r.itemId, r.correct);
     if (blockIndex !== undefined) setPracticeBlockAttempted((prev) => ({ ...prev, [blockIndex]: true }));
     // Задача "unify attempt/reveal behaviour" — без автоматичного
     // розкриття в жодному потоці (shouldAutoReveal, error-review.ts,

@@ -2,10 +2,17 @@
 // двох джерел: слабкі слова студента (той самий SessionWord/Question/
 // buildSession, що "Тренувати мої слова", word-training-session.ts —
 // ПОВТОРНО ВИКОРИСТАНІ, не скопійовані) і відкриті елементи помилок із
-// 4 "легких" типів завдань (multiple_choice/fill_blank/true_false/
-// word_choice — єдині типи, чия практика сама по собі flat, без
-// блоків/живого remainingItemIds, тож один елемент стоїть сам собою як
-// одне питання). Окремий модуль (не розширення word-training-session.ts,
+// ДВОХ "слово-рівневих" типів завдань (letter_gaps/letter_rearrangement —
+// один елемент = одне слово, той самий масштаб, що й слова-картки з
+// першого джерела). Задача-відкат "mistake questions too big for 5 min" —
+// попередня версія (commit 44a763e) брала 4 "легких" ТИПИ ЗАВДАНЬ
+// (multiple_choice/fill_blank/true_false/word_choice), чия практика сама
+// по собі flat, але САМЕ ЗАВДАННЯ лишається цілим реченням/абзацом з
+// усім пулом слів — надто велике для 5-хвилинної сесії, навіть як "один
+// елемент". letter_gaps/letter_rearrangement — ЄДИНІ типи, де один
+// remainingItemId — рівно одне слово (letter_gaps: слово з пропущеними
+// літерами; letter_rearrangement: слово-анаграма), без решти абзацу
+// навколо. Окремий модуль (не розширення word-training-session.ts,
 // owner report): форма питання з помилки (taskId+itemId+taskType) не
 // SessionWord і не перевіряється клієнт-пуро, як cards/choice/unscramble/
 // gap — розширення спільного switch/типу там зламало б його контракт
@@ -17,12 +24,14 @@ export const TRAIN5_TARGET = 10;
 export const TRAIN5_MAX_PER_SOURCE = 5;
 export const TRAIN5_MAX_PER_TASK_PRIMARY = 2;
 
-// Лише 4 "легких" типи (owner report) — flat items-режим, без block/
-// liveRemainingItemIds-семантики, тож ОДИН itemId безпечно рендериться
-// як окреме питання. Решта 11 типів (matching/table_fill/drag_drop/
-// image_match/listening/letter_gaps/letter_rearrangement/open_answer) —
-// свідомо поза v1.
-export type Train5EasyTaskType = "multiple_choice" | "fill_blank" | "true_false" | "word_choice";
+// Лише 2 "слово-рівневих" типи (owner report, задача-відкат) — один
+// remainingItemId = одне слово (letter_gaps/letter_rearrangement), без
+// решти речення/абзацу навколо, тож безпечно рендериться як компактна
+// одна картка (train5-mistake-question.tsx). Решта 13 типів (включно з
+// попередніми multiple_choice/fill_blank/true_false/word_choice —
+// речення-рівневі, замінені цією задачею; і matching/table_fill/
+// drag_drop/image_match/listening/open_answer) — свідомо поза v1.
+export type Train5EasyTaskType = "letter_gaps" | "letter_rearrangement";
 
 export type Train5MistakeCandidate = {
   taskId: string;
