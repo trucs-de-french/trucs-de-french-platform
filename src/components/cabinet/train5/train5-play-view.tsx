@@ -16,6 +16,7 @@ import { X, ArrowLeft } from "lucide-react";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import {
+  buildTrain5SaveResults,
   buildTrain5Session,
   type BuildTrain5SessionResult,
   type Train5MistakeWordCandidate,
@@ -125,11 +126,12 @@ export function Train5PlayView({
   async function saveWordOutcomes() {
     if (savedRef.current) return;
     savedRef.current = true;
-    // Лише слова з реальним savedWordId (задача, п.5) — mistake-слова
-    // без збігу в словнику не мають, куди писати статистику.
-    const wordResults = results
-      .filter((r) => r.word.savedWordId !== null)
-      .map((r) => ({ savedWordId: r.word.savedWordId!, correct: r.correct }));
+    // buildTrain5SaveResults (train5-session.ts, задача-фікс "SAVE
+    // FAILS") — лише слова з реальним savedWordId І без дублів за ним
+    // (mistake-слова без збігу в словнику не мають, куди писати
+    // статистику; дедуп — захист від того, що один і той самий
+    // saved_word_id зіпсує весь upsert-батч на сервері).
+    const wordResults = buildTrain5SaveResults(results);
     if (wordResults.length === 0) {
       setSaveState("saved");
       return;

@@ -56,8 +56,12 @@ export type TypeBreakdownEntryLike = { type: QuestionType; correct: number; tota
 
 export function TrainResultsBreakdown({ lang, breakdown }: { lang: UiLang; breakdown: TypeBreakdownEntryLike[] }) {
   if (breakdown.length === 0) return null;
+  // --wide (globals.css) — ТІЛЬКИ коли більше 4 пілюль (train5, 5 типів
+  // можливих): word-training (завжди ≤4) ніколи не отримує цей клас,
+  // лишається на тому самому 520px-порозі компактного режиму без змін.
+  const className = `train-results-breakdown${breakdown.length > 4 ? " train-results-breakdown--wide" : ""}`;
   return (
-    <ul className="train-results-breakdown">
+    <ul className={className}>
       {breakdown.map((entry) => {
         const Icon = TYPE_ICON[entry.type];
         const ariaLabel = t(lang, "cabinet.dictionary.train.results.breakdownAria", {

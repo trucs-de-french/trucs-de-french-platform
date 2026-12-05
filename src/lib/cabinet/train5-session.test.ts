@@ -2,6 +2,7 @@
 // word-training-session.test.ts. Запуск вручну:
 // npx tsx src/lib/cabinet/train5-session.test.ts
 import {
+  buildTrain5SaveResults,
   buildTrain5Session,
   dedupeMistakeCandidates,
   isTrain5Eligible,
@@ -296,6 +297,51 @@ assert(isTrain5Eligible(0, 1), "isTrain5Eligible: 1 mistake is eligible");
     selectAddableMistakeWords([weakWord(5)]).length === 0,
     "selectAddableMistakeWords: a saved (non-mistake) word is never offered"
   );
+}
+
+// --- buildTrain5SaveResults (крок 4-фікс "SAVE FAILS") ------------------
+{
+  const saved1: Train5Word = weakWord(10);
+  const saved2: Train5Word = weakWord(11);
+  const mistakeNoSave: Train5Word = { ...mistakeWord("t1", 20), savedWordId: null };
+  const mistakeMatched: Train5Word = { ...mistakeWord("t1", 21), savedWordId: "saved-mistake-id" };
+
+  const out = buildTrain5SaveResults([
+    { word: saved1, correct: true },
+    { word: mistakeNoSave, correct: false },
+    { word: saved2, correct: false },
+    { word: mistakeMatched, correct: true },
+  ]);
+  assert(out.length === 3, "buildTrain5SaveResults: drops the mistake word with no savedWordId, keeps the rest");
+  assert(
+    out.every((r) => r.savedWordId !== null && r.savedWordId !== ""),
+    "buildTrain5SaveResults: every entry has a real, non-empty savedWordId"
+  );
+  assert(
+    out.find((r) => r.savedWordId === saved1.savedWordId)!.correct === true &&
+      out.find((r) => r.savedWordId === saved2.savedWordId)!.correct === false &&
+      out.find((r) => r.savedWordId === mistakeMatched.savedWordId)!.correct === true,
+    "buildTrain5SaveResults: correctness is preserved per word"
+  );
+
+  assert(buildTrain5SaveResults([]).length === 0, "buildTrain5SaveResults: empty input -> empty output");
+  assert(
+    buildTrain5SaveResults([{ word: mistakeNoSave, correct: true }]).length === 0,
+    "buildTrain5SaveResults: all-mistake-no-save input -> empty output (caller must then skip the server call entirely)"
+  );
+
+  // Дедуп за savedWordId (keep-first) — те саме слово "двічі" в одній
+  // сесії (той самий saved_word_id, навіть якщо кореспондує різним
+  // Train5Word-об'єктам/типам питань) не повинно потрапити в payload
+  // двічі: другий запис зіпсував би весь upsert-батч на сервері.
+  const sameSavedWordTwiceFirstWrong = { ...saved1 };
+  const sameSavedWordTwiceSecondRight: Train5Word = { ...saved1 }; // той самий savedWordId
+  const dedupOut = buildTrain5SaveResults([
+    { word: sameSavedWordTwiceFirstWrong, correct: false },
+    { word: sameSavedWordTwiceSecondRight, correct: true },
+  ]);
+  assert(dedupOut.length === 1, "buildTrain5SaveResults: dedupes by savedWordId even across two different question entries");
+  assert(dedupOut[0].correct === false, "buildTrain5SaveResults: keep-first on a savedWordId duplicate");
 }
 
 if (failures > 0) {

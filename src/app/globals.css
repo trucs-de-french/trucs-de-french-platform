@@ -21765,17 +21765,20 @@ button.cabinet-nav-item {
   color: #cfcde0;
 }
 
-/* Пілюлі розбивки за типом — ОДИН рядок, НІКОЛИ не wrap-ляться
-   (flex-wrap: nowrap), навіть на 4 типи при 320px: icon(15px)+коротка
+/* Пілюлі розбивки за типом — ОДИН рядок на 4 типи (icon(15px)+коротка
    назва+рахунок на padding 0 12px/32px висоти разом важать менше, ніж
-   320px/4 ≈ 80px на пілюлю. На вузькому контейнері коротка назва
-   ховається візуально (@container нижче) — лишається лише icon+рахунок,
-   повна назва й рахунок завжди йдуть через aria-label на самому <li>
-   (екранний читач бачить ОДНАКОВО на будь-якій ширині, не лише на
-   вузькій). */
+   320px/4 ≈ 80px на пілюлю), але train5 додає 2 нових типи (5 пілюль
+   разом, train-results-shared.tsx/TRAIN5_QUESTION_TYPES) — п'ять
+   пілюль ІЗ короткою назвою на desktop-ширині .train-results (≤560px
+   .train-page-колонка) уже НЕ влізають в один рядок і виступали за
+   межі картки (задача-фікс). flex-wrap:wrap тут — безпечна сітка:
+   4-пілюльний рядок word-training і так влізає в один рядок на
+   реальних ширинах (жодної зміни вигляду), 5-пілюльний train5-рядок
+   тепер переносить решту на другий рядок замість виступу за рамку
+   картки, той самий justify-content:center центрує й другий рядок. */
 .train-results-breakdown {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 16px 0 0;
   padding: 0;
@@ -21828,6 +21831,24 @@ button.cabinet-nav-item {
 }
 @container (min-width: 520px) {
   .train-results-breakdown-name {
+    display: inline;
+  }
+}
+/* 5-пілюльний train5-рядок (.train-results-breakdown--wide,
+   train-results-shared.tsx: breakdown.length>4) — коротка назва
+   лишається прихованою (icon+рахунок, компактний режим) довше, до
+   ширшого контейнера (760px замість 520px): на 520-759px 5 пілюль із
+   короткою назвою ("Переклад"/"Пропуск" тощо) усе ще не влізають в
+   один рядок комфортно на desktop-ширині .train-results. Вищий
+   специфічність (.train-results-breakdown--wide + клас назви, 2
+   класи) перебиває загальне правило вище (1 клас) незалежно від
+   порядку — word-training (4 пілюлі, клас --wide ніколи не додається)
+   лишається на 520px-порозі без жодної зміни. */
+.train-results-breakdown--wide .train-results-breakdown-name {
+  display: none;
+}
+@container (min-width: 760px) {
+  .train-results-breakdown--wide .train-results-breakdown-name {
     display: inline;
   }
 }
@@ -21934,19 +21955,64 @@ button.cabinet-nav-item {
   opacity: 0.65;
 }
 
-/* "Додати до словника" (train5-finished-panel.tsx, крок 4) — та сама
-   .train-results-review/-review-item/-review-list розкладка вище
-   (plytki "Слова для повторення"), лише кожен рядок додатково несе
-   кнопку/пілюлю праворуч (.save-word-pill, уже існуючий клас) — тут
-   лише gap+flex-shrink:0 на самій кнопці, кольори цілком успадковані
-   від .save-word-pill (обидві теми вже визначені там). */
+/* "Додати до словника" (train5-finished-panel.tsx, крок 4, фікс — крок
+   4-б) — та сама .train-results-review база (заголовок+список), але
+   ВЛАСНА розкладка рядка, не плитка "Слова для повторення": слово БЕЗ
+   форсованого ellipsis (нормальний перенос, якщо справді не влізає),
+   переклад приглушеним кольором (.train-results-review-translation
+   вже дає opacity:0.65, без змін), кнопка праворуч на широкому рядку,
+   знизу — на вузькому ("stack... on phones" задачі, тут — вузький
+   КОНТЕЙНЕР, не viewport: той самий принцип, що решта цього екрана,
+   .train-results-secondary-row). .train5-add-words — ЦЕНТРОВАНА
+   колонка max-width 28rem (заголовок+список РІВНО тієї ж ширини, не
+   на всю картку) — задача прямо просить "heading aligned with it".
+   grid-template-columns тут завжди 1 (не 2, як "Слова для повторення"
+   на ширшому контейнері) — рядок із кнопкою потребує всієї ширини
+   колонки, не половини. */
+.train5-add-words {
+  align-items: center;
+  max-width: 28rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+.train5-add-words .train-results-review-title {
+  text-align: center;
+  width: 100%;
+}
+.train5-add-words .train-results-review-list {
+  width: 100%;
+  grid-template-columns: 1fr;
+}
 .train5-add-word-item {
-  justify-content: space-between;
-  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 14px;
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+}
+.train5-add-words .train-results-review-text {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  overflow-wrap: anywhere;
 }
 .train5-add-word-btn,
 .train5-add-word-done {
+  align-self: flex-start;
   flex-shrink: 0;
+}
+@container (min-width: 420px) {
+  .train5-add-word-item {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .train5-add-word-btn,
+  .train5-add-word-done {
+    align-self: auto;
+  }
 }
 .train5-add-all-link {
   align-self: center;
@@ -22009,6 +22075,18 @@ button.cabinet-nav-item {
   align-items: center;
   gap: 4px;
   margin-top: 16px;
+}
+/* .dictionary-context-toggle (глобальне правило, globals.css вище) несе
+   align-self:flex-start для свого звичайного контексту (ліва колонка
+   тексту слова) — тут, усередині ЦЕНТРОВАНОГО .train-results-save-error,
+   це перебивало align-items:center вище, лишаючи "Спробувати ще раз"
+   прилиплим до лівого краю, поки рядок помилки над ним лишався
+   центрованим (задача-фікс "error and retry alignment"). Вищий
+   специфічність (2 класи) перебиває загальне правило незалежно від
+   порядку — інші місця використання .dictionary-context-toggle поза
+   цим класом лишаються незмінними. */
+.train-results-save-error .dictionary-context-toggle {
+  align-self: center;
 }
 
 /* CTA-бар результатів — той самий .train-cta-bar клас, що й решта фічі

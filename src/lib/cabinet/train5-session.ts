@@ -308,3 +308,34 @@ export function selectAddableMistakeWords(words: Train5Word[]): Train5AddableWor
   }
   return out;
 }
+
+// --- Крок 4-фікс: payload для recordTrainingResults ----------------------
+
+export type Train5SaveResult = { savedWordId: string; correct: boolean };
+
+// Білдер payload'у для recordTrainingResults (train/actions.ts) — ЄДИНЕ
+// місце, що вирішує, які з відповідей сесії взагалі йдуть на статистику
+// словника (задача-фікс "SAVE FAILS"): лише слова з реальним savedWordId
+// (mistake-слово без збігу в словнику не має, куди писати) І без
+// дублів за savedWordId (keep-first — якщо той самий збережений запис
+// колись опиниться представлений двічі в одній сесії, другий запис
+// лише зіпсував би весь upsert-батч на сервері: Postgres ON CONFLICT DO
+// UPDATE кидає "cannot affect row a second time", коли один saved_word_id
+// трапляється в батчі більше разу, і ЦЯ помилка валить ВЕСЬ батч, не
+// лише дубльований рядок — саме так "Не вдалося зберегти результати"
+// показувався навіть при 10/10 правильних). train5-play-view.tsx
+// викликає ЦЮ функцію замість inline filter+map — результат, порожній
+// масив у тому числі, напряму підказує, чи варто кликати
+// recordTrainingResults взагалі (0 — ні, пропустити без помилки).
+export function buildTrain5SaveResults(results: { word: Train5Word; correct: boolean }[]): Train5SaveResult[] {
+  const seen = new Set<string>();
+  const out: Train5SaveResult[] = [];
+  for (const r of results) {
+    const id = r.word.savedWordId;
+    if (!id) continue;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ savedWordId: id, correct: r.correct });
+  }
+  return out;
+}

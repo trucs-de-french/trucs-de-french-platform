@@ -193,17 +193,45 @@ export async function recordTrainingResults(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "auth" };
 
-  const validated = validateResults(results);
-  if (!validated) return { ok: false, error: "validation" };
+  const validatedRaw = validateResults(results);
+  if (!validatedRaw) {
+    console.error("[recordTrainingResults] validation failed", {
+      count: Array.isArray(results) ? results.length : null,
+    });
+    return { ok: false, error: "validation" };
+  }
 
-  const wordIds = [...new Set(validated.map((r) => r.savedWordId))];
+  // Дедуп за savedWordId (keep-first) — ОСТАННЯ лінія захисту ПЕРЕД
+  // upsert: якщо той самий saved_word_id трапиться в одному батчі двічі
+  // (викликач надіслав дублікат — train5-session.ts/
+  // buildTrain5SaveResults уже сам дедупить на клієнті, це тут лише
+  // запасний варіант, не єдина лінія захисту), Postgres ON CONFLICT DO
+  // UPDATE кидає "cannot affect row a second time" на ВЕСЬ upsert —
+  // один зіпсований рядок валив би весь батч, включно з усіма
+  // правильними. "Тренувати мої слова" (єдине джерело слів на сесію,
+  // без дублів за конструкцією) це НІКОЛИ не зачіпає.
+  const seenWordIds = new Set<string>();
+  const validated = validatedRaw.filter((r) => {
+    if (seenWordIds.has(r.savedWordId)) return false;
+    seenWordIds.add(r.savedWordId);
+    return true;
+  });
+
+  const wordIds = [...seenWordIds];
 
   const { data: ownedRows, error: ownedError } = await supabase
     .from("saved_words")
     .select("id")
     .eq("user_id", user.id)
     .in("id", wordIds);
-  if (ownedError) return { ok: false, error: isUndefinedTableError(ownedError) ? "unavailable" : "db" };
+  if (ownedError) {
+    console.error("[recordTrainingResults] ownership lookup failed", {
+      code: ownedError.code,
+      message: ownedError.message,
+      wordCount: wordIds.length,
+    });
+    return { ok: false, error: isUndefinedTableError(ownedError) ? "unavailable" : "db" };
+  }
   const ownedIds = new Set((ownedRows ?? []).map((r) => r.id as string));
 
   const { data: existingRows, error: existingError } = await supabase
@@ -212,6 +240,11 @@ export async function recordTrainingResults(
     .eq("user_id", user.id)
     .in("saved_word_id", wordIds);
   if (existingError) {
+    console.error("[recordTrainingResults] existing stats lookup failed", {
+      code: existingError.code,
+      message: existingError.message,
+      wordCount: wordIds.length,
+    });
     return { ok: false, error: isUndefinedTableError(existingError) ? "unavailable" : "db" };
   }
   const existingByWordId = new Map(
@@ -241,7 +274,14 @@ export async function recordTrainingResults(
   const { error: upsertError } = await supabase
     .from(TRAINING_STATS_TABLE)
     .upsert(upsertRows, { onConflict: "user_id,saved_word_id" });
-  if (upsertError) return { ok: false, error: isUndefinedTableError(upsertError) ? "unavailable" : "db" };
+  if (upsertError) {
+    console.error("[recordTrainingResults] upsert failed", {
+      code: upsertError.code,
+      message: upsertError.message,
+      rowCount: upsertRows.length,
+    });
+    return { ok: false, error: isUndefinedTableError(upsertError) ? "unavailable" : "db" };
+  }
 
   // "Нових"/"слабких" чіпів на вході словника (train-entry-card.tsx) і
   // лічильника "Почати · N" на setup-екрані залежать від ЦІЄЇ таблиці
