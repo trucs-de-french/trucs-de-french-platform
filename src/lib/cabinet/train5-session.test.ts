@@ -3,15 +3,13 @@
 // npx tsx src/lib/cabinet/train5-session.test.ts
 import {
   buildTrain5Session,
+  dedupeMistakeCandidates,
   isTrain5Eligible,
-  selectMistakeItems,
-  summarizeTrain5Outcomes,
+  selectMistakeWords,
   TRAIN5_MAX_PER_TASK_PRIMARY,
-  type Train5MistakeCandidate,
-  type Train5Outcome,
-  type Train5Question,
+  type Train5MistakeWordCandidate,
+  type Train5Word,
 } from "./train5-session";
-import type { SessionWord } from "./word-training-session";
 
 let failures = 0;
 function assert(condition: boolean, label: string) {
@@ -31,42 +29,87 @@ function seededRng(seed: number): () => number {
   };
 }
 
-function words(n: number): SessionWord[] {
-  return Array.from({ length: n }, (_, i) => ({
-    id: `w${i}`,
-    word: `mot${i}`,
-    translation: `word${i}`,
-    partOfSpeech: null,
-    contextFr: null,
-    contextUk: null,
-  }));
+const ALPHA = "abcdefghijklmnopqrstuvwxyz";
+// 4-літерне слово "mot"+літера — завжди 4-14 літер (unscramble/
+// lettersMissing eligible), без пробілу/апострофа/дефіса, унікальне для
+// i<26 (достатньо для будь-якого тестового сценарію нижче).
+function wordAt(i: number): string {
+  return "mot" + ALPHA[i % 26];
 }
 
-function mistakes(spec: { taskId: string; count: number; taskType?: Train5MistakeCandidate["taskType"] }[]): Train5MistakeCandidate[] {
-  const out: Train5MistakeCandidate[] = [];
-  for (const { taskId, count, taskType = "letter_gaps" } of spec) {
-    for (let i = 0; i < count; i++) {
-      out.push({ taskId, itemId: `${taskId}-item${i}`, taskType, sceneId: "scene-1" });
-    }
+// errAt — ОКРЕМИЙ префікс (не "mot"+i%26, щоб жодна комбінація i/j не
+// давала той самий рядок, що wordAt(j) при i%26===j%26 — саме так
+// колись випадково зіткнулись "mota"(weak i=0) і те, що мало бути
+// "mistake"-словом на offset 1000, бо 1000%26===0%26) — mistakeWord
+// нижче завжди errAt, НІКОЛИ не збігається з wordAt навмисно.
+function errAt(i: number): string {
+  return "err" + ALPHA[i % 26];
+}
+
+// weakWord — завжди з перекладом+контекстом (eligible для БУДЬ-ЯКОГО з
+// 5 train5-типів, лише коли пул достатньо великий для 3 дистракторів
+// choice/reverseChoice).
+function weakWord(i: number, overrides: Partial<Train5Word> = {}): Train5Word {
+  const w = wordAt(i);
+  return {
+    key: w,
+    fr: w,
+    translation: `word${i}`,
+    pos: "nom",
+    contextFr: `J'aime ${w} beaucoup.`,
+    savedWordId: `sw${i}`,
+    source: "saved",
+    ...overrides,
+  };
+}
+
+function mistakeWord(
+  taskId: string,
+  i: number,
+  overrides: Partial<Train5MistakeWordCandidate> = {}
+): Train5MistakeWordCandidate {
+  const w = errAt(i);
+  return {
+    key: w,
+    fr: w,
+    translation: `errword${i}`,
+    pos: "nom",
+    contextFr: `Il regarde ${w} chaque jour.`,
+    savedWordId: null,
+    source: "mistake",
+    taskId,
+    ...overrides,
+  };
+}
+
+function weakWords(n: number): Train5Word[] {
+  return Array.from({ length: n }, (_, i) => weakWord(i));
+}
+
+function mistakeWords(spec: { taskId: string; count: number }[]): Train5MistakeWordCandidate[] {
+  const out: Train5MistakeWordCandidate[] = [];
+  let i = 0;
+  for (const { taskId, count } of spec) {
+    for (let k = 0; k < count; k++) out.push(mistakeWord(taskId, i++));
   }
   return out;
 }
 
-function countByKind(questions: Train5Question[]): { word: number; mistake: number } {
+function countBySource(questions: { word: Train5Word }[]): { saved: number; mistake: number } {
   return {
-    word: questions.filter((q) => q.kind === "word").length,
-    mistake: questions.filter((q) => q.kind === "mistake").length,
+    saved: questions.filter((q) => q.word.source === "saved").length,
+    mistake: questions.filter((q) => q.word.source === "mistake").length,
   };
 }
 
-function maxRun(questions: Train5Question[]): number {
+function maxRun(questions: { question: { type: string } }[]): number {
   let best = 0;
   let run = 0;
-  let lastKind: string | null = null;
+  let lastType: string | null = null;
   for (const q of questions) {
-    if (q.kind === lastKind) run++;
+    if (q.question.type === lastType) run++;
     else {
-      lastKind = q.kind;
+      lastType = q.question.type;
       run = 1;
     }
     best = Math.max(best, run);
@@ -83,94 +126,137 @@ assert(isTrain5Eligible(0, 1), "isTrain5Eligible: 1 mistake is eligible");
 {
   const r = buildTrain5Session([], [], seededRng(1));
   assert(r.questions.length === 0, "0/0: empty plan");
-  assert(r.wordCount === 0 && r.mistakeCount === 0, "0/0: counts zero");
+  assert(r.wordCount === 0, "0/0: wordCount zero");
 }
 {
-  const r = buildTrain5Session(words(3), [], seededRng(1));
-  assert(r.wordCount === 3 && r.mistakeCount === 0, "3 words/0 mistakes: 3+0");
-  assert(r.questions.length === 3, "3 words/0 mistakes: total 3, no padding");
+  const r = buildTrain5Session(weakWords(3), [], seededRng(1));
+  const counts = countBySource(r.questions);
+  assert(counts.saved === 3 && counts.mistake === 0, "3 weak/0 mistakes: 3+0");
+  assert(r.questions.length === 3, "3 weak/0 mistakes: total 3, no padding");
 }
 {
-  const r = buildTrain5Session([], mistakes([{ taskId: "t1", count: 12 }]), seededRng(1));
-  assert(r.wordCount === 0 && r.mistakeCount === 10, "0 words/12 mistakes: capped at 10");
-  assert(r.questions.length === 10, "0 words/12 mistakes: total capped at 10");
+  const r = buildTrain5Session([], mistakeWords([{ taskId: "t1", count: 12 }]), seededRng(1));
+  const counts = countBySource(r.questions);
+  assert(counts.saved === 0 && counts.mistake === 10, "0 weak/12 mistakes: capped at 10");
+  assert(r.questions.length === 10, "0 weak/12 mistakes: total capped at 10");
 }
 {
-  const r = buildTrain5Session(words(8), mistakes([{ taskId: "t1", count: 8 }]), seededRng(1));
-  assert(r.wordCount === 5 && r.mistakeCount === 5, "8 words/8 mistakes: 5+5");
+  const r = buildTrain5Session(weakWords(8), mistakeWords([{ taskId: "t1", count: 8 }]), seededRng(1));
+  const counts = countBySource(r.questions);
+  assert(counts.saved === 5 && counts.mistake === 5, "8 weak/8 mistakes: 5+5");
 }
 {
-  const r = buildTrain5Session(words(2), mistakes([{ taskId: "t1", count: 20 }]), seededRng(1));
-  assert(r.wordCount === 2 && r.mistakeCount === 8, "2 words/20 mistakes: 2+8");
+  const r = buildTrain5Session(weakWords(2), mistakeWords([{ taskId: "t1", count: 20 }]), seededRng(1));
+  const counts = countBySource(r.questions);
+  assert(counts.saved === 2 && counts.mistake === 8, "2 weak/20 mistakes: 2+8");
 }
 {
-  const r = buildTrain5Session(words(20), mistakes([{ taskId: "t1", count: 1 }]), seededRng(1));
-  assert(r.wordCount === 9 && r.mistakeCount === 1, "20 words/1 mistake: 9+1");
+  const r = buildTrain5Session(weakWords(20), mistakeWords([{ taskId: "t1", count: 1 }]), seededRng(1));
+  const counts = countBySource(r.questions);
+  assert(counts.saved === 9 && counts.mistake === 1, "20 weak/1 mistake: 9+1");
 }
 {
-  const r = buildTrain5Session(words(4), mistakes([{ taskId: "t1", count: 4 }]), seededRng(1));
-  assert(r.wordCount === 4 && r.mistakeCount === 4, "4 words/4 mistakes: 4+4");
-  assert(r.questions.length === 8, "4 words/4 mistakes: total 8, no padding");
+  const r = buildTrain5Session(weakWords(4), mistakeWords([{ taskId: "t1", count: 4 }]), seededRng(1));
+  const counts = countBySource(r.questions);
+  assert(counts.saved === 4 && counts.mistake === 4, "4 weak/4 mistakes: 4+4");
+  assert(r.questions.length === 8, "4 weak/4 mistakes: total 8, no padding");
 }
 
-// --- selectMistakeItems: max-2-per-task first pass ----------------------
+// --- selectMistakeWords: max-2-per-task first pass ----------------------
 {
-  // Задача C має 6 помилок, A і B по 1 — перший прохід не бере з C більше
-  // 2 (той самий ліміт, що round-robin капає), решту квоти (5) добирає
-  // другий прохід з C без обмеження.
-  const items = mistakes([
+  const candidates = mistakeWords([
     { taskId: "A", count: 1 },
     { taskId: "B", count: 1 },
     { taskId: "C", count: 6 },
   ]);
-  const selected = selectMistakeItems(items, 5, seededRng(7));
+  const selected = selectMistakeWords(candidates, 5, seededRng(7));
   const byTask = new Map<string, number>();
-  for (const it of selected) byTask.set(it.taskId, (byTask.get(it.taskId) ?? 0) + 1);
+  for (const c of selected) byTask.set(c.taskId, (byTask.get(c.taskId) ?? 0) + 1);
   assert(selected.length === 5, "max-2-per-task: selects full quota (5)");
   assert((byTask.get("A") ?? 0) <= TRAIN5_MAX_PER_TASK_PRIMARY, "max-2-per-task: A within first-pass cap");
   assert((byTask.get("B") ?? 0) <= TRAIN5_MAX_PER_TASK_PRIMARY, "max-2-per-task: B within first-pass cap");
   assert((byTask.get("C") ?? 0) > TRAIN5_MAX_PER_TASK_PRIMARY, "max-2-per-task: C exceeds 2 via second-pass top-up");
 }
 
-// --- interleave: no more than 2 consecutive same kind -------------------
+// --- dedupeMistakeCandidates: no duplicates between sources -------------
 {
-  const r = buildTrain5Session(words(5), mistakes([{ taskId: "t1", count: 5 }]), seededRng(3));
-  assert(maxRun(r.questions) <= 2, "interleave: equal 5/5 split never runs 3+ in a row");
-  const counts = countByKind(r.questions);
-  assert(counts.word === 5 && counts.mistake === 5, "interleave: 5/5 split preserved through interleaving");
+  // Те саме слово (той самий key) і слабке, і mistake — mistake-версія
+  // відкидається, не з'являється в сесії ДРУГИЙ раз.
+  const shared = wordAt(0);
+  const weak = [weakWord(0)]; // key === shared
+  const mistakeShared: Train5MistakeWordCandidate = {
+    key: shared,
+    fr: shared,
+    translation: "dup",
+    pos: "nom",
+    contextFr: null,
+    savedWordId: null,
+    source: "mistake",
+    taskId: "tDup",
+  };
+  const mistakeOther = mistakeWord("tOther", 1);
+  const deduped = dedupeMistakeCandidates(weak, [mistakeShared, mistakeOther]);
+  assert(deduped.length === 1 && deduped[0].key === mistakeOther.key, "dedupeMistakeCandidates: drops the mistake candidate sharing a key with a weak word");
+
+  const r = buildTrain5Session(weak, [mistakeShared, mistakeOther], seededRng(1));
+  const keys = r.questions.map((q) => q.word.key);
+  assert(new Set(keys).size === keys.length, "buildTrain5Session: no word key appears twice in the final session");
+  assert(r.questions.length === 2, "buildTrain5Session: deduped mistake candidate still leaves room for the other one (1 weak + 1 mistake)");
+}
+
+// --- interleave/declump: no more than 2 consecutive same type ----------
+{
+  const r = buildTrain5Session(weakWords(10), [], seededRng(3));
+  assert(maxRun(r.questions) <= 2, "declump: never more than 2 of the same question type in a row (10 weak words, all 5 types eligible)");
+}
+
+// --- type balancing: with enough eligible words, several types appear --
+{
+  const r = buildTrain5Session(weakWords(10), [], seededRng(5));
+  const types = new Set(r.questions.map((q) => q.question.type));
+  assert(types.size > 1, "type balancing: more than one question type appears across a fully-eligible 10-word session");
+}
+
+// --- words without translation: still eligible via unscramble/lettersMissing/gap, never choice/reverseChoice ---
+{
+  const noTranslation: Train5Word[] = [
+    weakWord(0, { translation: null }),
+    weakWord(1, { translation: null }),
+    weakWord(2, { translation: null }),
+  ];
+  const r = buildTrain5Session(noTranslation, [], seededRng(9));
+  assert(r.questions.length === 3, "no translation: all 3 words still produce a question (unscramble/lettersMissing/gap all work without translation)");
+  assert(
+    r.questions.every((q) => q.question.type !== "choice" && q.question.type !== "reverseChoice"),
+    "no translation: never assigned to choice/reverseChoice (both require a translation)"
+  );
+}
+
+// --- words without context: still eligible via unscramble/lettersMissing/choice/reverseChoice, never gap ---
+{
+  const noContext: Train5Word[] = [
+    weakWord(0, { contextFr: null }),
+    weakWord(1, { contextFr: null }),
+    weakWord(2, { contextFr: null }),
+  ];
+  const r = buildTrain5Session(noContext, [], seededRng(13));
+  assert(r.questions.length === 3, "no context: all 3 words still produce a question (unscramble/lettersMissing/choice/reverseChoice all work without context)");
+  assert(
+    r.questions.every((q) => q.question.type !== "gap"),
+    "no context: never assigned to gap (requires contextFr containing the word)"
+  );
 }
 
 // --- determinism ---------------------------------------------------------
 {
-  const w = words(8);
-  const m = mistakes([
+  const w = weakWords(8);
+  const m = mistakeWords([
     { taskId: "t1", count: 4 },
     { taskId: "t2", count: 4 },
   ]);
   const r1 = buildTrain5Session(w, m, seededRng(42));
   const r2 = buildTrain5Session(w, m, seededRng(42));
   assert(JSON.stringify(r1) === JSON.stringify(r2), "determinism: same seed gives identical plan");
-}
-
-// --- summarizeTrain5Outcomes ---------------------------------------------
-{
-  const outcomes: Train5Outcome[] = [
-    { kind: "word", wordId: "w1", correct: true },
-    { kind: "word", wordId: "w2", correct: false },
-    { kind: "mistake", taskId: "t1", itemId: "0", correctFirstTry: true },
-    { kind: "mistake", taskId: "t1", itemId: "1", correctFirstTry: false },
-    { kind: "mistake", taskId: "t2", itemId: "0", correctFirstTry: null },
-  ];
-  const summary = summarizeTrain5Outcomes(outcomes);
-  assert(summary.wordsCorrect === 1 && summary.wordsTotal === 2, "summarize: words 1/2");
-  assert(summary.mistakesCorrected === 1 && summary.mistakesTotal === 3, "summarize: mistakes 1/3 (skip counted in total, not corrected)");
-}
-{
-  const summary = summarizeTrain5Outcomes([]);
-  assert(
-    summary.wordsCorrect === 0 && summary.wordsTotal === 0 && summary.mistakesCorrected === 0 && summary.mistakesTotal === 0,
-    "summarize: empty outcomes -> all zero"
-  );
 }
 
 if (failures > 0) {

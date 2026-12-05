@@ -9,6 +9,9 @@ import {
   buildTypeBreakdown,
   cardsEligible,
   findGapMatch,
+  lettersMissingEligible,
+  lettersMissingHiddenIndices,
+  reverseChoiceEligible,
   scrambleWord,
   selectWordsByIds,
   unscrambleEligible,
@@ -184,7 +187,7 @@ assert(
   const words40 = Array.from({ length: 40 }, (_, i) => makeBalancedWord(i));
   const { questions, skippedCount } = buildSession(words40, ["cards", "choice", "unscramble", "gap"], seededRng(11));
   assert(questions.length === 40 && skippedCount === 0, "buildSession: all 4 types enabled, nothing skipped on a fully-eligible set");
-  const usage = { cards: 0, choice: 0, unscramble: 0, gap: 0 };
+  const usage = { cards: 0, choice: 0, unscramble: 0, gap: 0, lettersMissing: 0, reverseChoice: 0 };
   for (const q of questions) usage[q.type]++;
   assert(
     usage.cards > 0 && usage.choice > 0 && usage.unscramble > 0 && usage.gap > 0,
@@ -347,6 +350,68 @@ assert(accuracyBand(10, 10) === "high", "accuracyBand: 100% -> high");
   assert(selected.length === 2, "selectWordsByIds: keeps only matching ids, ignores unknown ids");
   assert(selected.every((w) => w.id === "2" || w.id === "3"), "selectWordsByIds: correct subset");
   assert(selectWordsByIds(words, []).length === 0, "selectWordsByIds: empty ids -> empty subset");
+}
+
+// --- lettersMissing: eligibility (train5-session.ts) -------------------
+{
+  assert(lettersMissingEligible(word({ id: "1", word: "chocolat" })) === "chocolat", "lettersMissingEligible: same rule as unscramble, strips no article here");
+  assert(lettersMissingEligible(word({ id: "2", word: "le chat" })) === "chat", "lettersMissingEligible: article stripped, same as unscramble");
+  assert(lettersMissingEligible(word({ id: "3", word: "qu'il" })) === null, "lettersMissingEligible: apostrophe inside core -> ineligible");
+  assert(lettersMissingEligible(word({ id: "4", word: "grand-mère" })) === null, "lettersMissingEligible: hyphen inside word -> ineligible");
+  assert(lettersMissingEligible(word({ id: "5", word: "au" })) === null, "lettersMissingEligible: too short (<4) -> ineligible");
+}
+
+// --- lettersMissing: hidden-letter selection ----------------------------
+{
+  // "chocolat" (8 літер) — 30% ≈ 2.4, round -> 2, в межах [1,3].
+  const hidden = lettersMissingHiddenIndices("chocolat", seededRng(30));
+  assert(hidden.length === 2, `lettersMissingHiddenIndices: ~30% of 8 letters -> 2 hidden (got ${hidden.length})`);
+  assert(!hidden.includes(0), "lettersMissingHiddenIndices: never hides the first letter");
+
+  // 4-літерне слово -> round(4*0.3)=1, мінімум 1.
+  assert(lettersMissingHiddenIndices("chat", seededRng(31)).length === 1, "lettersMissingHiddenIndices: 4-letter word hides exactly 1 (min 1, ~30%)");
+
+  // 14-літерне слово -> round(14*0.3)=4, капається до 3 (максимум).
+  assert(lettersMissingHiddenIndices("anticonstitut", seededRng(32)).length === 3, "lettersMissingHiddenIndices: capped at 3 even when 30% would be more");
+
+  // Акцентована літера НЕ на першій позиції (ê, індекс 1) — ніколи серед
+  // прихованих, навіть коли це єдиний можливий кандидат поряд з іншими.
+  const withAccent = "pêche"; // p-ê-c-h-e
+  const accentHidden = lettersMissingHiddenIndices(withAccent, seededRng(34));
+  assert(!accentHidden.includes(1), "lettersMissingHiddenIndices: never hides an accented letter even mid-word");
+  assert(
+    accentHidden.every((i) => /^[A-Za-z]$/.test(Array.from(withAccent)[i])),
+    "lettersMissingHiddenIndices: every hidden index is a plain (non-accented) ASCII letter"
+  );
+
+  // Детермінізм — той самий seed дає той самий результат.
+  const a = lettersMissingHiddenIndices("chocolat", seededRng(35));
+  const b = lettersMissingHiddenIndices("chocolat", seededRng(35));
+  assert(JSON.stringify(a) === JSON.stringify(b), "lettersMissingHiddenIndices: deterministic with the same rng seed");
+
+  // Немає жодної придатної позиції (усе — одна літера, занадто коротке
+  // для eligible взагалі, тут напряму на функції) -> порожній масив.
+  assert(lettersMissingHiddenIndices("a", seededRng(36)).length === 0, "lettersMissingHiddenIndices: no eligible position -> empty array");
+}
+
+// --- reverseChoice: eligibility ------------------------------------------
+{
+  assert(reverseChoiceEligible(word({ id: "1", word: "chat", translation: "cat" })) === true, "reverseChoiceEligible: has translation -> eligible (same as cardsEligible)");
+  assert(reverseChoiceEligible(word({ id: "2", word: "chat", translation: null })) === false, "reverseChoiceEligible: no translation -> ineligible");
+  assert(reverseChoiceEligible(word({ id: "3", word: "chat", translation: "   " })) === false, "reverseChoiceEligible: blank translation -> ineligible");
+
+  // Дистрактори — ТОЙ САМИЙ buildGapOptions, що gap (за .word пулу, не
+  // .translation) — переконуємось, що він справді придатний для цього:
+  // малий пул (лише 2 інших слова) -> 3 варіанти; порожній пул -> null.
+  const target = word({ id: "4", word: "chat", translation: "cat", partOfSpeech: "nom" });
+  const pool = [
+    target,
+    word({ id: "5", word: "chien", translation: "dog", partOfSpeech: "nom" }),
+    word({ id: "6", word: "souris", translation: "mouse", partOfSpeech: "nom" }),
+  ];
+  const options = buildGapOptions(target.word, target, pool, seededRng(37));
+  assert(!!options && options.length === 3 && options.includes("chat"), "reverseChoice distractors: buildGapOptions reused directly on the French word gives 3 options incl. correct");
+  assert(buildGapOptions(target.word, target, [target], seededRng(38)) === null, "reverseChoice distractors: empty pool -> ineligible");
 }
 
 if (failures > 0) {

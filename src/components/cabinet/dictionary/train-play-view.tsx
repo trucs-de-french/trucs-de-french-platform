@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, ArrowLeft, Layers, Languages, Shuffle, AlignLeft } from "lucide-react";
+import { X, ArrowLeft, Layers, Languages, Shuffle, AlignLeft, SpellCheck, ArrowLeftRight } from "lucide-react";
 import { t } from "@/lib/i18n/t";
 import type { MessageKey } from "@/lib/i18n/messages/uk";
 import type { UiLang } from "@/lib/ui/product-lang";
@@ -41,11 +41,18 @@ export type TrainSetupParams = {
 // копія навмисно — звідти не експортується, а переносити цілий масив
 // сюди заради 4 іконок не варто) — для рядків "Слова для повторення" на
 // екрані результатів.
+// lettersMissing/reverseChoice (train5-session.ts) — ЦЕЙ екран їх
+// ніколи не рендерить (enabledTypes тут завжди ⊆ QUESTION_TYPES, старий
+// словник), запис лише щоб Record<QuestionType, ...> типово покривав
+// ширший QuestionType union — "Слова для повторення" нижче все одно
+// ніколи не покаже ці два типи.
 const TYPE_ICON: Record<QuestionType, typeof Layers> = {
   cards: Layers,
   choice: Languages,
   unscramble: Shuffle,
   gap: AlignLeft,
+  lettersMissing: SpellCheck,
+  reverseChoice: ArrowLeftRight,
 };
 
 // Короткі назви лише для пілюль розбивки на екрані результатів (рядок
@@ -57,6 +64,8 @@ const SHORT_TYPE_KEY: Record<QuestionType, MessageKey> = {
   choice: "cabinet.dictionary.train.results.shortChoice",
   unscramble: "cabinet.dictionary.train.results.shortUnscramble",
   gap: "cabinet.dictionary.train.results.shortGap",
+  lettersMissing: "cabinet.dictionary.train.results.shortLettersMissing",
+  reverseChoice: "cabinet.dictionary.train.results.shortReverseChoice",
 };
 
 const ENCOURAGEMENT_KEY: Record<AccuracyBand, MessageKey> = {
@@ -113,6 +122,13 @@ export function TrainPlayView({
   const [flipped, setFlipped] = useState(false);
   const [cardKnown, setCardKnown] = useState<boolean | null>(null);
   const [ukExpanded, setUkExpanded] = useState(false);
+  // lettersMissing (train-question-block.tsx) — ЦЕЙ екран (enabledTypes
+  // завжди ⊆ QUESTION_TYPES, word-training-session.ts) ніколи не
+  // отримує питання цього типу, тож стан тут ніколи фактично не
+  // використовується — лишається лише для структурної сумісності з
+  // TrainWordQuestionCard (спільний компонент, той самий пропс для
+  // обох викликачів).
+  const [letterAnswers, setLetterAnswers] = useState<string[]>([]);
   const [results, setResults] = useState<Result[]>([]);
   const optionRefs = useRef<HTMLButtonElement[]>([]);
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -502,6 +518,8 @@ export function TrainPlayView({
         onCheck={handleCheck}
         onNext={handleNext}
         lastCorrect={results[results.length - 1]?.correct}
+        letterAnswers={letterAnswers}
+        setLetterAnswers={setLetterAnswers}
       />
 
       <div className="train-cta-bar">

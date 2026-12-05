@@ -34,18 +34,7 @@ export type PracticeCheckResponse = {
 // той самий принцип, що useExerciseCheck, щоб картка "Робота над
 // помилками" (review.remainingItemIds/failedAttempts, серверна модель)
 // оновилась без перезавантаження сторінки.
-// refreshAfterCheck (задача "Тренування 5 хв", крок 3) — за замовчуванням
-// true (звичайна практика "Робота над помилками" лишається байтово
-// незмінною: router.refresh() після КОЖНОГО check(), той самий принцип,
-// що й завжди, щоб серверна модель remainingItemIds/failedAttempts на
-// сторінці одразу оновилась). train5-play-view.tsx передає false — сесія
-// рендериться ЛИШЕ з клієнтського session-стану (buildTrain5Session,
-// useEffect+builtRef), не зі server-пропсів сторінки/cabinet-layout, тож
-// router.refresh() там нічого корисного не оновлює, лише зайвий RSC-рефетч
-// і ризик зіткнутись з фокус/visibility-рефрешем нижче посеред сесії
-// (useEffect там теж вимкнений для цього ж hook-інстансу, той самий прапор).
-export function usePracticeCheck(taskId: string, options?: { refreshAfterCheck?: boolean }) {
-  const refreshAfterCheck = options?.refreshAfterCheck ?? true;
+export function usePracticeCheck(taskId: string) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +55,7 @@ export function usePracticeCheck(taskId: string, options?: { refreshAfterCheck?:
         throw new Error(body.error ?? "Помилка перевірки");
       }
       const result = (await res.json()) as PracticeCheckResponse;
-      if (refreshAfterCheck) router.refresh();
+      router.refresh();
       return result;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Помилка перевірки");
@@ -132,15 +121,6 @@ export function usePracticeCheck(taskId: string, options?: { refreshAfterCheck?:
   // перезапускають цей самий цикл (той самий router.refresh()-less
   // reveal(), що вже виправлено в задачі "flicker").
   useEffect(() => {
-    // refreshAfterCheck:false (train5-play-view.tsx) — сесія тримає весь
-    // свій стан у клієнті (buildTrain5Session), а не в серверних пропсах
-    // сторінки: router.refresh() тут скинув би лише НЕпотрібне (сторінка
-    // й так не залежить від remainingItemIds server-side), ризикуючи
-    // замінити серверні пропси (weakWords/mistakeItems/taskConfigs) на
-    // свіжі під час активної сесії — session-стан сам лишається
-    // незмінним (useState, не похідним від пропсів), але задача прямо
-    // просить не допускати цей рефреш узагалі в цьому режимі.
-    if (!refreshAfterCheck) return;
     function maybeRefresh() {
       if (document.visibilityState !== "visible") return;
       if (pending || Object.values(revealPending).some(Boolean)) return;
@@ -155,7 +135,7 @@ export function usePracticeCheck(taskId: string, options?: { refreshAfterCheck?:
       window.removeEventListener("focus", maybeRefresh);
       document.removeEventListener("visibilitychange", maybeRefresh);
     };
-  }, [router, pending, revealPending, refreshAfterCheck]);
+  }, [router, pending, revealPending]);
 
   return { check, pending, error, reveal, revealed, revealPending };
 }

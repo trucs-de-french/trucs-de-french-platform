@@ -23,6 +23,8 @@ export const TRAIN_TYPE_CHIP_KEY: Record<Question["type"], MessageKey> = {
   choice: "cabinet.dictionary.train.setup.exercise.translationChoice.name",
   unscramble: "cabinet.dictionary.train.setup.exercise.unscramble.name",
   gap: "cabinet.dictionary.train.setup.exercise.sentenceGap.name",
+  lettersMissing: "cabinet.dictionary.train.setup.exercise.lettersMissing.name",
+  reverseChoice: "cabinet.dictionary.train.setup.exercise.reverseChoice.name",
 };
 
 export type TrainQuestionPhase = "answering" | "checked";
@@ -89,6 +91,8 @@ export function TrainWordQuestionCard({
   onCheck,
   onNext,
   lastCorrect,
+  letterAnswers,
+  setLetterAnswers,
 }: {
   lang: UiLang;
   question: Question;
@@ -109,6 +113,10 @@ export function TrainWordQuestionCard({
   // results[results.length-1]?.correct — для рядка фідбеку нижче, той
   // самий принцип, що раніше в train-play-view.tsx.
   lastCorrect: boolean | undefined;
+  // lettersMissing — по одному символу на hiddenIndex (той самий порядок,
+  // що question.hiddenIndices), не задіяні іншими типами.
+  letterAnswers: string[];
+  setLetterAnswers: (value: string[]) => void;
 }) {
   return (
     <>
@@ -120,7 +128,7 @@ export function TrainWordQuestionCard({
           if (e.key !== "Enter") return;
           if (phase === "checked") {
             onNext();
-          } else if (question.type === "unscramble") {
+          } else if (question.type === "unscramble" || question.type === "lettersMissing") {
             // choice/gap уже самі обробляють Enter у своєму radiogroup
             // (handleTrainOptionsKeyDown) і зупиняють сплив раніше, ніж
             // стан фази в ЦЬОМУ замиканні встигає побачити зміну — тож
@@ -192,6 +200,80 @@ export function TrainWordQuestionCard({
             <div
               role="radiogroup"
               aria-label={t(lang, "cabinet.dictionary.train.setup.exercise.translationChoice.name")}
+              className="train-options"
+              onKeyDown={(e) =>
+                handleTrainOptionsKeyDown(e, question.options, { phase, selected, setSelected, optionRefs, onCheck })
+              }
+            >
+              {question.options.map((opt, i) => (
+                <button
+                  key={opt}
+                  ref={(el) => {
+                    if (el) optionRefs.current[i] = el;
+                  }}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected === opt}
+                  disabled={phase === "checked"}
+                  onClick={() => phase === "answering" && setSelected(opt)}
+                  className={optionClass(opt, selected, phase, question.correctAnswer)}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {question.type === "lettersMissing" && (
+          <div className="train-unscramble">
+            <div className="flex flex-wrap items-center justify-center letter-tile-row-gap">
+              {question.prefix && (
+                <span className="letter-tile-font letter-group-item whitespace-nowrap">{question.prefix}</span>
+              )}
+              {Array.from(question.core).map((ch, i) => {
+                const hiddenAt = question.hiddenIndices.indexOf(i);
+                if (hiddenAt === -1) {
+                  return (
+                    <span key={i} className="letter-tile-font letter-group-item whitespace-nowrap">
+                      {ch}
+                    </span>
+                  );
+                }
+                const isCorrect =
+                  phase === "checked" &&
+                  (letterAnswers[hiddenAt] ?? "").trim().toLowerCase() === ch.toLowerCase();
+                return (
+                  <input
+                    key={i}
+                    maxLength={1}
+                    value={letterAnswers[hiddenAt] ?? ""}
+                    onChange={(e) => {
+                      const next = [...letterAnswers];
+                      next[hiddenAt] = e.target.value;
+                      setLetterAnswers(next);
+                    }}
+                    disabled={phase === "checked"}
+                    className={`letter-tile-cell letter-tile-font letter-group-item border text-center shadow-[0_2px_8px_rgba(184,144,47,0.15)] dark:shadow-sm transition-colors ${
+                      phase === "checked"
+                        ? isCorrect
+                          ? "border-green-500 bg-green-50 dark:border-[var(--field-correct-border)] dark:bg-[var(--field-correct-bg)] dark:text-[var(--field-correct-ink)]"
+                          : "border-red-500 bg-red-50 dark:border-[var(--field-wrong-border)] dark:bg-[var(--field-wrong-bg)] dark:text-[var(--field-wrong-ink)]"
+                        : "exercise-field glass-gap-shadow border-[rgba(217,183,101,0.55)] bg-white hover:bg-neutral-50"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {question.type === "reverseChoice" && (
+          <div className="train-choice">
+            <p className="train-choice-word">{question.translation}</p>
+            <div
+              role="radiogroup"
+              aria-label={t(lang, "cabinet.dictionary.train.setup.exercise.reverseChoice.name")}
               className="train-options"
               onKeyDown={(e) =>
                 handleTrainOptionsKeyDown(e, question.options, { phase, selected, setSelected, optionRefs, onCheck })
@@ -300,7 +382,12 @@ export function TrainWordQuestionCard({
             {lastCorrect
               ? t(lang, "cabinet.dictionary.train.play.correct")
               : t(lang, "cabinet.dictionary.train.play.correctAnswerWas", {
-                  answer: question.type === "unscramble" ? question.answer : question.correctAnswer,
+                  answer:
+                    question.type === "unscramble"
+                      ? question.answer
+                      : question.type === "lettersMissing"
+                        ? question.prefix + question.core
+                        : question.correctAnswer,
                 })}
           </p>
         )}

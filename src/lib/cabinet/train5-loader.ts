@@ -1,60 +1,66 @@
-// "Тренування 5 хв" — серверний завантажувач кандидатів для обох джерел
-// (train5-session.ts, крок 1). Жодної побудови сесії тут — лише дані,
-// той самий поділ, що word-training.ts (чисте)/train/actions.ts
-// (серверне) чи mistakes-overview.ts (чисте)/page.tsx (серверне).
+// "Тренування 5 хв" — серверний завантажувач слів для обох джерел
+// (train5-session.ts). Задача-редизайн "10 words, each word gets ONE
+// small question" — попередня версія (44a763e/3a99335) віддавала ЗАДАЧІ
+// (task configs) для рендеру цілих letter_gaps/letter_rearrangement
+// компонентів; тепер натомість тут САМЕ ТУТ витягуються окремі СЛОВА
+// (Train5Word, train5-session.ts) із конфігів цих задач — жоден
+// task-компонент у сесії більше не монтується.
 //
 // Слабкі слова: ТІ САМІ два запити (saved_words + word_training_stats),
-// що loadOwnWordsWithStats у train/actions.ts (приватна функція того
-// файлу — не експортована, тож тут окрема копія запитів, НЕ окрема
-// копія ПРАВИЛА "weak": isWeak/TRAINING_WEAK_ACCURACY_THRESHOLD
-// (word-training.ts) імпортовані, не продубльовані). Придатність слова
-// для бодай ОДНОГО типу питання (cards/choice/unscramble/gap) —
-// countEligibleWords (word-training-session.ts), та сама функція, що
-// рахує "Почати · N слів" на setup-екрані словника — не нова перевірка.
+// що loadOwnWordsWithStats у train/actions.ts — і ТУТ ЖЕ, одним запитом
+// saved_words, будується wordByKey (УСІ слова студента, не лише слабкі)
+// для матчингу mistake-слів нижче (задача, п.1): один запит
+// обслуговує обидва джерела, другого запиту saved_words не потрібно.
 //
-// Відкриті помилки: обмежено 2 "слово-рівневими" типами (letter_gaps/
-// letter_rearrangement — задача-відкат "mistake questions too big for
-// 5 min", train5-session.ts: один елемент цих двох типів = одне слово,
-// на відміну від попередньої версії з 4 речення-рівневими типами) ДО
-// запиту RPC get_mistake_correction_state — на відміну від повного
-// списку /cabinet/mistakes (page.tsx: RPC на КОЖНУ задачу з помилкою
-// серед 15 включених типів), тут RPC лише на задачі цих 2 типів.
-// buildErrorReviewEntry (error-review.ts) — та сама функція групування,
-// що й там, не копія.
+// Mistake-слова: ЛИШЕ зі слово-рівневих типів (letter_gaps/
+// letter_rearrangement — один remainingItemId у них рівно одне слово).
+// aggregateWrongItems (error-review.ts) викликається НАПРЯМУ (не
+// buildErrorReviewEntry+get_mistake_correction_state RPC, як у
+// попередній версії): wrongItemIds, що ця функція повертає, УЖЕ є
+// повним історичним набором "було неправильним" (НЕ віднімає
+// mistake_corrections) — саме це дає "remaining AND corrected" без
+// додаткового RPC-запиту (задача, п.1: кореговані слова — зайве
+// повторення, не виключаються). progress.score===100 більше НЕ
+// перевіряється: той фільтр раніше виключав задачу, яку студент зрештою
+// здав на 100% — але саме такі задачі містять слова, що БУЛИ
+// неправильними і тепер виправлені, а це рівно те, що ми хочемо
+// включити — лишати стару перевірку означало б систематично втрачати
+// "corrected"-слова.
 import { createClient } from "@/lib/supabase/server";
-import { rowToSavedWord } from "@/lib/cabinet/saved-words";
+import { rowToSavedWord, computeWordKey, type SavedWord } from "@/lib/cabinet/saved-words";
 import { isWeak, type WordTrainingStats } from "@/lib/cabinet/word-training";
-import { QUESTION_TYPES, countEligibleWords, type SessionWord } from "@/lib/cabinet/word-training-session";
-import { buildErrorReviewEntry, type MistakeRowLike } from "@/lib/exercises/error-review";
-import { sanitizeConfigForStudent } from "@/lib/exercises/sanitize";
-import type { Train5EasyTaskType, Train5MistakeCandidate } from "./train5-session";
+import { aggregateWrongItems, type MistakeRowLike } from "@/lib/exercises/error-review";
+import type { LetterGapsConfig, LetterRearrangementConfig } from "@/lib/exercises/types";
+import type { Train5Word, Train5MistakeWordCandidate } from "./train5-session";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 const MAX_WORDS = 1000;
 const MAX_MISTAKE_ROWS = 500;
 
-const EASY_TASK_TYPES = new Set<Train5EasyTaskType>(["letter_gaps", "letter_rearrangement"]);
+type WordLevelTaskType = "letter_gaps" | "letter_rearrangement";
+const WORD_LEVEL_TASK_TYPES = new Set<WordLevelTaskType>(["letter_gaps", "letter_rearrangement"]);
 
 function isUndefinedTableError(error: { code?: string } | null): boolean {
   return error?.code === "42P01";
 }
 
-function toSessionWord(w: { id: string; word: string; translation: string | null; partOfSpeech: SessionWord["partOfSpeech"]; contextFr: string | null; contextUk: string | null }): SessionWord {
-  return {
-    id: w.id,
-    word: w.word,
-    translation: w.translation,
-    partOfSpeech: w.partOfSpeech,
-    contextFr: w.contextFr,
-    contextUk: w.contextUk,
-  };
-}
+type SavedWordsLoad = {
+  // Усі слова студента (не лише слабкі) — для матчингу mistake-слів,
+  // ключ — той самий computeWordKey (saved-words.ts: trim+lowercase+
+  // прибраний провідний артикль; той самий ключ, що унікальний індекс
+  // saved_words_user_source_word_key), не окрема нормалізація тут.
+  byKey: Map<string, SavedWord>;
+  // Слабкі — Train5Word, уже відсортовані від найслабшого (зростання
+  // точності correct/attempts; lastCorrect===false без інших спроб
+  // трактується як точність 0 — найслабше).
+  weakWords: Train5Word[];
+};
 
 // word_training_stats може ще не існувати (0070 не застосована вручну,
 // той самий факт, що train/actions.ts) — тоді просто немає статистики:
-// жодне слово не "weak" (isWeak(undefined) === false), не помилка.
-async function loadWeakWords(supabase: SupabaseClient, userId: string): Promise<SessionWord[]> {
+// жодне слово не "weak" (isWeak(undefined) === false).
+async function loadSavedWords(supabase: SupabaseClient, userId: string): Promise<SavedWordsLoad> {
   const { data: wordRows, error: wordsError } = await supabase
     .from("saved_words")
     .select("*")
@@ -62,7 +68,11 @@ async function loadWeakWords(supabase: SupabaseClient, userId: string): Promise<
     .limit(MAX_WORDS);
   if (wordsError) throw wordsError;
   const words = (wordRows ?? []).map(rowToSavedWord);
-  if (words.length === 0) return [];
+
+  const byKey = new Map<string, SavedWord>();
+  for (const w of words) byKey.set(w.wordKey, w);
+
+  if (words.length === 0) return { byKey, weakWords: [] };
 
   const { data: statsRows, error: statsError } = await supabase
     .from("word_training_stats")
@@ -80,26 +90,34 @@ async function loadWeakWords(supabase: SupabaseClient, userId: string): Promise<
     };
   }
 
-  const allSessionWords = words.map(toSessionWord);
-  const weak = allSessionWords.filter((sw) => isWeak(statsByWordId[sw.id]));
-  // countEligibleWords очікує масив — викликаємо на одному слові за раз,
-  // ТОЙ САМИЙ детермінований rng (0.5), що setup-екран словника вживає
-  // для лічильника "Почати · N" (не впливає на сам вердикт eligible,
-  // лише на порядок дистракторів усередині, задокументовано там).
-  return weak.filter((sw) => countEligibleWords([sw], QUESTION_TYPES, () => 0.5, allSessionWords) > 0);
+  function accuracy(stats: WordTrainingStats): number {
+    if (stats.attempts === 0) return stats.lastCorrect === false ? 0 : 1;
+    return stats.correct / stats.attempts;
+  }
+
+  const weakWords = words
+    .filter((w) => isWeak(statsByWordId[w.id]))
+    .sort((a, b) => accuracy(statsByWordId[a.id]) - accuracy(statsByWordId[b.id]))
+    .map((w): Train5Word => ({
+      key: w.wordKey,
+      fr: w.word,
+      translation: w.translation,
+      pos: w.partOfSpeech,
+      contextFr: w.contextFr,
+      savedWordId: w.id,
+      source: "saved",
+    }));
+
+  return { byKey, weakWords };
 }
 
-type EasyMistakeLoadResult = {
-  items: Train5MistakeCandidate[];
-  // Санітизований config (sanitizeConfigForStudent, той самий, що
-  // error-review-block.tsx/ErrorReviewEntryData.config чи звичайна
-  // сторінка сцени) — ЛИШЕ на taskId, що реально дав бодай один
-  // remainingItemId нижче (не на всі easyTasks), тож клієнт отримує
-  // config рівно для задач, що насправді зʼявляться в сесії.
-  taskConfigs: Record<string, Record<string, unknown>>;
-};
+type ConfigWordLike = { word: string; hintType: "definition" | "sentence"; hintText: string };
 
-async function loadEasyMistakeItems(supabase: SupabaseClient, userId: string): Promise<EasyMistakeLoadResult> {
+async function loadMistakeWordCandidates(
+  supabase: SupabaseClient,
+  userId: string,
+  savedByKey: Map<string, SavedWord>
+): Promise<Train5MistakeWordCandidate[]> {
   const { data: mistakeRows, error: mistakesError } = await supabase
     .from("mistakes")
     .select("task_id, ai_feedback, created_at")
@@ -107,102 +125,80 @@ async function loadEasyMistakeItems(supabase: SupabaseClient, userId: string): P
     .order("created_at", { ascending: false })
     .limit(MAX_MISTAKE_ROWS);
   if (mistakesError) throw mistakesError;
-  if (!mistakeRows || mistakeRows.length === 0) return { items: [], taskConfigs: {} };
+  if (!mistakeRows || mistakeRows.length === 0) return [];
 
   const taskIds = [...new Set(mistakeRows.map((m) => m.task_id))];
 
-  const { data: taskRows, error: tasksError } = await supabase
-    .from("tasks")
-    .select("id, type, config, scene_id, task_group_id")
-    .in("id", taskIds);
+  const { data: taskRows, error: tasksError } = await supabase.from("tasks").select("id, type, config").in("id", taskIds);
   if (tasksError) throw tasksError;
 
-  const easyTasks = (taskRows ?? []).filter((t) => EASY_TASK_TYPES.has(t.type as Train5EasyTaskType));
-  if (easyTasks.length === 0) return { items: [], taskConfigs: {} };
-  const easyTaskIds = easyTasks.map((t) => t.id);
-
-  const groupIds = [...new Set(easyTasks.map((t) => t.task_group_id).filter((id): id is string => !!id))];
-  const { data: groupRows, error: groupsError } = groupIds.length
-    ? await supabase.from("task_groups").select("id, scene_id").in("id", groupIds)
-    : { data: [], error: null };
-  if (groupsError) throw groupsError;
-  const groupSceneById = new Map((groupRows ?? []).map((g) => [g.id, g.scene_id as string | null]));
-
-  const { data: progressRows, error: progressError } = await supabase
-    .from("progress")
-    .select("task_id, score")
-    .eq("user_id", userId)
-    .in("task_id", easyTaskIds);
-  if (progressError) throw progressError;
-  const latestScoreByTask = new Map((progressRows ?? []).map((p) => [p.task_id, p.score]));
+  const wordLevelTasks = (taskRows ?? []).filter((t) => WORD_LEVEL_TASK_TYPES.has(t.type as WordLevelTaskType));
+  if (wordLevelTasks.length === 0) return [];
+  const wordLevelTaskIdSet = new Set(wordLevelTasks.map((t) => t.id));
 
   const mistakeRowsByTask = new Map<string, MistakeRowLike[]>();
-  const easyTaskIdSet = new Set(easyTaskIds);
   for (const m of mistakeRows) {
-    if (!easyTaskIdSet.has(m.task_id)) continue;
+    if (!wordLevelTaskIdSet.has(m.task_id)) continue;
     const arr = mistakeRowsByTask.get(m.task_id) ?? [];
     arr.push({ createdAt: m.created_at, detail: m.ai_feedback });
     mistakeRowsByTask.set(m.task_id, arr);
   }
 
-  // Один RPC на задачу — лише серед easyTaskIds (НЕ серед усіх 15
-  // включених типів, як повний список /cabinet/mistakes) — найдорожча
-  // частина, свідомо звужена фільтром типу ДО цього виклику, не після.
-  const correctionResults = await Promise.all(
-    easyTaskIds.map((id) => supabase.rpc("get_mistake_correction_state", { p_user_id: userId, p_task_id: id }))
-  );
-  const correctionByTask = new Map(easyTaskIds.map((id, i) => [id, correctionResults[i]]));
+  const candidates: Train5MistakeWordCandidate[] = [];
+  for (const task of wordLevelTasks) {
+    const config = task.config as (LetterGapsConfig | LetterRearrangementConfig) | null;
+    const configWords = (config?.words ?? []) as ConfigWordLike[];
+    if (configWords.length === 0) continue;
 
-  const items: Train5MistakeCandidate[] = [];
-  const taskConfigs: Record<string, Record<string, unknown>> = {};
-  for (const task of easyTasks) {
-    if (latestScoreByTask.get(task.id) === 100) continue;
-    const sceneId = task.scene_id ?? (task.task_group_id ? groupSceneById.get(task.task_group_id) ?? null : null);
-    // DELF-завдання без сцени — те саме виключення, що mistakes-overview.ts:
-    // єдиний UI виправлення (ErrorReviewBlock) прив'язаний до сцени.
-    if (!sceneId) continue;
+    const wrongItemIds = aggregateWrongItems(mistakeRowsByTask.get(task.id) ?? [], task.type, config as Record<string, unknown> | null);
 
-    const state = correctionByTask.get(task.id)?.data?.[0] as
-      | { corrected_item_ids: string[]; failed_attempts: Record<string, number> }
-      | undefined;
-    const entry = buildErrorReviewEntry({
-      taskId: task.id,
-      taskType: task.type,
-      mistakeRows: mistakeRowsByTask.get(task.id) ?? [],
-      correctedItemIds: state?.corrected_item_ids ?? [],
-      failedAttempts: state?.failed_attempts ?? {},
-      config: task.config as Record<string, unknown> | null,
-    });
+    for (const itemId of wrongItemIds) {
+      const index = Number(itemId);
+      const configWord = configWords[index];
+      if (!configWord) continue;
 
-    if (entry.remainingItemIds.length === 0) continue;
-    const taskType = task.type as Train5EasyTaskType;
-    taskConfigs[task.id] = sanitizeConfigForStudent(taskType, (task.config ?? {}) as Record<string, unknown>);
-    for (const itemId of entry.remainingItemIds) {
-      items.push({ taskId: task.id, itemId, taskType, sceneId });
+      const fr = configWord.word.trim();
+      if (!fr) continue;
+      const key = computeWordKey(fr);
+      const matched = savedByKey.get(key);
+
+      // hintType "definition" — hintText зазвичай переклад (bulk-from-
+      // vocab мапить словникове translation->hintText, учителька може
+      // лишити інший текст — не гарантія, лише евристика, та сама, що
+      // задача просить "report where the translation lives"); "sentence"
+      // — hintText французьке речення зі словом (contextFr для gap).
+      const configTranslation = configWord.hintType === "definition" ? configWord.hintText?.trim() || null : null;
+      const configContextFr = configWord.hintType === "sentence" ? configWord.hintText?.trim() || null : null;
+
+      candidates.push({
+        key,
+        fr,
+        translation: matched?.translation ?? configTranslation,
+        pos: matched?.partOfSpeech ?? null,
+        contextFr: matched?.contextFr ?? configContextFr,
+        savedWordId: matched?.id ?? null,
+        source: "mistake",
+        taskId: task.id,
+      });
     }
   }
 
-  return { items, taskConfigs };
+  return candidates;
 }
 
 export type Train5Candidates = {
-  weakWords: SessionWord[];
-  mistakeItems: Train5MistakeCandidate[];
-  taskConfigs: Record<string, Record<string, unknown>>;
+  weakWords: Train5Word[];
+  mistakeCandidates: Train5MistakeWordCandidate[];
   counts: { weak: number; mistakes: number };
 };
 
 export async function loadTrain5Candidates(supabase: SupabaseClient, userId: string): Promise<Train5Candidates> {
-  const [weakWords, easyMistakes] = await Promise.all([
-    loadWeakWords(supabase, userId),
-    loadEasyMistakeItems(supabase, userId),
-  ]);
-  const { items: mistakeItems, taskConfigs } = easyMistakes;
+  const { byKey, weakWords } = await loadSavedWords(supabase, userId);
+  const mistakeCandidates = await loadMistakeWordCandidates(supabase, userId, byKey);
 
   return {
     weakWords,
-    mistakeItems,
-    taskConfigs,
-    counts: { weak: weakWords.length, mistakes: mistakeItems.length },
+    mistakeCandidates,
+    counts: { weak: weakWords.length, mistakes: mistakeCandidates.length },
   };
 }

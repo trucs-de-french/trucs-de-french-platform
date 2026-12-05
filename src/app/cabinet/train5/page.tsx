@@ -52,12 +52,7 @@ export default async function Train5Page() {
   return (
     <div className="train-page flex flex-col gap-4">
       <CabinetMobileHeader />
-      <Train5PlayView
-        lang={lang}
-        weakWords={candidates.weakWords}
-        mistakeItems={candidates.mistakeItems}
-        taskConfigs={candidates.taskConfigs}
-      />
+      <Train5PlayView lang={lang} weakWords={candidates.weakWords} mistakeCandidates={candidates.mistakeCandidates} />
     </div>
   );
 }

@@ -15,7 +15,17 @@ export type SessionWord = {
   contextUk: string | null;
 };
 
-export type QuestionType = "cards" | "choice" | "unscramble" | "gap";
+// lettersMissing/reverseChoice — додані для "Тренування 5 хв" (train5-
+// session.ts): НЕ в QUESTION_TYPES нижче (той константний масив лишається
+// байтово тим самим — "Тренувати мої слова", setup-екран/parseTraining-
+// ExerciseTypesParam, word-training.ts, напряму читають його як джерело
+// правди для перемикачів/дефолту, тож розширювати його означало б самому
+// змінити той екран). ALL_QUESTION_TYPES нижче — повний словник для
+// dispatch (buildSession/isEligible/countEligibleWords) — звичайні
+// викликачі з enabledTypes⊆QUESTION_TYPES (старий екран) однаково НІКОЛИ
+// не побачать ці два типи (enabled.has(t) там завжди false для них),
+// лише train5-session.ts явно додає їх у свій власний enabledTypes.
+export type QuestionType = "cards" | "choice" | "unscramble" | "gap" | "lettersMissing" | "reverseChoice";
 
 export type CardsQuestion = {
   type: "cards";
@@ -54,7 +64,38 @@ export type GapQuestion = {
   contextUk: string | null;
 };
 
-export type Question = CardsQuestion | ChoiceQuestion | UnscrambleQuestion | GapQuestion;
+// lettersMissing — "Lettres manquantes" (train5-session.ts): слово
+// показується з prefix (артикль, якщо був, НЕ приховується, фіксована
+// видима частина) + core (слово без артикля — ТОЙ САМИЙ core, що
+// unscrambleEligible/unscrambleQuestion повертає) + hiddenIndices
+// (позиції в Array.from(core), що студент заповнює). Відповідь — core
+// сам лишається джерелом правди для звірки (не окреме answer-поле).
+export type LettersMissingQuestion = {
+  type: "lettersMissing";
+  savedWordId: string;
+  prefix: string;
+  core: string;
+  hiddenIndices: number[];
+};
+
+// reverseChoice — той самий механізм, що ChoiceQuestion, лише навпаки:
+// показується translation, варіанти — ФРАНЦУЗЬКІ слова (correctAnswer —
+// саме слово, не переклад).
+export type ReverseChoiceQuestion = {
+  type: "reverseChoice";
+  savedWordId: string;
+  translation: string;
+  correctAnswer: string;
+  options: string[];
+};
+
+export type Question =
+  | CardsQuestion
+  | ChoiceQuestion
+  | UnscrambleQuestion
+  | GapQuestion
+  | LettersMissingQuestion
+  | ReverseChoiceQuestion;
 
 export type BuildSessionResult = {
   questions: Question[];
@@ -92,7 +133,11 @@ function foldForMatch(value: string): string {
 // для GAP (шукаємо слово в реченні і З артиклем, і без нього).
 const LEADING_ARTICLE_RE = /^(?:les\s+|des\s+|une\s+|un\s+|la\s+|le\s+|du\s+|l['’‘ʼ])/i;
 
-function stripLeadingArticle(word: string): string {
+// Експортована (раніше приватна) — train5-session.ts/word-training-
+// session.test.ts (крок "lettersMissing") потребує саме ЦЕЙ самий
+// артикль-список/розкрій, щоб prefix+core lettersMissing та стрижень
+// unscramble лишались синхронними, без дублю списку артиклів.
+export function stripLeadingArticle(word: string): string {
   const stripped = word.replace(LEADING_ARTICLE_RE, "").trim();
   return stripped.length > 0 ? stripped : word.trim();
 }
@@ -199,6 +244,54 @@ export function scrambleWord(word: string, rng: () => number): string[] {
   return attempt;
 }
 
+// --- lettersMissing -----------------------------------------------------
+
+// Той самий "single word, 4-14 літер, без пробілу/апострофа/дефіса після
+// зняття артикля" критерій, що unscramble (задача прямо каже "same
+// rules") — псевдонім-з-назвою, не копія, тож обидва типи лишаються
+// синхронними, якщо правило колись зміниться.
+export function lettersMissingEligible(word: SessionWord): string | null {
+  return unscrambleEligible(word);
+}
+
+// Лише "прості" ASCII-літери (без діакритики) — задача прямо забороняє
+// приховувати акцентовані літери (і апостроф/дефіс, що unscrambleEligible
+// вище вже й так виключає з core взагалі, лишаючи їх нечинними кандидатами
+// тут). i!==0 — перша літера НІКОЛИ не приховується (задача).
+const PLAIN_LETTER_RE = /^[A-Za-z]$/;
+
+// 1-3 приховані позиції (~30% довжини core, не менше 1, не більше 3) —
+// детерміновано з rng, "не поряд, коли можливо": перший прохід бере лише
+// позиції на відстані >=2 від уже обраних (жадібно з перемішаного
+// списку кандидатів), другий прохід (лише якщо першого не вистачило —
+// мало кандидатів) добирає решту без цього обмеження. Порожній масив —
+// немає жодної придатної (неакцентованої, не першої) позиції, викликач
+// (isEligible/buildQuestion) тоді трактує слово як ineligible для цього
+// типу.
+export function lettersMissingHiddenIndices(core: string, rng: () => number): number[] {
+  const chars = Array.from(core);
+  const hideCount = Math.min(3, Math.max(1, Math.round(chars.length * 0.3)));
+  const candidates = chars
+    .map((ch, i) => ({ ch, i }))
+    .filter(({ ch, i }) => i !== 0 && PLAIN_LETTER_RE.test(ch))
+    .map(({ i }) => i);
+  if (candidates.length === 0) return [];
+
+  const shuffled = shuffleWith(candidates, rng);
+  const chosen: number[] = [];
+  for (const i of shuffled) {
+    if (chosen.length >= hideCount) break;
+    if (chosen.every((c) => Math.abs(c - i) >= 2)) chosen.push(i);
+  }
+  if (chosen.length < hideCount) {
+    for (const i of shuffled) {
+      if (chosen.length >= hideCount) break;
+      if (!chosen.includes(i)) chosen.push(i);
+    }
+  }
+  return chosen.sort((a, b) => a - b);
+}
+
 // --- gap-fill -----------------------------------------------------
 
 // Токен — пробіг літер (лат.+Latin-1 Supplement) із дефісом усередині
@@ -284,6 +377,17 @@ export function buildGapOptions(
   return shuffleWith([correctSurface, ...distractors], rng);
 }
 
+// --- reverseChoice -----------------------------------------------------
+
+// Той самий механізм дистракторів, що choice (POS-пріоритет, довжина-
+// перевага, дедуп), лише застосований до ФРАНЦУЗЬКИХ слів пулу замість
+// перекладів — buildGapOptions вище вже робить саме це (дистрактори за
+// .word, не .translation), тож повторно використаний напряму замість
+// копії. Потребує translation (той самий cardsEligible, що choice).
+export function reverseChoiceEligible(word: SessionWord): boolean {
+  return cardsEligible(word);
+}
+
 // --- Побудова сесії -----------------------------------------------------
 
 // Канонічний словник і порядок типів вправ — ЄДИНЕ джерело правди
@@ -295,6 +399,23 @@ export function buildGapOptions(
 // на сесію, бо лише "unscramble" збігався з тим, що тут очікує
 // buildSession.
 export const QUESTION_TYPES: QuestionType[] = ["cards", "choice", "unscramble", "gap"];
+
+// Повний словник ДЛЯ DISPATCH (buildSession/isEligible/countEligibleWords
+// нижче перебирають ЦЕЙ масив, не QUESTION_TYPES вище) — включає
+// lettersMissing/reverseChoice (train5-session.ts), на відміну від
+// QUESTION_TYPES (той самий масив, що setup-екран словника читає напряму
+// для своїх перемикачів — лишається незмінним щодо значення, задача
+// прямо каже не чіпати той екран). Звичайний викликач (enabledTypes⊆
+// QUESTION_TYPES) однаково ніколи не отримає ці два типи: enabled.has(t)
+// нижче завжди false для них, якщо їх не передали явно.
+export const ALL_QUESTION_TYPES: QuestionType[] = [
+  "cards",
+  "choice",
+  "unscramble",
+  "gap",
+  "lettersMissing",
+  "reverseChoice",
+];
 
 function buildQuestion(type: QuestionType, word: SessionWord, pool: SessionWord[], rng: () => number): Question | null {
   switch (type) {
@@ -348,6 +469,27 @@ function buildQuestion(type: QuestionType, word: SessionWord, pool: SessionWord[
         contextUk: word.contextUk,
       };
     }
+    case "lettersMissing": {
+      const core = lettersMissingEligible(word);
+      if (!core) return null;
+      const hiddenIndices = lettersMissingHiddenIndices(core, rng);
+      if (hiddenIndices.length === 0) return null;
+      const prefix = word.word.slice(0, word.word.length - core.length);
+      return { type: "lettersMissing", savedWordId: word.id, prefix, core, hiddenIndices };
+    }
+    case "reverseChoice": {
+      if (!reverseChoiceEligible(word)) return null;
+      const correct = word.word.trim();
+      const options = buildGapOptions(correct, word, pool, rng);
+      if (!options) return null;
+      return {
+        type: "reverseChoice",
+        savedWordId: word.id,
+        translation: word.translation!.trim(),
+        correctAnswer: correct,
+        options,
+      };
+    }
   }
 }
 
@@ -363,6 +505,12 @@ function isEligible(type: QuestionType, word: SessionWord, pool: SessionWord[], 
       const match = findGapMatch(word);
       return !!match && buildGapOptions(match.surface, word, pool, rng) !== null;
     }
+    case "lettersMissing": {
+      const core = lettersMissingEligible(word);
+      return !!core && lettersMissingHiddenIndices(core, rng).length > 0;
+    }
+    case "reverseChoice":
+      return reverseChoiceEligible(word) && buildGapOptions(word.word.trim(), word, pool, rng) !== null;
   }
 }
 
@@ -388,12 +536,19 @@ export function buildSession(
   pool: SessionWord[] = words
 ): BuildSessionResult {
   const enabled = new Set(enabledTypes);
-  const usage: Record<QuestionType, number> = { cards: 0, choice: 0, unscramble: 0, gap: 0 };
+  const usage: Record<QuestionType, number> = {
+    cards: 0,
+    choice: 0,
+    unscramble: 0,
+    gap: 0,
+    lettersMissing: 0,
+    reverseChoice: 0,
+  };
   const questions: Question[] = [];
   let skippedCount = 0;
 
   for (const word of shuffleWith(words, rng)) {
-    const eligibleTypes = QUESTION_TYPES.filter((t) => enabled.has(t) && isEligible(t, word, pool, rng));
+    const eligibleTypes = ALL_QUESTION_TYPES.filter((t) => enabled.has(t) && isEligible(t, word, pool, rng));
     if (eligibleTypes.length === 0) {
       skippedCount++;
       continue;
@@ -436,7 +591,7 @@ export function countEligibleWords(
 ): number {
   if (enabledTypes.length === 0) return 0;
   const enabled = new Set(enabledTypes);
-  return words.filter((w) => QUESTION_TYPES.some((t) => enabled.has(t) && isEligible(t, w, pool, rng))).length;
+  return words.filter((w) => ALL_QUESTION_TYPES.some((t) => enabled.has(t) && isEligible(t, w, pool, rng))).length;
 }
 
 // --- Крок 4: результати сесії -----------------------------------------

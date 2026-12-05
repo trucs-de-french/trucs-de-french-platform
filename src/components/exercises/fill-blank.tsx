@@ -123,21 +123,6 @@ function buildFillBlankGapRows(
 export type FillBlankPracticeProps = {
   onlyItemIds: string[];
   failedAttempts: Record<string, number>;
-  // "Тренування 5 хв" (крок 3) — train5-play-view.tsx передає false, щоб
-  // usePracticeCheck не робив router.refresh() на кожен check() усередині
-  // змішаної клієнтської сесії (задача, use-practice-check.ts). undefined —
-  // звичайна "Робота над помилками" (error-review-block.tsx), поведінка
-  // байтово незмінна (хук сам дефолтить true).
-  refreshAfterCheck?: boolean;
-  // "Тренування 5 хв" (крок 3) — викликається ПІСЛЯ кожного practice/check
-  // (кожен r.itemId серед onlyItemIds, зазвичай рівно один у train5, де
-  // onlyItemIds завжди [itemId] одного питання) — єдиний спосіб зовні
-  // дізнатись "елемент відповіли" без доступу до внутрішнього
-  // usePracticeCheck цього компонента: footer "Далі" у train5-play-view.tsx
-  // стає primary після першого виклику, перша передана correct —
-  // correctFirstTry для підсумку. Необов'язковий, у error-review-block.tsx
-  // не передається — жодного ефекту там.
-  onItemChecked?: (itemId: string, correct: boolean) => void;
 };
 
 export function FillBlankExercise({
@@ -200,7 +185,7 @@ export function FillBlankExercise({
   // від crossedOut) — залежить лише від config.wordBank.length і режиму,
   // не від того, що студент уже клікнув.
   const intruderCount = poolIntruderCount(config.wordBank?.length ?? 0, isPractice ? practiceSet.size : blankCount);
-  const practiceCheck = usePracticeCheck(taskId, { refreshAfterCheck: practice?.refreshAfterCheck });
+  const practiceCheck = usePracticeCheck(taskId);
   const [practiceResults, setPracticeResults] = useState<Record<string, boolean>>({});
   const [practiceFailedAttempts, setPracticeFailedAttempts] = useState<Record<string, number>>(
     practice?.failedAttempts ?? {}
@@ -357,7 +342,6 @@ export function FillBlankExercise({
       return next;
     });
     setPracticeFailedAttempts(practiceResult.failedAttempts);
-    for (const r of practiceResult.results) practice?.onItemChecked?.(r.itemId, r.correct);
     // Задача "unify attempt/reveal behaviour" — без автоматичного
     // розкриття (shouldAutoReveal, error-review.ts, завжди false), лише
     // кнопкою "Відповідь" (BUTTON_REVEAL_ANSWER, reveal(id, true)).

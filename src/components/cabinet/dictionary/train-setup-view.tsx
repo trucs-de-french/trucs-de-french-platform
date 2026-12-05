@@ -137,6 +137,13 @@ export function TrainSetupView({
       choice: enabled.has("choice"),
       unscramble: enabled.has("unscramble"),
       gap: enabled.has("gap"),
+      // lettersMissing/reverseChoice (train5-session.ts) — ЦЕЙ екран їх
+      // ніколи не показує/не читає (ALL_TYPE_IDS=QUESTION_TYPES, старий
+      // словник, без них) — лише щоб Record<QuestionType, boolean>
+      // типово відповідав ширшому QuestionType (word-training-
+      // session.ts, тепер 6 варіантів), не зміна поведінки екрана.
+      lettersMissing: false,
+      reverseChoice: false,
     };
   });
   const [candidateWords, setCandidateWords] = useState<TrainingWord[]>(initialWords);

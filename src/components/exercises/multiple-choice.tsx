@@ -87,10 +87,6 @@ function optionDisplayText(text: string, index: number): string {
 export type MultipleChoicePracticeProps = {
   onlyItemIds: string[];
   failedAttempts: Record<string, number>;
-  // "Тренування 5 хв" (крок 3) — той самий прапор, що FillBlankPracticeProps.
-  refreshAfterCheck?: boolean;
-  // "Тренування 5 хв" (крок 3) — той самий коллбек, що FillBlankPracticeProps.
-  onItemChecked?: (itemId: string, correct: boolean) => void;
 };
 
 export function MultipleChoiceExercise({
@@ -193,7 +189,7 @@ export function MultipleChoiceExercise({
   // зарахував його правильним); "gone" (виправлений в ІНШОМУ вікні/
   // вкладці, RISK 3) коректно прибирається.
   const [practiceSnapshotIds] = useState<string[]>(() => practice?.onlyItemIds ?? []);
-  const practiceCheck = usePracticeCheck(taskId, { refreshAfterCheck: practice?.refreshAfterCheck });
+  const practiceCheck = usePracticeCheck(taskId);
   const [practiceResults, setPracticeResults] = useState<Record<string, boolean>>({});
   const [practiceFailedAttempts, setPracticeFailedAttempts] = useState<Record<string, number>>(
     practice?.failedAttempts ?? {}
@@ -237,7 +233,6 @@ export function MultipleChoiceExercise({
       return next;
     });
     setPracticeFailedAttempts(result.failedAttempts);
-    for (const r of result.results) practice?.onItemChecked?.(r.itemId, r.correct);
     // Задача "unify attempt/reveal behaviour" — автоматичного розкриття
     // після 2 спроб більше немає (shouldAutoReveal, error-review.ts,
     // завжди false): єдиний спосіб побачити відповідь — кнопка "Відповідь"
