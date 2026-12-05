@@ -13,7 +13,9 @@ import { useAdminPreview } from "@/lib/cabinet/admin-preview";
 // Словник (нейтральна), контекстна головна дія (DELF-практика, якщо є
 // дата іспиту/DELF-продукт — той самий критерій, що показує картку
 // "Іспит" — інакше "Обрати нову сцену", залита .cabinet-tile--primary),
-// "Тренування 5 хв" (.cabinet-tile--disabled, "Скоро"-чип у куті).
+// "Тренування 5 хв" (крок 5 — більше не .cabinet-tile--disabled/"Скоро":
+// завжди активна, без жодного запиту на цій сторінці — /cabinet/train5
+// сам показує "Поки нічого тренувати", коли немає що тренувати).
 // showExamCard/delfProductId — реальні дані з сервера; адмінський
 // override (useAdminPreview, examDateAdded) підміняє лише контекстну
 // дію, щоб вчитель міг прев'юднути обидва варіанти.
@@ -51,16 +53,10 @@ export function QuickActionsCard({
           </Link>
         )}
 
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          className="cabinet-tile cabinet-tile--disabled"
-        >
+        <Link href="/cabinet/train5" className="cabinet-tile">
           <Timer size={22} strokeWidth={2} aria-hidden="true" />
           <span className="cabinet-tile-title">{t(lang, "home.quickActions.training")}</span>
-          <span className="cabinet-soon-chip">{t(lang, "cabinet.soon")}</span>
-        </button>
+        </Link>
       </div>
     </div>
   );
