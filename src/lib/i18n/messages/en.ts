@@ -562,7 +562,7 @@ export const en: Record<MessageKey, string> = {
   "cabinet.dictionary.train.results.breakdownAria": "{type}: {correct} out of {total}",
   "cabinet.train5.empty.title": "Nothing to train yet",
   "cabinet.train5.finished.toCabinet": "Back to dashboard",
-  "cabinet.train5.results.addSectionTitle": "Mistake words not yet in the dictionary",
+  "cabinet.train5.results.addSectionTitle": "Words not in the dictionary",
   "cabinet.train5.results.addWord": "Add to dictionary",
   "cabinet.train5.results.addAll": "Add all",
   "cabinet.train5.results.added": "Added",

@@ -85,12 +85,25 @@ export function TrainResultsBreakdown({ lang, breakdown }: { lang: UiLang; break
 
 export type ReviewWordLike = { id: string; word: string; translation: string | null; type: QuestionType };
 
-export function TrainResultsReviewSection({ lang, wrongWords }: { lang: UiLang; wrongWords: ReviewWordLike[] }) {
+export function TrainResultsReviewSection({
+  lang,
+  wrongWords,
+  className,
+}: {
+  lang: UiLang;
+  wrongWords: ReviewWordLike[];
+  // Модифікатор-гак на кореневий <div> (напр. "train5-review-words",
+  // globals.css) — лише train5-finished-panel.tsx передає його
+  // (центрована 28rem-колонка, та сама, що .train5-add-words нижче на
+  // тому ж екрані); train-play-view.tsx (word-training) НЕ передає
+  // нічого — поведінка/розмітка там лишається байтово тою самою.
+  className?: string;
+}) {
   if (wrongWords.length === 0) {
     return <p className="train-results-congrats">{t(lang, "cabinet.dictionary.train.results.allCorrect")}</p>;
   }
   return (
-    <div className="train-results-review">
+    <div className={`train-results-review${className ? ` ${className}` : ""}`}>
       <h3 className="train-results-review-title">{t(lang, "cabinet.dictionary.train.results.reviewListTitle")}</h3>
       <ul className="train-results-review-list">
         {wrongWords.map((w) => {

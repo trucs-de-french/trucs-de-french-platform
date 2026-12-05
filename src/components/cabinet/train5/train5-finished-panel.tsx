@@ -109,7 +109,7 @@ export function Train5ResultsPanel({
       <p className="train-results-encouragement">{t(lang, ENCOURAGEMENT_KEY[band])}</p>
 
       <TrainResultsBreakdown lang={lang} breakdown={breakdown} />
-      <TrainResultsReviewSection lang={lang} wrongWords={wrongWords} />
+      <TrainResultsReviewSection lang={lang} wrongWords={wrongWords} className="train5-review-words" />
 
       {addable.length > 0 && (
         <div className="train-results-review train5-add-words">

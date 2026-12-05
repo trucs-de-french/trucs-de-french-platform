@@ -21955,6 +21955,45 @@ button.cabinet-nav-item {
   opacity: 0.65;
 }
 
+/* "Слова для повторення" на train5 (train5-finished-panel.tsx,
+   TrainResultsReviewSection className="train5-review-words" —
+   train-results-shared.tsx, задача-фікс "review section left-
+   aligned") — та сама база .train-results-review/-review-title/
+   -review-list/-review-item, що word-training (клас-модифікатор
+   додає лише train5-finished-panel.tsx; train-play-view.tsx викликає
+   TrainResultsReviewSection без className — там усе лишається
+   байтово тим самим). Центрована колонка max-width 28rem, ТОЙ САМИЙ
+   принцип, що .train5-add-words нижче (та сама ширина — "Слова для
+   повторення" і "Слова, яких немає у словнику" на цьому екрані тепер
+   вирівняні однією колонкою). Список — flex-wrap+justify-content:
+   center ЗАМІСТЬ базового CSS grid: grid (база) свідомо НЕ стретчить
+   одиноку останню плитку на всю ширину, лишаючи її в ЛІВІЙ колонці —
+   саме це й читалось як "плитка прилипла вліво" на train5 (word-
+   training з тим самим grid не мала скарги, лишається на grid
+   незмінно). flex:0 1 13rem на плитці — та сама ширина, що колись
+   давав grid-template-columns:1fr 1fr у 28rem-колонці (2×13rem+8px
+   gap ≈ ширина колонки), з flex-shrink:1 для вузьких карток. */
+.train5-review-words {
+  align-items: center;
+  max-width: 28rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+.train5-review-words .train-results-review-title {
+  text-align: center;
+  width: 100%;
+}
+.train5-review-words .train-results-review-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+.train5-review-words .train-results-review-item {
+  flex: 0 1 13rem;
+  max-width: 13rem;
+}
+
 /* "Додати до словника" (train5-finished-panel.tsx, крок 4, фікс — крок
    4-б) — та сама .train-results-review база (заголовок+список), але
    ВЛАСНА розкладка рядка, не плитка "Слова для повторення": слово БЕЗ

@@ -568,7 +568,7 @@ export const uk = {
   "cabinet.dictionary.train.results.breakdownAria": "{type}: {correct} з {total}",
   "cabinet.train5.empty.title": "Поки нічого тренувати",
   "cabinet.train5.finished.toCabinet": "До кабінету",
-  "cabinet.train5.results.addSectionTitle": "Слова з помилок, яких немає у словнику",
+  "cabinet.train5.results.addSectionTitle": "Слова, яких немає у словнику",
   "cabinet.train5.results.addWord": "Додати до словника",
   "cabinet.train5.results.addAll": "Додати всі",
   "cabinet.train5.results.added": "Додано",
