@@ -76,6 +76,7 @@ export type LettersMissingQuestion = {
   prefix: string;
   core: string;
   hiddenIndices: number[];
+  translation: string | null;
 };
 
 // reverseChoice — той самий механізм, що ChoiceQuestion, лише навпаки:
@@ -475,7 +476,7 @@ function buildQuestion(type: QuestionType, word: SessionWord, pool: SessionWord[
       const hiddenIndices = lettersMissingHiddenIndices(core, rng);
       if (hiddenIndices.length === 0) return null;
       const prefix = word.word.slice(0, word.word.length - core.length);
-      return { type: "lettersMissing", savedWordId: word.id, prefix, core, hiddenIndices };
+      return { type: "lettersMissing", savedWordId: word.id, prefix, core, hiddenIndices, translation: word.translation };
     }
     case "reverseChoice": {
       if (!reverseChoiceEligible(word)) return null;

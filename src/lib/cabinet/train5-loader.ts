@@ -30,6 +30,8 @@ import { createClient } from "@/lib/supabase/server";
 import { rowToSavedWord, computeWordKey, type SavedWord } from "@/lib/cabinet/saved-words";
 import { isWeak, type WordTrainingStats } from "@/lib/cabinet/word-training";
 import { aggregateWrongItems, type MistakeRowLike } from "@/lib/exercises/error-review";
+import { collectSceneVocab, firstVocabVariant, type VocabItem } from "@/lib/vocab";
+import type { PartOfSpeech } from "@/lib/vocab-categories";
 import type { LetterGapsConfig, LetterRearrangementConfig } from "@/lib/exercises/types";
 import type { Train5Word, Train5MistakeWordCandidate } from "./train5-session";
 
@@ -113,6 +115,98 @@ async function loadSavedWords(supabase: SupabaseClient, userId: string): Promise
 
 type ConfigWordLike = { word: string; hintType: "definition" | "sentence"; hintText: string };
 
+// Ефективний scene_id задачі — tasks.scene_id напряму, або, якщо задача —
+// член групи (scene_id обнулений, 0031_task_groups.sql), scene_id САМОЇ
+// ГРУПИ (той самий принцип, що resolveSceneId у mistakes-overview.ts /
+// cabinet/mistakes/page.tsx).
+function resolveSceneId(
+  task: { sceneId: string | null; taskGroupId: string | null },
+  groupSceneById: Map<string, string | null>
+): string | null {
+  if (task.sceneId) return task.sceneId;
+  if (task.taskGroupId) return groupSceneById.get(task.taskGroupId) ?? null;
+  return null;
+}
+
+// ЄДИНИЙ запит scenes (select id, dialogue) для УСІХ задіяних сцен одразу
+// (задача, п.A.2: "ONE query for the distinct scene ids involved") — мапа
+// sceneId -> (wordKey -> перший переклад) будується тут один раз;
+// подальший lookup per-слово — лише читання з Map, без запитів.
+async function loadSceneVocabByWordKey(
+  supabase: SupabaseClient,
+  sceneIds: string[]
+): Promise<Map<string, Map<string, string>>> {
+  const result = new Map<string, Map<string, string>>();
+  if (sceneIds.length === 0) return result;
+
+  const { data: sceneRows, error } = await supabase.from("scenes").select("id, dialogue").in("id", sceneIds);
+  if (error) throw error;
+
+  for (const row of sceneRows ?? []) {
+    const vocab = collectSceneVocab((row.dialogue ?? []) as { vocab?: VocabItem[] }[]);
+    const byKey = new Map<string, string>();
+    for (const v of vocab) {
+      const translation = v.translation?.trim();
+      if (!translation) continue;
+      const key = computeWordKey(firstVocabVariant(v.word));
+      if (!byKey.has(key)) byKey.set(key, translation);
+    }
+    result.set(row.id as string, byKey);
+  }
+
+  return result;
+}
+
+export type MistakeWordEnrichmentInput = {
+  configWord: ConfigWordLike;
+  matchedTranslation: string | null;
+  matchedPos: PartOfSpeech | null;
+  matchedContextFr: string | null;
+  matchedSavedWordId: string | null;
+  sceneVocabTranslation: string | null;
+};
+
+export type MistakeWordTranslationSource = "saved" | "sceneVocab" | "hint" | "none";
+
+export type MistakeWordEnrichmentResult = {
+  translation: string | null;
+  pos: PartOfSpeech | null;
+  contextFr: string | null;
+  savedWordId: string | null;
+  translationSource: MistakeWordTranslationSource;
+};
+
+// Чиста функція (задача, п.A.4 — тестована синтетичними фікстурами без
+// Supabase): переклад слова з помилки — у порядку (a) збіг у словнику
+// студента, (b) вокабуляр сцени, якій належить задача, (c) hintText, коли
+// hintType==="definition". hintType==="sentence" НІКОЛИ не стає перекладом
+// (лише contextFr — та сама логіка, що й раніше, без змін).
+export function resolveMistakeWordEnrichment(input: MistakeWordEnrichmentInput): MistakeWordEnrichmentResult {
+  const configTranslation = input.configWord.hintType === "definition" ? input.configWord.hintText?.trim() || null : null;
+  const configContextFr = input.configWord.hintType === "sentence" ? input.configWord.hintText?.trim() || null : null;
+
+  let translation: string | null = null;
+  let translationSource: MistakeWordTranslationSource = "none";
+  if (input.matchedTranslation) {
+    translation = input.matchedTranslation;
+    translationSource = "saved";
+  } else if (input.sceneVocabTranslation) {
+    translation = input.sceneVocabTranslation;
+    translationSource = "sceneVocab";
+  } else if (configTranslation) {
+    translation = configTranslation;
+    translationSource = "hint";
+  }
+
+  return {
+    translation,
+    pos: input.matchedPos,
+    contextFr: input.matchedContextFr ?? configContextFr,
+    savedWordId: input.matchedSavedWordId,
+    translationSource,
+  };
+}
+
 async function loadMistakeWordCandidates(
   supabase: SupabaseClient,
   userId: string,
@@ -129,12 +223,35 @@ async function loadMistakeWordCandidates(
 
   const taskIds = [...new Set(mistakeRows.map((m) => m.task_id))];
 
-  const { data: taskRows, error: tasksError } = await supabase.from("tasks").select("id, type, config").in("id", taskIds);
+  const { data: taskRows, error: tasksError } = await supabase
+    .from("tasks")
+    .select("id, type, config, scene_id, task_group_id")
+    .in("id", taskIds);
   if (tasksError) throw tasksError;
 
   const wordLevelTasks = (taskRows ?? []).filter((t) => WORD_LEVEL_TASK_TYPES.has(t.type as WordLevelTaskType));
   if (wordLevelTasks.length === 0) return [];
   const wordLevelTaskIdSet = new Set(wordLevelTasks.map((t) => t.id));
+
+  // Групи (task_group_id -> scene_id) — лише для задіяних груп, один
+  // додатковий запит (.in на унікальні id), без N+1 (той самий принцип, що
+  // cabinet/mistakes/page.tsx).
+  const groupIds = [...new Set(wordLevelTasks.map((t) => t.task_group_id).filter((id): id is string => !!id))];
+  const { data: groupRows, error: groupsError } = groupIds.length
+    ? await supabase.from("task_groups").select("id, scene_id").in("id", groupIds)
+    : { data: [], error: null };
+  if (groupsError) throw groupsError;
+  const groupSceneById = new Map<string, string | null>((groupRows ?? []).map((g) => [g.id as string, g.scene_id as string | null]));
+
+  const sceneIdByTask = new Map<string, string | null>();
+  for (const task of wordLevelTasks) {
+    sceneIdByTask.set(
+      task.id,
+      resolveSceneId({ sceneId: task.scene_id as string | null, taskGroupId: task.task_group_id as string | null }, groupSceneById)
+    );
+  }
+  const sceneIds = [...new Set([...sceneIdByTask.values()].filter((id): id is string => !!id))];
+  const sceneVocabBySceneId = await loadSceneVocabByWordKey(supabase, sceneIds);
 
   const mistakeRowsByTask = new Map<string, MistakeRowLike[]>();
   for (const m of mistakeRows) {
@@ -151,6 +268,8 @@ async function loadMistakeWordCandidates(
     if (configWords.length === 0) continue;
 
     const wrongItemIds = aggregateWrongItems(mistakeRowsByTask.get(task.id) ?? [], task.type, config as Record<string, unknown> | null);
+    const sceneId = sceneIdByTask.get(task.id) ?? null;
+    const sceneVocab = sceneId ? sceneVocabBySceneId.get(sceneId) : undefined;
 
     for (const itemId of wrongItemIds) {
       const index = Number(itemId);
@@ -162,21 +281,22 @@ async function loadMistakeWordCandidates(
       const key = computeWordKey(fr);
       const matched = savedByKey.get(key);
 
-      // hintType "definition" — hintText зазвичай переклад (bulk-from-
-      // vocab мапить словникове translation->hintText, учителька може
-      // лишити інший текст — не гарантія, лише евристика, та сама, що
-      // задача просить "report where the translation lives"); "sentence"
-      // — hintText французьке речення зі словом (contextFr для gap).
-      const configTranslation = configWord.hintType === "definition" ? configWord.hintText?.trim() || null : null;
-      const configContextFr = configWord.hintType === "sentence" ? configWord.hintText?.trim() || null : null;
+      const enriched = resolveMistakeWordEnrichment({
+        configWord,
+        matchedTranslation: matched?.translation ?? null,
+        matchedPos: matched?.partOfSpeech ?? null,
+        matchedContextFr: matched?.contextFr ?? null,
+        matchedSavedWordId: matched?.id ?? null,
+        sceneVocabTranslation: sceneVocab?.get(key) ?? null,
+      });
 
       candidates.push({
         key,
         fr,
-        translation: matched?.translation ?? configTranslation,
-        pos: matched?.partOfSpeech ?? null,
-        contextFr: matched?.contextFr ?? configContextFr,
-        savedWordId: matched?.id ?? null,
+        translation: enriched.translation,
+        pos: enriched.pos,
+        contextFr: enriched.contextFr,
+        savedWordId: enriched.savedWordId,
         source: "mistake",
         taskId: task.id,
       });

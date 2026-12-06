@@ -227,33 +227,43 @@ export function TrainWordQuestionCard({
 
         {question.type === "lettersMissing" && (
           <div className="train-unscramble">
+            {question.translation && <p className="train-unscramble-hint">{question.translation}</p>}
             <div className="flex flex-wrap items-center justify-center letter-tile-row-gap">
               {question.prefix && (
-                <span className="letter-tile-font letter-group-item whitespace-nowrap">{question.prefix}</span>
+                <span className="letter-tile-font letter-group-item whitespace-nowrap">
+                  {question.prefix.toLowerCase()}
+                </span>
               )}
               {Array.from(question.core).map((ch, i) => {
                 const hiddenAt = question.hiddenIndices.indexOf(i);
                 if (hiddenAt === -1) {
                   return (
                     <span key={i} className="letter-tile-font letter-group-item whitespace-nowrap">
-                      {ch}
+                      {ch.toLowerCase()}
                     </span>
                   );
                 }
                 const isCorrect =
                   phase === "checked" &&
                   (letterAnswers[hiddenAt] ?? "").trim().toLowerCase() === ch.toLowerCase();
+                const isLastCell = hiddenAt === question.hiddenIndices.length - 1;
                 return (
                   <input
                     key={i}
                     maxLength={1}
-                    value={letterAnswers[hiddenAt] ?? ""}
+                    value={(letterAnswers[hiddenAt] ?? "").toLowerCase()}
                     onChange={(e) => {
                       const next = [...letterAnswers];
                       next[hiddenAt] = e.target.value;
                       setLetterAnswers(next);
                     }}
                     disabled={phase === "checked"}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    autoComplete="off"
+                    spellCheck={false}
+                    inputMode="text"
+                    enterKeyHint={isLastCell ? "done" : "next"}
                     className={`letter-tile-cell letter-tile-font letter-group-item border text-center shadow-[0_2px_8px_rgba(184,144,47,0.15)] dark:shadow-sm transition-colors ${
                       phase === "checked"
                         ? isCorrect
