@@ -22166,11 +22166,15 @@ button.cabinet-nav-item {
   .train5-add-word-btn,
   .train5-add-word-done {
     position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     align-self: center;
     width: 40px;
     height: 40px;
     min-height: 0;
     padding: 0;
+    line-height: 0;
     border-radius: 50%;
     gap: 0;
     flex-shrink: 0;
@@ -22181,10 +22185,18 @@ button.cabinet-nav-item {
     position: absolute;
     inset: -2px;
   }
+  /* Іконка — 22px (55% з 40px кружечка, задача "icon fills most of the
+     circle"): попереднє значення 18px (45%) читалось як "крихітна" на
+     тлі порожнього золотого кола. display:flex+center на самій кнопці
+     вище — justify-content тут потрібен явно: базове .save-word-pill
+     (display:inline-flex, align-items:center, без justify-content) саме
+     тому лишало єдину іконку (підпис-текст прибраний display:none вище)
+     прилиплою до лівого краю 40px-кола, не в центрі. */
   .train5-add-word-btn svg,
   .train5-add-word-done svg {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
+    stroke-width: 2.25;
   }
 }
 /* "Додати всі" (задача-перегляд "pill button, not text link") — та сама
@@ -22208,7 +22220,7 @@ button.cabinet-nav-item {
   min-height: 44px;
   padding: 0 20px;
   margin-top: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 0;
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid #c9a43c;
@@ -22346,6 +22358,23 @@ button.cabinet-nav-item {
 .train-results .train-cta-bar {
   gap: 0;
   margin-top: 18px;
+}
+/* Задача "train5 add-all-to-'Ще раунд' gap too large" — ОДНЕ явне
+   значення контролює РІВНО цей проміжок (train5-add-all-btn margin-
+   bottom вище скинуто до 0, щоб не рахувати двічі): раніше 16px
+   (margin-bottom кнопки) + 18px (.train-results .train-cta-bar margin-
+   top вище) = 34px складались разом. +-сусід (не просто .train-cta-bar)
+   — специфічність рівна попередньому правилу (2 класи), але цей рядок
+   ПІЗНІШЕ у файлі, тож переважує лише коли .train5-add-words дійсно
+   безпосередньо передує CTA-бару (коли пропозицій додати слова взагалі
+   немає, попередня секція інша — цей селектор там не спрацьовує,
+   лишаючи звичний 18px margin-top із правила вище без змін). Той самий
+   результат, що на phone, і на desktop/планшеті — обидва вихідні
+   правила (.train5-add-all-btn margin-bottom, .train-results .train-
+   cta-bar margin-top) ніколи не були обмежені медіа-запитом, тож те
+   саме "занадто багато" діяло всюди однаково. */
+.train5-add-words + .train-cta-bar {
+  margin-top: 28px;
 }
 
 /* Друга пара кнопок — виразна gold-рамка (на відміну від "Повторити
