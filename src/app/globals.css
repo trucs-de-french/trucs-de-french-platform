@@ -5213,6 +5213,12 @@ button, input, textarea, select, label, nav, aside {
        що .glass-reading-passage line-height вище). */
     margin-left: 0;
   }
+  /* Слово-підказка після розкриття (.fill-blank-revealed-word) займає ту
+     саму позицію в групі, що й кнопка вище — той самий скид ml-1, щоб
+     видимий проміжок до поля лишався рівно gap:6px групи, не 6+4=10px. */
+  .cabinet-panel .fill-blank-revealed-word {
+    margin-left: 0;
+  }
   .cabinet-panel .reveal-answer-pill svg {
     width: 14px;
     height: 14px;
@@ -5352,16 +5358,26 @@ button, input, textarea, select, label, nav, aside {
     width: 16px;
     height: 16px;
   }
-  /* Після розкриття — слово в золотих дужках (.fill-blank-revealed-word,
-     fill-blank.tsx) лишається ЄДИНИМ видимим у цьому слоті: ховаємо
-     саму групу (поле+кнопка) повністю через :has() на батьківському
-     .fill-blank-slot, щоб стрибок розмітки не перевищував ширину самого
-     слова (задача "problem 3") — DOM/стан не прибирається, .practice-
-     answer-group і далі змонтований, лише візуально прибраний у цьому
-     слоті на цьому брейкпоінті. */
-  .cabinet-panel .fill-blank-slot:has(.fill-blank-revealed-word) .practice-answer-group {
-    display: none;
+  /* Після розкриття — слово в золотих дужках (.fill-blank-revealed-word)
+     тепер ЗАМІНЮЄ саму круглу кнопку "Відповідь" У ТІЙ САМІЙ позиції
+     всередині .practice-answer-group (fill-blank.tsx), а не ховає всю
+     групу (задача "keep input editable after reveal" — попередня
+     :has()-версія, що ховала поле+кнопку, прибрана; поле лишається
+     видимим і редагованим). margin-left:0 — та сама причина/приорітет,
+     що .reveal-answer-pill margin-left:0 вище (ml-1 Tailwind поверх
+     gap:4px групи дав би 8px, не 4px); flex-shrink:0 — слово не
+     стискається, коли поле забирає весь доступний простір. */
+  .cabinet-panel .fill-blank-slot .fill-blank-revealed-word {
+    margin-left: 0;
+    flex-shrink: 0;
   }
+}
+/* Слово-підказка після розкриття (усі ширини/сторінки) — не виділяється
+   випадково дотиком біля поля поряд (задача "chip text is not
+   selectable by accident when tapping the input"); не інтерактивне. */
+.fill-blank-revealed-word {
+  user-select: none;
+  cursor: default;
 }
 /* Задача "fill_blank practice: show solved words instead of dashed dots"
    — слово пропуску поза практикою, що сервер підтвердив правильним

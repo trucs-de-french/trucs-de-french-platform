@@ -666,36 +666,42 @@ export function FillBlankExercise({
                     )}
                     {detail?.blanks[i]?.hintUsed && <HintUsedBadge />}
                   </span>
-                  {isPractice && practiceSet.has(String(i)) && !practiceCheck.revealed[String(i)] && (
-                    <button
-                      type="button"
-                      onClick={() => practiceCheck.reveal(String(i), true)}
-                      disabled={!!practiceCheck.revealPending[String(i)]}
-                      aria-label={t("button.showAnswer")}
-                      title={t("button.showAnswer")}
-                      className={`ml-1 ${BUTTON_REVEAL_ANSWER}`}
-                    >
-                      <Eye size={14} aria-hidden="true" />
-                      {t("button.answerShort")}
-                    </button>
+                  {isPractice && practiceSet.has(String(i)) && (
+                    // Задача "fill_blank: keep input editable after reveal" —
+                    // слово-підказка (fill-blank-revealed-word) тепер ЗАМІНЮЄ
+                    // кнопку "Відповідь" ТУТ, У ТІЙ САМІЙ позиції всередині
+                    // .practice-answer-group, а не ховає всю групу через
+                    // :has() (попередня версія, globals.css). Поле лишається
+                    // видимим/редагованим — не торкаємось disabled/value тут,
+                    // розкриття НІКОЛИ не записує відповідь і не впливає на
+                    // прогрес (practiceCheck.reveal, той самий принцип, що
+                    // error-review.ts "practice NEVER auto-reveals into input").
+                    practiceCheck.revealed[String(i)] ? (
+                      <span
+                        className="fill-blank-revealed-word ml-1 text-xs text-amber-700 dark:text-amber-400"
+                        aria-live="polite"
+                      >
+                        {t("answer.correctInlineParen", { value: practiceCheck.revealed[String(i)].join(" / ") })}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => practiceCheck.reveal(String(i), true)}
+                        disabled={!!practiceCheck.revealPending[String(i)]}
+                        aria-label={t("button.showAnswer")}
+                        title={t("button.showAnswer")}
+                        className={`ml-1 ${BUTTON_REVEAL_ANSWER}`}
+                      >
+                        <Eye size={14} aria-hidden="true" />
+                        {t("button.answerShort")}
+                      </button>
+                    )
                   )}
                 </span>
               )}
               {i < blankCount && isPractice && practiceSet.has(String(i)) && practiceResults[String(i)] === false && (
                 <span className="ml-1 text-xs text-[var(--text-muted-caption)] dark:text-[var(--text-muted-caption)]">
                   {t("status.failedAttemptParen", { n: practiceFailedAttempts[String(i)] ?? 0 })}
-                </span>
-              )}
-              {i < blankCount && isPractice && practiceSet.has(String(i)) && practiceCheck.revealed[String(i)] && (
-                // fill-blank-revealed-word — стабільний якір для
-                // .fill-blank-slot:has(...) у кабінетній телефонній CSS
-                // (задача "inline fill_blank layout, variant A"): щойно
-                // слово розкрито, .practice-answer-group (поле+кнопка)
-                // ховається ЛИШЕ там (:has()), і це слово лишається
-                // ЄДИНИМ, що видно в цьому слоті — без зайвого стрибка
-                // розмітки понад ширину самого слова.
-                <span className="fill-blank-revealed-word ml-1 text-xs text-amber-700 dark:text-amber-400">
-                  {t("answer.correctInlineParen", { value: practiceCheck.revealed[String(i)].join(" / ") })}
                 </span>
               )}
               {i < blankCount && !result && !isPractice && visibleTranslations.has(i) && hints[i] && answers[i] && (
