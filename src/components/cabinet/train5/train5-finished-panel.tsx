@@ -76,6 +76,11 @@ export function Train5ResultsPanel({
   // свідомо не пропонується; картка просто не отримує кнопки).
   const addable = selectAddableMistakeWords(results.map((r) => r.word));
   const [addState, setAddState] = useState<Record<string, AddState>>({});
+  // "Додати всі" (задача, п.2) — лише слова, що ще НЕ "done" (не
+  // addable.length напряму): кнопка зникає сама, щойно лишається 0-1
+  // недодане слово, без окремого "усе додано" прапора-стану.
+  const remaining = addable.filter((w) => addState[w.key] !== "done");
+  const addingAll = addable.some((w) => addState[w.key] === "saving");
 
   async function addOne(word: Train5AddableWord) {
     setAddState((prev) => ({ ...prev, [word.key]: "saving" }));
@@ -144,8 +149,9 @@ export function Train5ResultsPanel({
               );
             })}
           </ul>
-          {addable.length > 1 && (
-            <button type="button" className="dictionary-context-toggle train5-add-all-link" onClick={handleAddAll}>
+          {remaining.length >= 2 && (
+            <button type="button" className="train5-add-all-btn" disabled={addingAll} onClick={handleAddAll}>
+              <Bookmark size={16} aria-hidden="true" />
               {t(lang, "cabinet.train5.results.addAll")}
             </button>
           )}

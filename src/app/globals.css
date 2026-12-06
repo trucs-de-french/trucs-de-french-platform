@@ -22053,9 +22053,84 @@ button.cabinet-nav-item {
     align-self: auto;
   }
 }
-.train5-add-all-link {
+/* "Додати всі" (задача-перегляд "pill button, not text link") — та сама
+   форма-пілюля, що .save-word-pill (inline-flex+іконка зліва+gap 6px,
+   border-radius:999px), та самі golden-кольори, що .train-cta-secondary
+   ("До кабінету" — світла: білий фон/#c9a43c/#1a1740; темна: прозорий
+   фон/#e6c878/#f0d78f) — вузький height:44px/padding:0 20px модифікатор
+   замінює 48px-геометрію .train-cta-secondary, не копіює її клас (ця
+   кнопка вужча й у звичному потоці колонки, не на всю ширину CTA-рядка).
+   1px-рамка зі 0.5px-hairline на Retina — той самий прийом, що
+   .train-type-chip вище (border:1px, transparent+inset box-shadow на
+   2dppx+). */
+.train5-add-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   align-self: center;
-  margin-top: 10px;
+  gap: 6px;
+  width: 100%;
+  max-width: 20rem;
+  min-height: 44px;
+  padding: 0 20px;
+  margin-top: 16px;
+  margin-bottom: 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #c9a43c;
+  color: #1a1740;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms, background-color 150ms;
+}
+@media (min-width: 768px) {
+  .train5-add-all-btn {
+    width: auto;
+  }
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .train5-add-all-btn {
+    border-color: transparent;
+    box-shadow: inset 0 0 0 0.5px #c9a43c;
+  }
+}
+.dark .train5-add-all-btn {
+  background: transparent;
+  border-color: #e6c878;
+  color: #f0d78f;
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .dark .train5-add-all-btn {
+    border-color: transparent;
+    box-shadow: inset 0 0 0 0.5px #e6c878;
+  }
+}
+@media (hover: hover) {
+  .train5-add-all-btn:hover {
+    border-color: #b8923a;
+  }
+  .dark .train5-add-all-btn:hover {
+    border-color: #f0d78f;
+  }
+}
+@media (hover: hover) and (min-resolution: 2dppx), (hover: hover) and (-webkit-min-device-pixel-ratio: 2) {
+  .train5-add-all-btn:hover {
+    box-shadow: inset 0 0 0 0.5px #b8923a;
+  }
+  .dark .train5-add-all-btn:hover {
+    box-shadow: inset 0 0 0 0.5px #f0d78f;
+  }
+}
+.train5-add-all-btn:focus-visible {
+  outline: 2px solid #d9b765;
+  outline-offset: 2px;
+}
+.train5-add-all-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 /* .save-word-error (базове правило вище) калібрований під світлу/
    лавандову поверхню (той самий колір в обох темах САЙТУ, бо там
