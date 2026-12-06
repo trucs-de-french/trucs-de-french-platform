@@ -22035,21 +22035,26 @@ button.cabinet-nav-item {
 .train5-add-word-item {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: 12px;
   padding: 10px 14px;
   min-height: 0;
   height: auto;
   overflow: visible;
 }
 .train5-add-words .train-results-review-text {
+  text-align: center;
   white-space: normal;
   overflow: visible;
   text-overflow: unset;
   overflow-wrap: anywhere;
 }
+/* Пілюля центрована у стовпчиковому (телефонному) режимі — обидва стани
+   ("Додати до словника"/"Додано") центруються за своїм власним візуальним
+   центром навіть коли ширини різні (різна довжина тексту), тож нічого не
+   "стрибає" по горизонталі, коли слово переходить у стан "Додано". */
 .train5-add-word-btn,
 .train5-add-word-done {
-  align-self: flex-start;
+  align-self: center;
   flex-shrink: 0;
 }
 @container (min-width: 420px) {
@@ -22057,6 +22062,10 @@ button.cabinet-nav-item {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+  }
+  .train5-add-words .train-results-review-text {
+    text-align: left;
   }
   .train5-add-word-btn,
   .train5-add-word-done {
