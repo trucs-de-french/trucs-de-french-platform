@@ -32,6 +32,13 @@ export const TRAIN5_QUESTION_TYPES: QuestionType[] = ["lettersMissing", "unscram
 // йде на екран. savedWordId — не-null лише коли слово або прийшло з
 // словника, або mistake-слово збіглося з ним за key (loader приєднує
 // translation/contextFr від саме збіглого запису словника тоді).
+// tier — ЛИШЕ для source==="saved" (задача "richer saved source": 1 =
+// слабке/isWeak, 2 = ніколи не тренувалось/"new" (classifyWord,
+// word-training.ts), 3 = решта, тренувалось, не слабке); null для
+// source==="mistake" (поняття tier там не існує, той самий Train5Word,
+// лише без цього поля). lastTrainedAt — лише для сортування tier 3
+// (oldest first) у selectSavedWords нижче; null для tier 1/2 і для
+// mistake-слів.
 export type Train5Word = {
   key: string;
   fr: string;
@@ -40,6 +47,8 @@ export type Train5Word = {
   contextFr: string | null;
   savedWordId: string | null;
   source: "saved" | "mistake";
+  tier: 1 | 2 | 3 | null;
+  lastTrainedAt: string | null;
 };
 
 // Кандидат mistake-слова ДО відбору квоти — той самий Train5Word плюс
@@ -141,24 +150,68 @@ function splitQuota(weakAvailable: number, mistakeAvailable: number): { wordQuot
   return { wordQuota, mistakeQuota };
 }
 
-export function isTrain5Eligible(weakCount: number, mistakeCount: number): boolean {
-  return weakCount + mistakeCount >= 1;
+export function isTrain5Eligible(savedCount: number, mistakeCount: number): boolean {
+  return savedCount + mistakeCount >= 1;
 }
 
 // "Жодних дублів між джерелами" (задача, п.1) — на рівні САМОЇ сесії
 // (а не лише train5-loader.ts, що матчить mistake-слово з довільним
-// saved_words-записом, не лише слабким): слово, що опинилось і слабким
-// (weakWords), і mistake-кандидатом (той самий key — студент і зберіг
-// його як слабке, і помилився на ньому в letter_gaps/letter_rearrangement),
-// рахується ОДИН раз, як "saved" (weakWords-версія лишається — вона вже
-// несе savedWordId/translation/contextFr від довідника, mistake-версія
-// відкидається як чистий дублікат).
+// saved_words-записом, незалежно від тіру): слово, що опинилось і
+// saved-кандидатом (savedWords, будь-який tier), і mistake-кандидатом
+// (той самий key — студент і зберіг його, і помилився на ньому в
+// letter_gaps/letter_rearrangement), рахується ОДИН раз, як "saved"
+// (savedWords-версія лишається — вона вже несе savedWordId/translation/
+// contextFr від довідника, mistake-версія відкидається як чистий
+// дублікат).
 export function dedupeMistakeCandidates(
-  weakWords: Train5Word[],
+  savedWords: Train5Word[],
   mistakeCandidates: Train5MistakeWordCandidate[]
 ): Train5MistakeWordCandidate[] {
-  const weakKeys = new Set(weakWords.map((w) => w.key));
-  return mistakeCandidates.filter((c) => !weakKeys.has(c.key));
+  const savedKeys = new Set(savedWords.map((w) => w.key));
+  return mistakeCandidates.filter((c) => !savedKeys.has(c.key));
+}
+
+// Стабільне сортування за ключем (sortedBy, зростання) + дрібне
+// seeded-перемішування ВСЕРЕДИНІ кожного "рівного" прогону (той самий
+// ключ) — задача "richer saved source", п.2: tier 3 "oldest first with a
+// small seeded shuffle among ties". Порядок МІЖ різними ключами завжди
+// лишається зростаючим; лише слова з буквально однаковим lastTrainedAt
+// переставляються одне з одним.
+function shuffleEqualRuns<T>(sortedItems: T[], keyOf: (item: T) => string, rng: () => number): T[] {
+  const result: T[] = [];
+  let i = 0;
+  while (i < sortedItems.length) {
+    let j = i + 1;
+    while (j < sortedItems.length && keyOf(sortedItems[j]) === keyOf(sortedItems[i])) j++;
+    result.push(...shuffleWith(sortedItems.slice(i, j), rng));
+    i = j;
+  }
+  return result;
+}
+
+// Відбір saved-кандидатів за тіром (задача "richer saved source", п.2) —
+// тіри НЕ перемішуються МІЖ собою (tier 1 завжди перед tier 2, завжди
+// перед tier 3 — пріоритет), лише ВСЕРЕДИНІ кожного:
+// - tier 1 (слабкі) — лишається порядком train5-loader.ts (найслабше
+//   першим, за точністю) — БЕЗ shuffle, той самий порядок, що й ДО цієї
+//   задачі (candidates.filter тут лише перегруповує, не чіпає відносний
+//   порядок — Array.prototype.filter стабільний).
+// - tier 2 (ніколи не тренувались) — повний seeded shuffle (немає
+//   природного критерію "кращого" порядку серед них).
+// - tier 3 (решта) — найдавніше треноване першим (lastTrainedAt
+//   зростання, null трактується як "найдавніше"), дрібний shuffle лише
+//   серед буквально однакового lastTrainedAt (shuffleEqualRuns вище).
+export function selectSavedWords(candidates: Train5Word[], quota: number, rng: () => number): Train5Word[] {
+  if (quota <= 0) return [];
+
+  const tier1 = candidates.filter((w) => w.tier === 1);
+  const tier2 = shuffleWith(candidates.filter((w) => w.tier === 2), rng);
+  const tier3Sorted = [...candidates.filter((w) => w.tier === 3)].sort((a, b) =>
+    (a.lastTrainedAt ?? "").localeCompare(b.lastTrainedAt ?? "")
+  );
+  const tier3 = shuffleEqualRuns(tier3Sorted, (w) => w.lastTrainedAt ?? "", rng);
+
+  return [...tier1, ...tier2, ...tier3].slice(0, quota);
 }
 
 // SessionWord.id, що проходить крізь buildSession, — synthetic ключ:
@@ -220,29 +273,30 @@ function declumpByType(questions: Train5Question[], rng: () => number): Train5Qu
 }
 
 export function buildTrain5Session(
-  weakWords: Train5Word[],
+  savedCandidates: Train5Word[],
   mistakeCandidatesRaw: Train5MistakeWordCandidate[],
   rng: () => number = Math.random
 ): BuildTrain5SessionResult {
-  const mistakeCandidates = dedupeMistakeCandidates(weakWords, mistakeCandidatesRaw);
-  const { wordQuota, mistakeQuota } = splitQuota(weakWords.length, mistakeCandidates.length);
+  const mistakeCandidates = dedupeMistakeCandidates(savedCandidates, mistakeCandidatesRaw);
+  const { wordQuota, mistakeQuota } = splitQuota(savedCandidates.length, mistakeCandidates.length);
 
-  // "Найслабші першими" (задача, п.2) — weakWords приходить від
-  // train5-loader.ts уже впорядкований від найслабшого (той самий
-  // порядок, що isWeak/накопичена точність) — slice БЕЗ перемішування
-  // тут збереже цей порядок; перемішування (різноманітність сесії)
-  // відбувається нижче, у declumpByType, вже на обраному підмножині.
-  const chosenWeak = weakWords.slice(0, wordQuota);
+  // Tier-за-тіром (задача "richer saved source", п.2) — selectSavedWords
+  // бере tier 1 (слабкі, найслабше першим) цілком перед tier 2 (ніколи не
+  // тренувались, seeded shuffle), цілком перед tier 3 (решта, найдавніше
+  // треноване першим); перемішування МІЖ обраними словами різних джерел
+  // (різноманітність сесії) відбувається нижче, у declumpByType, вже на
+  // обраному підмножині.
+  const chosenSaved = selectSavedWords(savedCandidates, wordQuota, rng);
   const chosenMistakes = selectMistakeWords(mistakeCandidates, mistakeQuota, rng);
 
-  const chosenWords: Train5Word[] = [...chosenWeak, ...chosenMistakes];
+  const chosenWords: Train5Word[] = [...chosenSaved, ...chosenMistakes];
   const byWordId = new Map(chosenWords.map((w) => [toSessionWordId(w), w]));
 
   // Пул дистракторів — УСІ доступні слова ОБОХ джерел (задача, п.2:
   // "saved words plus all mistake words"), не лише обрані 10 — більший
   // пул дає choice/reverseChoice/gap більше варіантів дистракторів,
   // той самий принцип, що train/actions.ts buildDistractorPool.
-  const pool = [...weakWords, ...mistakeCandidates].map(toSessionWord);
+  const pool = [...savedCandidates, ...mistakeCandidates].map(toSessionWord);
   const sessionWords = chosenWords.map(toSessionWord);
 
   const { questions: rawQuestions, skippedCount } = buildSession(sessionWords, TRAIN5_QUESTION_TYPES, rng, pool);

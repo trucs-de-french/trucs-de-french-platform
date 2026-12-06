@@ -28,7 +28,7 @@
 // "corrected"-слова.
 import { createClient } from "@/lib/supabase/server";
 import { rowToSavedWord, computeWordKey, type SavedWord } from "@/lib/cabinet/saved-words";
-import { isWeak, type WordTrainingStats } from "@/lib/cabinet/word-training";
+import { classifyWord, type WordTrainingStats } from "@/lib/cabinet/word-training";
 import { aggregateWrongItems, type MistakeRowLike } from "@/lib/exercises/error-review";
 import { collectSceneVocab, firstVocabVariant, type VocabItem } from "@/lib/vocab";
 import type { PartOfSpeech } from "@/lib/vocab-categories";
@@ -48,20 +48,28 @@ function isUndefinedTableError(error: { code?: string } | null): boolean {
 }
 
 type SavedWordsLoad = {
-  // Усі слова студента (не лише слабкі) — для матчингу mistake-слів,
-  // ключ — той самий computeWordKey (saved-words.ts: trim+lowercase+
-  // прибраний провідний артикль; той самий ключ, що унікальний індекс
-  // saved_words_user_source_word_key), не окрема нормалізація тут.
+  // Усі слова студента (не лише saved-кандидати для сесії) — для
+  // матчингу mistake-слів, ключ — той самий computeWordKey (saved-
+  // words.ts: trim+lowercase+прибраний провідний артикль; той самий
+  // ключ, що унікальний індекс saved_words_user_source_word_key), не
+  // окрема нормалізація тут.
   byKey: Map<string, SavedWord>;
-  // Слабкі — Train5Word, уже відсортовані від найслабшого (зростання
-  // точності correct/attempts; lastCorrect===false без інших спроб
-  // трактується як точність 0 — найслабше).
-  weakWords: Train5Word[];
+  // Tiered saved-кандидати (задача "richer saved source", п.1) — tier 1
+  // (слабкі, isWeak/classifyWord==="weak") уже відсортований від
+  // найслабшого (зростання точності); tier 2 (ніколи не тренувались,
+  // classifyWord==="new") і tier 3 (решта, тренувались, не слабкі,
+  // classifyWord==="ok") — у порядку рядків saved_words (без власного
+  // сортування тут; selectSavedWords, train5-session.ts, сортує/мішає
+  // кожен тир САМ, із власним seeded rng, якого тут немає). Конкатенація
+  // tier1++tier2++tier3 зберігає пріоритет тирів для БУДЬ-ЯКОГО
+  // споживача, що бере просто .slice(0, N) без подальшої тир-логіки.
+  savedCandidates: Train5Word[];
 };
 
 // word_training_stats може ще не існувати (0070 не застосована вручну,
 // той самий факт, що train/actions.ts) — тоді просто немає статистики:
-// жодне слово не "weak" (isWeak(undefined) === false).
+// жодне слово не "weak", усе падає в tier 2 ("new", classifyWord(w,
+// undefined) === "new").
 async function loadSavedWords(supabase: SupabaseClient, userId: string): Promise<SavedWordsLoad> {
   const { data: wordRows, error: wordsError } = await supabase
     .from("saved_words")
@@ -74,7 +82,7 @@ async function loadSavedWords(supabase: SupabaseClient, userId: string): Promise
   const byKey = new Map<string, SavedWord>();
   for (const w of words) byKey.set(w.wordKey, w);
 
-  if (words.length === 0) return { byKey, weakWords: [] };
+  if (words.length === 0) return { byKey, savedCandidates: [] };
 
   const { data: statsRows, error: statsError } = await supabase
     .from("word_training_stats")
@@ -97,10 +105,8 @@ async function loadSavedWords(supabase: SupabaseClient, userId: string): Promise
     return stats.correct / stats.attempts;
   }
 
-  const weakWords = words
-    .filter((w) => isWeak(statsByWordId[w.id]))
-    .sort((a, b) => accuracy(statsByWordId[a.id]) - accuracy(statsByWordId[b.id]))
-    .map((w): Train5Word => ({
+  function toTrain5Word(w: SavedWord, tier: 1 | 2 | 3): Train5Word {
+    return {
       key: w.wordKey,
       fr: w.word,
       translation: w.translation,
@@ -108,9 +114,27 @@ async function loadSavedWords(supabase: SupabaseClient, userId: string): Promise
       contextFr: w.contextFr,
       savedWordId: w.id,
       source: "saved",
-    }));
+      tier,
+      lastTrainedAt: statsByWordId[w.id]?.lastTrainedAt ?? null,
+    };
+  }
 
-  return { byKey, weakWords };
+  const tier1: Train5Word[] = [];
+  const tier2: Train5Word[] = [];
+  const tier3: Train5Word[] = [];
+  for (const w of words) {
+    const classification = classifyWord(w, statsByWordId[w.id]);
+    if (classification === "weak") tier1.push(toTrain5Word(w, 1));
+    else if (classification === "new") tier2.push(toTrain5Word(w, 2));
+    else tier3.push(toTrain5Word(w, 3));
+  }
+  // Tier 1 — найслабше першим (та сама точність-сортування, що й раніше
+  // для weakWords, до цієї задачі); tier 2/3 лишаються в порядку рядків
+  // saved_words — їхнє власне (seeded) впорядкування відбувається в
+  // selectSavedWords (train5-session.ts), не тут.
+  tier1.sort((a, b) => accuracy(statsByWordId[a.savedWordId!]) - accuracy(statsByWordId[b.savedWordId!]));
+
+  return { byKey, savedCandidates: [...tier1, ...tier2, ...tier3] };
 }
 
 type ConfigWordLike = { word: string; hintType: "definition" | "sentence"; hintText: string };
@@ -298,6 +322,8 @@ async function loadMistakeWordCandidates(
         contextFr: enriched.contextFr,
         savedWordId: enriched.savedWordId,
         source: "mistake",
+        tier: null,
+        lastTrainedAt: null,
         taskId: task.id,
       });
     }
@@ -307,18 +333,26 @@ async function loadMistakeWordCandidates(
 }
 
 export type Train5Candidates = {
-  weakWords: Train5Word[];
+  savedCandidates: Train5Word[];
   mistakeCandidates: Train5MistakeWordCandidate[];
   counts: { weak: number; mistakes: number };
 };
 
 export async function loadTrain5Candidates(supabase: SupabaseClient, userId: string): Promise<Train5Candidates> {
-  const { byKey, weakWords } = await loadSavedWords(supabase, userId);
+  const { byKey, savedCandidates } = await loadSavedWords(supabase, userId);
   const mistakeCandidates = await loadMistakeWordCandidates(supabase, userId, byKey);
 
   return {
-    weakWords,
+    savedCandidates,
     mistakeCandidates,
-    counts: { weak: weakWords.length, mistakes: mistakeCandidates.length },
+    // counts.weak — лише isTrain5Eligible (page.tsx: "є бодай щось
+    // тренувати") напряму використовує це число; задача каже не чіпати
+    // оце рішення, тож лишено "weak" як назву поля (не перейменовано на
+    // "saved"), значення — УСІ saved-кандидати (усіх 3 тирів), не лише
+    // tier 1 — з появою tier 2/3 студент з 0 слабких, але 26 ніколи
+    // не тренованими словами й так eligible (той самий isTrain5Eligible,
+    // той самий порядок виклику, лише тепер справді рахує ВСІ saved-
+    // кандидати, не лише tier 1).
+    counts: { weak: savedCandidates.length, mistakes: mistakeCandidates.length },
   };
 }

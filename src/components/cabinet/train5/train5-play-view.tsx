@@ -34,11 +34,11 @@ type WordResult = { word: Train5Word; type: QuestionType; correct: boolean };
 
 export function Train5PlayView({
   lang,
-  weakWords,
+  savedCandidates,
   mistakeCandidates,
 }: {
   lang: UiLang;
-  weakWords: Train5Word[];
+  savedCandidates: Train5Word[];
   mistakeCandidates: Train5MistakeWordCandidate[];
 }) {
   const router = useRouter();
@@ -71,7 +71,7 @@ export function Train5PlayView({
   useEffect(() => {
     if (builtRef.current) return;
     builtRef.current = true;
-    setSession(buildTrain5Session(weakWords, mistakeCandidates));
+    setSession(buildTrain5Session(savedCandidates, mistakeCandidates));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- лише початкова збірка (builtRef), той самий принцип, що train-play-view.tsx
   }, []);
 
@@ -163,7 +163,7 @@ export function Train5PlayView({
       results.filter((r) => r.correct && r.word.source === "mistake").map((r) => r.word.key)
     );
     const freshMistakes = mistakeCandidates.filter((c) => !justCorrectedMistakeKeys.has(c.key));
-    setSession(buildTrain5Session(weakWords, freshMistakes));
+    setSession(buildTrain5Session(savedCandidates, freshMistakes));
     setIndex(0);
     setResults([]);
     savedRef.current = false;

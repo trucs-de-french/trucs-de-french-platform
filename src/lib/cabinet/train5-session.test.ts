@@ -8,6 +8,7 @@ import {
   isTrain5Eligible,
   selectAddableMistakeWords,
   selectMistakeWords,
+  selectSavedWords,
   TRAIN5_MAX_PER_TASK_PRIMARY,
   type Train5MistakeWordCandidate,
   type Train5Word,
@@ -51,6 +52,9 @@ function errAt(i: number): string {
 // weakWord — завжди з перекладом+контекстом (eligible для БУДЬ-ЯКОГО з
 // 5 train5-типів, лише коли пул достатньо великий для 3 дистракторів
 // choice/reverseChoice).
+// tier:1 за замовчуванням (слабке, той самий сенс, що "weakWord" до
+// задачі "richer saved source") — overrides може підмінити на tier:2/3
+// (нові тести tier-порядку нижче, через weakWord(i, {tier: 2, ...})).
 function weakWord(i: number, overrides: Partial<Train5Word> = {}): Train5Word {
   const w = wordAt(i);
   return {
@@ -61,6 +65,8 @@ function weakWord(i: number, overrides: Partial<Train5Word> = {}): Train5Word {
     contextFr: `J'aime ${w} beaucoup.`,
     savedWordId: `sw${i}`,
     source: "saved",
+    tier: 1,
+    lastTrainedAt: null,
     ...overrides,
   };
 }
@@ -79,6 +85,8 @@ function mistakeWord(
     contextFr: `Il regarde ${w} chaque jour.`,
     savedWordId: null,
     source: "mistake",
+    tier: null,
+    lastTrainedAt: null,
     taskId,
     ...overrides,
   };
@@ -194,6 +202,8 @@ assert(isTrain5Eligible(0, 1), "isTrain5Eligible: 1 mistake is eligible");
     contextFr: null,
     savedWordId: null,
     source: "mistake",
+    tier: null,
+    lastTrainedAt: null,
     taskId: "tDup",
   };
   const mistakeOther = mistakeWord("tOther", 1);
@@ -237,6 +247,8 @@ function phraseWord(i: number, overrides: Partial<Train5Word> = {}): Train5Word 
     contextFr: null,
     savedWordId: `sp${i}`,
     source: "saved",
+    tier: 1,
+    lastTrainedAt: null,
     ...overrides,
   };
 }
@@ -315,6 +327,103 @@ function typeCounts(questions: { question: { type: string } }[]): Record<string,
   const r1 = buildTrain5Session(words, [], seededRng(77));
   const r2 = buildTrain5Session(words, [], seededRng(77));
   assert(JSON.stringify(r1) === JSON.stringify(r2), "type balancing determinism: same seed, narrow+wide mix, identical plan");
+}
+
+// --- задача "richer saved source": tiered saved candidates --------------
+
+// newWord (tier 2, "ніколи не тренувались") і staleWord (tier 3, "решта,
+// тренувались, не слабкі") — той самий принцип, що weakWord (tier 1),
+// лише інший tier/lastTrainedAt.
+function newWord(i: number): Train5Word {
+  return weakWord(i, { tier: 2 });
+}
+function staleWord(i: number, lastTrainedAt: string): Train5Word {
+  return weakWord(i, { tier: 3, lastTrainedAt });
+}
+
+// (a) 1 weak + 30 new + 20 stale + 7 mistake -> 5 saved у тір-порядку
+// (1 weak, 4 new — tier 2 іде одразу після tier 1, tier 3 не торкнутий,
+// бо квота вичерпалась на tier 2) + 5 mistake.
+{
+  const saved: Train5Word[] = [
+    weakWord(0, { tier: 1 }),
+    ...Array.from({ length: 30 }, (_, i) => newWord(i + 1)),
+    ...Array.from({ length: 20 }, (_, i) => staleWord(i + 31, `2024-01-${String((i % 28) + 1).padStart(2, "0")}`)),
+  ];
+  const mistakes = mistakeWords(Array.from({ length: 7 }, (_, i) => ({ taskId: `t${i}`, count: 1 })));
+  const r = buildTrain5Session(saved, mistakes, seededRng(1));
+  const savedChosen = r.questions.filter((q) => q.word.source === "saved");
+  const mistakeChosen = r.questions.filter((q) => q.word.source === "mistake");
+  assert(savedChosen.length === 5 && mistakeChosen.length === 5, `tiered: 1 weak+30 new+20 stale+7 mistake gives 5 saved + 5 mistake (got saved=${savedChosen.length}, mistake=${mistakeChosen.length})`);
+  const tiers = savedChosen.map((q) => q.word.tier).sort();
+  assert(JSON.stringify(tiers) === JSON.stringify([1, 2, 2, 2, 2]), `tiered: 5 saved words are 1 weak + 4 new, tier 3 untouched (got tiers ${JSON.stringify(tiers)})`);
+}
+
+// (b) no weak, no new -> saved words come from tier 3, oldest (smallest
+// lastTrainedAt) first.
+{
+  const saved: Train5Word[] = [
+    staleWord(0, "2024-06-01"),
+    staleWord(1, "2024-01-01"), // найдавніше — має бути першим
+    staleWord(2, "2024-03-01"),
+  ];
+  const r = buildTrain5Session(saved, [], seededRng(2));
+  const savedChosen = r.questions.filter((q) => q.word.source === "saved");
+  assert(savedChosen.length === 3, "tiered: no weak/new, all 3 stale words produce a question");
+  const chosenWord = selectSavedWords(saved, 1, seededRng(2))[0];
+  assert(chosenWord.key === wordAt(1), `tiered: tier 3 oldest (lastTrainedAt) picked first (got ${chosenWord.key}, expected ${wordAt(1)})`);
+}
+
+// (c) saved source empty -> 10 from mistakes, as before (не зламано
+// задачею "richer saved source").
+{
+  const mistakes = mistakeWords([{ taskId: "t1", count: 12 }]);
+  const r = buildTrain5Session([], mistakes, seededRng(3));
+  const counts = countBySource(r.questions);
+  assert(counts.saved === 0 && counts.mistake === 10, "tiered: empty saved source still gives 10 from mistakes");
+}
+
+// (d) mistake source empty -> 10 from saved, у тір-порядку (tier 1 full,
+// потім tier 2, потім tier 3 лише якщо потрібно).
+{
+  const saved: Train5Word[] = [
+    ...Array.from({ length: 2 }, (_, i) => weakWord(i, { tier: 1 })),
+    ...Array.from({ length: 3 }, (_, i) => newWord(i + 2)),
+    ...Array.from({ length: 10 }, (_, i) => staleWord(i + 5, `2024-0${(i % 9) + 1}-01`)),
+  ];
+  const r = buildTrain5Session(saved, [], seededRng(4));
+  assert(r.questions.length === 10, "tiered: empty mistake source still gives 10 from saved");
+  const tiers = r.questions.map((q) => q.word.tier).sort();
+  assert(JSON.stringify(tiers) === JSON.stringify([1, 1, 2, 2, 2, 3, 3, 3, 3, 3]), `tiered: 2 weak + 3 new + 5 stale (quota 10 drains tier 1 and 2 fully, tops up from tier 3), got ${JSON.stringify(tiers)}`);
+}
+
+// (e) determinism — same seed, mixed tiers, identical plan.
+{
+  const saved: Train5Word[] = [
+    weakWord(0, { tier: 1 }),
+    ...Array.from({ length: 5 }, (_, i) => newWord(i + 1)),
+    ...Array.from({ length: 5 }, (_, i) => staleWord(i + 6, `2024-0${(i % 9) + 1}-01`)),
+  ];
+  const mistakes = mistakeWords([{ taskId: "t1", count: 5 }]);
+  const r1 = buildTrain5Session(saved, mistakes, seededRng(99));
+  const r2 = buildTrain5Session(saved, mistakes, seededRng(99));
+  assert(JSON.stringify(r1) === JSON.stringify(r2), "tiered: determinism — same seed, mixed-tier saved pool, identical plan");
+}
+
+// (f) dedupe between sources — a mistake word sharing a key with a tier
+// 2/3 saved candidate (not just tier 1/weak) is still dropped, keeping
+// its mistake-sourced info only when it is NOT a dup (existing word
+// never appears twice).
+{
+  const staleShared = staleWord(0, "2024-01-01"); // key === wordAt(0)
+  const mistakeDup: Train5MistakeWordCandidate = { ...mistakeWord("tDup", 50), key: wordAt(0), fr: wordAt(0) };
+  const mistakeOther = mistakeWord("tOther", 51);
+  const deduped = dedupeMistakeCandidates([staleShared], [mistakeDup, mistakeOther]);
+  assert(deduped.length === 1 && deduped[0].key === mistakeOther.key, "tiered dedupe: mistake candidate sharing a key with a tier-3 saved word is dropped");
+
+  const r = buildTrain5Session([staleShared], [mistakeDup, mistakeOther], seededRng(5));
+  const keys = r.questions.map((q) => q.word.key);
+  assert(new Set(keys).size === keys.length, "tiered dedupe: no word key appears twice in the final session (tier 3 saved word vs. mistake dup)");
 }
 
 // --- words without translation: still eligible via unscramble/lettersMissing/gap, never choice/reverseChoice ---
