@@ -802,7 +802,7 @@ export const en: Record<MessageKey, string> = {
   "home.quote.source.proverb": "— French proverb",
   "home.quote.source.saying": "— French saying",
   "home.quickActions.title": "Quick actions",
-  "home.quickActions.dictionary": "Open dictionary",
+  "home.quickActions.dictionary": "Open dictio\u00ADnary",
   "home.quickActions.delf": "Practice DELF",
   "home.quickActions.newScene": "Pick a new scene",
   "home.quickActions.training": "5-minute training",

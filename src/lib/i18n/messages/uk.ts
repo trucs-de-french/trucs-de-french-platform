@@ -811,7 +811,7 @@ export const uk = {
   "home.quickActions.dictionary": "Відкрити словник",
   "home.quickActions.delf": "Практика DELF",
   "home.quickActions.newScene": "Обрати нову сцену",
-  "home.quickActions.training": "Тренування 5 хв",
+  "home.quickActions.training": "Тренуван\u00ADня 5\u00A0хв",
   "home.library.title": "Нове в бібліотеці",
   "home.library.tagNew": "НОВЕ",
   "home.library.open": "Відкрити",
