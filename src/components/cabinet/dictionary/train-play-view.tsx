@@ -8,6 +8,7 @@ import type { UiLang } from "@/lib/ui/product-lang";
 import type { PartOfSpeech } from "@/lib/vocab-categories";
 import type { TrainingFilter, TrainingLimit } from "@/lib/cabinet/word-training";
 import { TrainWordQuestionCard } from "./train-question-block";
+import { TrainExitDialog } from "@/components/cabinet/train-exit-dialog";
 import { ENCOURAGEMENT_KEY, TrainResultsBreakdown, TrainResultsReviewSection } from "./train-results-shared";
 import {
   accuracyBand,
@@ -222,10 +223,17 @@ export function TrainPlayView({
     setPhase("answering");
   }
 
+  // TrainExitDialog (задача-фікс "Android, OK does nothing") — замінює
+  // window.confirm: той самий React-стан, не блокуюча нативна модалка.
+  // Призначення лишаються ТИМИ САМИМИ, що й раніше (X -> /cabinet/
+  // dictionary, Назад -> setup із тими самими filter/category/limit/
+  // types) — showExitDialog несе, ЯКА з двох кнопок відкрила діалог,
+  // щоб confirmExit знав, куди саме йти.
+  const [showExitDialog, setShowExitDialog] = useState<"close" | "back" | null>(null);
+  const [exiting, setExiting] = useState(false);
+
   function handleClose() {
-    if (window.confirm(t(lang, "cabinet.dictionary.train.play.exitConfirm"))) {
-      router.push("/cabinet/dictionary");
-    }
+    setShowExitDialog("close");
   }
 
   // "Назад" на setup — ТІ САМІ filter/category/limit/types, з якими
@@ -244,8 +252,24 @@ export function TrainPlayView({
   }
 
   function handleBack() {
-    if (results.length > 0 && !window.confirm(t(lang, "cabinet.dictionary.train.play.backConfirm"))) return;
-    router.push(`/cabinet/dictionary/train?${setupParamsQuery()}`);
+    if (results.length === 0) {
+      router.push(`/cabinet/dictionary/train?${setupParamsQuery()}`);
+      return;
+    }
+    setShowExitDialog("back");
+  }
+
+  function cancelExit() {
+    setShowExitDialog(null);
+  }
+
+  function confirmExit() {
+    setExiting(true);
+    if (showExitDialog === "back") {
+      router.push(`/cabinet/dictionary/train?${setupParamsQuery()}`);
+    } else {
+      router.push("/cabinet/dictionary");
+    }
   }
 
   function recordResult(correct: boolean) {
@@ -459,6 +483,8 @@ export function TrainPlayView({
           </button>
         )}
       </div>
+
+      {showExitDialog && <TrainExitDialog lang={lang} pending={exiting} onCancel={cancelExit} onConfirm={confirmExit} />}
     </div>
   );
 }

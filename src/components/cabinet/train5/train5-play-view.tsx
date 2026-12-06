@@ -26,6 +26,7 @@ import {
 import type { QuestionType } from "@/lib/cabinet/word-training-session";
 import { recordTrainingResults } from "@/app/cabinet/dictionary/train/actions";
 import { TrainWordQuestionCard } from "@/components/cabinet/dictionary/train-question-block";
+import { TrainExitDialog } from "@/components/cabinet/train-exit-dialog";
 import { Train5ResultsPanel } from "./train5-finished-panel";
 
 type SaveState = "idle" | "saving" | "error" | "saved";
@@ -169,14 +170,40 @@ export function Train5PlayView({
     setSaveState("idle");
   }
 
+  // TrainExitDialog (задача-фікс "Android, OK does nothing") — замінює
+  // window.confirm: той самий React-стан, що й решта екрана, не
+  // блокуюча нативна модалка. "Назад" у train5 веде ТУДИ Ж, що й X
+  // (/cabinet) — той самий запит, що й раніше (window.confirm з ТИМ
+  // САМИМ exitConfirm-текстом для обох кнопок), лише тепер єдиний
+  // стан-прапор (не два окремі window.confirm-викличи) — повторний тап
+  // по X/Назад, поки діалог уже відкритий, НЕ відкриває другий діалог
+  // (setShowExitDialog(true) на вже true — без ефекту), а не "знову
+  // запитує" чи "нічого не робить", як було з нативним confirm().
+  const [showExitDialog, setShowExitDialog] = useState(false);
+  const [exiting, setExiting] = useState(false);
+
   function handleClose() {
-    if (window.confirm(t(lang, "cabinet.dictionary.train.play.exitConfirm"))) {
-      router.push("/cabinet");
-    }
+    setShowExitDialog(true);
   }
 
   function handleBack() {
-    if (results.length > 0 && !window.confirm(t(lang, "cabinet.dictionary.train.play.exitConfirm"))) return;
+    if (results.length === 0) {
+      router.push("/cabinet");
+      return;
+    }
+    setShowExitDialog(true);
+  }
+
+  function cancelExit() {
+    setShowExitDialog(false);
+  }
+
+  function confirmExit() {
+    // exiting — блокує обидві кнопки діалогу відразу (задача-фікс, п.2):
+    // router.push лишається ЄДИНИМ способом покинути сесію (ніколи
+    // router.back() — немає гарантії, що історія має запис ДО цієї
+    // сторінки, якщо студент відкрив /cabinet/train5 прямим посиланням).
+    setExiting(true);
     router.push("/cabinet");
   }
 
@@ -275,6 +302,8 @@ export function Train5PlayView({
           </button>
         )}
       </div>
+
+      {showExitDialog && <TrainExitDialog lang={lang} pending={exiting} onCancel={cancelExit} onConfirm={confirmExit} />}
     </div>
   );
 }
