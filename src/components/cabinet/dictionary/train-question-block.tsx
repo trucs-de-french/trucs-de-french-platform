@@ -93,6 +93,7 @@ export function TrainWordQuestionCard({
   lastCorrect,
   letterAnswers,
   setLetterAnswers,
+  fallbackContextHint,
 }: {
   lang: UiLang;
   question: Question;
@@ -117,6 +118,13 @@ export function TrainWordQuestionCard({
   // що question.hiddenIndices), не задіяні іншими типами.
   letterAnswers: string[];
   setLetterAnswers: (value: string[]) => void;
+  // Задача "train5: missing translation hint fallback" — французьке
+  // речення з цільовим словом, замасковане на "…" (train5-session.ts,
+  // maskWordInSentence), показується ЛИШЕ коли question.translation
+  // порожній (unscramble/lettersMissing нижче) — опційний проп, не
+  // передається "Тренувати мої слова" (train-play-view.tsx), тож той
+  // шлях лишається байтово тим самим без жодної зміни тут.
+  fallbackContextHint?: string | null;
 }) {
   return (
     <>
@@ -227,7 +235,11 @@ export function TrainWordQuestionCard({
 
         {question.type === "lettersMissing" && (
           <div className="train-unscramble">
-            {question.translation && <p className="train-unscramble-hint">{question.translation}</p>}
+            {question.translation ? (
+              <p className="train-unscramble-hint">{question.translation}</p>
+            ) : (
+              fallbackContextHint && <p className="train-unscramble-hint train-unscramble-hint--context">{fallbackContextHint}</p>
+            )}
             <div className="flex flex-wrap items-center justify-center letter-tile-row-gap">
               {question.prefix && (
                 <span className="letter-tile-font letter-group-item whitespace-nowrap">
@@ -311,7 +323,11 @@ export function TrainWordQuestionCard({
 
         {question.type === "unscramble" && (
           <div className="train-unscramble">
-            {question.translation && <p className="train-unscramble-hint">{question.translation}</p>}
+            {question.translation ? (
+              <p className="train-unscramble-hint">{question.translation}</p>
+            ) : (
+              fallbackContextHint && <p className="train-unscramble-hint train-unscramble-hint--context">{fallbackContextHint}</p>
+            )}
             <div style={{ display: "flex", justifyContent: "center" }}>
               <SortableTileRow
                 items={tiles}

@@ -5,7 +5,9 @@ import {
   buildTrain5SaveResults,
   buildTrain5Session,
   dedupeMistakeCandidates,
+  hasUsableHint,
   isTrain5Eligible,
+  maskWordInSentence,
   selectAddableMistakeWords,
   selectMistakeWords,
   selectSavedWords,
@@ -127,10 +129,18 @@ function maxRun(questions: { question: { type: string } }[]): number {
   return best;
 }
 
-// --- isTrain5Eligible --------------------------------------------------
+// --- isTrain5Eligible ----------------------------------------------------
+// Поріг піднятий з 1 до 3 (задача "train5: missing translation hint
+// fallback", п.3) — counts тепер рахують лише usable-слова, тож менше
+// 3 придатних лишає той самий порожній екран, що й 0/0 (сесія з 1-2
+// словами виглядала б як недоробка).
 assert(!isTrain5Eligible(0, 0), "isTrain5Eligible: 0/0 is not eligible");
-assert(isTrain5Eligible(1, 0), "isTrain5Eligible: 1 weak word is eligible");
-assert(isTrain5Eligible(0, 1), "isTrain5Eligible: 1 mistake is eligible");
+assert(!isTrain5Eligible(1, 0), "isTrain5Eligible: 1 usable word total is NOT eligible (below the 3 floor)");
+assert(!isTrain5Eligible(0, 2), "isTrain5Eligible: 2 usable words total is NOT eligible (below the 3 floor)");
+assert(!isTrain5Eligible(1, 1), "isTrain5Eligible: 1+1=2 usable words total is NOT eligible (below the 3 floor)");
+assert(isTrain5Eligible(3, 0), "isTrain5Eligible: 3 usable saved words is eligible");
+assert(isTrain5Eligible(0, 3), "isTrain5Eligible: 3 usable mistake words is eligible");
+assert(isTrain5Eligible(1, 2), "isTrain5Eligible: 1+2=3 usable words total is eligible");
 
 // --- buildTrain5Session: quota table -----------------------------------
 {
@@ -454,6 +464,89 @@ function staleWord(i: number, lastTrainedAt: string): Train5Word {
     r.questions.every((q) => q.question.type !== "gap"),
     "no context: never assigned to gap (requires contextFr containing the word)"
   );
+}
+
+// --- задача "train5: missing translation hint fallback" ------------------
+
+// maskWordInSentence — точний (не stem) токен-збіг, case+діакритика-
+// нечутливо, артикль на слові знятий перед пошуком.
+assert(
+  maskWordInSentence("J'aime capitale beaucoup.", "capitale") === "J'aime … beaucoup.",
+  "maskWordInSentence: exact token match masked with an ellipsis"
+);
+assert(
+  maskWordInSentence("J'aime Capitale beaucoup.", "capitale") === "J'aime … beaucoup.",
+  "maskWordInSentence: case-insensitive"
+);
+assert(
+  maskWordInSentence("J'aime Cápitale beaucoup.", "capitale") === "J'aime … beaucoup.",
+  "maskWordInSentence: accent-insensitive"
+);
+assert(
+  maskWordInSentence("La capitale de la France.", "la capitale") === "La … de la France.",
+  "maskWordInSentence: leading article on the WORD is stripped before matching (la capitale -> capitale token in the sentence)"
+);
+assert(
+  maskWordInSentence("Il visite une capitaleville lointaine.", "capitale") === null,
+  "maskWordInSentence: a stem-only match (capitaleville starts with capitale) is NOT usable — exact token required"
+);
+assert(
+  maskWordInSentence("Aucun mot ne correspond ici.", "capitale") === null,
+  "maskWordInSentence: no match at all -> null (never show the sentence unmasked)"
+);
+
+// hasUsableHint — переклад ПЕРШИЙ пріоритет; masked-context — лише
+// коли перекладу взагалі немає; жодного з двох — слово непридатне.
+assert(hasUsableHint(weakWord(0, { translation: "word0" })) === true, "hasUsableHint: real translation -> usable");
+assert(
+  hasUsableHint(weakWord(0, { translation: null, contextFr: "J'aime mota beaucoup." })) === true,
+  "hasUsableHint: no translation but exact masked-context match -> usable"
+);
+assert(
+  hasUsableHint(weakWord(0, { translation: null, contextFr: null })) === false,
+  "hasUsableHint: no translation and no context at all -> NOT usable"
+);
+assert(
+  hasUsableHint(weakWord(0, { translation: "   ", contextFr: null })) === false,
+  "hasUsableHint: blank translation (whitespace only) and no context -> NOT usable"
+);
+assert(
+  hasUsableHint(weakWord(0, { translation: null, contextFr: "Une phrase sans rapport." })) === false,
+  "hasUsableHint: no translation and context that does not contain the word -> NOT usable"
+);
+
+// buildTrain5Session: a word with neither translation nor usable masked
+// context is excluded ENTIRELY from the session (not just hint-less) —
+// the remaining usable words still produce questions, and skipping it
+// does not blow up the pipeline.
+{
+  const words: Train5Word[] = [
+    weakWord(0, { translation: "word0" }),
+    weakWord(1, { translation: "word1" }),
+    weakWord(2, { translation: null, contextFr: null }), // no hint at all -> excluded
+  ];
+  const r = buildTrain5Session(words, [], seededRng(21));
+  assert(r.questions.length === 2, "no hint at all: the hint-less word is excluded, only the 2 usable words produce questions");
+  assert(
+    r.questions.every((q) => q.word.key !== wordAt(2)),
+    "no hint at all: the excluded word's key never appears in the session"
+  );
+}
+
+// Session size shrinks when fewer words are usable overall (не 10, бо
+// лише 4 з 6 кандидатів придатні) — той самий принцип, що "session size
+// with fewer usable words" (задача, п.5).
+{
+  const words: Train5Word[] = [
+    weakWord(0, { translation: "word0" }),
+    weakWord(1, { translation: "word1" }),
+    weakWord(2, { translation: "word2" }),
+    weakWord(3, { translation: "word3" }),
+    weakWord(4, { translation: null, contextFr: null }),
+    weakWord(5, { translation: null, contextFr: null }),
+  ];
+  const r = buildTrain5Session(words, [], seededRng(22));
+  assert(r.questions.length === 4, "session size with fewer usable words: only the 4 usable candidates produce questions, not 6");
 }
 
 // --- determinism ---------------------------------------------------------

@@ -18,6 +18,7 @@ import type { UiLang } from "@/lib/ui/product-lang";
 import {
   buildTrain5SaveResults,
   buildTrain5Session,
+  maskWordInSentence,
   type BuildTrain5SessionResult,
   type Train5MistakeWordCandidate,
   type Train5Question,
@@ -277,6 +278,20 @@ export function Train5PlayView({
         lastCorrect={lastCorrect}
         letterAnswers={letterAnswers}
         setLetterAnswers={setLetterAnswers}
+        fallbackContextHint={
+          // Задача "train5: missing translation hint fallback" —
+          // замасковане французьке речення ЛИШЕ коли сам переклад
+          // порожній (TrainWordQuestionCard сам вирішує, яку з двох
+          // підказок показати, і лише для unscramble/lettersMissing);
+          // передавати для choice/reverseChoice/gap безпечно (проп там
+          // просто не читається), тож умова тут лише економить непотрібний
+          // виклик maskWordInSentence.
+          (question.question.type === "unscramble" || question.question.type === "lettersMissing") &&
+          !question.question.translation &&
+          question.word.contextFr
+            ? maskWordInSentence(question.word.contextFr, question.word.fr)
+            : null
+        }
       />
 
       <div className="train-cta-bar">

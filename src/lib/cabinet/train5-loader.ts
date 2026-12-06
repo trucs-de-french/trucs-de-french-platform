@@ -33,7 +33,7 @@ import { aggregateWrongItems, type MistakeRowLike } from "@/lib/exercises/error-
 import { collectSceneVocab, firstVocabVariant, type VocabItem } from "@/lib/vocab";
 import type { PartOfSpeech } from "@/lib/vocab-categories";
 import type { LetterGapsConfig, LetterRearrangementConfig } from "@/lib/exercises/types";
-import type { Train5Word, Train5MistakeWordCandidate } from "./train5-session";
+import { hasUsableHint, type Train5Word, type Train5MistakeWordCandidate } from "./train5-session";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -47,6 +47,29 @@ function isUndefinedTableError(error: { code?: string } | null): boolean {
   return error?.code === "42P01";
 }
 
+// Задача "train5: missing translation hint fallback" (п.1) — пряме
+// computeWordKey (saved-words.ts) НЕ фолдить діакритику і не чіпає
+// пунктуацію в кінці слова, тож "capitale." (випадковий трейлінг-символ
+// у config.words десь у задачі) чи "capitalé"/"capitale" (діакритика
+// розрізнена з якоїсь причини між джерелом тексту й записом словника)
+// НЕ знаходили б збігу через byKey напряму. matchFoldKey — ДРУГИЙ,
+// нечіткіший індекс (fallback, лише коли точний byKey/sceneVocab-пошук
+// не дав результату): той самий computeWordKey ПОВЕРХ стрип трейлінг-
+// пунктуації, плюс фолд діакритики на результаті. Не замінює byKey
+// (той самий первинний ключ лишається унікальним індексом словника,
+// словесний матчинг елсе в проєкті) — лише розширює МАТЧИНГ тут.
+// Експортовані (train5-loader.test.ts — чисті функції, тестовані без
+// Supabase, той самий принцип, що resolveMistakeWordEnrichment нижче).
+export function stripTrailingPunctuation(value: string): string {
+  return value.replace(/[.,;:!?…"'»«)\]]+$/u, "");
+}
+export function foldAccents(value: string): string {
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
+export function matchFoldKey(word: string): string {
+  return foldAccents(computeWordKey(stripTrailingPunctuation(word)));
+}
+
 type SavedWordsLoad = {
   // Усі слова студента (не лише saved-кандидати для сесії) — для
   // матчингу mistake-слів, ключ — той самий computeWordKey (saved-
@@ -54,6 +77,10 @@ type SavedWordsLoad = {
   // ключ, що унікальний індекс saved_words_user_source_word_key), не
   // окрема нормалізація тут.
   byKey: Map<string, SavedWord>;
+  // Резервний (нечіткий) індекс — matchFoldKey вище замість byKey-точного
+  // computeWordKey; loadMistakeWordCandidates пробує byKey СПЕРШУ, цей
+  // лише коли точний пошук не дав збігу.
+  byFoldKey: Map<string, SavedWord>;
   // Tiered saved-кандидати (задача "richer saved source", п.1) — tier 1
   // (слабкі, isWeak/classifyWord==="weak") уже відсортований від
   // найслабшого (зростання точності); tier 2 (ніколи не тренувались,
@@ -80,9 +107,14 @@ async function loadSavedWords(supabase: SupabaseClient, userId: string): Promise
   const words = (wordRows ?? []).map(rowToSavedWord);
 
   const byKey = new Map<string, SavedWord>();
-  for (const w of words) byKey.set(w.wordKey, w);
+  const byFoldKey = new Map<string, SavedWord>();
+  for (const w of words) {
+    byKey.set(w.wordKey, w);
+    const foldKey = matchFoldKey(w.word);
+    if (!byFoldKey.has(foldKey)) byFoldKey.set(foldKey, w);
+  }
 
-  if (words.length === 0) return { byKey, savedCandidates: [] };
+  if (words.length === 0) return { byKey, byFoldKey, savedCandidates: [] };
 
   const { data: statsRows, error: statsError } = await supabase
     .from("word_training_stats")
@@ -134,7 +166,7 @@ async function loadSavedWords(supabase: SupabaseClient, userId: string): Promise
   // selectSavedWords (train5-session.ts), не тут.
   tier1.sort((a, b) => accuracy(statsByWordId[a.savedWordId!]) - accuracy(statsByWordId[b.savedWordId!]));
 
-  return { byKey, savedCandidates: [...tier1, ...tier2, ...tier3] };
+  return { byKey, byFoldKey, savedCandidates: [...tier1, ...tier2, ...tier3] };
 }
 
 type ConfigWordLike = { word: string; hintType: "definition" | "sentence"; hintText: string };
@@ -152,15 +184,19 @@ function resolveSceneId(
   return null;
 }
 
+type SceneVocabIndex = { byKey: Map<string, string>; byFoldKey: Map<string, string> };
+
 // ЄДИНИЙ запит scenes (select id, dialogue) для УСІХ задіяних сцен одразу
 // (задача, п.A.2: "ONE query for the distinct scene ids involved") — мапа
 // sceneId -> (wordKey -> перший переклад) будується тут один раз;
-// подальший lookup per-слово — лише читання з Map, без запитів.
+// подальший lookup per-слово — лише читання з Map, без запитів. byFoldKey
+// (задача "train5: missing translation hint fallback", п.1) — той самий
+// нечіткий резерв, що byFoldKey у loadSavedWords (matchFoldKey вище).
 async function loadSceneVocabByWordKey(
   supabase: SupabaseClient,
   sceneIds: string[]
-): Promise<Map<string, Map<string, string>>> {
-  const result = new Map<string, Map<string, string>>();
+): Promise<Map<string, SceneVocabIndex>> {
+  const result = new Map<string, SceneVocabIndex>();
   if (sceneIds.length === 0) return result;
 
   const { data: sceneRows, error } = await supabase.from("scenes").select("id, dialogue").in("id", sceneIds);
@@ -169,13 +205,17 @@ async function loadSceneVocabByWordKey(
   for (const row of sceneRows ?? []) {
     const vocab = collectSceneVocab((row.dialogue ?? []) as { vocab?: VocabItem[] }[]);
     const byKey = new Map<string, string>();
+    const byFoldKey = new Map<string, string>();
     for (const v of vocab) {
       const translation = v.translation?.trim();
       if (!translation) continue;
-      const key = computeWordKey(firstVocabVariant(v.word));
+      const variant = firstVocabVariant(v.word);
+      const key = computeWordKey(variant);
       if (!byKey.has(key)) byKey.set(key, translation);
+      const foldKey = matchFoldKey(variant);
+      if (!byFoldKey.has(foldKey)) byFoldKey.set(foldKey, translation);
     }
-    result.set(row.id as string, byKey);
+    result.set(row.id as string, { byKey, byFoldKey });
   }
 
   return result;
@@ -234,7 +274,8 @@ export function resolveMistakeWordEnrichment(input: MistakeWordEnrichmentInput):
 async function loadMistakeWordCandidates(
   supabase: SupabaseClient,
   userId: string,
-  savedByKey: Map<string, SavedWord>
+  savedByKey: Map<string, SavedWord>,
+  savedByFoldKey: Map<string, SavedWord>
 ): Promise<Train5MistakeWordCandidate[]> {
   const { data: mistakeRows, error: mistakesError } = await supabase
     .from("mistakes")
@@ -303,7 +344,13 @@ async function loadMistakeWordCandidates(
       const fr = configWord.word.trim();
       if (!fr) continue;
       const key = computeWordKey(fr);
-      const matched = savedByKey.get(key);
+      // Точний ключ спершу; нечіткий (matchFoldKey — діакритика-фолд +
+      // стрип трейлінг-пунктуації ПОВЕРХ того самого computeWordKey)
+      // лише коли точний не дав збігу (задача "train5: missing
+      // translation hint fallback", п.1) — той самий приорітет для
+      // збігу зі словником студента й з вокабуляром сцени.
+      const matched = savedByKey.get(key) ?? savedByFoldKey.get(matchFoldKey(fr));
+      const sceneVocabTranslation = sceneVocab?.byKey.get(key) ?? sceneVocab?.byFoldKey.get(matchFoldKey(fr)) ?? null;
 
       const enriched = resolveMistakeWordEnrichment({
         configWord,
@@ -311,7 +358,7 @@ async function loadMistakeWordCandidates(
         matchedPos: matched?.partOfSpeech ?? null,
         matchedContextFr: matched?.contextFr ?? null,
         matchedSavedWordId: matched?.id ?? null,
-        sceneVocabTranslation: sceneVocab?.get(key) ?? null,
+        sceneVocabTranslation,
       });
 
       candidates.push({
@@ -339,8 +386,8 @@ export type Train5Candidates = {
 };
 
 export async function loadTrain5Candidates(supabase: SupabaseClient, userId: string): Promise<Train5Candidates> {
-  const { byKey, savedCandidates } = await loadSavedWords(supabase, userId);
-  const mistakeCandidates = await loadMistakeWordCandidates(supabase, userId, byKey);
+  const { byKey, byFoldKey, savedCandidates } = await loadSavedWords(supabase, userId);
+  const mistakeCandidates = await loadMistakeWordCandidates(supabase, userId, byKey, byFoldKey);
 
   return {
     savedCandidates,
@@ -348,11 +395,19 @@ export async function loadTrain5Candidates(supabase: SupabaseClient, userId: str
     // counts.weak — лише isTrain5Eligible (page.tsx: "є бодай щось
     // тренувати") напряму використовує це число; задача каже не чіпати
     // оце рішення, тож лишено "weak" як назву поля (не перейменовано на
-    // "saved"), значення — УСІ saved-кандидати (усіх 3 тирів), не лише
+    // "saved"), значення — усі saved-кандидати (усіх 3 тирів), не лише
     // tier 1 — з появою tier 2/3 студент з 0 слабких, але 26 ніколи
     // не тренованими словами й так eligible (той самий isTrain5Eligible,
-    // той самий порядок виклику, лише тепер справді рахує ВСІ saved-
-    // кандидати, не лише tier 1).
-    counts: { weak: savedCandidates.length, mistakes: mistakeCandidates.length },
+    // той самий порядок виклику). Задача "train5: missing translation
+    // hint fallback" (п.3) — тепер рахує ЛИШЕ usable-слова (hasUsableHint,
+    // train5-session.ts: переклад або masked-context), не всі кандидати —
+    // buildTrain5Session сам відкидає непридатні при побудові сесії, тож
+    // поріг eligibility (>=3, isTrain5Eligible) має рахувати те саме, що
+    // реально потрапить у сесію, інакше студент бачив би "є чим
+    // тренуватись" і одразу "нема 3 слів" на наступному кроці.
+    counts: {
+      weak: savedCandidates.filter(hasUsableHint).length,
+      mistakes: mistakeCandidates.filter(hasUsableHint).length,
+    },
   };
 }

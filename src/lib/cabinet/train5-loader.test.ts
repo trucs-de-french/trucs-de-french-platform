@@ -1,11 +1,18 @@
 // Немає тестового фреймворку в проєкті — той самий принцип, що
 // train5-session.test.ts/word-training-session.test.ts. Тестується лише
-// resolveMistakeWordEnrichment — ЄДИНА чиста (без Supabase) частина
-// train5-loader.ts, саме та, що визначає порядок пошуку перекладу
-// (задача, п.A.4): синтетичні фікстури замість реальних запитів.
-// Запуск вручну:
+// чисті (без Supabase) частини train5-loader.ts: resolveMistakeWordEnrichment
+// (порядок пошуку перекладу, задача, п.A.4) і matchFoldKey/stripTrailing-
+// Punctuation/foldAccents (нечіткий матчинг, задача "train5: missing
+// translation hint fallback", п.1) — синтетичні фікстури замість реальних
+// запитів. Запуск вручну:
 // npx tsx src/lib/cabinet/train5-loader.test.ts
-import { resolveMistakeWordEnrichment, type MistakeWordEnrichmentInput } from "./train5-loader";
+import {
+  foldAccents,
+  matchFoldKey,
+  resolveMistakeWordEnrichment,
+  stripTrailingPunctuation,
+  type MistakeWordEnrichmentInput,
+} from "./train5-loader";
 
 let failures = 0;
 function assert(condition: boolean, label: string) {
@@ -97,6 +104,32 @@ function baseInput(overrides: Partial<MistakeWordEnrichmentInput> = {}): Mistake
   const r = resolveMistakeWordEnrichment(baseInput({ matchedPos: "nom" }));
   assert(r.pos === "nom", "pos carried through from matched saved word only");
 }
+
+// --- matchFoldKey (задача "train5: missing translation hint fallback", п.1/5) ---
+
+// Article-stripped match — "la capitale" (так, як студентка/вчителька
+// могла зберегти в словнику) і "capitale" (так, як воно трапляється
+// голим у config.words mistake-слова) мають давати ТОЙ САМИЙ ключ.
+assert(matchFoldKey("la capitale") === matchFoldKey("capitale"), "matchFoldKey: leading article stripped (la capitale == capitale)");
+
+// Accent-folded match — "ecole" (без діакритики, напр. OCR/ручний ввід
+// без accents) і "école" (правильна форма) мають давати той самий ключ.
+assert(matchFoldKey("ecole") === matchFoldKey("école"), "matchFoldKey: accent-folded match (ecole == école)");
+
+// Trailing punctuation — "capitale." (крапка в кінці) і "capitale" дають
+// той самий ключ.
+assert(matchFoldKey("capitale.") === matchFoldKey("capitale"), "matchFoldKey: trailing period stripped before matching");
+assert(matchFoldKey("capitale,") === matchFoldKey("capitale"), "matchFoldKey: trailing comma stripped before matching");
+
+// Case-insensitive (успадковано від computeWordKey, той самий принцип,
+// що й byKey-точний пошук — matchFoldKey не повинен бути СТРОГІШИМ).
+assert(matchFoldKey("Capitale") === matchFoldKey("capitale"), "matchFoldKey: case-insensitive");
+
+// stripTrailingPunctuation/foldAccents — прямі перевірки будівельних
+// блоків matchFoldKey вище (не лише композиції).
+assert(stripTrailingPunctuation("capitale.") === "capitale", "stripTrailingPunctuation: strips a single trailing period");
+assert(stripTrailingPunctuation("capitale") === "capitale", "stripTrailingPunctuation: no-op when nothing to strip");
+assert(foldAccents("école") === "ecole", "foldAccents: strips diacritics (é -> e)");
 
 if (failures > 0) {
   console.error(`\n${failures} failure(s)`);

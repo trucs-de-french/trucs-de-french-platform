@@ -121,7 +121,12 @@ function shuffleWith<T>(items: T[], rng: () => number): T[] {
 // у saved-words.ts (пошук словника), тут лише своя копія: цей модуль
 // навмисно без жодного імпорту з інших файлів кабінету, щоб лишатись
 // чистим і незалежно тестованим.
-function foldForMatch(value: string): string {
+// Експортована (задача "train5 missing translation hint fallback") —
+// train5-session.ts потребує САМЕ ЦЕ зведення для свого masked-context
+// fallback (maskWordInSentence), щоб "точний збіг" там означав те саме,
+// що "точний збіг" тут (exactTargets у findGapMatch нижче), без другої,
+// можливо розбіжної копії.
+export function foldForMatch(value: string): string {
   return value
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -309,7 +314,11 @@ export function lettersMissingHiddenIndices(core: string, rng: () => number): nu
 // довівши власний regex до "не знайдено" — природного lastIndex=0); без
 // цього наступний виклик на ІНШОМУ тексті продовжив би скан із чужого
 // залишкового lastIndex.
-function wordTokenRegex(): RegExp {
+// Експортована — train5-session.ts (maskWordInSentence) токенізує
+// contextFr тим самим способом, щоб "слово справді є в реченні" означало
+// те саме в обох місцях (gap-блок і masked-context fallback), без другої
+// копії регулярки й коментаря-обґрунтування вище.
+export function wordTokenRegex(): RegExp {
   return /[A-Za-zÀ-ÖØ-öø-ÿ-]+/gu;
 }
 

@@ -21647,6 +21647,15 @@ button.cabinet-nav-item {
 .dark .train-unscramble-hint {
   color: #aaa8c2;
 }
+/* Masked-context fallback (train5, "missing translation hint fallback")
+   — французьке речення замість перекладу, коли перекладу немає взагалі:
+   курсив+менший кегль відрізняє його від звичайної підказки-перекладу
+   вище (та сама кольорова пара --cabinet-muted/#aaa8c2, успадкована від
+   .train-unscramble-hint, лише розмір/стиль тут). */
+.train-unscramble-hint--context {
+  font-style: italic;
+  font-size: 14px;
+}
 
 /* gap-fill ------------------------------------------------------------ */
 .train-gap {

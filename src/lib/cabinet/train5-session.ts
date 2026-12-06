@@ -7,7 +7,15 @@
 // однорідні Train5Word, і buildSession (word-training-session.ts) сам
 // перетворює слово на ОДНЕ питання, тим самим кодом, що "Тренувати мої
 // слова" — жодного окремого UI-шляху для mistake-слів більше немає.
-import { buildSession, type Question, type QuestionType, type SessionWord } from "./word-training-session";
+import {
+  buildSession,
+  foldForMatch,
+  stripLeadingArticle,
+  wordTokenRegex,
+  type Question,
+  type QuestionType,
+  type SessionWord,
+} from "./word-training-session";
 import type { PartOfSpeech } from "@/lib/vocab-categories";
 
 export const TRAIN5_TARGET = 10;
@@ -150,8 +158,54 @@ function splitQuota(weakAvailable: number, mistakeAvailable: number): { wordQuot
   return { wordQuota, mistakeQuota };
 }
 
+// Задача "train5: missing translation hint fallback" — коли слово не має
+// перекладу (ні свого, ні з вокабуляру сцени, ні з hintText-визначення),
+// unscramble/lettersMissing лишались БЕЗ ЖОДНОЇ підказки взагалі (owner
+// report: "capitale" — лише інструкція, нічого під нею). Тут — останній
+// резерв: якщо є contextFr І ціле слово (не основа/stem — задача прямо
+// забороняє "показати речення немасковане") знаходиться в ньому ТОЧНО
+// (case+діакритика-нечутливо, той самий foldForMatch/wordTokenRegex, що
+// findGapMatch, word-training-session.ts, застосовує для своєї
+// exactTargets-гілки — жодної другої копії правила "що є точний збіг"),
+// повертається саме речення зі словом, заміненим на "…". null — немає
+// жодного точного токена, що збігається (стем теж не рахується) — тоді
+// викликач (hasUsableHint нижче) трактує слово як "без підказки взагалі".
+export function maskWordInSentence(sentence: string, word: string): string | null {
+  const stripped = stripLeadingArticle(word);
+  const targets = [foldForMatch(word), foldForMatch(stripped)].filter((f) => f.length > 0);
+  if (targets.length === 0) return null;
+
+  const re = wordTokenRegex();
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(sentence))) {
+    if (targets.includes(foldForMatch(m[0]))) {
+      return sentence.slice(0, m.index) + "…" + sentence.slice(m.index + m[0].length);
+    }
+  }
+  return null;
+}
+
+// Слово придатне для train5 (задача, п.3) — має реальний переклад АБО
+// хоча б masked-context fallback вище; інакше unscramble/lettersMissing
+// показали б голу інструкцію без жодної підказки, а choice/reverseChoice/
+// gap УСЕ ОДНО вимагають того самого перекладу/contextFr для власної
+// eligibility (buildChoiceOptions/findGapMatch, word-training-
+// session.ts) — тож слово без жодного з двох тут просто НЕ варте місця
+// серед 10 питань сесії, незалежно від типу, який йому б дістався.
+export function hasUsableHint(word: Train5Word): boolean {
+  if (word.translation && word.translation.trim().length > 0) return true;
+  if (word.contextFr) return maskWordInSentence(word.contextFr, word.fr) !== null;
+  return false;
+}
+
+// Поріг підняли з 1 до 3 (задача "train5: missing translation hint
+// fallback", п.3) — savedCount/mistakeCount тепер рахують ЛИШЕ usable-
+// слова (train5-loader.ts, counts.weak/counts.mistakes рахує через
+// hasUsableHint вище): сесія з 1-2 придатними словами виглядала б як
+// недоробка (раунд, що завершується за секунди), тож нижче 3 студент
+// бачить той самий порожній екран, що й 0/0.
 export function isTrain5Eligible(savedCount: number, mistakeCount: number): boolean {
-  return savedCount + mistakeCount >= 1;
+  return savedCount + mistakeCount >= 3;
 }
 
 // "Жодних дублів між джерелами" (задача, п.1) — на рівні САМОЇ сесії
@@ -273,11 +327,22 @@ function declumpByType(questions: Train5Question[], rng: () => number): Train5Qu
 }
 
 export function buildTrain5Session(
-  savedCandidates: Train5Word[],
+  savedCandidatesRaw: Train5Word[],
   mistakeCandidatesRaw: Train5MistakeWordCandidate[],
   rng: () => number = Math.random
 ): BuildTrain5SessionResult {
-  const mistakeCandidates = dedupeMistakeCandidates(savedCandidates, mistakeCandidatesRaw);
+  // Слова без жодної підказки (ні перекладу, ні masked-context — задача
+  // "train5: missing translation hint fallback", п.3) НІКОЛИ не
+  // потрапляють у сесію: фільтр ДО дедуп/квоти/вибору тіру, тож "взяти
+  // наступного кандидата за тим самим порядком тіру" відбувається сам —
+  // непридатне слово просто відсутнє в списку, звідки обирають. Mistake-
+  // слово, відкинуте тут, лишається у своєму джерелі (train5-loader.ts)
+  // без змін — цей фільтр існує ЛИШЕ для побудови сесії, не для mistake-
+  // workflow десь іще.
+  const savedCandidates = savedCandidatesRaw.filter(hasUsableHint);
+  const mistakeCandidatesUsable = mistakeCandidatesRaw.filter(hasUsableHint);
+
+  const mistakeCandidates = dedupeMistakeCandidates(savedCandidates, mistakeCandidatesUsable);
   const { wordQuota, mistakeQuota } = splitQuota(savedCandidates.length, mistakeCandidates.length);
 
   // Tier-за-тіром (задача "richer saved source", п.2) — selectSavedWords
