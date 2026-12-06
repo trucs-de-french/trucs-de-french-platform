@@ -5295,26 +5295,30 @@ button, input, textarea, select, label, nav, aside {
   .cabinet-panel .fill-blank-slot .fill-blank-field-wrap {
     margin: 0;
   }
-  /* Група "поле+кнопка" — inline-flex/nowrap/gap:4px: та сама схема, що
-     767px-блок вище (.practice-answer-group там), лише менший gap (4px
-     замість 6px) — компактніше поряд із меншою круглою кнопкою, не
-     повним текстовим пілюлем. .fill-blank-slot-предок у СЕЛЕКТОРІ (не
-     просто .cabinet-panel) — .practice-answer-group/.reveal-answer-pill
-     СПІЛЬНІ класи з drag_drop (eb49eed), а ця задача explicitly НЕ
-     чіпає drag_drop: .fill-blank-slot — клас лише на обгортці
-     fill-blank.tsx (кожен <span key={i}>), drag-drop.tsx його не
-     рендерить, тож увесь цей блок правил на drag_drop не впливає.
-     justify-content:flex-start/width:auto/flex:0 0 auto — явно, щоб
-     жодне майбутнє правило з вищою специфічністю не розтягло групу на всю
-     ширину рядка (задача прямо попереджає про цей клас багів: flex-grow,
-     width:100%, justify-content:space-between). */
+  /* Група "поле+кнопка" — inline-flex/nowrap/gap:10px (задача "input-to-
+     eye gap, 10px final" — раніше 4px): та сама схема, що 767px-блок
+     вище (.practice-answer-group там), лише інший gap — компактно поряд
+     із меншою круглою кнопкою, не повним текстовим пілюлем. Усі inline-
+     margin на дотичних гранях полів групи (.fill-blank-field-wrap,
+     .reveal-answer-pill, .fill-blank-revealed-word — усі нижче)
+     лишаються 0 — видиму відстань дає РІВНО цей gap, без подвійного
+     рахунку. .fill-blank-slot-предок у СЕЛЕКТОРІ (не просто
+     .cabinet-panel) — .practice-answer-group/.reveal-answer-pill СПІЛЬНІ
+     класи з drag_drop (eb49eed), а ця задача explicitly НЕ чіпає
+     drag_drop: .fill-blank-slot — клас лише на обгортці fill-blank.tsx
+     (кожен <span key={i}>), drag-drop.tsx його не рендерить, тож увесь
+     цей блок правил на drag_drop не впливає. justify-content:flex-start/
+     width:auto/flex:0 0 auto — явно, щоб жодне майбутнє правило з вищою
+     специфічністю не розтягло групу на всю ширину рядка (задача прямо
+     попереджає про цей клас багів: flex-grow, width:100%,
+     justify-content:space-between). */
   .cabinet-panel .fill-blank-slot .practice-answer-group {
     display: inline-flex;
     flex: 0 0 auto;
     flex-wrap: nowrap;
     align-items: center;
     justify-content: flex-start;
-    gap: 4px;
+    gap: 10px;
     width: auto;
     vertical-align: middle;
   }
