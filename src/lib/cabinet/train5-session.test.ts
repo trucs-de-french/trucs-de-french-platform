@@ -219,6 +219,104 @@ assert(isTrain5Eligible(0, 1), "isTrain5Eligible: 1 mistake is eligible");
   assert(types.size > 1, "type balancing: more than one question type appears across a fully-eligible 10-word session");
 }
 
+// --- задача-фікс "type distribution balance" ---------------------------
+
+// Мультислівна фраза З перекладом, БЕЗ контексту — eligible лише для
+// choice/reverseChoice (не unscramble/lettersMissing — "single word"
+// правило, не gap — немає contextFr). Той самий зразок, що FACTS задачі
+// описують як "18 multi-word phrases with translation, only choice/
+// reverseChoice/gap possible" — тут без контексту, тож gap теж
+// ineligible, лишаючи рівно 2 вузькі типи.
+function phraseWord(i: number, overrides: Partial<Train5Word> = {}): Train5Word {
+  const w = errAt(i) + " deux";
+  return {
+    key: w,
+    fr: w,
+    translation: `phrase${i}`,
+    pos: "nom",
+    contextFr: null,
+    savedWordId: `sp${i}`,
+    source: "saved",
+    ...overrides,
+  };
+}
+
+function typeCounts(questions: { question: { type: string } }[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const q of questions) out[q.question.type] = (out[q.question.type] ?? 0) + 1;
+  return out;
+}
+
+// Повністю eligible 10-слівна сесія — рівно 2 на кожен з 5 train5-типів,
+// для БУДЬ-ЯКОГО seed (не лише "кілька типів", а точний баланс:
+// targetPerType = ceil(10/5) = 2 — задача, п.3-б/в).
+{
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    const r = buildTrain5Session(weakWords(10), [], seededRng(seed));
+    const counts = typeCounts(r.questions);
+    assert(
+      counts.lettersMissing === 2 &&
+        counts.unscramble === 2 &&
+        counts.choice === 2 &&
+        counts.reverseChoice === 2 &&
+        counts.gap === 2,
+      `type balancing: exactly 2/2/2/2/2 on a fully-eligible 10-word session, seed ${seed} (got ${JSON.stringify(counts)})`
+    );
+  }
+}
+
+// Вузькі слова (4 фрази, лише choice/reverseChoice eligible) серед 6
+// широких (усі 5 типів eligible) — ФІКС гарантує: (а) кожна фраза таки
+// отримує choice чи reverseChoice (ніколи не skip); (б) широкі слова НЕ
+// тиснуться в choice/reverseChoice понад вузькі (вузькі опрацьовуються
+// першими — задача, п.3-а), тож підсумковий баланс лишається рівно
+// 2/2/2/2/2, а не "choice/reverseChoice по 4-5, решта по 1".
+{
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const words = [...Array.from({ length: 4 }, (_, i) => phraseWord(i)), ...Array.from({ length: 6 }, (_, i) => weakWord(i + 20))];
+    const r = buildTrain5Session(words, [], seededRng(seed));
+    assert(r.questions.length === 10, `narrow+wide: all 10 words produce a question, seed ${seed}`);
+    const phraseTypes = r.questions.filter((q) => q.word.fr.includes(" ")).map((q) => q.question.type);
+    assert(
+      phraseTypes.length === 4 && phraseTypes.every((t) => t === "choice" || t === "reverseChoice"),
+      `narrow+wide: every multi-word phrase is forced into choice/reverseChoice (its only eligible types), seed ${seed} (got ${JSON.stringify(phraseTypes)})`
+    );
+    const counts = typeCounts(r.questions);
+    assert(
+      counts.lettersMissing === 2 &&
+        counts.unscramble === 2 &&
+        counts.choice === 2 &&
+        counts.reverseChoice === 2 &&
+        counts.gap === 2,
+      `narrow+wide: narrow words claim their forced types FIRST, final balance still 2/2/2/2/2, seed ${seed} (got ${JSON.stringify(counts)})`
+    );
+  }
+}
+
+// М'яка стеля (softCap, "не більше 3 з 10, коли є альтернатива") — 4
+// вузькі (choice/reverseChoice-only) серед 6 широких слів: достатньо
+// широких слів-альтернатив, тож жоден тип не перевищує 3, навіть якщо
+// випадково міг би (широкі слова уступають тип, щойно він упирається в
+// стелю, бо для НИХ завжди лишається інший eligible тип).
+{
+  for (let seed = 1; seed <= 40; seed++) {
+    const words = [...Array.from({ length: 4 }, (_, i) => phraseWord(i)), ...Array.from({ length: 6 }, (_, i) => weakWord(i + 40))];
+    const r = buildTrain5Session(words, [], seededRng(seed));
+    const counts = typeCounts(r.questions);
+    const max = Math.max(...Object.values(counts));
+    assert(max <= 3, `softCap: no type exceeds 3 of 10 when alternatives exist, seed ${seed} (got ${JSON.stringify(counts)})`);
+  }
+}
+
+// Детермінізм нового алгоритму — той самий seed, той самий змішаний
+// вузько/широкий набір дає байтово ідентичний план.
+{
+  const words = [...Array.from({ length: 4 }, (_, i) => phraseWord(i)), ...Array.from({ length: 6 }, (_, i) => weakWord(i + 60))];
+  const r1 = buildTrain5Session(words, [], seededRng(77));
+  const r2 = buildTrain5Session(words, [], seededRng(77));
+  assert(JSON.stringify(r1) === JSON.stringify(r2), "type balancing determinism: same seed, narrow+wide mix, identical plan");
+}
+
 // --- words without translation: still eligible via unscramble/lettersMissing/gap, never choice/reverseChoice ---
 {
   const noTranslation: Train5Word[] = [

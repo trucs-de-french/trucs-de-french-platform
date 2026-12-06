@@ -517,19 +517,46 @@ function isEligible(type: QuestionType, word: SessionWord, pool: SessionWord[], 
 
 // Одне питання на слово, у перемішаному порядку (words — уже той самий
 // список, що завантажив loadTrainingWords з обраним лімітом — тут немає
-// власного limit-параметра, лише перетворення на питання). Тип кожного
-// слова — випадковий серед enabledTypes, які ЕЛІГІБЕЛЬНІ саме для нього,
-// з балансуванням: завжди береться НАЙМЕНШ використаний дотепер тип серед
-// придатних (рівність розв'язується випадково) — так типи розподіляються
-// рівномірно, а не просто "першим придатним". Слово без жодного
-// придатного увімкненого типу — пропускається (skippedCount++).
-// pool — ОКРЕМИЙ, зазвичай значно більший список для дистракторів
-// choice/gap (усі слова студента з перекладом, незалежно від
-// filter/category/limit самої сесії — завантажується окремо, train/
-// actions.ts) — за замовчуванням дорівнює words (стара поведінка: лише
-// слова самої сесії), якщо викликач явно не передав більший пул.
-// Дистрактори завжди обираються З ЦЬОГО пулу, не з words — слово зі
-// слабким/малим words усе ще отримує повні 4 варіанти, якщо пул великий.
+// власного limit-параметра, лише перетворення на питання). pool —
+// ОКРЕМИЙ, зазвичай значно більший список для дистракторів choice/gap
+// (усі слова студента з перекладом, незалежно від filter/category/limit
+// самої сесії — завантажується окремо, train/actions.ts) — за
+// замовчуванням дорівнює words (стара поведінка: лише слова самої
+// сесії), якщо викликач явно не передав більший пул. Дистрактори завжди
+// обираються З ЦЬОГО пулу, не з words — слово зі слабким/малим words усе
+// ще отримує повні 4 варіанти, якщо пул великий.
+//
+// Призначення типу — ЗАДАЧА-ФІКС "type distribution balance" (owner
+// report: choice/reverseChoice домінують у "Тренування 5 хв", gap/
+// lettersMissing/unscramble рідкісні). ДІАГНОЗ старого алгоритму (був:
+// один прохід у перемішаному порядку слів, на кожному кроці — найменш
+// використаний eligible тип): слова з МАЛО придатних типів (мультислівні
+// фрази — лише choice/reverseChoice/gap; слова без перекладу — лише
+// unscramble/lettersMissing/gap) змушено йдуть у ці кілька типів
+// НЕЗАЛЕЖНО від поточного балансу (eligibleTypes для них і так куций).
+// Слова з БАГАТО придатних типів (просте слово 4-14 літер + переклад +
+// контекст — усі 5 train5-типів) тим часом "затикають" БУДЬ-ЯКУ
+// порожнину в лічильнику — а порядок слів випадковий, тож ширші слова
+// можуть опинитись РАНІШЕ вузьких і вже зайняти ту саму низьку лічильну
+// клітинку (напр. gap), яку вузьким словам не було б куди ще покласти.
+// На малій сесії (train5, 10 слів) це систематично штовхає choice/
+// reverseChoice вище середнього. ФІКС — три зміни: (a) вузькі слова
+// (менше eligible-типів) опрацьовуються ПЕРШИМИ, займають свій
+// єдиний/небагатий вихід ще до того, як широкі слова встигнуть випадково
+// туди ж податися; (b) ціль на тип (targetPerType, ceil(words.length /
+// enabledTypes.length)) — "below target" типи пріоритетні над просто
+// "найменш використаний", коли вибір є; (c) м'який стеля (softCap, ≥2,
+// ≈30% сесії) — тип, що вже впирається в стелю, уступає будь-якому
+// іншому eligible типу, якщо такий є (задача, п.3: "never more than 3 of
+// 10 when an alternative exists"). Присвоєння рахується в порядку
+// "вузькі першими", та РЕЗУЛЬТУЮЧИЙ масив questions повертається в
+// ОРИГІНАЛЬНОМУ перемішаному порядку слів (не в порядку присвоєння) —
+// "Тренувати мої слова" (train-play-view.tsx) рендерить questions
+// напряму, без власного подальшого перемішування, тож порядок, видимий
+// студенту, лишається тим самим випадковим порядком слів, що й раніше
+// (задача прямо каже не чіпати UI/результати); train5 (train5-session.ts)
+// однаково перемішує все своїм declumpByType після buildSession, тож для
+// нього порядок тут байдужий.
 export function buildSession(
   words: SessionWord[],
   enabledTypes: QuestionType[],
@@ -545,26 +572,51 @@ export function buildSession(
     lettersMissing: 0,
     reverseChoice: 0,
   };
-  const questions: Question[] = [];
+
+  const shuffled = shuffleWith(words, rng);
+  const entries = shuffled.map((word) => ({
+    word,
+    eligibleTypes: ALL_QUESTION_TYPES.filter((t) => enabled.has(t) && isEligible(t, word, pool, rng)),
+  }));
+
+  // Стабільне сортування (гарантія ES2019+/V8) над уже перемішаним
+  // масивом — слова з однаковою кількістю придатних типів лишаються в
+  // seeded-перемішаному порядку (tie-break), не в порядку масиву words.
+  const byNarrowness = [...entries].sort((a, b) => a.eligibleTypes.length - b.eligibleTypes.length);
+
+  const targetPerType = enabledTypes.length > 0 ? Math.ceil(words.length / enabledTypes.length) : 0;
+  const softCap = Math.max(2, Math.ceil(words.length * 0.3));
+
+  const assignedType = new Map<SessionWord, QuestionType>();
   let skippedCount = 0;
 
-  for (const word of shuffleWith(words, rng)) {
-    const eligibleTypes = ALL_QUESTION_TYPES.filter((t) => enabled.has(t) && isEligible(t, word, pool, rng));
+  for (const { word, eligibleTypes } of byNarrowness) {
     if (eligibleTypes.length === 0) {
       skippedCount++;
       continue;
     }
-    const minUsage = Math.min(...eligibleTypes.map((t) => usage[t]));
-    const tied = eligibleTypes.filter((t) => usage[t] === minUsage);
+    const underCap = eligibleTypes.filter((t) => usage[t] < softCap);
+    const capped = underCap.length > 0 ? underCap : eligibleTypes;
+    const underTarget = capped.filter((t) => usage[t] < targetPerType);
+    const candidates = underTarget.length > 0 ? underTarget : capped;
+    const minUsage = Math.min(...candidates.map((t) => usage[t]));
+    const tied = candidates.filter((t) => usage[t] === minUsage);
     const chosen = tied[Math.floor(rng() * tied.length)];
-    const question = buildQuestion(chosen, word, pool, rng);
+    usage[chosen]++;
+    assignedType.set(word, chosen);
+  }
+
+  const questions: Question[] = [];
+  for (const word of shuffled) {
+    const type = assignedType.get(word);
+    if (!type) continue;
+    const question = buildQuestion(type, word, pool, rng);
     if (!question) {
       // Не повинно траплятись (isEligible вже перевірив той самий тип) —
       // але якщо так, слово пропускається, а не ламає всю сесію.
       skippedCount++;
       continue;
     }
-    usage[chosen]++;
     questions.push(question);
   }
 
