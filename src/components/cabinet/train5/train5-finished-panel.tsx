@@ -25,7 +25,7 @@
 // телефоні, "До кабінету" переносилось на 2 рядки в половині ширини).
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bookmark, Check } from "lucide-react";
+import { Bookmark, BookmarkPlus, Check } from "lucide-react";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { accuracyBand, buildTypeBreakdown, type QuestionType } from "@/lib/cabinet/word-training-session";
@@ -119,6 +119,7 @@ export function Train5ResultsPanel({
       {addable.length > 0 && (
         <div className="train-results-review train5-add-words">
           <h3 className="train-results-review-title">{t(lang, "cabinet.train5.results.addSectionTitle")}</h3>
+          <p className="train5-add-words-hint">{t(lang, "cabinet.train5.results.addSectionHint")}</p>
           <ul className="train-results-review-list">
             {addable.map((word) => {
               const state = addState[word.key] ?? "idle";
@@ -129,9 +130,12 @@ export function Train5ResultsPanel({
                     <span className="train-results-review-translation"> · {word.translation}</span>
                   </span>
                   {state === "done" ? (
-                    <span className="save-word-pill save-word-pill--saved train5-add-word-done">
+                    <span
+                      className="save-word-pill save-word-pill--saved train5-add-word-done"
+                      aria-label={t(lang, "cabinet.train5.results.added")}
+                    >
                       <Check size={14} aria-hidden="true" />
-                      {t(lang, "cabinet.train5.results.added")}
+                      <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.added")}</span>
                     </span>
                   ) : (
                     <button
@@ -139,9 +143,11 @@ export function Train5ResultsPanel({
                       className="save-word-pill save-word-pill--primary train5-add-word-btn"
                       disabled={state === "saving"}
                       onClick={() => addOne(word)}
+                      aria-label={t(lang, "cabinet.train5.results.addWord")}
                     >
-                      <Bookmark size={14} aria-hidden="true" />
-                      {t(lang, "cabinet.train5.results.addWord")}
+                      <Bookmark size={14} aria-hidden="true" className="train5-add-word-icon-wide" />
+                      <BookmarkPlus size={18} aria-hidden="true" className="train5-add-word-icon-phone" />
+                      <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.addWord")}</span>
                     </button>
                   )}
                   {state === "error" && <span className="save-word-error">{t(lang, "cabinet.train5.results.addError")}</span>}

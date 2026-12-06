@@ -565,6 +565,7 @@ export const en: Record<MessageKey, string> = {
   "cabinet.train5.empty.title": "Nothing to train yet",
   "cabinet.train5.finished.toCabinet": "Back to dashboard",
   "cabinet.train5.results.addSectionTitle": "Words not in the dictionary",
+  "cabinet.train5.results.addSectionHint": "Tap the bookmark to add the word to your dictionary",
   "cabinet.train5.results.addWord": "Add to dictionary",
   "cabinet.train5.results.addAll": "Add all",
   "cabinet.train5.results.added": "Added",

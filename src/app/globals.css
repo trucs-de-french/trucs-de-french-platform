@@ -22044,6 +22044,20 @@ button.cabinet-nav-item {
   text-align: center;
   width: 100%;
 }
+/* Підказка-рядок під заголовком — лише на телефоні (<640px, разом із
+   іконковим варіантом кнопки нижче): на ширших екранах підпис кнопки сам
+   пояснює дію, додаткова підказка там не потрібна і не рендериться
+   видимо (display:none, безумовне правило нижче в <640px-блоці вимикає
+   його назад). */
+.train5-add-words-hint {
+  display: none;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--cabinet-muted);
+}
 .train5-add-words .train-results-review-list {
   width: 100%;
   grid-template-columns: 1fr;
@@ -22073,6 +22087,14 @@ button.cabinet-nav-item {
   align-self: center;
   flex-shrink: 0;
 }
+/* Варіант іконки — звичайний Bookmark (підпис-пілюля, десктоп/планшет,
+   задача прямо вимагає "stay exactly as they are") проти BookmarkPlus
+   (телефон, іконка-кружечок, задача "Variant A"): обидва SVG змонтовані
+   завжди, лише один видимий за брейкпоінтом нижче — SVG-шлях не можна
+   підмінити самим CSS, тож перемикаємо видимість цілого вузла. */
+.train5-add-word-icon-phone {
+  display: none;
+}
 @container (min-width: 420px) {
   .train5-add-word-item {
     flex-direction: row;
@@ -22086,6 +22108,79 @@ button.cabinet-nav-item {
   .train5-add-word-btn,
   .train5-add-word-done {
     align-self: auto;
+  }
+}
+/* Задача "compact per-word add-to-dictionary cards on phone, variant A" —
+   ЛИШЕ <640px (639.98px, той самий приорітет над sm:640px, що інші
+   639.98px-блоки в цьому файлі): іконкова кнопка-кружечок замінює
+   підпис-пілюлю РЯДКОМ (слово зліва, кружечок справа), а не стовпчиком —
+   тут навмисно redeclares flex-direction/text-align/align-self, щоб
+   однозначно переважити ОБИДВА можливі попередні стани (стовпчик за
+   замовчуванням вище, рядок у @container(min-width:420px) вище) — цей
+   блок іде пізніше у файлі з тією самою специфічністю, тож завжди
+   виграє на цій ширині в’юпорта незалежно від того, яким був контейнер.
+   Десктоп/планшет (≥640px) цей блок не бачать і лишаються ТОЧНО тим
+   самим кодом, що раніше (вимога задачі, п.2/5). */
+@media (max-width: 639.98px) {
+  .train5-add-words-hint {
+    display: block;
+  }
+  .train5-add-word-item {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    min-height: 56px;
+  }
+  .train5-add-words .train-results-review-text {
+    text-align: left;
+  }
+  /* Текст помилки — на весь рядок під парою "слово+кружечок" (flex-wrap:
+     wrap вище на батьківському елементі), не третім стиснутим елементом
+     поряд у тому самому рядку. */
+  .train5-add-word-item .save-word-error {
+    flex: 1 0 100%;
+  }
+  /* Підпис кнопки ховається візуально — доступне ім'я дає aria-label на
+     самій кнопці/кружечку (train5-finished-panel.tsx), який завжди
+     визначає accessible name незалежно від display:none усередині. */
+  .train5-add-word-label {
+    display: none;
+  }
+  .train5-add-word-icon-wide {
+    display: none;
+  }
+  .train5-add-word-icon-phone {
+    display: block;
+  }
+  /* Кружечок 40px, тап-зона 44px через невидимий ::before (inset:-2px —
+     40+2+2=44, той самий прийом, що .reveal-answer-pill::before вище):
+     "Додати до словника" і "Додано" — РІВНО той самий розмір/позиція в
+     обох станах, нічого не стрибає, коли слово додається. */
+  .train5-add-word-btn,
+  .train5-add-word-done {
+    position: relative;
+    align-self: center;
+    width: 40px;
+    height: 40px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    gap: 0;
+    flex-shrink: 0;
+  }
+  .train5-add-word-btn::before,
+  .train5-add-word-done::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+  }
+  .train5-add-word-btn svg,
+  .train5-add-word-done svg {
+    width: 18px;
+    height: 18px;
   }
 }
 /* "Додати всі" (задача-перегляд "pill button, not text link") — та сама
