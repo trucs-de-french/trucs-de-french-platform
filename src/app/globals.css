@@ -22075,14 +22075,42 @@ button.cabinet-nav-item {
   width: 100%;
   grid-template-columns: 1fr;
 }
+/* .train5-add-word-item (li, ЗАВЖДИ стовпчик — задача "icon never
+   wraps under the text") тепер лише складає .train5-add-word-row (слово+
+   кнопка) і, за наявності, .save-word-error У СТОВПЧИК; саме перемикання
+   "стовпчик vs рядок" ДЛЯ ПАРИ слово+кнопка живе у .train5-add-word-row
+   нижче, не тут — задача прямо вимагає "icon-only button never wraps
+   under the text": попередня версія мала цей перемикач НА .train5-
+   add-word-item (разом із flex-wrap:wrap на <640px для .save-word-error
+   рядка) — коли переклад довгий, той САМИЙ flex-wrap:wrap, що давав
+   error-рядку власну лінію, ОДНАКОВО переносив і кнопку на новий рядок,
+   щойно пара не влазила в один ряд. .train5-add-word-row нижче — nowrap
+   на <640px, тож кнопка НІКОЛИ не переноситься; текстова колонка сама
+   стає 2-рядковою (слово/переклад) замість переносу всього ряду. */
 .train5-add-word-item {
+  display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: 6px;
   padding: 10px 14px;
   min-height: 0;
   height: auto;
   overflow: visible;
+}
+/* .train5-add-word-row — обгортка слово+кнопка (fill-blank.tsx... ні,
+   train5-finished-panel.tsx): перемикач "стовпчик (вузький контейнер,
+   кнопка-пілюля під текстом, центровано) vs рядок (ширший контейнер,
+   кнопка праворуч)" — той самий принцип/розмітка, що .train5-add-word-
+   item мав РАНІШЕ напряму, лише перенесений на цей новий внутрішній
+   рівень, щоб .save-word-error (сусід рядка, не його частина) завжди
+   лишався ПРОСТИМ другим стовпчиковим елементом .train5-add-word-item,
+   а не третім flex-елементом усередині того самого (можливого) wrap-рядка. */
+.train5-add-word-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
 }
 .train5-add-words .train-results-review-text {
   text-align: center;
@@ -22090,6 +22118,13 @@ button.cabinet-nav-item {
   overflow: visible;
   text-overflow: unset;
   overflow-wrap: anywhere;
+}
+/* Крапка-роздільник — у CSS (::before), не в JSX-тексті (задача "do not
+   render the middle dot on phone, keep it on tablet and desktop"): та
+   сама видима крапка, що раніше лежала просто текстом перед {translation}
+   у розмітці, тепер умовна за брейкпоінтом нижче (<640px — content:none). */
+.train5-add-words .train-results-review-translation::before {
+  content: " · ";
 }
 /* Пілюля центрована у стовпчиковому (телефонному) режимі — обидва стани
    ("Додати до словника"/"Додано") центруються за своїм власним візуальним
@@ -22109,7 +22144,7 @@ button.cabinet-nav-item {
   display: none;
 }
 @container (min-width: 420px) {
-  .train5-add-word-item {
+  .train5-add-word-row {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -22126,35 +22161,56 @@ button.cabinet-nav-item {
 /* Задача "compact per-word add-to-dictionary cards on phone, variant A" —
    ЛИШЕ <640px (639.98px, той самий приорітет над sm:640px, що інші
    639.98px-блоки в цьому файлі): іконкова кнопка-кружечок замінює
-   підпис-пілюлю РЯДКОМ (слово зліва, кружечок справа), а не стовпчиком —
-   тут навмисно redeclares flex-direction/text-align/align-self, щоб
-   однозначно переважити ОБИДВА можливі попередні стани (стовпчик за
-   замовчуванням вище, рядок у @container(min-width:420px) вище) — цей
-   блок іде пізніше у файлі з тією самою специфічністю, тож завжди
-   виграє на цій ширині в’юпорта незалежно від того, яким був контейнер.
+   підпис-пілюлю РЯДКОМ (слово зліва, кружечок справа), а не стовпчиком.
    Десктоп/планшет (≥640px) цей блок не бачать і лишаються ТОЧНО тим
-   самим кодом, що раніше (вимога задачі, п.2/5). */
+   самим кодом, що раніше (вимога задачі, п.2/5).
+   Задача-фікс "icon never wraps under the text" — .train5-add-word-row
+   (не .train5-add-word-item) несе flex-wrap:nowrap тут: довгий переклад
+   більше НЕ розтягує ряд за ширину контейнера й не зіштовхує кнопку на
+   новий рядок (попередня версія мала flex-wrap:wrap саме на цьому рівні,
+   що розв'язувало розміщення .save-word-error, але ОДНАКОВО переносило й
+   кнопку, щойно пара "слово+кнопка" не влазила в один рядок) — текстова
+   колонка .train-results-review-text сама стає 2-рядковою нижче замість
+   цього. */
 @media (max-width: 639.98px) {
   .train5-add-words-hint {
     display: block;
   }
   .train5-add-word-item {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
     padding: 10px 14px;
     min-height: 56px;
   }
+  .train5-add-word-row {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  /* Колонка тексту — 2 рядки: слово (рядок 1, стиль/кегль без змін) і,
+     за наявності, переклад (рядок 2, окремим блоком нижче — задача
+     "line 2 = translation, may wrap to several lines"). min-width:0
+     (успадковано від базового .train-results-review-text, тут лише
+     явний flex-стовпчик для ВЛАСНИХ дітей-рядків) — колонка стискається
+     замість розпирання кнопки вбік, коли переклад довгий. */
   .train5-add-words .train-results-review-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     text-align: left;
   }
-  /* Текст помилки — на весь рядок під парою "слово+кружечок" (flex-wrap:
-     wrap вище на батьківському елементі), не третім стиснутим елементом
-     поряд у тому самому рядку. */
-  .train5-add-word-item .save-word-error {
-    flex: 1 0 100%;
+  /* Переклад — БЕЗ крапки-роздільника на телефоні (задача, явна вимога):
+     ::before з крапкою (базове правило вище, те саме для desktop/планшету)
+     тут вимкнений, рядок 2 починається просто з самого перекладу.
+     font-size трохи менший за слово (~0.9× 14px рядка 1) — те саме
+     приглушене забарвлення (opacity:0.65, кольори нижче за темою) успад-
+     коване з базового правила, тут лише кегль/розкладка. */
+  .train5-add-words .train-results-review-translation {
+    display: block;
+    font-size: 12px;
+  }
+  .train5-add-words .train-results-review-translation::before {
+    content: none;
   }
   /* Підпис кнопки ховається візуально — доступне ім'я дає aria-label на
      самій кнопці/кружечку (train5-finished-panel.tsx), який завжди

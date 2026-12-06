@@ -125,31 +125,35 @@ export function Train5ResultsPanel({
               const state = addState[word.key] ?? "idle";
               return (
                 <li key={word.key} className="train-results-review-item train5-add-word-item">
-                  <span className="train-results-review-text">
-                    <span className="train-results-review-word">{word.fr}</span>
-                    <span className="train-results-review-translation"> · {word.translation}</span>
-                  </span>
-                  {state === "done" ? (
-                    <span
-                      className="save-word-pill save-word-pill--saved train5-add-word-done"
-                      aria-label={t(lang, "cabinet.train5.results.added")}
-                    >
-                      <Check size={14} aria-hidden="true" />
-                      <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.added")}</span>
+                  <div className="train5-add-word-row">
+                    <span className="train-results-review-text">
+                      <span className="train-results-review-word">{word.fr}</span>
+                      {word.translation && (
+                        <span className="train-results-review-translation">{word.translation}</span>
+                      )}
                     </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="save-word-pill save-word-pill--primary train5-add-word-btn"
-                      disabled={state === "saving"}
-                      onClick={() => addOne(word)}
-                      aria-label={t(lang, "cabinet.train5.results.addWord")}
-                    >
-                      <Bookmark size={14} aria-hidden="true" className="train5-add-word-icon-wide" />
-                      <BookmarkPlus size={18} aria-hidden="true" className="train5-add-word-icon-phone" />
-                      <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.addWord")}</span>
-                    </button>
-                  )}
+                    {state === "done" ? (
+                      <span
+                        className="save-word-pill save-word-pill--saved train5-add-word-done"
+                        aria-label={t(lang, "cabinet.train5.results.added")}
+                      >
+                        <Check size={14} aria-hidden="true" />
+                        <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.added")}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="save-word-pill save-word-pill--primary train5-add-word-btn"
+                        disabled={state === "saving"}
+                        onClick={() => addOne(word)}
+                        aria-label={t(lang, "cabinet.train5.results.addWord")}
+                      >
+                        <Bookmark size={14} aria-hidden="true" className="train5-add-word-icon-wide" />
+                        <BookmarkPlus size={18} aria-hidden="true" className="train5-add-word-icon-phone" />
+                        <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.addWord")}</span>
+                      </button>
+                    )}
+                  </div>
                   {state === "error" && <span className="save-word-error">{t(lang, "cabinet.train5.results.addError")}</span>}
                 </li>
               );
