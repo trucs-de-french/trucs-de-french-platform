@@ -24053,11 +24053,22 @@ button.cabinet-nav-item {
   color: var(--cabinet-muted);
   margin: 0;
 }
+/* Пілюля-дія ("До списку помилок"/"Перейти в бібліотеку") — задача
+   "center the empty-state pill": .mistakes-empty-card лишається
+   flex-direction:column/align-items:flex-start (іконка/заголовок/текст
+   НЕ зачеплені, лишаються притиснутими вліво), лише сама пілюля отримує
+   власний align-self:center — центрується в колонці картки без обгортки
+   й без розтягування на всю ширину (ширина лишається природною, inline-
+   flex, той самий принцип, що решта кнопок цього файлу). margin-top 20px
+   (замість 6px) — комфортний відступ від тексту над нею, як просить
+   задача; DOM в обох page.tsx-файлах, що рендерять цей клас, лишається
+   незмінним. */
 .mistakes-empty-btn {
   display: inline-flex;
   align-items: center;
+  align-self: center;
   min-height: 44px;
-  margin-top: 6px;
+  margin-top: 20px;
   padding: 0 18px;
   border-radius: 999px;
   font-family: var(--font-heading);
