@@ -25177,24 +25177,44 @@ button.cabinet-nav-item {
   transform: rotate(7deg);
 }
 
-/* Нейоновий text-shadow — лише темна тема (світла лишається плоским
-   кольором, без тіні, пряма вимога задачі). */
+/* Текстова тінь — задача "phrase glow too strong": темна тема мала
+   двошаровий неоновий text-shadow (0 0 4px currentColor, 0 0 14px
+   currentColor — яскраве біло-жовте світіння кожного кольору фрази);
+   замінено на один м'якший шар, фіксований теплий відтінок (НЕ
+   currentColor — пряма вимога задачі), той самий для всіх варіантів
+   фрази (гаттер-фрази лівої/правої сторони і hero-фраза під карткою),
+   через ЦЕ СПІЛЬНЕ правило (ніяких окремих перевизначень на розмір/
+   ярус/в'юпорт). Світла тема лишається плоским кольором без тіні
+   (пряма вимога задачі) — третина від "нуля" теж нуль, тож нове
+   правило для світлої теми не додається. */
 .dark .mistakes-mascots-phrase,
 .dark .mistakes-mascots-hero-phrase {
-  text-shadow: 0 0 4px currentColor, 0 0 14px currentColor;
+  text-shadow: 0 0 10px rgba(255, 236, 170, 0.3);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .mistakes-mascots-phrase,
   :root:not(.light) .mistakes-mascots-hero-phrase {
-    text-shadow: 0 0 4px currentColor, 0 0 14px currentColor;
+    text-shadow: 0 0 10px rgba(255, 236, 170, 0.3);
   }
 }
 
 /* hero-фраза — звичайний блок у потоці контент-колонки (НЕ частина
    липкого гаттер-шару вище: їй не потрібен бічний простір, лише місце під
    карткою порожнього стану), тож без обмеження контейнер-запитом. */
+/* Відстань картка-фраза — задача "phrase sits too far below the card":
+   видима відстань (верх чорнила букви від низу картки) = margin-top +
+   "порожній" простір над чорнилом, що дає сам рукописний шрифт
+   (Kaushan Script має помітно вищий ascent, ніж фактична висота букв
+   без розчерків, — це ПОНАД half-leading від line-height:1.05, що тут
+   лишається майже нульовим). Декларований margin-top тут навмисно
+   МЕНШИЙ за цільові ~20px (телефон)/~24px (десктоп) — на ~6px, оцінена
+   "мала" компенсація цього шрифтового запасу (пряма вимога задачі),
+   щоб ВИДИМИЙ проміжок вийшов близьким до цілі, а не margin-top сам по
+   собі. margin-bottom лишається 0 — як і раніше, достатній запас під
+   нижню навігацію телефона дає сам контейнер сторінки (page.tsx), тут
+   не чіпається. */
 .mistakes-mascots-hero-phrase {
-  margin: 44px 0 0;
+  margin: 14px 0 0;
   /* Задача "font swap" (owner report) — Kaushan Script, ~10% менше за
      попередні 54px (Yellowtail). */
   font-size: 48px;
@@ -25202,4 +25222,9 @@ button.cabinet-nav-item {
   text-align: center;
   white-space: pre-line;
   transform: rotate(-3deg);
+}
+@media (min-width: 768px) {
+  .mistakes-mascots-hero-phrase {
+    margin-top: 18px;
+  }
 }
