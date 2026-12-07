@@ -5111,6 +5111,26 @@ button, input, textarea, select, label, nav, aside {
 .fill-blank-field::placeholder {
   line-height: 1.2;
 }
+/* Задача "pill-to-eye gap still off, stop guessing" — group отримує
+   власний gap:10px БЕЗУМОВНО, на всіх ширинах (телефон/планшет/
+   десктоп), не лише в телефонному медіа-блоці нижче: fill-blank.tsx
+   більше НЕ рендерить mx-1/ml-1 у practice-режимі взагалі (ні на полі-
+   обгортці, ні на кнопці/чипі), тож десктоп/планшет, що раніше
+   покладались на суму цих margin (не на gap, бо в них не було жодного
+   flex тут узагалі), лишились би без видимого проміжку, якщо не дати
+   структуру явно й тут. .fill-blank-slot у селекторі — ця група
+   ЕКСКЛЮЗИВНА для fill_blank (drag-drop.tsx не рендерить цей клас,
+   лишається на bare .practice-answer-group/.reveal-answer-pill зі
+   своїми ml-1-залежними правилами нижче, незмінними). Телефонний
+   639.98px-блок нижче перевизначає лише інші властивості (width:auto,
+   justify-content:flex-start, flex-wrap:nowrap) — gap там той самий
+   10px, тож нічого не "стрибає" між брейкпоінтами. */
+.fill-blank-slot .practice-answer-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  vertical-align: middle;
+}
 @media (max-width: 640px) {
   /* 38px (leading-[38px], fill-blank.tsx) → 1.5: та сама причина/підхід,
      що .drag-drop-row-text вище — фіксований line-height абзацу існував
@@ -5201,22 +5221,21 @@ button, input, textarea, select, label, nav, aside {
     padding: 0 10px;
     font-size: 12px;
     gap: 5px;
-    /* Задача "cabinet phone: tighten input+pill gap" (owner report) —
-       кнопка (fill-blank.tsx/drag-drop.tsx) несе ml-1 (Tailwind,
-       0.25rem) для РЕШТИ 14 застосувань класу поза .practice-answer-
-       group (там немає власного flex-gap, відступ дає лише цей margin,
-       НЕ торкається тут). Усередині групи margin ДОДАВАВСЯ ПОВЕРХ
-       gap:6px самої групи (6+4=10px видимого проміжку) — тут margin
-       скинутий, лишається рівно gap групи. Unlayered-правило тут
-       перебиває Tailwind-утиліту ml-1 (@layer utilities) незалежно від
-       порядку в файлі — Tailwind v4, cascade layers (той самий принцип,
-       що .glass-reading-passage line-height вище). */
-    margin-left: 0;
-  }
-  /* Слово-підказка після розкриття (.fill-blank-revealed-word) займає ту
-     саму позицію в групі, що й кнопка вище — той самий скид ml-1, щоб
-     видимий проміжок до поля лишався рівно gap:6px групи, не 6+4=10px. */
-  .cabinet-panel .fill-blank-revealed-word {
+    /* Задача "cabinet phone: tighten input+pill gap" (owner report),
+       оновлено задачею "pill-to-eye gap still off, no utility margins" —
+       кнопка НЕСЕ ml-1 (Tailwind, 0.25rem) лише в drag-drop.tsx (той
+       самий .practice-answer-group, drag-drop.tsx рядок ~365): скид тут
+       і далі потрібен ЛИШЕ для drag_drop (fill-blank.tsx більше не
+       рендерить ml-1 у practice-режимі взагалі, має власне безумовне
+       правило .fill-blank-slot .practice-answer-group{gap:10px} вище —
+       цей скид для fill_blank тепер no-op, не шкідливий, просто
+       надлишковий). Для РЕШТИ 14 застосувань класу поза .practice-
+       answer-group (там немає власного flex-gap, відступ дає лише цей
+       margin) margin-left лишається чинним — не торкається тут.
+       Unlayered-правило тут перебиває Tailwind-утиліту ml-1 (@layer
+       utilities) незалежно від порядку в файлі — Tailwind v4, cascade
+       layers (той самий принцип, що .glass-reading-passage line-height
+       вище). */
     margin-left: 0;
   }
   .cabinet-panel .reveal-answer-pill svg {
@@ -5282,54 +5301,37 @@ button, input, textarea, select, label, nav, aside {
     max-width: calc(100% - 2.5rem);
     height: 30px;
   }
-  /* Обгортка поля (.fill-blank-field-wrap, inline-block) несе mx-1 на
-     публічній сторінці/десктопі, а на <640px (безумовне правило вище в
-     цьому файлі) — margin:4px 2px: ті 4px зверху/знизу — ДРУГА (разом із
-     34px-висотою поля, вже виправленою вище) причина завищеного рядка
-     (inline-block margin розширює line box навіть з vertical-align:middle
-     на самій обгортці), а 2px справа додавались ПОВЕРХ gap:4px групи
-     нижче, заважаючи йому лишитись рівно 4px. Тут — повний скид margin у
-     кабінетному телефонному контексті (вищий специфічність, 3 класи,
-     перебиває безумовне правило незалежно від порядку у файлі): всю
-     видиму відстань/вертикальне вирівнювання дає сама група нижче. */
+  /* Обгортка поля (.fill-blank-field-wrap, inline-block): fill-blank.tsx
+     більше НЕ рендерить mx-1 на цій обгортці в practice-режимі взагалі
+     (JSX-умова isPractice, задача "pill-to-eye gap still off, no utility
+     margins") — margin тут уже не Tailwind-утиліта, яку треба скидати, а
+     просто відсутня властивість (0 за замовчуванням, нічого скидати).
+     width:fit-content — явна гарантія (не лише відсутність margin): обгортка
+     НЕ ширша за видимий інпут, тож жоден майбутній inline-block/intrinsic-
+     sizing нюанс не додасть прихованої ширини між правою межею пілюлі й
+     групою. */
   .cabinet-panel .fill-blank-slot .fill-blank-field-wrap {
-    margin: 0;
-    /* Задача "pill-to-eye gap still ~20px, stop guessing" — явна
-       гарантія (не лише відсутність margin вище): обгортка НЕ ширша за
-       видимий інпут, тож жоден майбутній inline-block/intrinsic-sizing
-       нюанс не додасть прихованої ширини між правою межею пілюлі й
-       групою. Структурний резерв простору під лампочку (pr-30,
-       fill-blank.tsx) тут і так неактивний у practice-режимі (умова
-       !isPractice), fit-content — додаткова, явна гарантія того самого
-       факту, не нова поведінка. */
     width: fit-content;
   }
-  /* Група "поле+кнопка" — inline-flex/nowrap/gap:10px (задача "input-to-
-     eye gap, 10px final" — раніше 4px): та сама схема, що 767px-блок
-     вище (.practice-answer-group там), лише інший gap — компактно поряд
-     із меншою круглою кнопкою, не повним текстовим пілюлем. Усі inline-
-     margin на дотичних гранях полів групи (.fill-blank-field-wrap,
-     .reveal-answer-pill, .fill-blank-revealed-word — усі нижче)
-     лишаються 0 — видиму відстань дає РІВНО цей gap, без подвійного
-     рахунку. .fill-blank-slot-предок у СЕЛЕКТОРІ (не просто
-     .cabinet-panel) — .practice-answer-group/.reveal-answer-pill СПІЛЬНІ
-     класи з drag_drop (eb49eed), а ця задача explicitly НЕ чіпає
-     drag_drop: .fill-blank-slot — клас лише на обгортці fill-blank.tsx
-     (кожен <span key={i}>), drag-drop.tsx його не рендерить, тож увесь
-     цей блок правил на drag_drop не впливає. justify-content:flex-start/
-     width:auto/flex:0 0 auto — явно, щоб жодне майбутнє правило з вищою
-     специфічністю не розтягло групу на всю ширину рядка (задача прямо
-     попереджає про цей клас багів: flex-grow, width:100%,
-     justify-content:space-between). */
+  /* Група "поле+кнопка" — flex-wrap:nowrap/width:auto/justify-content:
+     flex-start (gap:10px успадкований від безумовного .fill-blank-slot
+     .practice-answer-group вище — той самий 2-класовий селектор, нижчий
+     за специфічністю за цей 3-класовий, тож gap тут не задається
+     повторно, лише властивості, що саме цей брейкпоінт додає). .fill-
+     blank-slot-предок у СЕЛЕКТОРІ (не просто .cabinet-panel) —
+     .practice-answer-group/.reveal-answer-pill СПІЛЬНІ класи з drag_drop
+     (eb49eed), а ця задача explicitly НЕ чіпає drag_drop: .fill-blank-
+     slot — клас лише на обгортці fill-blank.tsx (кожен <span key={i}>),
+     drag-drop.tsx його не рендерить, тож увесь цей блок правил на
+     drag_drop не впливає. width:auto/flex:0 0 auto — явно, щоб жодне
+     майбутнє правило з вищою специфічністю не розтягло групу на всю
+     ширину рядка (задача прямо попереджає про цей клас багів: flex-grow,
+     width:100%, justify-content:space-between). */
   .cabinet-panel .fill-blank-slot .practice-answer-group {
-    display: inline-flex;
     flex: 0 0 auto;
     flex-wrap: nowrap;
-    align-items: center;
     justify-content: flex-start;
-    gap: 10px;
     width: auto;
-    vertical-align: middle;
   }
   /* Кнопка "Відповідь" — знову СТАТИЧНА кругла кнопка ПОРЯД із полем
      (не absolute всередині нього, задача-відкат "eye looked untidy
@@ -5357,7 +5359,6 @@ button, input, textarea, select, label, nav, aside {
     height: 30px;
     min-height: 0;
     padding: 0;
-    margin-left: 0;
     border-width: 1px;
     border-radius: 50%;
     font-size: 0;
@@ -5376,12 +5377,12 @@ button, input, textarea, select, label, nav, aside {
      всередині .practice-answer-group (fill-blank.tsx), а не ховає всю
      групу (задача "keep input editable after reveal" — попередня
      :has()-версія, що ховала поле+кнопку, прибрана; поле лишається
-     видимим і редагованим). margin-left:0 — та сама причина/приорітет,
-     що .reveal-answer-pill margin-left:0 вище (ml-1 Tailwind поверх
-     gap:4px групи дав би 8px, не 4px); flex-shrink:0 — слово не
-     стискається, коли поле забирає весь доступний простір. */
+     видимим і редагованим). margin-left:0 прибрано (задача "pill-to-eye
+     gap still off, no utility margins") — fill-blank.tsx більше не
+     рендерить ml-1 на цьому елементі взагалі, нічого скидати. flex-
+     shrink:0 — слово не стискається, коли поле забирає весь доступний
+     простір. */
   .cabinet-panel .fill-blank-slot .fill-blank-revealed-word {
-    margin-left: 0;
     flex-shrink: 0;
   }
 }

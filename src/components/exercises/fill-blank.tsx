@@ -606,7 +606,14 @@ export function FillBlankExercise({
                 // (не .fill-blank-*) — той самий клас бере drag_drop
                 // (drag-drop.tsx, лише error-review).
                 <span className="practice-answer-group">
-                  <span className="relative mx-1 inline-block align-middle fill-blank-field-wrap">
+                  {/* Задача "pill-to-eye gap still off, stop guessing" —
+                      mx-1 рендериться ЛИШЕ коли !isPractice (сторінка сцени,
+                      видима лампочка): practice-режим (кабінет, помилки) не
+                      несе цю Tailwind-утиліту взагалі, тож жодний CSS-скид
+                      margin (globals.css) не потрібен і не може провалитись
+                      через порядок cascade layers — margin на цій грані
+                      просто ніколи не існує в DOM у practice. */}
+                  <span className={`relative inline-block align-middle fill-blank-field-wrap${isPractice ? "" : " mx-1"}`}>
                     <input
                       ref={diacritics.fieldRef(String(i))}
                       value={answers[i]}
@@ -677,8 +684,12 @@ export function FillBlankExercise({
                     // прогрес (practiceCheck.reveal, той самий принцип, що
                     // error-review.ts "practice NEVER auto-reveals into input").
                     practiceCheck.revealed[String(i)] ? (
+                      // Задача "pill-to-eye gap still off" — без ml-1:
+                      // цей блок рендериться ЛИШЕ коли isPractice===true
+                      // (зовнішня умова, рядок вище), тож Tailwind-margin
+                      // тут взагалі ніколи не потрібен, не лише скинутий.
                       <span
-                        className="fill-blank-revealed-word ml-1 text-xs text-amber-700 dark:text-amber-400"
+                        className="fill-blank-revealed-word text-xs text-amber-700 dark:text-amber-400"
                         aria-live="polite"
                       >
                         {t("answer.correctInlineParen", { value: practiceCheck.revealed[String(i)].join(" / ") })}
@@ -690,7 +701,7 @@ export function FillBlankExercise({
                         disabled={!!practiceCheck.revealPending[String(i)]}
                         aria-label={t("button.showAnswer")}
                         title={t("button.showAnswer")}
-                        className={`ml-1 ${BUTTON_REVEAL_ANSWER}`}
+                        className={BUTTON_REVEAL_ANSWER}
                       >
                         <Eye size={14} aria-hidden="true" />
                         {t("button.answerShort")}
