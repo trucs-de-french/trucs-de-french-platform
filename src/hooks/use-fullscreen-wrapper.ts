@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { acquireSceneFullscreenLock, releaseSceneFullscreenLock } from "@/lib/scene-fullscreen-lock";
 
 // Спільний стиль кнопки "На весь екран" під рамкою (video-frame.tsx,
 // video-player.tsx, embed-frame.tsx) — "fullscreen-btn" — єдиний клас-гачок
@@ -39,6 +40,17 @@ export function useFullscreenWrapper() {
 
   useEffect(() => {
     isPseudoFullscreenRef.current = isPseudoFullscreen;
+  }, [isPseudoFullscreen]);
+
+  // Лок для scene-mobile-bar-slot.tsx (нижня панель кабінету на сторінці
+  // сцени фільму) — acquire на вхід, release і на вихід, і на демонтування
+  // ПОСЕРЕД псевдо-режиму (studentка пішла зі сторінки, не натискаючи "X"):
+  // cleanup-функція ефекту покриває обидва випадки одним кодом, без
+  // ручного виклику release() у кожній з функцій виходу нижче.
+  useEffect(() => {
+    if (!isPseudoFullscreen) return;
+    acquireSceneFullscreenLock();
+    return () => releaseSceneFullscreenLock();
   }, [isPseudoFullscreen]);
 
   // Синхронізація зі справжнім Fullscreen API — у т.ч. коли студент вийшов

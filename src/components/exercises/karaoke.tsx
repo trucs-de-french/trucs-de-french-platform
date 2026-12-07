@@ -13,6 +13,7 @@ import { frenchNbspHtml } from "@/lib/text/french-typography";
 import { htmlToPlainText } from "@/lib/html-text";
 import { STUDENT_BUTTON_PRIMARY } from "@/lib/button-styles";
 import { FULLSCREEN_BUTTON_CLASS } from "@/hooks/use-fullscreen-wrapper";
+import { acquireSceneFullscreenLock, releaseSceneFullscreenLock } from "@/lib/scene-fullscreen-lock";
 import { DiacriticsPopup, useDiacriticsPopup, insertAtCursor, focusAndSetCursor } from "./diacritics-popup";
 import { useYoutubePlayer, YT_PLAYER_STATE } from "@/lib/youtube-player";
 import { extractYoutubeId } from "@/lib/video";
@@ -764,6 +765,18 @@ export function KaraokeExercise({
   const fullscreenRef = useRef(fullscreen);
   useEffect(() => {
     fullscreenRef.current = fullscreen;
+  }, [fullscreen]);
+
+  // Лок для scene-mobile-bar-slot.tsx (нижня панель кабінету на сторінці
+  // сцени фільму) — цей режим НЕ йде через useFullscreenWrapper (власний
+  // "fullscreen" стан вище), тож без цього scene-mobile-bar-slot.tsx не
+  // дізнався б про нього жодним шляхом. acquire на вхід, release і на
+  // вихід, і на демонтування посеред режиму — обидва покриває одна
+  // cleanup-функція ефекту.
+  useEffect(() => {
+    if (!fullscreen) return;
+    acquireSceneFullscreenLock();
+    return () => releaseSceneFullscreenLock();
   }, [fullscreen]);
 
   function enterFullscreen() {
