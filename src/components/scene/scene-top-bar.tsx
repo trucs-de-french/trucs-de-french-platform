@@ -59,7 +59,7 @@ export function SceneTopBar({
   }, [open]);
 
   return (
-    <div className="mb-3 flex flex-col gap-2">
+    <div className="scene-cabinet-surface mb-3 flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <Link
           href={`/cabinet/library/${productId}`}
@@ -82,14 +82,14 @@ export function SceneTopBar({
         </button>
       </div>
 
-      <div ref={containerRef} className="relative self-center">
+      <div ref={containerRef} className="relative self-start">
         <div className="flex items-center gap-2">
           {previous ? (
             <Link href={previous.href!} aria-label={t(lang, "scene.end.previous")} className={ARROW_BTN}>
               <ChevronLeft size={18} aria-hidden="true" />
             </Link>
           ) : (
-            <span aria-hidden="true" className={`${ARROW_BTN} opacity-30`}>
+            <span aria-hidden="true" className={`${ARROW_BTN} opacity-40`}>
               <ChevronLeft size={18} />
             </span>
           )}
@@ -110,7 +110,7 @@ export function SceneTopBar({
               <ChevronRight size={18} aria-hidden="true" />
             </Link>
           ) : (
-            <span aria-hidden="true" className={`${ARROW_BTN} opacity-30`}>
+            <span aria-hidden="true" className={`${ARROW_BTN} opacity-40`}>
               <ChevronRight size={18} />
             </span>
           )}
@@ -121,7 +121,7 @@ export function SceneTopBar({
             id={popoverId}
             role="listbox"
             aria-label={t(lang, "scene.nav.openList")}
-            className="absolute left-1/2 top-full z-30 mt-2 max-h-72 w-72 -translate-x-1/2 overflow-y-auto rounded-xl border border-[var(--cabinet-line)] bg-[var(--cabinet-card-bg)] p-1 shadow-lg"
+            className="absolute left-0 top-full z-30 mt-2 max-h-72 w-72 overflow-y-auto rounded-xl border border-[var(--cabinet-line)] bg-[var(--cabinet-card-bg)] p-1 shadow-lg"
           >
             {scenes.map((s) => {
               const isCurrent = s.id === currentSceneId;

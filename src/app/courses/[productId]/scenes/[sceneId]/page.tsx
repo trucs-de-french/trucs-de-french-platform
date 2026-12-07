@@ -1141,7 +1141,7 @@ export default async function ScenePage({
   const pageBody = (
     <>
       {cabinetNav && (
-        <div className="scene-cabinet-rail-slot">
+        <div className="scene-cabinet-rail-slot scene-cabinet-surface">
           <CabinetSidebar
             lang={lang}
             isTeacher={cabinetNav.isTeacher}

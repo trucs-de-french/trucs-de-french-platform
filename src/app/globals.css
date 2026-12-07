@@ -14877,7 +14877,20 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   --cabinet-sidebar-w: 88px;
 }
 
-.cabinet {
+/* .scene-cabinet-surface — той самий набір --cabinet-* токенів, що й
+   .cabinet (ЛИШЕ токени, без layout-властивостей нижче: background/
+   min-height/overflow-x лишаються виключно на .cabinet, бо застосовувати
+   min-height:100vh до елементів сторінки сцени фільму — рейки/нижньої
+   панелі/верхнього бару/карток у кінці сцени, scene-top-bar.tsx/scene-
+   end-nav.tsx/page.tsx — зламало б їхній розмір). Сторінка сцени
+   (/courses/[productId]/scenes/[sceneId]) НЕ під /cabinet, тож без цього
+   додаткового селектора ці токени там узагалі не існували б (var() без
+   фолбеку падає до initial — "прозора рейка, невидимий текст", задача-
+   виправлення "cabinet nav is invisible on the scene page"). Той самий
+   принцип, що .cabinet-modal-overlay нижче (теж поза .cabinet), але БЕЗ
+   дублювання значень — лише розширення селектора, однакові декларації. */
+.cabinet,
+.scene-cabinet-surface {
   /* Висота мобільного .cabinet-bottom-bar (bottom-bar.tsx) — спільна
      змінна, щоб будь-який плаваючий елемент над ним (напр.
      .settings-save-pill-wrap) рахував офсет від того самого числа. */
@@ -14937,6 +14950,8 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
      indigo-на-темному-indigo гірший, ніж gold). */
   --scroll-thumb: #d9b765;
   --scroll-thumb-hover: #b8923f;
+}
+.cabinet {
   background: var(--cabinet-page-bg);
   min-height: 100vh;
   /* clip, не hidden: hidden на .cabinet обчислював би overflow-y в auto
@@ -14947,7 +14962,8 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
      сторінки). clip не створює scroll-контейнер. */
   overflow-x: clip;
 }
-.dark .cabinet {
+.dark .cabinet,
+.dark .scene-cabinet-surface {
   /* Variant 3 "Тихий мінімал" — спокійніша/темніша пласка палітра, без
      тіней і зайвого контрасту між поверхнями. Задача "blue/indigo
      unification, step 2" (owner report) — токени нижче перепідключені на

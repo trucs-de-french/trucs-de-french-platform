@@ -68,7 +68,7 @@ export function SceneEndNav({
   const { previous, next, isLast } = findAdjacentScenes(scenes, currentSceneId);
 
   return (
-    <div className="mt-8 flex flex-row gap-3">
+    <div className="scene-cabinet-surface mt-8 flex flex-row gap-3">
       {previous && (
         <EndCard href={previous.href!} label={t(lang, "scene.end.previous")} title={previous.title} scene={previous} />
       )}
