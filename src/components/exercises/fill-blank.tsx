@@ -37,7 +37,7 @@ import { useT } from "@/lib/i18n/context";
 import { normalize } from "@/lib/exercises/grade";
 import { useFitText } from "./use-fit-text";
 import { prunePracticeResults } from "@/lib/exercises/error-review";
-import { normalizeGapBefore } from "@/lib/exercises/format-reveal-answer";
+import { normalizeGapBefore, splitLeadingAttachedPunctuation } from "@/lib/exercises/format-reveal-answer";
 
 // Мобільний банк (<=640px, texte à trous) — довге слово в пілюлі не
 // обрізається: той самий механізм, що відповіді в task-result.tsx
@@ -176,6 +176,19 @@ export function FillBlankExercise({
   const [answers, setAnswers] = useState<string[]>(() => Array(blankCount).fill(""));
   const isPractice = !!practice;
   const practiceSet = new Set(practice?.onlyItemIds ?? []);
+  // Задача "punctuation after the eye button must not start a line alone"
+  // (практика, телефон <640px) — для кожного пропуску, що РЕАЛЬНО рендерить
+  // кнопку "Відповідь"/розкрите слово (isPractice && practiceSet.has),
+  // відриваємо від ПОЧАТКУ наступного сегмента (splitLeadingAttachedPunctuation,
+  // format-reveal-answer.ts) той знак(и), що мають лишитись приклеєними до
+  // кнопки/слова, а не до наступного слова речення. Для пропусків ПОЗА
+  // практикою (чи взагалі не в practiceSet) — "" (без ефекту, сегмент
+  // рендериться як і раніше, байтово).
+  const attachedAfterBlank: string[] = Array.from({ length: blankCount }, (_, i) =>
+    isPractice && practiceSet.has(String(i))
+      ? splitLeadingAttachedPunctuation(frenchNbsp(segments[i + 1] ?? "")).attached
+      : ""
+  );
   // Задача "fill_blank: show intruder count too" — той самий intruderCount,
   // що drag-drop.tsx, лише тут "скільки пропусків зараз заповнювати"
   // залежить від режиму: сцена — УСІ пропуски (blankCount), практика —
@@ -558,9 +571,12 @@ export function FillBlankExercise({
         )}
 
         <p className="glass-reading-passage break-words leading-[38px] [overflow-wrap:anywhere]">
-          {segments.map((seg, i) => (
+          {segments.map((seg, i) => {
+            const prevAttached = i > 0 ? attachedAfterBlank[i - 1] : "";
+            const segText = frenchNbsp(seg).slice(prevAttached.length);
+            return (
             <span key={i} className="fill-blank-slot">
-              {frenchNbsp(seg)}
+              {segText}
               {i < blankCount && isPractice && !practiceSet.has(String(i)) && (
                 // Пропуск ПОЗА поточною практикою (вже виправлений чи не
                 // мав помилки) — задача "fill_blank practice: show solved
@@ -716,30 +732,50 @@ export function FillBlankExercise({
                           (practiceCheck.reveal, той самий принцип, що
                           error-review.ts "practice NEVER auto-reveals into
                           input"). */}
-                      {practiceCheck.revealed[String(i)] ? (
-                        // Задача "pill-to-eye gap still off" — без ml-1:
-                        // цей блок рендериться ЛИШЕ коли isPractice===true
-                        // (зовнішня умова, рядок вище), тож Tailwind-margin
-                        // тут взагалі ніколи не потрібен, не лише скинутий.
-                        <span
-                          className="fill-blank-revealed-word text-xs text-amber-700 dark:text-amber-400"
-                          aria-live="polite"
-                        >
-                          {t("answer.correctInlineParen", { value: practiceCheck.revealed[String(i)].join(" / ") })}
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => practiceCheck.reveal(String(i), true)}
-                          disabled={!!practiceCheck.revealPending[String(i)]}
-                          aria-label={t("button.showAnswer")}
-                          title={t("button.showAnswer")}
-                          className={BUTTON_REVEAL_ANSWER}
-                        >
-                          <Eye size={14} aria-hidden="true" />
-                          {t("button.answerShort")}
-                        </button>
-                      )}
+                      {/* Задача "punctuation after the eye button must not
+                          start a line alone" — обгортка без власного CSS,
+                          лише групує кнопку/розкрите слово РАЗОМ із
+                          прив'язаним знаком пунктуації (attachedAfterBlank,
+                          відірваним від ПОЧАТКУ наступного сегмента вище) в
+                          ОДНОМУ flex-елементі .practice-answer-group: на
+                          десктопі/планшеті (inline-flex, gap:10px) проміжок
+                          і далі рахується МІЖ полем і цим одним елементом —
+                          той самий 10px, що раніше був МІЖ полем і самою
+                          кнопкою, пунктуація всередині елемента без жодного
+                          додаткового проміжку. На телефоні (<639.98px,
+                          group display:inline) — звичайний <span> у потоці,
+                          margin-left:10px (globals.css) лишається на самій
+                          кнопці/слові, як і раніше; текст пунктуації просто
+                          приклеєний одразу ПІСЛЯ них без пробілу/<wbr/> —
+                          тієї самої причини, що тримає разом поле БЕЗ
+                          <wbr/>, тут тримає разом кнопку й знак. */}
+                      <span className="fill-blank-eye-glue">
+                        {practiceCheck.revealed[String(i)] ? (
+                          // Задача "pill-to-eye gap still off" — без ml-1:
+                          // цей блок рендериться ЛИШЕ коли isPractice===true
+                          // (зовнішня умова, рядок вище), тож Tailwind-margin
+                          // тут взагалі ніколи не потрібен, не лише скинутий.
+                          <span
+                            className="fill-blank-revealed-word text-xs text-amber-700 dark:text-amber-400"
+                            aria-live="polite"
+                          >
+                            {t("answer.correctInlineParen", { value: practiceCheck.revealed[String(i)].join(" / ") })}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => practiceCheck.reveal(String(i), true)}
+                            disabled={!!practiceCheck.revealPending[String(i)]}
+                            aria-label={t("button.showAnswer")}
+                            title={t("button.showAnswer")}
+                            className={BUTTON_REVEAL_ANSWER}
+                          >
+                            <Eye size={14} aria-hidden="true" />
+                            {t("button.answerShort")}
+                          </button>
+                        )}
+                        {attachedAfterBlank[i]}
+                      </span>
                     </>
                   )}
                 </span>
@@ -755,7 +791,8 @@ export function FillBlankExercise({
                 </span>
               )}
             </span>
-          ))}
+            );
+          })}
         </p>
       </div>
 

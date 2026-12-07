@@ -11,7 +11,9 @@ import {
   maskMissedCheckboxCells,
   normalizeGapBefore,
   letterRearrangementTileState,
+  splitLeadingAttachedPunctuation,
 } from "./format-reveal-answer";
+import { frenchNbsp } from "../text/french-typography";
 
 let failures = 0;
 function assert(condition: boolean, label: string) {
@@ -313,6 +315,47 @@ function assert(condition: boolean, label: string) {
 
 {
   assert(normalizeGapBefore("") === "", "an empty 'before' (chip at the very start of the sentence) stays empty — no stray leading space/margin");
+}
+
+// --- splitLeadingAttachedPunctuation (fill_blank practice, телефон <640px
+// — "punctuation after the eye button must not start a line alone": знак,
+// що йде ПІСЛЯ пропуску, має лишитись приклеєним до кнопки "Відповідь"/
+// розкритого слова попереднього пропуску, не піти окремо на новий рядок
+// разом із наступним словом) -------------------------------------------
+
+{
+  const r = splitLeadingAttachedPunctuation(frenchNbsp(" ? Et c'est tout."));
+  assert(r.attached === " ?", "French-spaced '?' (already nbsp via frenchNbsp) is pulled out as attached");
+  assert(r.rest === " Et c'est tout.", "the following word stays in rest, untouched");
+}
+
+{
+  const r = splitLeadingAttachedPunctuation(frenchNbsp(" ! Voilà"));
+  assert(r.attached === " !", "French-spaced '!' is attached");
+  assert(r.rest === " Voilà", "the following word is never pulled into attached");
+}
+
+{
+  const r = splitLeadingAttachedPunctuation(frenchNbsp(", et le reste"));
+  assert(r.attached === ",", "a plain comma glued directly (no leading space) is attached");
+  assert(r.rest === " et le reste", "rest keeps its own leading space before the next word");
+}
+
+{
+  const r = splitLeadingAttachedPunctuation(frenchNbsp(". »"));
+  assert(r.attached === ". »", "a period followed by a closing guillemet (nbsp-glued by frenchNbsp) are both attached together");
+  assert(r.rest === "", "nothing left when the whole segment was attached punctuation");
+}
+
+{
+  const r = splitLeadingAttachedPunctuation(frenchNbsp("«Bonjour"));
+  assert(r.attached === "", "an OPENING guillemet belongs to the following word, never to the previous blank");
+  assert(r.rest === "«Bonjour", "opening punctuation stays untouched in rest");
+}
+
+{
+  const r = splitLeadingAttachedPunctuation(frenchNbsp(""));
+  assert(r.attached === "" && r.rest === "", "an empty next segment (blank is the very last thing in the template) is a no-op");
 }
 
 if (failures > 0) {
