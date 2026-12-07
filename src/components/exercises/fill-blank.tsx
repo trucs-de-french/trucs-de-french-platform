@@ -606,73 +606,88 @@ export function FillBlankExercise({
                 // (не .fill-blank-*) — той самий клас бере drag_drop
                 // (drag-drop.tsx, лише error-review).
                 <span className="practice-answer-group">
-                  {/* Задача "pill-to-eye gap still off, stop guessing" —
-                      mx-1 рендериться ЛИШЕ коли !isPractice (сторінка сцени,
-                      видима лампочка): practice-режим (кабінет, помилки) не
-                      несе цю Tailwind-утиліту взагалі, тож жодний CSS-скид
-                      margin (globals.css) не потрібен і не може провалитись
-                      через порядок cascade layers — margin на цій грані
-                      просто ніколи не існує в DOM у practice. */}
-                  <span className={`relative inline-block align-middle fill-blank-field-wrap${isPractice ? "" : " mx-1"}`}>
-                    <input
-                      ref={diacritics.fieldRef(String(i))}
-                      value={answers[i]}
-                      onChange={(e) => updateAnswer(i, e.target.value)}
-                      onFocus={() => diacritics.onFocus(String(i))}
-                      onBlur={diacritics.onBlur}
-                      disabled={
-                        isPractice ? practiceCheck.pending || practiceResults[String(i)] === true : !!result
-                      }
-                      // placeholder — переклад (поки лампочку не натиснули й
-                      // поле порожнє) переважає дефолтний "впишіть слово"
-                      // ("впишіть" — коротка версія, isCabinetPhonePlaceholder
-                      // вище, лише кабінет+телефон); title — повний переклад,
-                      // навіть якщо truncate обрізав видиму частину (довгий
-                      // переклад, вузьке поле); aria-label — завжди повний
-                      // текст ("впишіть слово"), незалежно від скороченого
-                      // видимого плейсхолдера (доступне ім'я поля не має
-                      // залежати від розміру екрана).
-                      placeholder={
-                        result
-                          ? undefined
-                          : visibleTranslations.has(i) && !answers[i] && hints[i]
-                            ? hints[i]
-                            : !answers[i]
-                              ? isCabinetPhonePlaceholder
-                                ? fillBlankFieldPlaceholderShort(lang)
-                                : fillBlankFieldPlaceholder(lang)
-                              : undefined
-                      }
-                      aria-label={fillBlankFieldPlaceholder(lang)}
-                      title={hints[i] ?? undefined}
-                      className={`fill-blank-field h-[28px] w-[170px] truncate rounded-lg border text-center text-base placeholder:text-[13px] placeholder:font-bold placeholder:text-[#b8a67a] placeholder:not-italic ${
-                        !result && !isDelf && !isPractice && hints[i] && !answers[i] ? "pl-[12px] pr-[30px]" : "px-[12px]"
-                      } ${hasWordBank ? "scroll-mt-[71px] sm:scroll-mt-[27vh]" : ""} ${
-                        isPractice
-                          ? practiceResults[String(i)] === true
-                            ? "exercise-field exercise-field--correct border-green-500 bg-green-50"
-                            : practiceResults[String(i)] === false
-                              ? "exercise-field exercise-field--wrong border-red-500 bg-red-50"
-                              : "exercise-field border-[rgba(217,183,101,0.7)] bg-white"
-                          : detail
-                            ? detail.blanks[i]?.isCorrect
+                  {(() => {
+                    const field = (
+                      <input
+                        ref={diacritics.fieldRef(String(i))}
+                        value={answers[i]}
+                        onChange={(e) => updateAnswer(i, e.target.value)}
+                        onFocus={() => diacritics.onFocus(String(i))}
+                        onBlur={diacritics.onBlur}
+                        disabled={
+                          isPractice ? practiceCheck.pending || practiceResults[String(i)] === true : !!result
+                        }
+                        // placeholder — переклад (поки лампочку не натиснули й
+                        // поле порожнє) переважає дефолтний "впишіть слово"
+                        // ("впишіть" — коротка версія, isCabinetPhonePlaceholder
+                        // вище, лише кабінет+телефон); title — повний переклад,
+                        // навіть якщо truncate обрізав видиму частину (довгий
+                        // переклад, вузьке поле); aria-label — завжди повний
+                        // текст ("впишіть слово"), незалежно від скороченого
+                        // видимого плейсхолдера (доступне ім'я поля не має
+                        // залежати від розміру екрана).
+                        placeholder={
+                          result
+                            ? undefined
+                            : visibleTranslations.has(i) && !answers[i] && hints[i]
+                              ? hints[i]
+                              : !answers[i]
+                                ? isCabinetPhonePlaceholder
+                                  ? fillBlankFieldPlaceholderShort(lang)
+                                  : fillBlankFieldPlaceholder(lang)
+                                : undefined
+                        }
+                        aria-label={fillBlankFieldPlaceholder(lang)}
+                        title={hints[i] ?? undefined}
+                        className={`fill-blank-field h-[28px] w-[170px] truncate rounded-lg border text-center text-base placeholder:text-[13px] placeholder:font-bold placeholder:text-[#b8a67a] placeholder:not-italic ${
+                          !result && !isDelf && !isPractice && hints[i] && !answers[i] ? "pl-[12px] pr-[30px]" : "px-[12px]"
+                        } ${hasWordBank ? "scroll-mt-[71px] sm:scroll-mt-[27vh]" : ""} ${
+                          isPractice
+                            ? practiceResults[String(i)] === true
                               ? "exercise-field exercise-field--correct border-green-500 bg-green-50"
-                              : "exercise-field exercise-field--wrong border-red-500 bg-red-50"
-                            : hintedBlanks.has(i)
-                              ? "border-sky-400 bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400"
-                              : "exercise-field border-[rgba(217,183,101,0.7)] bg-white"
-                      }`}
-                    />
-                    {!result && !isDelf && !isPractice && hints[i] && !answers[i] && (
-                      <HintBulb
-                        state={translationHints.has(i) ? "used" : "available"}
-                        label={t("dragdrop.hintTranslation")}
-                        onClick={() => toggleTranslationHint(i)}
-                        className="fill-blank-field-lamp"
+                              : practiceResults[String(i)] === false
+                                ? "exercise-field exercise-field--wrong border-red-500 bg-red-50"
+                                : "exercise-field border-[rgba(217,183,101,0.7)] bg-white"
+                            : detail
+                              ? detail.blanks[i]?.isCorrect
+                                ? "exercise-field exercise-field--correct border-green-500 bg-green-50"
+                                : "exercise-field exercise-field--wrong border-red-500 bg-red-50"
+                              : hintedBlanks.has(i)
+                                ? "border-sky-400 bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400"
+                                : "exercise-field border-[rgba(217,183,101,0.7)] bg-white"
+                        }`}
                       />
-                    )}
-                    {detail?.blanks[i]?.hintUsed && <HintUsedBadge />}
-                  </span>
+                    );
+                    // Задача "pill-to-eye gap still off, no wrapper" —
+                    // practice-режим (кабінет, помилки) рендерить input
+                    // ПРЯМО як flex-дитину .practice-answer-group, без
+                    // .fill-blank-field-wrap: лампочка/HintUsedBadge і так
+                    // НІКОЛИ не рендеряться в practice (обидві умови нижче
+                    // вимагають !isPractice), тож сама обгортка (relative/
+                    // inline-block/mx-1/align-middle) не мала там жодної
+                    // ролі крім контейнера — усунення цього рівня вкладе-
+                    // ності усуває БУДЬ-ЯКУ (навіть гіпотетичну) невідпо-
+                    // відність інтринсик-ширини contentbox між обгорткою й
+                    // полем: .practice-answer-group{gap:10px} тепер міряє
+                    // РІВНО від правої межі самого input, не через
+                    // посередника. Сторінка сцени (!isPractice, лампочка
+                    // видима) лишається з обгорткою — байтово незмінна.
+                    if (isPractice) return field;
+                    return (
+                      <span className="relative mx-1 inline-block align-middle fill-blank-field-wrap">
+                        {field}
+                        {!result && !isDelf && !isPractice && hints[i] && !answers[i] && (
+                          <HintBulb
+                            state={translationHints.has(i) ? "used" : "available"}
+                            label={t("dragdrop.hintTranslation")}
+                            onClick={() => toggleTranslationHint(i)}
+                            className="fill-blank-field-lamp"
+                          />
+                        )}
+                        {detail?.blanks[i]?.hintUsed && <HintUsedBadge />}
+                      </span>
+                    );
+                  })()}
                   {isPractice && practiceSet.has(String(i)) && (
                     // Задача "fill_blank: keep input editable after reveal" —
                     // слово-підказка (fill-blank-revealed-word) тепер ЗАМІНЮЄ

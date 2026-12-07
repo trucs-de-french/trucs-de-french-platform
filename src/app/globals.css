@@ -5111,25 +5111,33 @@ button, input, textarea, select, label, nav, aside {
 .fill-blank-field::placeholder {
   line-height: 1.2;
 }
-/* Задача "pill-to-eye gap still off, stop guessing" — group отримує
-   власний gap:10px БЕЗУМОВНО, на всіх ширинах (телефон/планшет/
-   десктоп), не лише в телефонному медіа-блоці нижче: fill-blank.tsx
-   більше НЕ рендерить mx-1/ml-1 у practice-режимі взагалі (ні на полі-
-   обгортці, ні на кнопці/чипі), тож десктоп/планшет, що раніше
-   покладались на суму цих margin (не на gap, бо в них не було жодного
-   flex тут узагалі), лишились би без видимого проміжку, якщо не дати
-   структуру явно й тут. .fill-blank-slot у селекторі — ця група
-   ЕКСКЛЮЗИВНА для fill_blank (drag-drop.tsx не рендерить цей клас,
-   лишається на bare .practice-answer-group/.reveal-answer-pill зі
-   своїми ml-1-залежними правилами нижче, незмінними). Телефонний
-   639.98px-блок нижче перевизначає лише інші властивості (width:auto,
-   justify-content:flex-start, flex-wrap:nowrap) — gap там той самий
-   10px, тож нічого не "стрибає" між брейкпоінтами. */
+/* Задача "pill-to-eye gap still off, no wrapper, deterministic" —
+   group отримує власний column-gap:10px БЕЗУМОВНО, на всіх ширинах
+   (телефон/планшет/десктоп), не лише в телефонному медіа-блоці нижче:
+   fill-blank.tsx у practice-режимі більше НЕ рендерить ні mx-1/ml-1, ні
+   .fill-blank-field-wrap взагалі (input — ПРЯМИЙ flex-дитина цієї
+   групи, fill-blank.tsx) — десктоп/планшет, що раніше покладались на
+   суму margin (не на gap, бо в них не було жодного flex тут узагалі),
+   лишились би без видимого проміжку, якщо не дати структуру явно й тут.
+   width:max-content — група НЕ розтягується на всю ширину рядка (той
+   самий ризик, що задача явно називає: flex-grow, width:100%). flex:
+   none на ПРЯМИХ дітях (вхід, кнопка/чип) — жодна з них не стискається
+   і не розтягується, розмір дає лише їхня власна ширина. .fill-blank-
+   slot у селекторі — ця група ЕКСКЛЮЗИВНА для fill_blank (drag-drop.tsx
+   не рендерить цей клас, лишається на bare .practice-answer-group/
+   .reveal-answer-pill зі своїми ml-1-залежними правилами нижче,
+   незмінними). Телефонний 639.98px-блок нижче перевизначає лише інші
+   властивості (flex-wrap:nowrap) — gap/width/flex тут ті самі на всіх
+   ширинах, тож нічого не "стрибає" між брейкпоінтами. */
 .fill-blank-slot .practice-answer-group {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
+  width: max-content;
   vertical-align: middle;
+}
+.fill-blank-slot .practice-answer-group > * {
+  flex: none;
 }
 @media (max-width: 640px) {
   /* 38px (leading-[38px], fill-blank.tsx) → 1.5: та сама причина/підхід,
@@ -5301,37 +5309,29 @@ button, input, textarea, select, label, nav, aside {
     max-width: calc(100% - 2.5rem);
     height: 30px;
   }
-  /* Обгортка поля (.fill-blank-field-wrap, inline-block): fill-blank.tsx
-     більше НЕ рендерить mx-1 на цій обгортці в practice-режимі взагалі
-     (JSX-умова isPractice, задача "pill-to-eye gap still off, no utility
-     margins") — margin тут уже не Tailwind-утиліта, яку треба скидати, а
-     просто відсутня властивість (0 за замовчуванням, нічого скидати).
-     width:fit-content — явна гарантія (не лише відсутність margin): обгортка
-     НЕ ширша за видимий інпут, тож жоден майбутній inline-block/intrinsic-
-     sizing нюанс не додасть прихованої ширини між правою межею пілюлі й
-     групою. */
-  .cabinet-panel .fill-blank-slot .fill-blank-field-wrap {
-    width: fit-content;
-  }
-  /* Група "поле+кнопка" — flex-wrap:nowrap/width:auto/justify-content:
-     flex-start (gap:10px успадкований від безумовного .fill-blank-slot
-     .practice-answer-group вище — той самий 2-класовий селектор, нижчий
-     за специфічністю за цей 3-класовий, тож gap тут не задається
-     повторно, лише властивості, що саме цей брейкпоінт додає). .fill-
-     blank-slot-предок у СЕЛЕКТОРІ (не просто .cabinet-panel) —
-     .practice-answer-group/.reveal-answer-pill СПІЛЬНІ класи з drag_drop
-     (eb49eed), а ця задача explicitly НЕ чіпає drag_drop: .fill-blank-
-     slot — клас лише на обгортці fill-blank.tsx (кожен <span key={i}>),
-     drag-drop.tsx його не рендерить, тож увесь цей блок правил на
-     drag_drop не впливає. width:auto/flex:0 0 auto — явно, щоб жодне
-     майбутнє правило з вищою специфічністю не розтягло групу на всю
-     ширину рядка (задача прямо попереджає про цей клас багів: flex-grow,
-     width:100%, justify-content:space-between). */
+  /* .fill-blank-field-wrap усередині .cabinet-panel .fill-blank-slot —
+     задача "pill-to-eye gap still off, no wrapper": fill-blank.tsx
+     більше НЕ рендерить цю обгортку в practice-режимі взагалі (input —
+     прямий flex-дитина .practice-answer-group), а .cabinet-panel
+     завжди означає practice (error-review-block.tsx завжди передає
+     practice-проп для fill_blank) — цей селектор відтепер НІКОЛИ не
+     знаходить елемент у DOM, правило прибрано як недосяжне. */
+  /* Група "поле+кнопка" — flex-wrap:nowrap/justify-content:flex-start
+     (column-gap/width:max-content/flex:none на дітях успадковані від
+     безумовного .fill-blank-slot .practice-answer-group вище — той
+     самий 2-класовий селектор, нижчий за специфічністю за цей
+     3-класовий, тож тут НЕ перевизначаються повторно, лише властивості,
+     що саме цей брейкпоінт додає: nowrap явно, бо базовий inline-flex
+     без flex-wrap за замовчуванням wrap, а тут кнопка ніколи не має
+     переноситись). .fill-blank-slot-предок у СЕЛЕКТОРІ (не просто
+     .cabinet-panel) — .practice-answer-group/.reveal-answer-pill
+     СПІЛЬНІ класи з drag_drop (eb49eed), а ця задача explicitly НЕ
+     чіпає drag_drop: .fill-blank-slot — клас лише на обгортці
+     fill-blank.tsx (кожен <span key={i}>), drag-drop.tsx його не
+     рендерить, тож увесь цей блок правил на drag_drop не впливає. */
   .cabinet-panel .fill-blank-slot .practice-answer-group {
-    flex: 0 0 auto;
     flex-wrap: nowrap;
     justify-content: flex-start;
-    width: auto;
   }
   /* Кнопка "Відповідь" — знову СТАТИЧНА кругла кнопка ПОРЯД із полем
      (не absolute всередині нього, задача-відкат "eye looked untidy
