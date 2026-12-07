@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireTeacher, requireTeacherOrThrow } from "@/lib/auth/require-teacher";
 import type { ActionState } from "@/lib/action-state";
+import { validateR2ImageUrl } from "@/lib/validate-r2-url";
 import { DEFAULT_SCENE_BLOCK_ORDER } from "@/lib/scene-block-order";
 import { blockDomId } from "@/lib/block-dom-id";
 import { isGradableTaskType, type GradableTaskType } from "@/lib/exercises/gradable-types";
@@ -124,6 +125,47 @@ export async function updateSceneTitle(
 
   if (error) return { ok: false, error: error.message };
   if (!data?.length) return { ok: false, error: "Не вдалося зберегти назву сцени" };
+  return { ok: true };
+}
+
+// Мініатюра сцени (thumbnail_url, 0074_scene_thumbnail.sql) — ОКРЕМА дія/
+// форма від updateSceneTitle вище (не одна спільна): .update() нижче
+// звертається лише до thumbnail_url, той самий принцип, що
+// updateProductBackground (admin/courses/actions.ts) окремо від
+// updateProduct — збереження назви сцени ніколи не торкається цієї
+// колонки (і навпаки), без потреби пам'ятати про це в кожному з двох
+// місць. validateR2ImageUrl ТУТ (перед записом) — та сама функція, що й
+// при рендері (SceneBackground/сторінка сцени для фону курсу); порожнє
+// значення (прибрано кнопкою "Прибрати" чи поле просто не заповнене) ->
+// null, непорожнє, але недійсне (чужий origin/розширення, напр. завантажений
+// .gif/.svg — upload дозволяє їх, validateR2ImageUrl свідомо вужчий allowlist,
+// read src/lib/validate-r2-url.ts) -> явна помилка, НЕ мовчазне скидання
+// в null (задача прямо вимагає "show a clear error instead of silently
+// dropping the value").
+export async function updateSceneThumbnail(
+  sceneId: string,
+  _prevState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const session = await requireTeacher();
+  if (!session) return { ok: false, error: "Немає доступу" };
+  const { supabase } = session;
+
+  const raw = (formData.get("thumbnail_url") as string) || "";
+  const thumbnailUrl = raw ? validateR2ImageUrl(raw) : null;
+  if (raw && !thumbnailUrl) {
+    return {
+      ok: false,
+      error: "Мініатюра сцени — недійсне посилання (приймаються лише завантажені png, jpg, webp або avif).",
+    };
+  }
+
+  const { error } = await supabase
+    .from("scenes")
+    .update({ thumbnail_url: thumbnailUrl })
+    .eq("id", sceneId);
+
+  if (error) return { ok: false, error: error.message };
   return { ok: true };
 }
 

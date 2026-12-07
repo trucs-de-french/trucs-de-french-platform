@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
   updateSceneTitle,
+  updateSceneThumbnail,
   updateSceneVideo,
   updateSceneDialogue,
   addLink,
 } from "@/app/admin/scenes/actions";
+import { SceneThumbnailField } from "./scene-thumbnail-field";
 import {
   updateSceneContentBlock,
   updateScriptContentBlock,
@@ -67,7 +69,7 @@ export default async function AdminScenePage({
 
   const { data: scene, error: sceneError } = await supabase
     .from("scenes")
-    .select("id, title, short_title, video_url, video_provider, subtitles, dialogue")
+    .select("id, title, short_title, thumbnail_url, video_url, video_provider, subtitles, dialogue")
     .eq("id", sceneId)
     .eq("product_id", productId)
     .single();
@@ -611,6 +613,20 @@ export default async function AdminScenePage({
         <p className={HINT_TEXT}>
           Показується на головній у плитці «Час повторити». Якщо порожньо, буде повна назва.
         </p>
+      </SaveForm>
+
+      {/* Окрема форма/дія від назви вище — updateSceneThumbnail
+          (admin/scenes/actions.ts) звертається лише до thumbnail_url,
+          збереження назви/короткої назви її не торкається, і навпаки
+          (задача, п. "saving one must never wipe the other"). */}
+      <SaveForm
+        id="scene-thumbnail-form"
+        action={updateSceneThumbnail.bind(null, sceneId)}
+        saveLabel="Зберегти мініатюру"
+        saveButtonStyle="secondary"
+        className="mt-4 flex flex-col gap-1 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
+      >
+        <SceneThumbnailField name="thumbnail_url" defaultValue={scene.thumbnail_url ?? ""} />
       </SaveForm>
 
       <div className="mt-6">
