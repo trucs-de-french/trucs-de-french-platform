@@ -48,8 +48,23 @@ function SceneThumbnail({ row }: { row: FilmSceneRowData }) {
     <div className="relative h-[45px] w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--cabinet-track)] sm:h-[63px] sm:w-28">
       {row.thumbnailUrl ? (
         <>
+          {/* Точка кадрування (thumbnail_focus_x/y, адмінка, SceneThumbnailField)
+              — задача "apply the saved position... on desktop and phone.
+              With no position, keep it centered": той самий object-cover
+              на обох брейкпоінтах (лише розмір контейнера різниться вище),
+              тож один style тут обслуговує і desktop, і телефон. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns у next.config */}
-          <img src={row.thumbnailUrl} alt="" className="h-full w-full object-cover" />
+          <img
+            src={row.thumbnailUrl}
+            alt=""
+            className="h-full w-full object-cover"
+            style={{
+              objectPosition:
+                row.thumbnailFocusX !== null && row.thumbnailFocusY !== null
+                  ? `${row.thumbnailFocusX}% ${row.thumbnailFocusY}%`
+                  : "center",
+            }}
+          />
           <span
             className="absolute bottom-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-[var(--cabinet-on-gold)]"
             style={{ background: "linear-gradient(135deg, #f6dc8e, #e0aa3e)" }}

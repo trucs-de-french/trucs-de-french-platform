@@ -160,9 +160,36 @@ export async function updateSceneThumbnail(
     };
   }
 
+  // Точка кадрування (thumbnail_focus_x/y, 0075_scene_thumbnail_position.sql)
+  // — РАЗОМ або жодного: без картинки (thumbnailUrl null) чи без обох
+  // координат водночас (поле SceneThumbnailField завжди надсилає або
+  // обидва порожніми, або обидва цілими 0-100 — тут друга перевірка на
+  // випадок ручного/пошкодженого запиту, не довіряємо формі напряму) —
+  // пишемо null/null, задача, п.3 "uploading a new image or removing it
+  // resets the position" (сервер — ще один захист тієї самої поведінки,
+  // не лише клієнтський стан).
+  const focusXRaw = (formData.get("thumbnail_focus_x") as string) || "";
+  const focusYRaw = (formData.get("thumbnail_focus_y") as string) || "";
+  const focusX = Number(focusXRaw);
+  const focusY = Number(focusYRaw);
+  const hasValidFocus =
+    thumbnailUrl !== null &&
+    focusXRaw !== "" &&
+    focusYRaw !== "" &&
+    Number.isInteger(focusX) &&
+    Number.isInteger(focusY) &&
+    focusX >= 0 &&
+    focusX <= 100 &&
+    focusY >= 0 &&
+    focusY <= 100;
+
   const { error } = await supabase
     .from("scenes")
-    .update({ thumbnail_url: thumbnailUrl })
+    .update({
+      thumbnail_url: thumbnailUrl,
+      thumbnail_focus_x: hasValidFocus ? focusX : null,
+      thumbnail_focus_y: hasValidFocus ? focusY : null,
+    })
     .eq("id", sceneId);
 
   if (error) return { ok: false, error: error.message };

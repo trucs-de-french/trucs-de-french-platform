@@ -69,7 +69,9 @@ export default async function AdminScenePage({
 
   const { data: scene, error: sceneError } = await supabase
     .from("scenes")
-    .select("id, title, short_title, thumbnail_url, video_url, video_provider, subtitles, dialogue")
+    .select(
+      "id, title, short_title, thumbnail_url, thumbnail_focus_x, thumbnail_focus_y, video_url, video_provider, subtitles, dialogue"
+    )
     .eq("id", sceneId)
     .eq("product_id", productId)
     .single();
@@ -626,7 +628,14 @@ export default async function AdminScenePage({
         saveButtonStyle="secondary"
         className="mt-4 flex flex-col gap-1 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
       >
-        <SceneThumbnailField name="thumbnail_url" defaultValue={scene.thumbnail_url ?? ""} />
+        <SceneThumbnailField
+          name="thumbnail_url"
+          defaultValue={scene.thumbnail_url ?? ""}
+          focusXName="thumbnail_focus_x"
+          focusYName="thumbnail_focus_y"
+          defaultFocusX={scene.thumbnail_focus_x ?? null}
+          defaultFocusY={scene.thumbnail_focus_y ?? null}
+        />
       </SaveForm>
 
       <div className="mt-6">

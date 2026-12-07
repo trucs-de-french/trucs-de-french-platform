@@ -21,6 +21,13 @@ export type FilmSceneRow = {
   number: number; // 1-based позиція за order_index — той самий номер, що бейдж на мініатюрі й "Продовжити сцену N".
   title: string;
   thumbnailUrl: string | null;
+  // Точка кадрування (0-100%, thumbnail_focus_x/y, 0075_scene_thumbnail_
+  // position.sql) — null, коли вчителька жодного разу не клікнула (чи
+  // немає картинки взагалі): FilmSceneRow (film-scene-row.tsx) застосовує
+  // object-position: center у цьому випадку (задача "with no position,
+  // keep it centered").
+  thumbnailFocusX: number | null;
+  thumbnailFocusY: number | null;
   status: FilmSceneStatus;
   tasksDone: number;
   tasksTotal: number;
@@ -50,6 +57,8 @@ type SceneRecord = {
   id: string;
   title: string;
   thumbnail_url: string | null;
+  thumbnail_focus_x: number | null;
+  thumbnail_focus_y: number | null;
   video_url: string | null;
   dialogue: unknown[] | null;
   order_index: number;
@@ -90,7 +99,7 @@ export async function getFilmPageData(
 ): Promise<FilmPageData> {
   const { data: scenesData } = await supabase
     .from("scenes")
-    .select("id, title, thumbnail_url, video_url, dialogue, order_index")
+    .select("id, title, thumbnail_url, thumbnail_focus_x, thumbnail_focus_y, video_url, dialogue, order_index")
     .eq("product_id", productId)
     .order("order_index");
   const scenes = (scenesData ?? []) as SceneRecord[];
@@ -254,6 +263,8 @@ export async function getFilmPageData(
       number: i + 1,
       title: scene.title,
       thumbnailUrl: validateR2ImageUrl(scene.thumbnail_url),
+      thumbnailFocusX: scene.thumbnail_focus_x,
+      thumbnailFocusY: scene.thumbnail_focus_y,
       status,
       tasksDone,
       tasksTotal,
