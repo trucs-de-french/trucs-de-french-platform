@@ -281,6 +281,13 @@ export const fr: Record<MessageKey, string> = {
   "sceneSection.vocabulary": "Vocabulaire",
 
   "scene.backToCourse": "← Retour au cours",
+  "scene.nav.sceneOf": "Scène {n} sur {m}",
+  "scene.nav.openList": "Liste des scènes",
+  "scene.nav.comingSoonBadge": "Bientôt",
+  "scene.nav.completedAria": "Scène terminée",
+  "scene.end.previous": "Précédente",
+  "scene.end.next": "Suivante",
+  "scene.end.backToFilm": "Vers le film",
   "scene.openGame": "Ouvrir le jeu",
   "linkCard.opensInNewTabAria": "(s'ouvre dans un nouvel onglet)",
   "linkCard.ownGame": "Jeu exclusif ★",

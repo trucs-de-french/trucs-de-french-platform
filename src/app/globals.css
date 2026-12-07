@@ -25576,3 +25576,80 @@ button.train5-add-word-done:active:not(:disabled) {
     margin-top: 18px;
   }
 }
+
+/* Навігація кабінету на сторінці сцени фільму (/courses/[productId]/
+   scenes/[sceneId]) — переносить CabinetSidebar/CabinetMobileTabBar сюди
+   без спільного cabinet/layout.tsx (ця сторінка не під /cabinet). Рейка
+   сама рендерить власний фон/ширину (cabinet-sidebar.css вище), тут лише
+   обгортка, що дає їй fixed-позицію й ту саму gradient-підкладку, яку
+   нормально малює .cabinet-frame — щоб НЕ потрібен був .cabinet-frame
+   як справжній flex/overflow:hidden предок відео (контейнмент на такому
+   предкові ламає iOS fullscreen, той самий ризик, що transform/filter). */
+.scene-cabinet-rail-slot {
+  display: none;
+}
+@media (min-width: 768px) {
+  .scene-cabinet-rail-slot {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100dvh;
+    z-index: 40;
+    background: linear-gradient(180deg, var(--cabinet-frame-from), var(--cabinet-frame-to));
+  }
+}
+
+/* Контент сторінки сцени — зсувається вправо на ширину рейки (та сама
+   --cabinet-sidebar-w, що оновлюється через :root:has(.cabinet-sidebar--
+   collapsed) будь-де в DOM) і лишається центрованим у РЕШТІ простору:
+   padding-left (не margin) звужує сам flex-контейнер зліва, justify-
+   content: center центрує дитину (<main>) усередині цього звуженого
+   простору. Жодного transform/filter/contain тут — лише display/padding/
+   justify-content, безпечно для предка відео. */
+.scene-page-shell {
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .scene-page-shell {
+    display: flex;
+    justify-content: center;
+    padding-left: var(--cabinet-sidebar-w);
+    transition: padding-left 0.2s ease;
+  }
+}
+
+/* Нижня панель кабінету на телефоні для цієї ж сторінки — та сама
+   .cabinet-bottom-bar (position:fixed, не змінена), ховається/показується
+   через transform НА ЦІЙ обгортці (scene-mobile-bar-slot.tsx): transform
+   на предкові робить його containing block для position:fixed нащадка
+   (сам .cabinet-bottom-bar) — панель коректно виїжджає вниз/назад.
+   Обгортка — сестра відео в DOM, не предок, тож той самий ризик iOS
+   fullscreen тут не застосовується. */
+.scene-mobile-bar-slot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  transform: translateY(0);
+  transition: transform 0.25s ease;
+}
+.scene-mobile-bar-slot--hidden {
+  transform: translateY(100%);
+}
+@media (min-width: 768px) {
+  .scene-mobile-bar-slot {
+    display: none;
+  }
+}
+
+/* Запас під нижню панель кабінету, щоб вона ніколи не перекривала кінець
+   сцени (картки "Попередня"/"Наступна", кнопки перевірки) — лише на
+   телефоні, лише коли ця панель реально рендериться (клас додається
+   умовно в page.tsx, коли user залогінений). */
+@media (max-width: 767px) {
+  .scene-content-mobile-pad {
+    padding-bottom: calc(var(--cabinet-bottom-bar-height, 64px) + env(safe-area-inset-bottom) + 16px);
+  }
+}

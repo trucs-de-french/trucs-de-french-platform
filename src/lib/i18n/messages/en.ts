@@ -279,6 +279,13 @@ export const en: Record<MessageKey, string> = {
   "sceneSection.vocabulary": "Vocabulary",
 
   "scene.backToCourse": "← Back to course",
+  "scene.nav.sceneOf": "Scene {n} of {m}",
+  "scene.nav.openList": "Scene list",
+  "scene.nav.comingSoonBadge": "Coming soon",
+  "scene.nav.completedAria": "Scene completed",
+  "scene.end.previous": "Previous",
+  "scene.end.next": "Next",
+  "scene.end.backToFilm": "Back to film",
   "scene.openGame": "Open the game",
   "linkCard.opensInNewTabAria": "(opens in a new tab)",
   "linkCard.ownGame": "Exclusive game ★",

@@ -1,0 +1,88 @@
+// Дві картки в кінці сцени ("Попередня"/"Наступна") — звичайний потік
+// (НЕ fixed). На десктопі — мініатюра 16:9 з точкою кадрування (той самий
+// object-position, що film-scene-row.tsx), чи номер сцени як фолбек; на
+// телефоні мініатюра прибрана (sm:block нижче), картки лишаються в один
+// ряд (flex-row, не flex-col) із truncate на довгому заголовку. Остання
+// сцена — замість "Наступна" картка "До фільму".
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { t } from "@/lib/i18n/t";
+import type { UiLang } from "@/lib/ui/product-lang";
+import type { FilmSceneRow } from "@/lib/cabinet/film-page-data";
+import { findAdjacentScenes } from "@/lib/cabinet/scene-adjacent";
+
+function EndCardThumb({ scene }: { scene: FilmSceneRow }) {
+  return (
+    <div className="hidden h-[72px] w-32 shrink-0 overflow-hidden rounded-lg bg-[var(--cabinet-track)] sm:block">
+      {scene.thumbnailUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns
+        <img
+          src={scene.thumbnailUrl}
+          alt=""
+          className="h-full w-full object-cover"
+          style={{
+            objectPosition:
+              scene.thumbnailFocusX !== null && scene.thumbnailFocusY !== null
+                ? `${scene.thumbnailFocusX}% ${scene.thumbnailFocusY}%`
+                : "center",
+          }}
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center text-sm font-bold text-[var(--cabinet-muted)]">
+          {scene.number}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EndCard({ href, label, title, scene }: { href: string; label: string; title: string; scene: FilmSceneRow | null }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-[var(--cabinet-line)] bg-[var(--cabinet-card-bg)] p-3 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.25)] dark:shadow-none"
+    >
+      {scene && <EndCardThumb scene={scene} />}
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-[var(--cabinet-muted)]">{label}</p>
+        <p className="mt-0.5 truncate text-sm font-semibold text-[var(--cabinet-ink)]">{title}</p>
+      </div>
+    </Link>
+  );
+}
+
+export function SceneEndNav({
+  lang,
+  productId,
+  scenes,
+  currentSceneId,
+}: {
+  lang: UiLang;
+  productId: string;
+  scenes: FilmSceneRow[];
+  currentSceneId: string;
+}) {
+  const currentExists = scenes.some((s) => s.id === currentSceneId);
+  if (!currentExists) return null;
+
+  const { previous, next, isLast } = findAdjacentScenes(scenes, currentSceneId);
+
+  return (
+    <div className="mt-8 flex flex-row gap-3">
+      {previous && (
+        <EndCard href={previous.href!} label={t(lang, "scene.end.previous")} title={previous.title} scene={previous} />
+      )}
+      {isLast ? (
+        <Link
+          href={`/cabinet/library/${productId}`}
+          className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--cabinet-line)] bg-[var(--cabinet-card-bg)] p-3 text-sm font-semibold text-[var(--cabinet-ink)] shadow-[0_10px_30px_-18px_rgba(0,0,0,0.25)] dark:shadow-none"
+        >
+          {t(lang, "scene.end.backToFilm")}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      ) : (
+        next && <EndCard href={next.href!} label={t(lang, "scene.end.next")} title={next.title} scene={next} />
+      )}
+    </div>
+  );
+}

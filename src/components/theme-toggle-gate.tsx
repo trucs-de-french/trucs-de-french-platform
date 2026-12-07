@@ -12,6 +12,15 @@ import { ThemeToggle } from "./theme-toggle";
 // кнопка там лишається потрібною.
 const ADMIN_SHELL_PATHS = ["/admin/courses", "/admin/achievements-preview"];
 
+// Сторінка сцени фільму (/courses/[productId]/scenes/[sceneId]) — тепер
+// теж має власний перемикач теми (рейка кабінету на десктопі/колапс-
+// рейка; кнопка біля золотого чипа на телефоні, scene-top-bar.tsx), той
+// самий useTheme() — плаваюча кнопка там лише дублювала б. Лише ЦЯ
+// конкретна форма шляху (не весь /courses) — сторінка курсу й інші
+// сторінки /courses (тести, матеріали) досі без власного перемикача,
+// плаваюча кнопка там лишається потрібною.
+const SCENE_PAGE_PATH_RE = /^\/courses\/[^/]+\/scenes\/[^/]+$/;
+
 // Корінь сайту (layout.tsx) — серверний компонент, без доступу до
 // pathname; найменш інвазивний спосіб приховати плаваючу ThemeToggle
 // лише на /cabinet/** і адмін-сторінках з AdminShell — тонка клієнтська
@@ -23,5 +32,6 @@ export function ThemeToggleGate() {
   const pathname = usePathname();
   if (pathname?.startsWith("/cabinet")) return null;
   if (pathname && ADMIN_SHELL_PATHS.includes(pathname)) return null;
+  if (pathname && SCENE_PAGE_PATH_RE.test(pathname)) return null;
   return <ThemeToggle />;
 }

@@ -31,6 +31,8 @@ export function CabinetSidebar({
   initialCollapsed,
   initialIsDark = null,
   onSignOut,
+  persistCollapse = true,
+  activePathOverride,
 }: {
   lang: UiLang;
   isTeacher: boolean;
@@ -40,14 +42,28 @@ export function CabinetSidebar({
   initialCollapsed: boolean;
   initialIsDark?: boolean | null;
   onSignOut: () => Promise<void>;
+  // false — лише на сторінці сцени фільму (scene-cabinet-sidebar.tsx):
+  // рейка там завжди ПОЧИНАЄТЬСЯ згорнутою, незалежно від збереженого
+  // tdf_cabinet_nav, і згортання/розгортання ТУТ не повинно перезаписати
+  // той самий кук — інакше відкриття/закриття рейки на сторінці сцени
+  // тихо змінило би вигляд усього /cabinet для цього ж користувача.
+  persistCollapse?: boolean;
+  // Сторінка сцени фільму — реальний pathname там /courses/[productId]/
+  // scenes/[sceneId], жоден пункт меню не збігається з ним за префіксом;
+  // синтетичний шлях ("/cabinet/library") підсвічує "Моя бібліотека" без
+  // зміни isNavItemActive.
+  activePathOverride?: string;
 }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
-  const pathname = usePathname();
+  const realPathname = usePathname();
+  const pathname = activePathOverride ?? realPathname;
 
   function toggle() {
     const next = !collapsed;
     setCollapsed(next);
-    document.cookie = `${NAV_COOKIE}=${next ? "collapsed" : "expanded"}; path=/; max-age=${NAV_COOKIE_MAX_AGE}`;
+    if (persistCollapse) {
+      document.cookie = `${NAV_COOKIE}=${next ? "collapsed" : "expanded"}; path=/; max-age=${NAV_COOKIE_MAX_AGE}`;
+    }
   }
 
   return (

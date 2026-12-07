@@ -2,7 +2,16 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { Gamepad2 } from "lucide-react";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { signOut } from "@/app/login/actions";
+import { THEME_COOKIE, parseThemeCookieValue } from "@/lib/theme-cookie";
+import { CabinetSidebar } from "@/components/cabinet/sidebar";
+import { SceneMobileBarSlot } from "@/components/scene/scene-mobile-bar-slot";
+import { SceneTopBar } from "@/components/scene/scene-top-bar";
+import { SceneEndNav } from "@/components/scene/scene-end-nav";
+import { getFilmPageData } from "@/lib/cabinet/film-page-data";
+import type { Profile } from "@/lib/supabase/profile";
 import { getPreviewCourseId, isVisibleToEnrolledStudent } from "@/lib/course-preview";
 import { normalizeUiLang } from "@/lib/ui/product-lang";
 import { LangProvider } from "@/lib/i18n/context";
@@ -153,9 +162,12 @@ export default async function ScenePage({
       .single(),
     // Фон — курсовий (один на products, не на scenes, SceneBackground нижче)
     // — окремий запит від scene вище (різні таблиці), той самий productId.
+    // type/title додані для навігації кабінету (scene-top-bar.tsx) — лише
+    // фільми отримують цю навігацію (DELF лишається без змін), title —
+    // текст золотого чипа, що замінює "← До курсу".
     supabase
       .from("products")
-      .select("background_desktop_url, background_mobile_url, background_fill_color, ui_lang")
+      .select("type, title, background_desktop_url, background_mobile_url, background_fill_color, ui_lang")
       .eq("id", productId)
       .single(),
   ]);
@@ -163,6 +175,12 @@ export default async function ScenePage({
   if (!scene) {
     notFound();
   }
+
+  // Навігація кабінету (рейка/нижня панель/верхній чип+перемикач/картки
+  // в кінці сцени) — лише для фільмів, задача прямо каже "DELF pages must
+  // not change"; DELF має власну структуру (/courses/[productId],
+  // delf-course-tabs.tsx), ця навігація на нього не розповсюджується.
+  const isFilm = product?.type === "film";
 
   // Повторна валідація — product щойно з БД, ніколи не довіряємо напряму
   // (ані тут, ані в SceneBackground нижче, яка валідує ще раз сама по
@@ -387,6 +405,58 @@ export default async function ScenePage({
   // пустий масив, і провайдер нижче взагалі не рендериться (SaveWordButton
   // сама ховається без нього).
   const savedWordsForScene = user ? await listSavedWordsForSource(sceneId) : [];
+
+  // Навігація кабінету на цій сторінці (рейка/нижня панель/верхній
+  // чип+перемикач/картки в кінці сцени) — лише для залогіненого студента
+  // на сторінці фільму: FilmSceneRow[] потребує userId (прогрес), а рейка —
+  // профіль/роль. Анонімний відвідувач (на практиці майже неможливий —
+  // RLS tasks_select/scenes_select вимагає auth, тож scene вище вже був би
+  // null) бачить стару поведінку нижче (старий "← До курсу"), без regression.
+  let cabinetNav: {
+    displayName: string | null;
+    avatarUrl: string | null;
+    avatarMascot: string | null;
+    isTeacher: boolean;
+    scenes: Awaited<ReturnType<typeof getFilmPageData>>["scenes"];
+  } | null = null;
+  if (isFilm && user) {
+    const { data: coreProfile } = await supabase
+      .from("profiles")
+      .select("role, full_name")
+      .eq("id", user.id)
+      .single<Pick<Profile, "role" | "full_name">>();
+
+    let avatarUrl: string | null = null;
+    let avatarMascot: string | null = null;
+    try {
+      const { data: extra } = await supabase
+        .from("profiles")
+        .select("avatar_url, avatar_mascot")
+        .eq("id", user.id)
+        .single<Pick<Profile, "avatar_url" | "avatar_mascot">>();
+      avatarUrl = extra?.avatar_url ?? null;
+      avatarMascot = extra?.avatar_mascot ?? null;
+    } catch {
+      // міграція 0066 ще не застосована — аватар/маскот лишаються null,
+      // той самий фолбек, що cabinet/layout.tsx.
+    }
+
+    const emailLocalPart = user.email?.split("@")[0] ?? "";
+    const displayName = coreProfile?.full_name?.trim() || emailLocalPart || null;
+
+    const { scenes: filmScenes } = await getFilmPageData(supabase, user.id, productId);
+
+    cabinetNav = {
+      displayName,
+      avatarUrl,
+      avatarMascot,
+      isTeacher: coreProfile?.role === "teacher",
+      scenes: filmScenes,
+    };
+  }
+
+  const cookieStore = await cookies();
+  const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
 
   // Плоский список УСІХ задач сцени для mistakes/progress — у два джерела:
   // (1) sceneRows — top-level задачі й ГРУПИ, прив'язані напряму через
@@ -1069,15 +1139,47 @@ export default async function ScenePage({
   // і кнопки збереження просто не рендеряться (без провайдера взагалі,
   // не з прапорцем isLoggedIn).
   const pageBody = (
-    <div className="student-bg-wrapper" data-scene-bg={bgMode ?? undefined}>
-      <SceneBackground desktopUrl={bgDesktopUrl} mobileUrl={bgMobileUrl} fillColor={bgFillColor} />
-      <main className="student-bg-content mx-auto w-full max-w-3xl p-6">
-        <ScrollTopOnReload />
-        <Link href={`/cabinet/library/${productId}`} className="student-on-bg text-sm underline">
-          {t(lang, "scene.backToCourse")}
-        </Link>
-        {isPreviewing && <PreviewBanner productId={productId} />}
-        <h1 className={`student-on-bg mt-2 ${STUDENT_PAGE_TITLE}`}>{scene.title}</h1>
+    <>
+      {cabinetNav && (
+        <div className="scene-cabinet-rail-slot">
+          <CabinetSidebar
+            lang={lang}
+            isTeacher={cabinetNav.isTeacher}
+            fullName={cabinetNav.displayName}
+            avatarUrl={cabinetNav.avatarUrl}
+            avatarMascot={cabinetNav.avatarMascot}
+            initialCollapsed
+            initialIsDark={initialIsDark}
+            onSignOut={signOut}
+            persistCollapse={false}
+            activePathOverride="/cabinet/library"
+          />
+        </div>
+      )}
+
+      <div className="student-bg-wrapper" data-scene-bg={bgMode ?? undefined}>
+        <SceneBackground desktopUrl={bgDesktopUrl} mobileUrl={bgMobileUrl} fillColor={bgFillColor} />
+        <div className="scene-page-shell">
+          <main
+            className={`student-bg-content mx-auto w-full max-w-3xl p-6 ${cabinetNav ? "scene-content-mobile-pad" : ""}`}
+          >
+            <ScrollTopOnReload />
+            {cabinetNav ? (
+              <SceneTopBar
+                lang={lang}
+                productId={productId}
+                filmTitle={product?.title ?? scene.title}
+                scenes={cabinetNav.scenes}
+                currentSceneId={sceneId}
+                initialIsDark={initialIsDark}
+              />
+            ) : (
+              <Link href={`/cabinet/library/${productId}`} className="student-on-bg text-sm underline">
+                {t(lang, "scene.backToCourse")}
+              </Link>
+            )}
+            {isPreviewing && <PreviewBanner productId={productId} />}
+            <h1 className={`student-on-bg mt-2 ${STUDENT_PAGE_TITLE}`}>{scene.title}</h1>
 
         {/* H1_TO_CONTENT — відступ від h1 до першої секції; gap-8 — той самий
             32px МІЖ секціями (Відео/Скрипт/Практика/Вокабуляр/Завдання/
@@ -1150,9 +1252,17 @@ export default async function ScenePage({
               nextSceneHref={nextScene ? `/courses/${productId}/scenes/${nextScene.id}` : null}
             />
           )}
+            </div>
+
+            {cabinetNav && (
+              <SceneEndNav lang={lang} productId={productId} scenes={cabinetNav.scenes} currentSceneId={sceneId} />
+            )}
+          </main>
         </div>
-      </main>
-    </div>
+      </div>
+
+      {cabinetNav && <SceneMobileBarSlot lang={lang} />}
+    </>
   );
 
   return (
