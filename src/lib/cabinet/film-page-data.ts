@@ -9,14 +9,14 @@
 import { createClient } from "@/lib/supabase/server";
 import { hasTaskAttempt, isSceneCompleted, type ProgressRow } from "@/lib/cabinet/home-data";
 import { validateR2ImageUrl } from "@/lib/validate-r2-url";
-import { contentBlockHasRenderableContent } from "@/lib/exercises/task-visibility";
 import {
-  resolveTaskSceneId,
   buildGradableTasksByScene,
   buildVisibleContentBlockIds,
   type AttributableTaskGroup,
   type AttributableContentBlock,
 } from "@/lib/cabinet/scene-task-attribution";
+import { computeScenesWithMaterial } from "@/lib/cabinet/scene-material";
+import { resolveContinueTarget, type ContinueTargetScene } from "@/lib/cabinet/scene-continue-target";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -165,67 +165,20 @@ export async function getFilmPageData(
   );
   const visibleContentBlockIds = buildVisibleContentBlockIds(sceneBlocksData ?? []);
 
-  // Посилання всередині content-блоку типу 'links' — content_block_id
-  // set, groupId -> links[] для contentBlockHasRenderableContent нижче.
-  const linksByContentBlockId = new Map<string, SceneLinkRecord[]>();
-  // Фіксована Практика сцени (той самий scene_blocks "link"-плейсхолдер,
-  // ref_id null) — content_block_id null, scene_id напряму: реальний
-  // вміст лише якщо ХОЧ ОДНЕ таке посилання існує.
-  const fixedLinkScenes = new Set<string>();
-  for (const link of sceneLinks) {
-    if (link.content_block_id) {
-      const list = linksByContentBlockId.get(link.content_block_id) ?? [];
-      list.push(link);
-      linksByContentBlockId.set(link.content_block_id, list);
-    } else {
-      fixedLinkScenes.add(link.scene_id);
-    }
-  }
-
-  // Задача-виправлення "'coming soon' is not detected for empty scenes" —
-  // сам РЯДОК scene_content_blocks НЕ є вмістом (адмінка створює порожню
-  // оболонку одразу при додаванні блоку, scene-content-blocks/new/page.tsx)
-  // — contentBlockHasRenderableContent (task-visibility.ts, та сама
-  // функція, що сторінка сцени сама вживає, щоб не рендерити порожню
-  // EXERCISE_BLOCK_CLASS-рамку) вирішує, чи в блоку є РЕАЛЬНИЙ вміст
-  // (content_text/media_url/dialogue/links — залежно від content_type).
-  const contentBlockScenesWithContent = new Set(
-    contentBlocks
-      .filter((b) =>
-        contentBlockHasRenderableContent({
-          content_type: b.content_type,
-          content_text: b.content_text,
-          media_url: b.media_url,
-          dialogue: b.dialogue,
-          links: linksByContentBlockId.get(b.id) ?? [],
-        })
-      )
-      .map((b) => b.scene_id)
-  );
-  // Групи "присутні" (coming_soon) — сценові завжди, прикріплені до
-  // content-блоку лише коли блок видимий (visibleContentBlockIds) — той
-  // самий критерій, що resolveTaskSceneId/buildGradableTasksByScene
-  // нижче, не окреме правило.
-  const taskGroupScenes = new Set<string>();
-  for (const group of taskGroups) {
-    if (group.scene_id) {
-      taskGroupScenes.add(group.scene_id);
-    } else if (group.scene_content_block_id && visibleContentBlockIds.has(group.scene_content_block_id)) {
-      const sceneId = contentBlocksById.get(group.scene_content_block_id)?.scene_id;
-      if (sceneId) taskGroupScenes.add(sceneId);
-    }
-  }
-
-  // "Будь-яке завдання присутнє" (coming_soon, усі типи) — задача-
-  // виправлення "A": пряма/групова/прикріплена-до-блоку атрибуція тепер
-  // через ОДИН спільний resolveTaskSceneId (scene-task-attribution.ts),
-  // не окремий ad-hoc sceneByGroupId — рахує лише ВИДИМІ групи, той самий
-  // критерій, що гарадовані рахунки нижче.
-  const anyTaskSceneIds = new Set<string>();
-  for (const task of allTasks) {
-    const sceneId = resolveTaskSceneId(task, taskGroupsById, contentBlocksById, visibleContentBlockIds);
-    if (sceneId) anyTaskSceneIds.add(sceneId);
-  }
+  // "Coming soon" (scene-material.ts, витягнуто з цього самого файлу) —
+  // спільний з library-data.ts/home-data.ts критерій "реальний матеріал"
+  // (задача-виправлення "B: coming-soon scenes are never targets, in all
+  // three places" потребує того самого рішення в усіх трьох місцях).
+  const scenesWithMaterial = computeScenesWithMaterial({
+    scenes,
+    allTasks,
+    taskGroups,
+    contentBlocks,
+    sceneLinks,
+    taskGroupsById,
+    contentBlocksById,
+    visibleContentBlockIds,
+  });
 
   // Гарадовані по ЕФЕКТИВНІЙ сцені (scene-task-attribution.ts) — пряма
   // task.scene_id, сценовий task_group, чи ВИДИМИЙ task_group, прикріплений
@@ -254,21 +207,11 @@ export async function getFilmPageData(
     const completed = isSceneCompleted(sceneTasks, progressByTaskId);
     const attempted = sceneTasks.some((t) => hasTaskAttempt(progressByTaskId.get(t.id)));
 
-    const hasDialogue = Array.isArray(scene.dialogue) && scene.dialogue.length > 0;
-    // scene_blocks (сама ордер-метадані "яка секція і де") свідомо НЕ
-    // перевіряється взагалі — задача прямо каже "a scene_blocks row must
-    // not count as material by itself": адмінка створює фіксовані рядки
-    // video/script/link/task/vocab (ref_id null) одразу при створенні
-    // сцени, незалежно від того, чи щось туди реально додали.
-    const hasAnyMaterial =
-      !!scene.video_url ||
-      hasDialogue ||
-      contentBlockScenesWithContent.has(scene.id) ||
-      fixedLinkScenes.has(scene.id) ||
-      taskGroupScenes.has(scene.id) ||
-      anyTaskSceneIds.has(scene.id);
-
-    const status: FilmSceneStatus = !hasAnyMaterial
+    // "Coming soon" — scenesWithMaterial (scene-material.ts) уже враховує
+    // відео/діалог/завдання/групи/content-блоки/посилання; scene_blocks
+    // (сама ордер-метадані) там свідомо НЕ перевіряється — задача прямо
+    // каже "a scene_blocks row must not count as material by itself".
+    const status: FilmSceneStatus = !scenesWithMaterial.has(scene.id)
       ? "coming_soon"
       : completed
         ? "completed"
@@ -293,59 +236,29 @@ export async function getFilmPageData(
   const unitsTotal = scenes.length;
   const unitsDone = scenes.filter((scene) => isSceneCompleted(gradableByScene.get(scene.id) ?? [], progressByTaskId))
     .length;
-  const attemptedAny = scenes.some((scene) =>
-    (gradableByScene.get(scene.id) ?? []).some((t) => hasTaskAttempt(progressByTaskId.get(t.id)))
+  // Задача-виправлення "B: 'Продовжити' never points at a completed
+  // scene" — логіку вибору цілі витягнуто в scene-continue-target.ts
+  // (resolveContinueTarget), той самий спільний хелпер, що library-data.ts/
+  // home-data.ts тепер використовують для тієї самої цілі всередині
+  // ОДНОГО продукту.
+  const gradableTaskIdsByScene = new Map(
+    [...gradableByScene.entries()].map(([sceneId, tasks]) => [sceneId, tasks.map((t) => t.id)])
   );
-
-  // Задача-виправлення "header button target" — "Продовжити сцену N"
-  // вело на вже ЗАВЕРШЕНУ сцену, коли саме вона була останньою спробуваною
-  // (lastRow нижче): якщо остання спробувана сцена ще НЕ завершена —
-  // лишаємось на ній ("keep it"); інакше шукаємо НАСТУПНУ доступну
-  // (не coming_soon) незавершену сцену за order_index ПІСЛЯ останньої
-  // спробуваної, а якщо такої нема — з початку списку (загортання); якщо
-  // й так нічого не знайшлось (усі доступні сцени завершені) — "Повторити"
-  // на першій доступній. "available" — status !== "coming_soon" (ЛИШЕ
-  // такі сцени мають href і взагалі можуть бути ціллю кнопки).
-  const availableRows = rows.filter((r) => r.href);
-
-  let headerAction: FilmHeaderAction | null = null;
-  if (availableRows.length > 0) {
-    if (!attemptedAny) {
-      const first = availableRows[0];
-      headerAction = { kind: "start", href: first.href!, sceneNumber: first.number };
-    } else {
-      let latestAt: string | null = null;
-      let latestSceneId: string | null = null;
-      for (const scene of scenes) {
-        for (const task of gradableByScene.get(scene.id) ?? []) {
-          const p = progressByTaskId.get(task.id);
-          if (p?.last_attempt_at && (!latestAt || p.last_attempt_at > latestAt)) {
-            latestAt = p.last_attempt_at;
-            latestSceneId = scene.id;
-          }
-        }
-      }
-      const lastRow = latestSceneId ? rows.find((r) => r.id === latestSceneId) : undefined;
-
-      if (lastRow && lastRow.status !== "completed" && lastRow.href) {
-        headerAction = { kind: "continue", href: lastRow.href, sceneNumber: lastRow.number };
-      } else {
-        const lastNumber = lastRow?.number ?? 0;
-        const notCompletedAvailable = availableRows.filter((r) => r.status !== "completed");
-        const next = notCompletedAvailable.find((r) => r.number > lastNumber) ?? notCompletedAvailable[0] ?? null;
-        if (next) {
-          headerAction = {
-            kind: next.tasksDone > 0 ? "continue" : "startNext",
-            href: next.href!,
-            sceneNumber: next.number,
-          };
-        } else {
-          const first = availableRows[0];
-          headerAction = { kind: "repeat", href: first.href!, sceneNumber: first.number };
-        }
-      }
-    }
+  const lastAttemptAtByTaskId = new Map<string, string>();
+  for (const p of progressRows) {
+    if (p.last_attempt_at) lastAttemptAtByTaskId.set(p.task_id, p.last_attempt_at);
   }
+  const continueScenes: ContinueTargetScene[] = rows.map((r) => ({
+    id: r.id,
+    number: r.number,
+    status: r.status,
+    tasksDone: r.tasksDone,
+    href: r.href,
+  }));
+  const target = resolveContinueTarget(continueScenes, gradableTaskIdsByScene, lastAttemptAtByTaskId);
+  const headerAction: FilmHeaderAction | null = target
+    ? { kind: target.kind, href: target.href, sceneNumber: target.sceneNumber }
+    : null;
 
   return {
     scenes: rows,

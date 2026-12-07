@@ -13,7 +13,7 @@
 // Home-сторінку.
 import { createClient } from "@/lib/supabase/server";
 import { buildSceneSummary, totalPointsPossibleForTask } from "@/lib/exercises/scene-summary";
-import { GRADABLE_TASK_TYPES } from "@/lib/exercises/gradable-types";
+import { isGradableTaskType } from "@/lib/exercises/gradable-types";
 import { getDefaultTaskName } from "@/lib/exercises/default-task-labels";
 import { isExamProductType } from "@/lib/cabinet/exam-products";
 import { kyivDateString, addDays, startOfWeekKyiv, computeStreakDays } from "@/lib/cabinet/kyiv-date";
@@ -26,9 +26,12 @@ import {
 import {
   buildGradableTasksByScene,
   buildVisibleContentBlockIds,
+  resolveTaskSceneId,
   type AttributableTaskGroup,
   type AttributableContentBlock,
 } from "@/lib/cabinet/scene-task-attribution";
+import { computeScenesWithMaterial, type ContentBlockMaterialRecord, type SceneLinkRecord } from "@/lib/cabinet/scene-material";
+import { resolveContinueTarget, type ContinueTargetScene } from "@/lib/cabinet/scene-continue-target";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -246,6 +249,14 @@ export type SceneRow = {
   title: string;
   short_title: string | null;
   order_index: number;
+  // Задача-виправлення "B: coming-soon scenes are never targets" —
+  // scene-material.ts (computeScenesWithMaterial) потребує обидва для
+  // критерію "реальний матеріал". Опційні (не всі SELECT-запити, що
+  // кастують у SceneRow, їх вибирають) — відсутність поля в ЦЬОМУ запиті
+  // просто означає "цей викликач не рахує coming_soon" (achievements.ts/
+  // progress-data.ts), не помилку типів.
+  video_url?: string | null;
+  dialogue?: unknown[] | null;
 };
 
 export type ProgressRow = {
@@ -367,7 +378,7 @@ export async function getCabinetHomeData(
     try {
       const { data } = await supabase
         .from("scenes")
-        .select("id, product_id, title, short_title, order_index")
+        .select("id, product_id, title, short_title, video_url, dialogue, order_index")
         .in("product_id", productIds)
         .order("order_index");
       scenes = (data ?? []) as SceneRow[];
@@ -375,18 +386,22 @@ export async function getCabinetHomeData(
       scenes = [];
     }
 
+    // Задача-виправлення "B: coming-soon scenes are never targets" — УСІ
+    // типи (без SQL-фільтра за GRADABLE_TASK_TYPES): coming_soon-перевірка
+    // (computeScenesWithMaterial нижче) потребує "будь-яке завдання
+    // присутнє", не лише гарадоване. gradableTasks нижче — та сама
+    // підмножина, що раніше фільтрував SQL, для progress/tasksByScene.
     try {
       const { data } = await supabase
         .from("tasks")
         .select("id, type, config, scene_id, task_group_id, product_id")
-        .in("product_id", productIds)
-        .in("type", GRADABLE_TASK_TYPES as unknown as string[]);
+        .in("product_id", productIds);
       tasks = (data ?? []) as TaskRow[];
     } catch {
       tasks = [];
     }
 
-    const taskIds = tasks.map((t) => t.id);
+    const taskIds = tasks.filter((t) => isGradableTaskType(t.type)).map((t) => t.id);
     if (taskIds.length > 0) {
       try {
         const { data } = await supabase
@@ -407,7 +422,12 @@ export async function getCabinetHomeData(
   // додаткові пакетні запити, що film-page-data.ts/library-data.ts.
   const sceneIds = scenes.map((s) => s.id);
   let taskGroups: AttributableTaskGroup[] = [];
-  let contentBlocks: AttributableContentBlock[] = [];
+  // contentBlocksWithContent — повні поля (задача-виправлення "B: coming-
+  // soon scenes are never targets", computeScenesWithMaterial нижче);
+  // AttributableContentBlock (id+scene_id) — та сама підмножина, що вже
+  // була тут для "A".
+  let contentBlocksWithContent: ContentBlockMaterialRecord[] = [];
+  let sceneLinksRaw: SceneLinkRecord[] = [];
   let sceneBlocksRaw: { block_type: string; ref_id: string | null }[] = [];
   if (productIds.length > 0) {
     try {
@@ -422,10 +442,19 @@ export async function getCabinetHomeData(
   }
   if (sceneIds.length > 0) {
     try {
-      const { data } = await supabase.from("scene_content_blocks").select("id, scene_id").in("scene_id", sceneIds);
-      contentBlocks = (data ?? []) as AttributableContentBlock[];
+      const { data } = await supabase
+        .from("scene_content_blocks")
+        .select("id, scene_id, content_type, content_text, media_url, dialogue")
+        .in("scene_id", sceneIds);
+      contentBlocksWithContent = (data ?? []) as ContentBlockMaterialRecord[];
     } catch {
-      contentBlocks = [];
+      contentBlocksWithContent = [];
+    }
+    try {
+      const { data } = await supabase.from("scene_links").select("scene_id, content_block_id").in("scene_id", sceneIds);
+      sceneLinksRaw = (data ?? []) as SceneLinkRecord[];
+    } catch {
+      sceneLinksRaw = [];
     }
     try {
       const { data } = await supabase.from("scene_blocks").select("block_type, ref_id").in("scene_id", sceneIds);
@@ -434,9 +463,26 @@ export async function getCabinetHomeData(
       sceneBlocksRaw = [];
     }
   }
+  const contentBlocks: AttributableContentBlock[] = contentBlocksWithContent.map((b) => ({
+    id: b.id,
+    scene_id: b.scene_id,
+  }));
   const taskGroupsById = new Map(taskGroups.map((g) => [g.id, g]));
   const contentBlocksById = new Map(contentBlocks.map((b) => [b.id, b]));
   const visibleContentBlockIds = buildVisibleContentBlockIds(sceneBlocksRaw);
+
+  // Задача-виправлення "B" — scenesWithMaterial (scene-material.ts), той
+  // самий спільний критерій, що library-data.ts/film-page-data.ts.
+  const scenesWithMaterial = computeScenesWithMaterial({
+    scenes: scenes.map((s) => ({ id: s.id, video_url: s.video_url ?? null, dialogue: s.dialogue ?? null })),
+    allTasks: tasks,
+    taskGroups,
+    contentBlocks: contentBlocksWithContent,
+    sceneLinks: sceneLinksRaw,
+    taskGroupsById,
+    contentBlocksById,
+    visibleContentBlockIds,
+  });
 
   let activityRows: ActivityRow[] = [];
   try {
@@ -523,17 +569,80 @@ export async function getCabinetHomeData(
       const task = taskById.get(latest.task_id);
       const product = task ? productById.get(task.product_id) : undefined;
       if (task && product) {
-        const scene = task.scene_id
-          ? (scenesByProduct.get(product.id) ?? []).find((s) => s.id === task.scene_id) ?? null
-          : null;
-        const productScenes = scenesByProduct.get(product.id) ?? [];
-        const sceneIndex = scene ? productScenes.findIndex((s) => s.id === scene.id) + 1 : null;
+        const productScenes = (scenesByProduct.get(product.id) ?? []).sort(
+          (a, b) => a.order_index - b.order_index
+        );
+        // Ефективна сцена завдання (scene-task-attribution.ts) — не лише
+        // пряма task.scene_id (null для завдання-члена group) — та сама
+        // атрибуція, що тепер усюди в цьому файлі (задача-виправлення "A").
+        const effectiveSceneId = resolveTaskSceneId(
+          { id: task.id, scene_id: task.scene_id, task_group_id: task.task_group_id },
+          taskGroupsById,
+          contentBlocksById,
+          visibleContentBlockIds
+        );
+        let scene = effectiveSceneId ? productScenes.find((s) => s.id === effectiveSceneId) ?? null : null;
         const { done, total } = scenesCompletedForProduct(product.id);
+
+        // Задача-виправлення "B: 'Продовжити' never points at a completed
+        // scene" — resolveContinueTarget (той самий спільний хелпер, що
+        // film-page-data.ts/library-data.ts) вибирає сцену ВСЕРЕДИНІ цього
+        // продукту (вже обраного вище за найновішою спробою); якщо ціль —
+        // "repeat" (увесь продукт завершено) чи хелпер не знайшов жодної
+        // доступної сцени — лишаємо ПОТОЧНУ (стару, без цього фіксу)
+        // поведінку Home для завершених продуктів: буквально сцена/
+        // завдання останньої спроби, навіть якщо вона вже пройдена (задача
+        // прямо каже "If that film is fully completed, keep the current
+        // Home behaviour for completed products").
+        let href: string;
+        if (productScenes.length > 0) {
+          const continueScenes: ContinueTargetScene[] = productScenes.map((s, i) => {
+            const sceneTasks = tasksByScene.get(s.id) ?? [];
+            const sStatus: ContinueTargetScene["status"] = !scenesWithMaterial.has(s.id)
+              ? "coming_soon"
+              : isSceneCompleted(sceneTasks, progressByTaskId)
+                ? "completed"
+                : sceneTasks.some((t) => hasTaskAttempt(progressByTaskId.get(t.id)))
+                  ? "in_progress"
+                  : "not_started";
+            return {
+              id: s.id,
+              number: i + 1,
+              status: sStatus,
+              tasksDone: sceneTasks.filter((t) => hasTaskAttempt(progressByTaskId.get(t.id))).length,
+              href: sStatus === "coming_soon" ? null : `/courses/${product.id}/scenes/${s.id}`,
+            };
+          });
+          const gradableTaskIdsByScene = new Map(
+            productScenes.map((s) => [s.id, (tasksByScene.get(s.id) ?? []).map((t) => t.id)])
+          );
+          const lastAttemptAtByTaskId = new Map<string, string>();
+          for (const s of productScenes) {
+            for (const t of tasksByScene.get(s.id) ?? []) {
+              const p = progressByTaskId.get(t.id);
+              if (p?.last_attempt_at) lastAttemptAtByTaskId.set(t.id, p.last_attempt_at);
+            }
+          }
+          const target = resolveContinueTarget(continueScenes, gradableTaskIdsByScene, lastAttemptAtByTaskId);
+
+          if (target && target.kind !== "repeat") {
+            scene = productScenes.find((s) => s.id === target.sceneId) ?? null;
+            // Якір #task — лише коли обрана сцена ТА САМА, що сцена
+            // найновішої спроби (задача, "keep the #task anchor only when
+            // the latest attempted task belongs to the chosen scene").
+            href = effectiveSceneId === target.sceneId ? `${target.href}#task-${task.id}` : target.href;
+          } else {
+            href = scene ? `/courses/${product.id}/scenes/${scene.id}#task-${task.id}` : `/courses/${product.id}`;
+          }
+        } else {
+          // DELF (без сцен) — незмінно.
+          href = scene ? `/courses/${product.id}/scenes/${scene.id}#task-${task.id}` : `/courses/${product.id}`;
+        }
+
+        const sceneIndex = scene ? productScenes.findIndex((s) => s.id === scene!.id) + 1 : null;
         continueTarget = {
           kind: "continue",
-          href: scene
-            ? `/courses/${product.id}/scenes/${scene.id}#task-${task.id}`
-            : `/courses/${product.id}`,
+          href,
           productId: product.id,
           productTitle: product.title,
           productType: product.type,
@@ -554,8 +663,24 @@ export async function getCabinetHomeData(
       const productScenes = (scenesByProduct.get(mostRecent.id) ?? []).sort(
         (a, b) => a.order_index - b.order_index
       );
-      const firstScene = productScenes[0] ?? null;
       const { done, total } = scenesCompletedForProduct(mostRecent.id);
+
+      // Задача-виправлення "B" — навіть тут (жодної спроби ще не було
+      // ніде), перша сцена не може бути coming_soon (resolveContinueTarget
+      // пропускає її, лишається на "start" першої ДОСТУПНОЇ).
+      let firstScene: SceneRow | null = productScenes[0] ?? null;
+      if (productScenes.length > 0) {
+        const continueScenes: ContinueTargetScene[] = productScenes.map((s, i) => ({
+          id: s.id,
+          number: i + 1,
+          status: scenesWithMaterial.has(s.id) ? "not_started" : "coming_soon",
+          tasksDone: 0,
+          href: scenesWithMaterial.has(s.id) ? `/courses/${mostRecent.id}/scenes/${s.id}` : null,
+        }));
+        const target = resolveContinueTarget(continueScenes, new Map(), new Map());
+        firstScene = target ? productScenes.find((s) => s.id === target.sceneId) ?? null : null;
+      }
+
       continueTarget = {
         kind: "start",
         href: firstScene
@@ -567,7 +692,7 @@ export async function getCabinetHomeData(
         productCoverUrl: mostRecent.cover_image_url,
         productLevel: mostRecent.levels[0] ?? null,
         sceneTitle: firstScene?.title ?? null,
-        sceneIndex: firstScene ? 1 : null,
+        sceneIndex: firstScene ? productScenes.findIndex((s) => s.id === firstScene!.id) + 1 : null,
         sceneTotal: productScenes.length || null,
         taskTypeName: null,
         scenesCompletedInProduct: done,
