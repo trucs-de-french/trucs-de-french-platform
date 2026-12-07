@@ -658,6 +658,10 @@ export function LetterGapsExercise({
                                 }}
                                 onFocus={() => diacritics.onFocus(`${wi},${gIdx}`)}
                                 onBlur={diacritics.onBlur}
+                                autoCapitalize="none"
+                                autoCorrect="off"
+                                autoComplete="off"
+                                spellCheck={false}
                                 disabled={opts.locked}
                                 className={`letter-tile-cell letter-tile-font letter-group-item border text-center shadow-[0_2px_8px_rgba(184,144,47,0.15)] dark:shadow-sm transition-colors ${
                                   hintedGaps.has(`${wi},${gIdx}`)
