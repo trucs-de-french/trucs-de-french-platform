@@ -5294,6 +5294,15 @@ button, input, textarea, select, label, nav, aside {
      видиму відстань/вертикальне вирівнювання дає сама група нижче. */
   .cabinet-panel .fill-blank-slot .fill-blank-field-wrap {
     margin: 0;
+    /* Задача "pill-to-eye gap still ~20px, stop guessing" — явна
+       гарантія (не лише відсутність margin вище): обгортка НЕ ширша за
+       видимий інпут, тож жоден майбутній inline-block/intrinsic-sizing
+       нюанс не додасть прихованої ширини між правою межею пілюлі й
+       групою. Структурний резерв простору під лампочку (pr-30,
+       fill-blank.tsx) тут і так неактивний у practice-режимі (умова
+       !isPractice), fit-content — додаткова, явна гарантія того самого
+       факту, не нова поведінка. */
+    width: fit-content;
   }
   /* Група "поле+кнопка" — inline-flex/nowrap/gap:10px (задача "input-to-
      eye gap, 10px final" — раніше 4px): та сама схема, що 767px-блок
