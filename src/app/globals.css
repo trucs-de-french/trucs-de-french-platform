@@ -5308,6 +5308,13 @@ button, input, textarea, select, label, nav, aside {
     min-width: 6rem;
     max-width: calc(100% - 2.5rem);
     height: 30px;
+    /* Задача "let the eye/chip wrap separately from the pill" —
+       .practice-answer-group нижче перестає бути flex-контейнером на
+       цьому брейкпоінті (display:inline), тож крос-вісь вирівнювання, що
+       раніше давав flex align-items:center, тут тепер явний vertical-
+       align на самому полі — рівно те саме вирівнювання відносно рядка
+       тексту речення, що мала обгортка-wbr ДО 8821d6a (align-middle). */
+    vertical-align: middle;
   }
   /* .fill-blank-field-wrap усередині .cabinet-panel .fill-blank-slot —
      задача "pill-to-eye gap still off, no wrapper": fill-blank.tsx
@@ -5316,22 +5323,25 @@ button, input, textarea, select, label, nav, aside {
      завжди означає practice (error-review-block.tsx завжди передає
      practice-проп для fill_blank) — цей селектор відтепер НІКОЛИ не
      знаходить елемент у DOM, правило прибрано як недосяжне. */
-  /* Група "поле+кнопка" — flex-wrap:nowrap/justify-content:flex-start
-     (column-gap/width:max-content/flex:none на дітях успадковані від
-     безумовного .fill-blank-slot .practice-answer-group вище — той
-     самий 2-класовий селектор, нижчий за специфічністю за цей
-     3-класовий, тож тут НЕ перевизначаються повторно, лише властивості,
-     що саме цей брейкпоінт додає: nowrap явно, бо базовий inline-flex
-     без flex-wrap за замовчуванням wrap, а тут кнопка ніколи не має
-     переноситись). .fill-blank-slot-предок у СЕЛЕКТОРІ (не просто
-     .cabinet-panel) — .practice-answer-group/.reveal-answer-pill
-     СПІЛЬНІ класи з drag_drop (eb49eed), а ця задача explicitly НЕ
-     чіпає drag_drop: .fill-blank-slot — клас лише на обгортці
-     fill-blank.tsx (кожен <span key={i}>), drag-drop.tsx його не
-     рендерить, тож увесь цей блок правил на drag_drop не впливає. */
+  /* Задача "let the eye/chip wrap separately from the pill on phone" —
+     group перестає бути inline-flex ЛИШЕ тут (<639.98px): безумовне
+     правило вище (.fill-blank-slot .practice-answer-group, усі ширини)
+     лишається inline-flex для десктопу/планшету (gap:10px там і далі
+     тримає поле+кнопку РАЗОМ, задача прямо каже "desktop and tablet must
+     stay exactly as they are" — не чіпаємо той селектор узагалі, лише
+     перебиваємо display ТУТ, вищою специфічністю). На телефоні —
+     "inline-flex-блок ~144px, що цілком стрибає на новий рядок" (owner
+     report) замінений на ДВА звичайні inline-рівневі елементи (вхід —
+     вже inline-block за замовчуванням форми; .reveal-answer-pill/
+     .fill-blank-revealed-word — нижче) у звичайному текстовому потоці:
+     кожен може лишитись на поточному рядку чи перейти на наступний
+     НЕЗАЛЕЖНО (<wbr/> у fill-blank.tsx — точка розриву МІЖ ними, бо без
+     жодного пробілу в JSX браузер інакше не мав би куди розірвати
+     рядок). column-gap/width:max-content/flex:none з безумовного
+     правила просто ігноруються браузером на не-flex display — нічого
+     видаляти, не шкодять. */
   .cabinet-panel .fill-blank-slot .practice-answer-group {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
+    display: inline;
   }
   /* Кнопка "Відповідь" — знову СТАТИЧНА кругла кнопка ПОРЯД із полем
      (не absolute всередині нього, задача-відкат "eye looked untidy
@@ -5363,7 +5373,24 @@ button, input, textarea, select, label, nav, aside {
     border-radius: 50%;
     font-size: 0;
     gap: 0;
-    flex-shrink: 0;
+    /* margin-left:10px (задача "let the eye/chip wrap separately") —
+       group вище більше НЕ inline-flex тут, тож gap:10px (безумовне
+       правило, вище на всіх ширинах) не діє на цьому брейкпоінті взагалі
+       (властивість flex-контейнера, ігнорується на display:inline); цей
+       margin — ЄДИНЕ джерело 10px-проміжку тут. Коли кнопка переноситься
+       на новий рядок (вузький залишок рядка), margin-left лишається
+       ЧИННИМ і на новому рядку (margin на атомарному inline-рівневому
+       елементі — button, UA display:inline-block/inline-flex — завжди
+       застосовується повністю, незалежно від позиції в рядку; CSS не
+       скидає його на початку рядка так, як робить padding у ЗВИЧАЙНОГО
+       (не замінного/не inline-block) inline-елемента) — тому перенесена
+       кнопка матиме такий самий 10px відступ зліва на своєму новому
+       рядку (задача, п.2, прийнятний наслідок, явно повідомлений у
+       звіті, не прихований). vertical-align:middle — те саме
+       вирівнювання відносно рядка тексту, що раніше давав flex
+       align-items:center. */
+    margin-left: 10px;
+    vertical-align: middle;
   }
   .cabinet-panel .fill-blank-slot .reveal-answer-pill::before {
     inset: -1px;
@@ -5377,13 +5404,15 @@ button, input, textarea, select, label, nav, aside {
      всередині .practice-answer-group (fill-blank.tsx), а не ховає всю
      групу (задача "keep input editable after reveal" — попередня
      :has()-версія, що ховала поле+кнопку, прибрана; поле лишається
-     видимим і редагованим). margin-left:0 прибрано (задача "pill-to-eye
-     gap still off, no utility margins") — fill-blank.tsx більше не
-     рендерить ml-1 на цьому елементі взагалі, нічого скидати. flex-
-     shrink:0 — слово не стискається, коли поле забирає весь доступний
-     простір. */
+     видимим і редагованим). margin-left:10px/vertical-align:middle —
+     той самий принцип і та сама причина, що .reveal-answer-pill вище
+     (задача "let the eye/chip wrap separately"): чип теж звичайний
+     inline-елемент тут, gap групи більше не діє, margin — єдине джерело
+     10px; перенесений чип так само лишається з 10px відступом на
+     новому рядку. */
   .cabinet-panel .fill-blank-slot .fill-blank-revealed-word {
-    flex-shrink: 0;
+    margin-left: 10px;
+    vertical-align: middle;
   }
 }
 /* Слово-підказка після розкриття (усі ширини/сторінки) — не виділяється

@@ -689,39 +689,58 @@ export function FillBlankExercise({
                     );
                   })()}
                   {isPractice && practiceSet.has(String(i)) && (
-                    // Задача "fill_blank: keep input editable after reveal" —
-                    // слово-підказка (fill-blank-revealed-word) тепер ЗАМІНЮЄ
-                    // кнопку "Відповідь" ТУТ, У ТІЙ САМІЙ позиції всередині
-                    // .practice-answer-group, а не ховає всю групу через
-                    // :has() (попередня версія, globals.css). Поле лишається
-                    // видимим/редагованим — не торкаємось disabled/value тут,
-                    // розкриття НІКОЛИ не записує відповідь і не впливає на
-                    // прогрес (practiceCheck.reveal, той самий принцип, що
-                    // error-review.ts "practice NEVER auto-reveals into input").
-                    practiceCheck.revealed[String(i)] ? (
-                      // Задача "pill-to-eye gap still off" — без ml-1:
-                      // цей блок рендериться ЛИШЕ коли isPractice===true
-                      // (зовнішня умова, рядок вище), тож Tailwind-margin
-                      // тут взагалі ніколи не потрібен, не лише скинутий.
-                      <span
-                        className="fill-blank-revealed-word text-xs text-amber-700 dark:text-amber-400"
-                        aria-live="polite"
-                      >
-                        {t("answer.correctInlineParen", { value: practiceCheck.revealed[String(i)].join(" / ") })}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => practiceCheck.reveal(String(i), true)}
-                        disabled={!!practiceCheck.revealPending[String(i)]}
-                        aria-label={t("button.showAnswer")}
-                        title={t("button.showAnswer")}
-                        className={BUTTON_REVEAL_ANSWER}
-                      >
-                        <Eye size={14} aria-hidden="true" />
-                        {t("button.answerShort")}
-                      </button>
-                    )
+                    <>
+                      {/* Задача "let the eye/chip wrap separately from the
+                          pill on phone" — <wbr/> перед кнопкою/чипом: на
+                          десктоп/планшеті .practice-answer-group лишається
+                          inline-flex (gap:10px, без жодного ефекту від
+                          <wbr/> — не точка розриву в межах того самого
+                          flex-рядка). На телефоні (<639.98px) група стає
+                          звичайним display:inline (globals.css) — поле й
+                          кнопка/чип тоді ЗВИЧАЙНІ сусідні inline-елементи
+                          без жодного пробілу між ними в JSX, тож БЕЗ
+                          <wbr/> браузер не мав би точки розриву між ними
+                          взагалі (клеїлись би в пару так само, як раніше
+                          весь inline-flex-блок). <wbr/> — нульової
+                          ширини, невидимий, нічого не рендерить, лише
+                          дозволяє розрив рядка РІВНО тут, коли треба. */}
+                      <wbr />
+                      {/* Задача "fill_blank: keep input editable after reveal" —
+                          слово-підказка (fill-blank-revealed-word) тепер
+                          ЗАМІНЮЄ кнопку "Відповідь" ТУТ, У ТІЙ САМІЙ позиції
+                          всередині .practice-answer-group, а не ховає всю
+                          групу через :has() (попередня версія, globals.css).
+                          Поле лишається видимим/редагованим — не торкаємось
+                          disabled/value тут, розкриття НІКОЛИ не записує
+                          відповідь і не впливає на прогрес
+                          (practiceCheck.reveal, той самий принцип, що
+                          error-review.ts "practice NEVER auto-reveals into
+                          input"). */}
+                      {practiceCheck.revealed[String(i)] ? (
+                        // Задача "pill-to-eye gap still off" — без ml-1:
+                        // цей блок рендериться ЛИШЕ коли isPractice===true
+                        // (зовнішня умова, рядок вище), тож Tailwind-margin
+                        // тут взагалі ніколи не потрібен, не лише скинутий.
+                        <span
+                          className="fill-blank-revealed-word text-xs text-amber-700 dark:text-amber-400"
+                          aria-live="polite"
+                        >
+                          {t("answer.correctInlineParen", { value: practiceCheck.revealed[String(i)].join(" / ") })}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => practiceCheck.reveal(String(i), true)}
+                          disabled={!!practiceCheck.revealPending[String(i)]}
+                          aria-label={t("button.showAnswer")}
+                          title={t("button.showAnswer")}
+                          className={BUTTON_REVEAL_ANSWER}
+                        >
+                          <Eye size={14} aria-hidden="true" />
+                          {t("button.answerShort")}
+                        </button>
+                      )}
+                    </>
                   )}
                 </span>
               )}
