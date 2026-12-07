@@ -37,11 +37,7 @@ export default async function CabinetAchievementsPage() {
     <div className="flex flex-col gap-6">
       <CabinetMobileHeader />
 
-      <PageHeader
-        title={t(lang, "progress.achievements.title")}
-        backHref="/cabinet/progress"
-        backLabel={t(lang, "cabinet.nav.progress")}
-      />
+      <PageHeader title={t(lang, "progress.achievements.title")} />
 
       <div className="cabinet-card flex flex-col gap-5 p-5">
         <FullAchievements

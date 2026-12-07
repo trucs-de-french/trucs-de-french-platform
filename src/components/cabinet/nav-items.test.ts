@@ -29,6 +29,18 @@ assert(isNavItemActive("/cabinet/dictionary", "/cabinet/dictionary/train/play") 
 assert(isNavItemActive("/cabinet/mistakes", "/cabinet/mistakes") === true, "mistakes active on list page");
 assert(isNavItemActive("/cabinet/mistakes", "/cabinet/mistakes/scene-123") === true, "mistakes active on per-scene page");
 
+// extraActivePrefixes — "Мій прогрес" (/cabinet/progress) також активний
+// на /cabinet/achievements (сторінка "Досягнення", задача "highlight
+// 'Мій прогрес' on the Achievements page", не вкладена під /cabinet/progress).
+assert(
+  isNavItemActive("/cabinet/progress", "/cabinet/achievements", ["/cabinet/achievements"]) === true,
+  "progress active on /cabinet/achievements via extraActivePrefixes"
+);
+assert(
+  isNavItemActive("/cabinet/progress", "/cabinet/achievements") === false,
+  "without passing extraActivePrefixes, achievements is NOT active (3rd arg is opt-in, not implicit)"
+);
+
 // Пункти меню не перетинаються префіксами одне з одним — для жодного
 // реального шляху кабінету не підсвічується більше одного пункту.
 const samplePaths = [
@@ -38,11 +50,14 @@ const samplePaths = [
   "/cabinet/dictionary",
   "/cabinet/dictionary/train/play",
   "/cabinet/progress",
+  "/cabinet/achievements",
   "/cabinet/mistakes",
   "/cabinet/mistakes/scene-123",
 ];
 for (const path of samplePaths) {
-  const activeCount = CABINET_PRIMARY_NAV.filter((item) => isNavItemActive(item.href, path)).length;
+  const activeCount = CABINET_PRIMARY_NAV.filter((item) =>
+    isNavItemActive(item.href, path, item.extraActivePrefixes)
+  ).length;
   assert(activeCount === 1, `exactly one nav item active for ${path} (got ${activeCount})`);
 }
 

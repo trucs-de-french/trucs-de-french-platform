@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { t } from "@/lib/i18n/t";
@@ -23,24 +21,6 @@ type ProductRow = {
   is_published: boolean;
   archived_at: string | null;
 };
-
-// Той самий ArrowLeft-рядок "назад", що PageHeader (components/cabinet/
-// page-header.tsx) рендерить усередині себе — тут окремо, НЕ через
-// PageHeader: ця сторінка має власний H1 (назва фільму) УСЕРЕДИНІ
-// FilmHeaderCard (разом із обкладинкою/чипами/прогресом/кнопкою, одна
-// картка-афіша), а PageHeader вимагає title окремим пропом і завжди
-// рендерить ще один h1 над усім — зайвий порожній/дубльований заголовок
-// на сторінці, якого тут немає сенсу тримати.
-function BackToLibraryLink({ label }: { label: string }) {
-  return (
-    <Link href="/cabinet/library" className="cabinet-back-link" aria-label={label}>
-      <span className="cabinet-back-link-circle">
-        <ArrowLeft size={18} strokeWidth={2} className="cabinet-back-link-icon" aria-hidden="true" />
-      </span>
-      <span className="cabinet-back-link-label">{label}</span>
-    </Link>
-  );
-}
 
 export default async function FilmPage({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
@@ -97,7 +77,6 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
       return (
         <div className="flex flex-col gap-6">
           <CabinetMobileHeader />
-          <BackToLibraryLink label={t(lang, "cabinet.nav.library")} />
           <PreviewBlocked productId={productId} />
         </div>
       );
@@ -134,7 +113,6 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
   return (
     <div className="flex flex-col gap-6">
       <CabinetMobileHeader />
-      <BackToLibraryLink label={t(lang, "cabinet.nav.library")} />
 
       {isPreviewing && <PreviewBanner productId={productId} />}
 

@@ -77,7 +77,13 @@ export function CabinetSidebar({
 
       <nav aria-label={t(lang, "cabinet.nav.home")} className="flex w-full flex-col gap-[2px]">
         {CABINET_PRIMARY_NAV.map((item) => (
-          <NavLink key={item.href} item={item} lang={lang} collapsed={collapsed} active={isNavItemActive(item.href, pathname)} />
+          <NavLink
+            key={item.href}
+            item={item}
+            lang={lang}
+            collapsed={collapsed}
+            active={isNavItemActive(item.href, pathname, item.extraActivePrefixes)}
+          />
         ))}
 
         <NavLink

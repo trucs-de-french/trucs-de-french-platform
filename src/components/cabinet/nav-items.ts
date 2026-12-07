@@ -19,17 +19,23 @@ export type CabinetNavItem = {
   href: string;
   icon: LucideIcon;
   labelKey: MessageKey;
+  // Додаткові префікси шляхів, на яких цей пункт теж вважається активним
+  // — напр. "Мій прогрес" (/cabinet/progress) також активний на
+  // /cabinet/achievements (сторінка "Досягнення", відкрита З прогресу,
+  // але за іншим URL-префіксом, тож звичайний pathname.startsWith(href)
+  // сам її не покриває). Той самий механізм, що вже був лише в
+  // CabinetMobileNavItem ("Ще" активна на /cabinet/settings, /admin/...) —
+  // підняно на базовий тип, щоб desktop sidebar.tsx (isNavItemActive) і
+  // мобільна панель (mobile-tab-bar.tsx) читали ОДНЕ й те саме поле.
+  extraActivePrefixes?: string[];
 };
 
 export type CabinetMobileNavItem = CabinetNavItem & {
   shortLabelKey: MessageKey;
-  // Додаткові префікси шляхів, на яких цей пункт теж вважається активним
-  // (наприклад "Ще" активна і на /cabinet/settings, /admin/... — сторінках,
-  // куди можна дістатись лише через неї, а не лише на точному href).
-  extraActivePrefixes?: string[];
 };
 
-// Правило "активний пункт" для CABINET_PRIMARY_NAV (desktop sidebar.tsx) —
+// Правило "активний пункт" для CABINET_PRIMARY_NAV (desktop sidebar.tsx,
+// і тепер мобільна панель також через те саме поле extraActivePrefixes) —
 // чиста функція, щоб бути тестованою окремо (nav-items.test.ts) без
 // рендеру React. "/cabinet" (Головна) — єдиний виняток із точним
 // збігом: усі інші пункти кабінету теж починаються на "/cabinet/...",
@@ -37,17 +43,22 @@ export type CabinetMobileNavItem = CabinetNavItem & {
 // сторінці кабінету без цього винятку. Інші пункти (library/dictionary/
 // progress/mistakes) не перетинаються префіксами одне з одним, тож
 // startsWith тут безпечний і підсвічує й підсторінки (/cabinet/mistakes/
-// [sceneId], /cabinet/dictionary/train/...), не лише точний href — той
-// самий прийом, що вже був у CABINET_MOBILE_TABS (mobile-tab-bar.tsx).
-export function isNavItemActive(href: string, pathname: string): boolean {
-  return href === "/cabinet" ? pathname === "/cabinet" : pathname.startsWith(href);
+// [sceneId], /cabinet/dictionary/train/...), не лише точний href.
+export function isNavItemActive(href: string, pathname: string, extraActivePrefixes?: string[]): boolean {
+  if (href === "/cabinet") return pathname === "/cabinet";
+  if (pathname.startsWith(href)) return true;
+  return extraActivePrefixes?.some((prefix) => pathname.startsWith(prefix)) ?? false;
 }
 
 export const CABINET_PRIMARY_NAV: CabinetNavItem[] = [
   { href: "/cabinet", icon: Home, labelKey: "cabinet.nav.home" },
   { href: "/cabinet/library", icon: BookOpen, labelKey: "cabinet.nav.library" },
   { href: "/cabinet/dictionary", icon: BookMarked, labelKey: "cabinet.nav.dictionary" },
-  { href: "/cabinet/progress", icon: LineChart, labelKey: "cabinet.nav.progress" },
+  // extraActivePrefixes — задача "highlight 'Мій прогрес' on the
+  // Achievements page" (/cabinet/achievements, "← Мій прогрес" там
+  // прибрано): єдина сторінка кабінету, відкрита "з" primary-пункту за
+  // іншим URL-префіксом, не вкладеним під нього.
+  { href: "/cabinet/progress", icon: LineChart, labelKey: "cabinet.nav.progress", extraActivePrefixes: ["/cabinet/achievements"] },
   { href: "/cabinet/mistakes", icon: RotateCcw, labelKey: "cabinet.nav.mistakes" },
 ];
 
