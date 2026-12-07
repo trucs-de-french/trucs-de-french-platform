@@ -576,6 +576,8 @@ export const uk = {
   "cabinet.train5.results.addAll": "Додати всі",
   "cabinet.train5.results.added": "Додано",
   "cabinet.train5.results.addError": "Не вдалося додати",
+  "cabinet.train5.results.addedUndoLabel": "Додано до словника. Натисніть, щоб прибрати",
+  "cabinet.train5.results.removeError": "Не вдалося прибрати",
   "cabinet.progress.subtitle": "Бали, динаміка та навички.",
   "cabinet.mistakes.subtitle": "Завдання, де ще лишились помилки. Виправлення не впливає на бали.",
   "cabinet.mistakes.fix": "Виправити",

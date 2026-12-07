@@ -570,6 +570,8 @@ export const en: Record<MessageKey, string> = {
   "cabinet.train5.results.addAll": "Add all",
   "cabinet.train5.results.added": "Added",
   "cabinet.train5.results.addError": "Could not add",
+  "cabinet.train5.results.addedUndoLabel": "Added to the dictionary. Tap to remove",
+  "cabinet.train5.results.removeError": "Could not remove",
   "cabinet.progress.subtitle": "Points, progress and skills.",
   "cabinet.mistakes.subtitle": "Exercises that still have mistakes. Fixing them doesn't affect your points.",
   "cabinet.mistakes.fix": "Fix",

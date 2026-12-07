@@ -572,6 +572,8 @@ export const fr: Record<MessageKey, string> = {
   "cabinet.train5.results.addAll": "Tout ajouter",
   "cabinet.train5.results.added": "Ajouté",
   "cabinet.train5.results.addError": "Échec de l'ajout",
+  "cabinet.train5.results.addedUndoLabel": "Ajouté au dictionnaire. Appuyez pour retirer",
+  "cabinet.train5.results.removeError": "Échec du retrait",
   "cabinet.progress.subtitle": "Points, évolution et compétences.",
   "cabinet.mistakes.subtitle": "Les exercices qui contiennent encore des erreurs. Les corriger n'a aucun effet sur vos points.",
   "cabinet.mistakes.fix": "Corriger",

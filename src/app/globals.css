@@ -22286,45 +22286,36 @@ button.cabinet-nav-item {
     position: absolute;
     inset: -2px;
   }
-  /* Задача "icon still tiny, crop the viewBox" — 24px БОКС svg уже
-     перебивав будь-який Tailwind/lucide розмір коректно (звірено по
-     всьому файлу: немає конфліктуючого правила вищої чи рівної
-     специфічності), але сам BookmarkPlus (lucide, viewBox 0 0 24 24) не
-     заповнює свій квадрат — вузька стрічка-закладка з великими порожніми
-     полями всередині ВЛАСНОГО viewBox, тож навіть точний 24px-бокс давав
-     видиму чорнильну частину далеко меншу за сам бокс. Фікс — ЗАМІНА
-     іконки (train5-finished-panel.tsx, BookmarkPlusCropped), не
-     подальше збільшення CSS-боксу: той самий lucide-шлях (скопійований
-     з node_modules), але viewBox обрізаний до "4 2 16 20" — межі
-     самого чорнила, без порожніх полів. svg тепер несе width/height
-     22×27 ПРЯМО в розмітці (безпечно, цей варіант лише телефонний);
-     тут — те саме значення явним CSS-правилом (резервне перебиття) з
-     flex-shrink:0/min-width/min-height/max-width:none, щоб жодна
-     майбутня flex-властивість контейнера не стиснула бокс нижче
-     заданого розміру (навіть якщо фактично немає жодного overflow, що
-     міг би це спричинити — явна гарантія, не лише відсутність
-     проблеми). */
+  /* Задача "icon still tiny, crop the viewBox", зменшено задачею
+     "icon now too large, -18%" — той самий обрізаний viewBox "4 2 16
+     20" (BookmarkPlusCropped, train5-finished-panel.tsx), лише менший
+     бокс: 22×27 → 18×22 (≈18% менше з обох вимірів, той самий
+     співвідношення сторін 16:20). svg несе width/height 18×22 ПРЯМО в
+     розмітці (безпечно, цей варіант лише телефонний); тут — те саме
+     значення явним CSS-правилом (резервне перебиття) з flex-shrink:0/
+     min-width/min-height/max-width:none, щоб жодна майбутня flex-
+     властивість контейнера не стиснула бокс нижче заданого розміру. */
   .train5-add-word-icon-phone {
     display: block;
     flex: 0 0 auto;
     flex-shrink: 0;
-    width: 22px;
-    height: 27px;
-    min-width: 22px;
-    min-height: 27px;
+    width: 18px;
+    height: 22px;
+    min-width: 18px;
+    min-height: 22px;
     max-width: none;
   }
   /* Check (стан "Додано") — та сама іконка, що desktop-пілюля (без
      власного -phone/-wide поділу): розмір міняється ЛИШЕ тут, у цьому
-     телефонному блоці, 30px (задача, п.c) — видима чорнильна частина
-     галочки ≈20px. */
+     телефонному блоці, 26px (задача "icon now too large, -18%", раніше
+     30px) — видима чорнильна частина галочки менша пропорційно. */
   .train5-add-word-done svg {
     display: block;
     flex-shrink: 0;
-    width: 30px;
-    height: 30px;
-    min-width: 30px;
-    min-height: 30px;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
     max-width: none;
   }
 }
@@ -22665,6 +22656,29 @@ button.cabinet-nav-item {
   border-color: rgba(75, 70, 218, 0.55);
   color: #1a1640;
   cursor: default;
+}
+/* Задача "undo add" — .train5-add-word-done тепер РЕАЛЬНИЙ <button>,
+   коли слово можна прибрати назад (undoable:true, train5-finished-
+   panel.tsx), і звичайний не-клікабельний <span>, коли ні (undoable:
+   false) — тег-кваліфікований селектор відрізняє їх без жодного
+   додаткового атрибута: базове .save-word-pill--saved вище дає
+   cursor:default (правильно для span-варіанта й для решти "вже
+   збережено"-індикаторів деінде в проєкті), тут — лише для РЕАЛЬНОЇ
+   кнопки курсор повертається на pointer і додається focus-visible/
+   active, той самий золотий токен (#d9b765), що .save-word-pill--
+   primary:focus-visible вище (та сама пілюля в "ідентичному" стилі в
+   обох темах, без окремого .dark-варіанту — той самий принцип, що
+   primary). :disabled — успадковано від базового .save-word-pill
+   (opacity:0.6/cursor:default) без змін, той самий "pending"-вигляд. */
+button.train5-add-word-done {
+  cursor: pointer;
+}
+button.train5-add-word-done:focus-visible {
+  outline: 2px solid #d9b765;
+  outline-offset: 2px;
+}
+button.train5-add-word-done:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .save-word-pill--saved-on-dark {
   background: rgba(255, 255, 255, 0.1);

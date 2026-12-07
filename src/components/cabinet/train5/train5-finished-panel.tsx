@@ -30,11 +30,19 @@ import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { accuracyBand, buildTypeBreakdown, type QuestionType } from "@/lib/cabinet/word-training-session";
 import { selectAddableMistakeWords, type Train5AddableWord, type Train5Word } from "@/lib/cabinet/train5-session";
+import {
+  countsAsRemaining,
+  isNotYetAdded,
+  resolveAdd,
+  resolveUndo,
+  startAdd,
+  startUndo,
+  type AddWordState,
+} from "@/lib/cabinet/train5-add-word-state";
 import { ENCOURAGEMENT_KEY, TrainResultsBreakdown, TrainResultsReviewSection } from "@/components/cabinet/dictionary/train-results-shared";
-import { saveWord } from "@/app/cabinet/dictionary/actions";
+import { removeWord, saveWord } from "@/app/cabinet/dictionary/actions";
 
 type SaveState = "idle" | "saving" | "error" | "saved";
-type AddState = "idle" | "saving" | "done" | "error";
 
 // Задача "icon still tiny, trace the real size" — звичайний
 // lucide BookmarkPlus (viewBox 0 0 24 24) сам НЕ заповнює свій квадрат
@@ -54,8 +62,8 @@ function BookmarkPlusCropped({ className }: { className?: string }) {
       aria-hidden="true"
       className={className}
       viewBox="4 2 16 20"
-      width={22}
-      height={27}
+      width={18}
+      height={22}
       fill="none"
       stroke="currentColor"
       strokeWidth={2}
@@ -109,29 +117,74 @@ export function Train5ResultsPanel({
   // запис у словнику без перекладу не несе користі студенту, тож тут
   // свідомо не пропонується; картка просто не отримує кнопки).
   const addable = selectAddableMistakeWords(results.map((r) => r.word));
-  const [addState, setAddState] = useState<Record<string, AddState>>({});
-  // "Додати всі" (задача, п.2) — лише слова, що ще НЕ "done" (не
-  // addable.length напряму): кнопка зникає сама, щойно лишається 0-1
-  // недодане слово, без окремого "усе додано" прапора-стану.
-  const remaining = addable.filter((w) => addState[w.key] !== "done");
-  const addingAll = addable.some((w) => addState[w.key] === "saving");
+  const [addState, setAddState] = useState<Record<string, AddWordState>>({});
+  // Синхронний guard проти double-tap/re-entrancy (задача, п.c) — React
+  // сам ставить addState в "adding"/"undoing" ДО await, але це
+  // ПЛАНУЄТЬСЯ (асинхронний ререндер), тож два швидкі кліки в тому
+  // самому тіку МОГЛИ Б обидва побачити старий (ще не "pending") стан.
+  // Ref тут — одразу синхронний, незалежний від циклу ререндеру.
+  const inFlightKeys = useRef<Set<string>>(new Set());
+
+  function getAddWordState(key: string): AddWordState {
+    return addState[key] ?? { status: "idle" };
+  }
+
+  // "Додати всі" (задача, п.2/d) — той самий принцип, що раніше (рахує
+  // усе, крім "готово"-подібних станів, countsAsRemaining, train5-add-
+  // word-state.ts): кнопка зникає сама, щойно лишається 0-1 недодане
+  // слово, без окремого "усе додано" прапора-стану; після скасування
+  // слово знову рахується "не додано" (isNotYetAdded/countsAsRemaining
+  // обидва повертаються до true на idle).
+  const remaining = addable.filter((w) => countsAsRemaining(getAddWordState(w.key)));
+  const addingAll = addable.some((w) => getAddWordState(w.key).status === "adding");
 
   async function addOne(word: Train5AddableWord) {
-    setAddState((prev) => ({ ...prev, [word.key]: "saving" }));
-    const res = await saveWord({
-      sourceType: "manual",
-      word: word.fr,
-      translation: word.translation,
-      translationSource: "teacher",
-      partOfSpeech: word.pos,
-      contextFr: word.contextFr,
-    });
-    setAddState((prev) => ({ ...prev, [word.key]: res.ok ? "done" : "error" }));
+    if (inFlightKeys.current.has(word.key)) return;
+    if (!isNotYetAdded(getAddWordState(word.key))) return;
+    inFlightKeys.current.add(word.key);
+    setAddState((prev) => ({ ...prev, [word.key]: startAdd() }));
+    try {
+      const res = await saveWord({
+        sourceType: "manual",
+        word: word.fr,
+        translation: word.translation,
+        translationSource: "teacher",
+        partOfSpeech: word.pos,
+        contextFr: word.contextFr,
+      });
+      setAddState((prev) => ({ ...prev, [word.key]: resolveAdd(res) }));
+    } finally {
+      inFlightKeys.current.delete(word.key);
+    }
+  }
+
+  // Скасувати додавання (задача, п.2 "UNDO ADD") — removeWord той самий
+  // серверний action, що й сторінка словника (dictionary/actions.ts,
+  // та сама auth/ownership-перевірка, .eq("user_id", user.id) там),
+  // викликаний з savedWordId, який повернув saveWord у addOne вище —
+  // ніякого дубльованого видалення тут не описано. startUndo сам
+  // відмовляється переходити з done(undoable:false) чи будь-чого іншого,
+  // крім done(undoable:true) (train5-add-word-state.ts) — другий,
+  // незалежний від UI захист на рівні самої машини станів.
+  async function undoOne(word: Train5AddableWord) {
+    if (inFlightKeys.current.has(word.key)) return;
+    const current = getAddWordState(word.key);
+    const next = startUndo(current);
+    if (next === current) return;
+    inFlightKeys.current.add(word.key);
+    setAddState((prev) => ({ ...prev, [word.key]: next }));
+    try {
+      const savedWordId = (next as { savedWordId: string }).savedWordId;
+      const res = await removeWord(savedWordId);
+      setAddState((prev) => ({ ...prev, [word.key]: resolveUndo(next, res.ok) }));
+    } finally {
+      inFlightKeys.current.delete(word.key);
+    }
   }
 
   function handleAddAll() {
     for (const word of addable) {
-      if (addState[word.key] === "done" || addState[word.key] === "saving") continue;
+      if (!isNotYetAdded(getAddWordState(word.key))) continue;
       addOne(word);
     }
   }
@@ -156,7 +209,16 @@ export function Train5ResultsPanel({
           <p className="train5-add-words-hint">{t(lang, "cabinet.train5.results.addSectionHint")}</p>
           <ul className="train-results-review-list">
             {addable.map((word) => {
-              const state = addState[word.key] ?? "idle";
+              const state = getAddWordState(word.key);
+              // "done"-подібний вигляд (чекбокс/пілюля "Додано") — для
+              // done/undoing/removeError усіх трьох (undoing/removeError
+              // лишаються "ще в словнику" візуально, задача, п.c/f: pending
+              // лишає ту саму картинку, лише disabled; removeError — та
+              // сама картинка, кнопка знову клікабельна для retry).
+              const showsDone = state.status === "done" || state.status === "undoing" || state.status === "removeError";
+              const undoable = showsDone && (state as { undoable?: boolean }).undoable === true;
+              const donePending = state.status === "undoing";
+              const addPending = state.status === "adding";
               return (
                 <li key={word.key} className="train-results-review-item train5-add-word-item">
                   <div className="train5-add-word-row">
@@ -166,19 +228,41 @@ export function Train5ResultsPanel({
                         <span className="train-results-review-translation">{word.translation}</span>
                       )}
                     </span>
-                    {state === "done" ? (
-                      <span
-                        className="save-word-pill save-word-pill--saved train5-add-word-done"
-                        aria-label={t(lang, "cabinet.train5.results.added")}
-                      >
-                        <Check size={14} aria-hidden="true" />
-                        <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.added")}</span>
-                      </span>
+                    {showsDone ? (
+                      undoable ? (
+                        // Задача "undo add" — РЕАЛЬНА кнопка (не <span>):
+                        // undoable:true означає, що САМЕ ЦЕЙ клік створив
+                        // рядок (saveWord alreadySaved:false), тож скасування
+                        // безпечне — видалить лише те, що додав цей клік.
+                        <button
+                          type="button"
+                          className="save-word-pill save-word-pill--saved train5-add-word-done"
+                          disabled={donePending}
+                          onClick={() => undoOne(word)}
+                          aria-label={t(lang, "cabinet.train5.results.addedUndoLabel")}
+                          title={t(lang, "cabinet.train5.results.addedUndoLabel")}
+                        >
+                          <Check size={14} aria-hidden="true" />
+                          <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.added")}</span>
+                        </button>
+                      ) : (
+                        // undoable:false — saveWord знайшов рядок, що вже
+                        // існував (інша вкладка тощо): НЕ кнопка, скасування
+                        // недоступне (задача, п.b), той самий вигляд/aria-
+                        // label, що й раніше.
+                        <span
+                          className="save-word-pill save-word-pill--saved train5-add-word-done"
+                          aria-label={t(lang, "cabinet.train5.results.added")}
+                        >
+                          <Check size={14} aria-hidden="true" />
+                          <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.added")}</span>
+                        </span>
+                      )
                     ) : (
                       <button
                         type="button"
                         className="save-word-pill save-word-pill--primary train5-add-word-btn"
-                        disabled={state === "saving"}
+                        disabled={addPending}
                         onClick={() => addOne(word)}
                         aria-label={t(lang, "cabinet.train5.results.addWord")}
                       >
@@ -188,7 +272,12 @@ export function Train5ResultsPanel({
                       </button>
                     )}
                   </div>
-                  {state === "error" && <span className="save-word-error">{t(lang, "cabinet.train5.results.addError")}</span>}
+                  {state.status === "addError" && (
+                    <span className="save-word-error">{t(lang, "cabinet.train5.results.addError")}</span>
+                  )}
+                  {state.status === "removeError" && (
+                    <span className="save-word-error">{t(lang, "cabinet.train5.results.removeError")}</span>
+                  )}
                 </li>
               );
             })}
