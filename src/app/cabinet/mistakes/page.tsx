@@ -13,6 +13,7 @@ import {
   type MistakesOverview,
   type MistakeTaskRow,
 } from "@/lib/cabinet/mistakes-overview";
+import { resolveTaskSceneId, buildVisibleContentBlockIds } from "@/lib/cabinet/scene-task-attribution";
 import { CabinetMobileHeader } from "@/components/cabinet/mobile-header";
 import { PageHeader } from "@/components/cabinet/page-header";
 import type { Profile } from "@/lib/supabase/profile";
@@ -53,23 +54,52 @@ async function loadOverview(userId: string): Promise<MistakesOverview> {
   if (tasksError) throw tasksError;
   if (!taskRows || taskRows.length === 0) return EMPTY_MISTAKES_OVERVIEW;
 
-  // Ефективний scene_id (крок 2, виправлення): tasks.scene_id напряму, або,
-  // якщо задача — член групи (scene_id обнулений, 0031_task_groups.sql),
-  // scene_id САМОЇ ГРУПИ — resolveSceneId у mistakes-overview.ts робить це
-  // так само, як scene-error-review.ts (сторінка /cabinet/mistakes/[sceneId]),
-  // тож список тут не пропускає задачі, які та сторінка вже показує. ОДИН
-  // додатковий запит (.in на унікальні task_group_id), без N+1.
+  // Ефективний scene_id — resolveTaskSceneId (scene-task-attribution.ts,
+  // спільний хелпер, задача-виправлення "A: ... which miss block-attached
+  // groups" — попередня версія тут перевіряла лише task_groups.scene_id
+  // напряму, пропускаючи групи, прикріплені через content-блок):
+  // tasks.scene_id напряму, або, якщо задача — член групи (scene_id
+  // обнулений, 0031_task_groups.sql), scene_id САМОЇ ГРУПИ, або, для групи,
+  // прикріпленої до content-блоку, scene_content_blocks.scene_id — ЛИШЕ
+  // коли цей блок реально видимий (wired into scene_blocks). Два додаткові
+  // батч-запити (content-блоки за їхніми id, scene_blocks за ref_id), без
+  // N+1.
   const groupIds = [...new Set(taskRows.map((r) => r.task_group_id).filter((id): id is string => !!id))];
   const { data: groupRows, error: groupsError } = groupIds.length
-    ? await supabase.from("task_groups").select("id, scene_id").in("id", groupIds)
+    ? await supabase.from("task_groups").select("id, scene_id, scene_content_block_id").in("id", groupIds)
     : { data: [], error: null };
   if (groupsError) throw groupsError;
 
-  const taskGroups: { id: string; sceneId: string | null }[] = (groupRows ?? []).map((g) => ({
+  const taskGroups: { id: string; sceneId: string | null; sceneContentBlockId: string | null }[] = (
+    groupRows ?? []
+  ).map((g) => ({
     id: g.id,
     sceneId: g.scene_id,
+    sceneContentBlockId: g.scene_content_block_id,
   }));
-  const groupSceneById = new Map(taskGroups.map((g) => [g.id, g.sceneId]));
+  const taskGroupsById = new Map(
+    taskGroups.map((g) => [g.id, { id: g.id, scene_id: g.sceneId, scene_content_block_id: g.sceneContentBlockId }])
+  );
+
+  const contentBlockIds = [...new Set(taskGroups.map((g) => g.sceneContentBlockId).filter((id): id is string => !!id))];
+  const [{ data: contentBlockRows, error: contentBlocksError }, { data: sceneBlockRows, error: sceneBlocksError }] =
+    await Promise.all([
+      contentBlockIds.length
+        ? supabase.from("scene_content_blocks").select("id, scene_id").in("id", contentBlockIds)
+        : Promise.resolve({ data: [], error: null }),
+      contentBlockIds.length
+        ? supabase.from("scene_blocks").select("block_type, ref_id").in("ref_id", contentBlockIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+  if (contentBlocksError) throw contentBlocksError;
+  if (sceneBlocksError) throw sceneBlocksError;
+
+  const contentBlocks: { id: string; sceneId: string }[] = (contentBlockRows ?? []).map((b) => ({
+    id: b.id,
+    sceneId: b.scene_id,
+  }));
+  const contentBlocksById = new Map(contentBlocks.map((b) => [b.id, { id: b.id, scene_id: b.sceneId }]));
+  const visibleContentBlockIds = buildVisibleContentBlockIds(sceneBlockRows ?? []);
 
   const tasks: MistakeTaskRow[] = taskRows.map((r) => ({
     id: r.id,
@@ -83,7 +113,12 @@ async function loadOverview(userId: string): Promise<MistakesOverview> {
   }));
 
   const effectiveSceneId = (task: MistakeTaskRow): string | null =>
-    task.sceneId ?? (task.taskGroupId ? groupSceneById.get(task.taskGroupId) ?? null : null);
+    resolveTaskSceneId(
+      { id: task.id, scene_id: task.sceneId, task_group_id: task.taskGroupId },
+      taskGroupsById,
+      contentBlocksById,
+      visibleContentBlockIds
+    );
   const sceneIds = [...new Set(tasks.map(effectiveSceneId).filter((id): id is string => !!id))];
   const productIds = [...new Set(tasks.map((t2) => t2.productId))];
 
@@ -126,6 +161,8 @@ async function loadOverview(userId: string): Promise<MistakesOverview> {
     products: (productRows ?? []).map((p) => ({ id: p.id, title: p.title })),
     progress: (progressRows ?? []).map((p) => ({ taskId: p.task_id, score: p.score })),
     correctionStates,
+    contentBlocks,
+    visibleContentBlockIds: [...visibleContentBlockIds],
   });
 }
 

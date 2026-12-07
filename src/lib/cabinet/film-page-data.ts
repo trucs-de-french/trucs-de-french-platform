@@ -7,10 +7,16 @@
 // предикатом — задача прямо каже "must not change how isSceneCompleted
 // or the library counts work".
 import { createClient } from "@/lib/supabase/server";
-import { isGradableTaskType } from "@/lib/exercises/gradable-types";
 import { hasTaskAttempt, isSceneCompleted, type ProgressRow } from "@/lib/cabinet/home-data";
 import { validateR2ImageUrl } from "@/lib/validate-r2-url";
 import { contentBlockHasRenderableContent } from "@/lib/exercises/task-visibility";
+import {
+  resolveTaskSceneId,
+  buildGradableTasksByScene,
+  buildVisibleContentBlockIds,
+  type AttributableTaskGroup,
+  type AttributableContentBlock,
+} from "@/lib/cabinet/scene-task-attribution";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -109,53 +115,55 @@ export async function getFilmPageData(
     return { scenes: [], unitsDone: 0, unitsTotal: 0, progressFraction: 0, headerAction: null };
   }
 
-  const [{ data: tasksData }, { data: contentBlocksData }, { data: sceneLinksData }, { data: taskGroupsData }] =
-    await Promise.all([
-      // Усі типи (не лише гарадовані) — потрібно для "coming soon"
-      // (існування БУДЬ-ЯКОГО завдання), гарадовані рахунки на бейджах
-      // рядків фільтруються з цього самого масиву нижче, окремого запиту
-      // не потрібно.
-      supabase.from("tasks").select("id, type, scene_id, task_group_id").eq("product_id", productId),
-      // content_text/media_url/dialogue — потрібні, щоб відрізнити
-      // РЕАЛЬНИЙ вміст від порожнього плейсхолдера (той самий предикат,
-      // що й сама сторінка сцени, contentBlockHasRenderableContent нижче)
-      // — задача-виправлення "'coming soon' is not detected for empty
-      // scenes": сам РЯДОК scene_content_blocks/scene_blocks може існувати
-      // без жодного реального вмісту (адмінка завжди створює порожню
-      // "оболонку" блоку одразу при додаванні).
-      supabase
-        .from("scene_content_blocks")
-        .select("id, scene_id, content_type, content_text, media_url, dialogue")
-        .in("scene_id", sceneIds),
-      // scene_links — ОБИДВА джерела разом: фіксована Практика сцени
-      // (content_block_id null, scene_id напряму) і посилання всередині
-      // додаткового content-блоку типу 'links' (content_block_id set) —
-      // обидва мають scene_id напряму (0001_init.sql: not null), тож один
-      // запит по scene_id дає й те, й те, розрізнене нижче по
-      // content_block_id.
-      supabase.from("scene_links").select("id, scene_id, content_block_id").in("scene_id", sceneIds),
-      supabase.from("task_groups").select("id, scene_id, scene_content_block_id").eq("product_id", productId),
-    ]);
+  const [
+    { data: tasksData },
+    { data: contentBlocksData },
+    { data: sceneLinksData },
+    { data: taskGroupsData },
+    { data: sceneBlocksData },
+  ] = await Promise.all([
+    // Усі типи (не лише гарадовані) — потрібно для "coming soon"
+    // (існування БУДЬ-ЯКОГО завдання), гарадовані рахунки на бейджах
+    // рядків фільтруються з цього самого масиву нижче, окремого запиту
+    // не потрібно.
+    supabase.from("tasks").select("id, type, scene_id, task_group_id").eq("product_id", productId),
+    // content_text/media_url/dialogue — потрібні, щоб відрізнити
+    // РЕАЛЬНИЙ вміст від порожнього плейсхолдера (той самий предикат,
+    // що й сама сторінка сцени, contentBlockHasRenderableContent нижче)
+    // — задача-виправлення "'coming soon' is not detected for empty
+    // scenes": сам РЯДОК scene_content_blocks/scene_blocks може існувати
+    // без жодного реального вмісту (адмінка завжди створює порожню
+    // "оболонку" блоку одразу при додаванні).
+    supabase
+      .from("scene_content_blocks")
+      .select("id, scene_id, content_type, content_text, media_url, dialogue")
+      .in("scene_id", sceneIds),
+    // scene_links — ОБИДВА джерела разом: фіксована Практика сцени
+    // (content_block_id null, scene_id напряму) і посилання всередині
+    // додаткового content-блоку типу 'links' (content_block_id set) —
+    // обидва мають scene_id напряму (0001_init.sql: not null), тож один
+    // запит по scene_id дає й те, й те, розрізнене нижче по
+    // content_block_id.
+    supabase.from("scene_links").select("id, scene_id, content_block_id").in("scene_id", sceneIds),
+    supabase.from("task_groups").select("id, scene_id, scene_content_block_id").eq("product_id", productId),
+    // Лише для buildVisibleContentBlockIds (scene-task-attribution.ts) —
+    // "видимість" групи, прикріпленої до content-блоку: задача "tasks in
+    // groups or blocks that students cannot see must not be counted",
+    // той самий ref_id-реєстр, що сторінка сцени сама перевіряє (`if
+    // (!content) return null`) перед доступом до її прикріпленої групи.
+    supabase.from("scene_blocks").select("block_type, ref_id").in("scene_id", sceneIds),
+  ]);
 
   const allTasks = (tasksData ?? []) as TaskRecord[];
   const contentBlocks = (contentBlocksData ?? []) as ContentBlockRecord[];
   const sceneLinks = (sceneLinksData ?? []) as SceneLinkRecord[];
   const taskGroups = (taskGroupsData ?? []) as TaskGroupRecord[];
 
-  // contentBlockId -> sceneId (для task_groups, прив'язаних до content-
-  // блоку, а не напряму до сцени — той самий непрямий зв'язок, що
-  // duplicate_scene проходить через tmp_content_block_id_map).
-  const sceneByContentBlockId = new Map(contentBlocks.map((b) => [b.id, b.scene_id]));
-
-  // groupId -> sceneId (пряма scene_id АБО через content-блок вище) —
-  // для "будь-яке завдання цієї сцени" нижче, що само теж іде через
-  // task_group_id, не лише напряму scene_id.
-  const sceneByGroupId = new Map<string, string>();
-  for (const group of taskGroups) {
-    const sceneId =
-      group.scene_id ?? (group.scene_content_block_id ? sceneByContentBlockId.get(group.scene_content_block_id) : null);
-    if (sceneId) sceneByGroupId.set(group.id, sceneId);
-  }
+  const taskGroupsById = new Map<string, AttributableTaskGroup>(taskGroups.map((g) => [g.id, g]));
+  const contentBlocksById = new Map<string, AttributableContentBlock>(
+    contentBlocks.map((b) => [b.id, { id: b.id, scene_id: b.scene_id }])
+  );
+  const visibleContentBlockIds = buildVisibleContentBlockIds(sceneBlocksData ?? []);
 
   // Посилання всередині content-блоку типу 'links' — content_block_id
   // set, groupId -> links[] для contentBlockHasRenderableContent нижче.
@@ -194,30 +202,40 @@ export async function getFilmPageData(
       )
       .map((b) => b.scene_id)
   );
-  const taskGroupScenes = new Set(sceneByGroupId.values());
+  // Групи "присутні" (coming_soon) — сценові завжди, прикріплені до
+  // content-блоку лише коли блок видимий (visibleContentBlockIds) — той
+  // самий критерій, що resolveTaskSceneId/buildGradableTasksByScene
+  // нижче, не окреме правило.
+  const taskGroupScenes = new Set<string>();
+  for (const group of taskGroups) {
+    if (group.scene_id) {
+      taskGroupScenes.add(group.scene_id);
+    } else if (group.scene_content_block_id && visibleContentBlockIds.has(group.scene_content_block_id)) {
+      const sceneId = contentBlocksById.get(group.scene_content_block_id)?.scene_id;
+      if (sceneId) taskGroupScenes.add(sceneId);
+    }
+  }
 
-  // "Будь-яке завдання присутнє" (coming_soon, усі типи) — пряма scene_id
-  // ЧИ непряма через task_group_id (sceneByGroupId вище).
+  // "Будь-яке завдання присутнє" (coming_soon, усі типи) — задача-
+  // виправлення "A": пряма/групова/прикріплена-до-блоку атрибуція тепер
+  // через ОДИН спільний resolveTaskSceneId (scene-task-attribution.ts),
+  // не окремий ad-hoc sceneByGroupId — рахує лише ВИДИМІ групи, той самий
+  // критерій, що гарадовані рахунки нижче.
   const anyTaskSceneIds = new Set<string>();
   for (const task of allTasks) {
-    const sceneId = task.scene_id ?? (task.task_group_id ? sceneByGroupId.get(task.task_group_id) : null);
+    const sceneId = resolveTaskSceneId(task, taskGroupsById, contentBlocksById, visibleContentBlockIds);
     if (sceneId) anyTaskSceneIds.add(sceneId);
   }
 
-  // Гарадовані ЛИШЕ з ПРЯМОЮ scene_id — той самий підмножина, що
-  // tasksByScene у library-data.ts/home-data.ts (завдання-члени
-  // task_group НЕ входять у рахунок сцени там; лишається тим самим тут,
-  // щоб підрахунок "N з M вправ" і isSceneCompleted не розійшлись із
-  // тим, що вже показує /cabinet/library).
-  const gradableByScene = new Map<string, TaskRecord[]>();
-  for (const task of allTasks) {
-    if (!task.scene_id || !isGradableTaskType(task.type)) continue;
-    const list = gradableByScene.get(task.scene_id) ?? [];
-    list.push(task);
-    gradableByScene.set(task.scene_id, list);
-  }
+  // Гарадовані по ЕФЕКТИВНІЙ сцені (scene-task-attribution.ts) — пряма
+  // task.scene_id, сценовий task_group, чи ВИДИМИЙ task_group, прикріплений
+  // до content-блоку. Раніше тут рахувались лише задачі з ПРЯМОЮ scene_id
+  // (та сама обмеженість, що й tasksByScene у library-data.ts/home-data.ts/
+  // achievements.ts/progress-data.ts) — задача-виправлення "A: gradable
+  // tasks inside task groups are not counted".
+  const gradableByScene = buildGradableTasksByScene(allTasks, taskGroupsById, contentBlocksById, visibleContentBlockIds);
 
-  const gradableTaskIds = allTasks.filter((t) => t.scene_id && isGradableTaskType(t.type)).map((t) => t.id);
+  const gradableTaskIds = [...gradableByScene.values()].flat().map((t) => t.id);
   let progressRows: ProgressRow[] = [];
   if (gradableTaskIds.length > 0) {
     const { data } = await supabase

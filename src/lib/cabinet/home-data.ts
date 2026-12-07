@@ -23,6 +23,12 @@ import {
   type RepeatSceneCandidate,
   type RepeatScenesResult,
 } from "@/lib/cabinet/repeat-scenes";
+import {
+  buildGradableTasksByScene,
+  buildVisibleContentBlockIds,
+  type AttributableTaskGroup,
+  type AttributableContentBlock,
+} from "@/lib/cabinet/scene-task-attribution";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -226,6 +232,11 @@ export type TaskRow = {
   type: string;
   config: Record<string, unknown> | null;
   scene_id: string | null;
+  // Задача-виправлення "A: gradable tasks inside task groups are not
+  // counted" — ефективна сцена завдання-члена групи (0031_task_groups.sql
+  // обнуляє власний task.scene_id, щойно воно стає членом групи) резолвиться
+  // лише через цю колонку (scene-task-attribution.ts, resolveTaskSceneId).
+  task_group_id: string | null;
   product_id: string;
 };
 
@@ -367,7 +378,7 @@ export async function getCabinetHomeData(
     try {
       const { data } = await supabase
         .from("tasks")
-        .select("id, type, config, scene_id, product_id")
+        .select("id, type, config, scene_id, task_group_id, product_id")
         .in("product_id", productIds)
         .in("type", GRADABLE_TASK_TYPES as unknown as string[]);
       tasks = (data ?? []) as TaskRow[];
@@ -389,6 +400,43 @@ export async function getCabinetHomeData(
       }
     }
   }
+
+  // Задача-виправлення "A: gradable tasks inside task groups are not
+  // counted" — ефективна сцена завдання-члена групи (resolveTaskSceneId/
+  // buildGradableTasksByScene, scene-task-attribution.ts), ті самі два
+  // додаткові пакетні запити, що film-page-data.ts/library-data.ts.
+  const sceneIds = scenes.map((s) => s.id);
+  let taskGroups: AttributableTaskGroup[] = [];
+  let contentBlocks: AttributableContentBlock[] = [];
+  let sceneBlocksRaw: { block_type: string; ref_id: string | null }[] = [];
+  if (productIds.length > 0) {
+    try {
+      const { data } = await supabase
+        .from("task_groups")
+        .select("id, scene_id, scene_content_block_id")
+        .in("product_id", productIds);
+      taskGroups = (data ?? []) as AttributableTaskGroup[];
+    } catch {
+      taskGroups = [];
+    }
+  }
+  if (sceneIds.length > 0) {
+    try {
+      const { data } = await supabase.from("scene_content_blocks").select("id, scene_id").in("scene_id", sceneIds);
+      contentBlocks = (data ?? []) as AttributableContentBlock[];
+    } catch {
+      contentBlocks = [];
+    }
+    try {
+      const { data } = await supabase.from("scene_blocks").select("block_type, ref_id").in("scene_id", sceneIds);
+      sceneBlocksRaw = data ?? [];
+    } catch {
+      sceneBlocksRaw = [];
+    }
+  }
+  const taskGroupsById = new Map(taskGroups.map((g) => [g.id, g]));
+  const contentBlocksById = new Map(contentBlocks.map((b) => [b.id, b]));
+  const visibleContentBlockIds = buildVisibleContentBlockIds(sceneBlocksRaw);
 
   let activityRows: ActivityRow[] = [];
   try {
@@ -439,13 +487,9 @@ export async function getCabinetHomeData(
     list.push(scene);
     scenesByProduct.set(scene.product_id, list);
   }
-  const tasksByScene = new Map<string, TaskRow[]>();
-  for (const task of tasks) {
-    if (!task.scene_id) continue;
-    const list = tasksByScene.get(task.scene_id) ?? [];
-    list.push(task);
-    tasksByScene.set(task.scene_id, list);
-  }
+  // Задача-виправлення "A" — ефективна сцена (пряма/group/прикріплена до
+  // content-блоку, лише видимі), не лише task.scene_id напряму.
+  const tasksByScene = buildGradableTasksByScene(tasks, taskGroupsById, contentBlocksById, visibleContentBlockIds);
 
   // scenesCompleted — по ВСІХ продуктах користувача.
   let scenesCompleted = 0;
@@ -587,10 +631,10 @@ export async function getCabinetHomeData(
   // підсумовує pointsEarned/pointsPossible по всіх гардованих завданнях
   // сцени через computeTaskBest (не перераховує формулу тут). Лише сцени
   // з >=1 attempted-завданням стають кандидатами (buildSceneSummary сам
-  // повертає null інакше); сцени без жодного завдання (DELF без сцени —
-  // у tasksByScene взагалі не потрапляють, task.scene_id===null)
-  // виключені тим самим фактом, що tasksByScene будується лише з
-  // task.scene_id!==null.
+  // повертає null інакше); сцени без жодного ефективного гарадованого
+  // завдання (DELF без сцени, чи сцена з лише невидимими/негарадованими
+  // задачами — tasksByScene вище, buildGradableTasksByScene) виключені
+  // тим самим фактом.
   //
   // repeatScenesTotal — та сама кандидатська множина (weak+stale), але
   // БЕЗ капу 3 — тепер живить стат-плитку "сцен на повторення" замість

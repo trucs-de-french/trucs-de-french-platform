@@ -13,6 +13,12 @@ import {
   type SceneRow,
   type TaskRow,
 } from "@/lib/cabinet/home-data";
+import {
+  buildGradableTasksByScene,
+  buildVisibleContentBlockIds,
+  type AttributableTaskGroup,
+  type AttributableContentBlock,
+} from "@/lib/cabinet/scene-task-attribution";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -117,13 +123,53 @@ export async function getLibraryData(
   try {
     const { data } = await supabase
       .from("tasks")
-      .select("id, type, config, scene_id, product_id")
+      .select("id, type, config, scene_id, task_group_id, product_id")
       .in("product_id", productIds)
       .in("type", GRADABLE_TASK_TYPES as unknown as string[]);
     tasks = (data ?? []) as TaskRow[];
   } catch {
     tasks = [];
   }
+
+  const sceneIds = scenes.map((s) => s.id);
+
+  // Задача-виправлення "A: gradable tasks inside task groups are not
+  // counted" — ефективна сцена завдання-члена групи (той самий
+  // resolveTaskSceneId/buildGradableTasksByScene, що film-page-data.ts/
+  // home-data.ts/achievements.ts/progress-data.ts) потребує ще двох
+  // пакетних запитів поверх уже наявних tasks/scenes, без запиту в
+  // циклі по продуктах/сценах.
+  let taskGroups: AttributableTaskGroup[] = [];
+  try {
+    const { data } = await supabase
+      .from("task_groups")
+      .select("id, scene_id, scene_content_block_id")
+      .in("product_id", productIds);
+    taskGroups = (data ?? []) as AttributableTaskGroup[];
+  } catch {
+    taskGroups = [];
+  }
+
+  let contentBlocks: AttributableContentBlock[] = [];
+  let sceneBlocksRaw: { block_type: string; ref_id: string | null }[] = [];
+  if (sceneIds.length > 0) {
+    try {
+      const { data } = await supabase.from("scene_content_blocks").select("id, scene_id").in("scene_id", sceneIds);
+      contentBlocks = (data ?? []) as AttributableContentBlock[];
+    } catch {
+      contentBlocks = [];
+    }
+    try {
+      const { data } = await supabase.from("scene_blocks").select("block_type, ref_id").in("scene_id", sceneIds);
+      sceneBlocksRaw = data ?? [];
+    } catch {
+      sceneBlocksRaw = [];
+    }
+  }
+
+  const taskGroupsById = new Map(taskGroups.map((g) => [g.id, g]));
+  const contentBlocksById = new Map(contentBlocks.map((b) => [b.id, b]));
+  const visibleContentBlockIds = buildVisibleContentBlockIds(sceneBlocksRaw);
 
   let progressRows: ProgressRow[] = [];
   const taskIds = tasks.map((t) => t.id);
@@ -148,17 +194,14 @@ export async function getLibraryData(
     scenesByProduct.set(scene.product_id, list);
   }
   const tasksByProduct = new Map<string, TaskRow[]>();
-  const tasksByScene = new Map<string, TaskRow[]>();
   for (const task of tasks) {
     const byProduct = tasksByProduct.get(task.product_id) ?? [];
     byProduct.push(task);
     tasksByProduct.set(task.product_id, byProduct);
-    if (task.scene_id) {
-      const byScene = tasksByScene.get(task.scene_id) ?? [];
-      byScene.push(task);
-      tasksByScene.set(task.scene_id, byScene);
-    }
   }
+  // Задача-виправлення "A" — ефективна сцена (пряма/group/прикріплена до
+  // content-блоку, лише видимі), не лише task.scene_id напряму.
+  const tasksByScene = buildGradableTasksByScene(tasks, taskGroupsById, contentBlocksById, visibleContentBlockIds);
 
   const items: LibraryItem[] = enrolledProducts.map((product) => {
     const productScenes = (scenesByProduct.get(product.id) ?? []).sort(

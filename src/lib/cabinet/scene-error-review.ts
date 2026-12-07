@@ -15,11 +15,15 @@
 //   ІНШОГО на сторінці сцени означало б або ризиковий рефакторинг файлу
 //   на 1000+ рядків, або нову абстракцію, якою сценова сторінка сама не
 //   користується (а задача прямо просить не змінювати її поведінку).
-// - Натомість тут — пряме відтворення: дві паралельні сторони одного й
-//   того самого факту "завдання належить цій сцені" (scene_id напряму, або
-//   через task_group, якщо tasks.task_group_id задано — 0031_task_groups.sql
-//   обнуляє власний tasks.scene_id завдання, коли воно стає членом групи,
-//   ефективний scene_id тоді лише в task_groups.scene_id). Порядок карток
+// - Натомість тут — пряме відтворення: три паралельні сторони одного й
+//   того самого факту "завдання належить цій сцені" (scene_id напряму, чи
+//   через сценовий task_group, чи через task_group, прикріплений до
+//   content-блоку — задача-виправлення "A: ... which miss block-attached
+//   groups", попередня версія тут перевіряла лише сценові групи). Видимість
+//   прикріпленої групи — buildVisibleContentBlockIds (scene-task-
+//   attribution.ts, той самий спільний критерій, що home-data.ts/
+//   mistakes-overview.ts/film-page-data.ts): блок рахується лише коли реально
+//   є відповідний рядок scene_blocks (block_type='content'). Порядок карток
 //   усередині сцени тут — за tasks.order_index (а не за точною позицією
 //   content-блоків сторінки сцени) — косметична відмінність: сама МОДЕЛЬ
 //   помилок (buildErrorReviewEntry, isMistakePracticeSupported,
@@ -34,6 +38,7 @@ import {
   type MistakeRowLike,
 } from "@/lib/exercises/error-review";
 import { isGradableTaskType } from "@/lib/exercises/gradable-types";
+import { buildVisibleContentBlockIds } from "@/lib/cabinet/scene-task-attribution";
 import {
   sanitizeConfigForStudent,
   sanitizeMatchingForPractice,
@@ -76,19 +81,33 @@ export async function loadSceneErrorReviewEntries(
 
   const { data: product } = await supabase.from("products").select("title").eq("id", scene.product_id).maybeSingle();
 
-  // Два джерела завдань сцени (той самий факт, що tasksBlockEntries +
-  // membersByGroup на сторінці сцени) — прямі (scene_id) і через групу
-  // (task_groups.scene_id, бо tasks.scene_id члена групи обнульований).
-  const [{ data: directTasks }, { data: groupRows }] = await Promise.all([
+  // Три джерела завдань сцени (той самий факт, що tasksBlockEntries +
+  // membersByGroup на сторінці сцени) — прямі (scene_id), через сценову
+  // групу (task_groups.scene_id, бо tasks.scene_id члена групи
+  // обнульований) і через групу, прикріплену до content-блоку
+  // (task_groups.scene_content_block_id) — ЛИШЕ коли цей блок видимий
+  // (wired into scene_blocks, buildVisibleContentBlockIds).
+  const [{ data: directTasks }, { data: sceneGroupRows }, { data: contentBlockRows }] = await Promise.all([
     supabase
       .from("tasks")
       .select("id, type, title, config, audio_url, order_index")
       .eq("scene_id", sceneId)
       .order("order_index", { ascending: true }),
     supabase.from("task_groups").select("id").eq("scene_id", sceneId),
+    supabase.from("scene_content_blocks").select("id").eq("scene_id", sceneId),
   ]);
 
-  const groupIds = (groupRows ?? []).map((g) => g.id);
+  const contentBlockIds = (contentBlockRows ?? []).map((b) => b.id);
+  const { data: sceneBlockRows } = contentBlockIds.length
+    ? await supabase.from("scene_blocks").select("block_type, ref_id").in("ref_id", contentBlockIds)
+    : { data: [] as { block_type: string; ref_id: string | null }[] };
+  const visibleContentBlockIds = buildVisibleContentBlockIds(sceneBlockRows ?? []);
+
+  const { data: attachedGroupRows } = visibleContentBlockIds.size > 0
+    ? await supabase.from("task_groups").select("id").in("scene_content_block_id", [...visibleContentBlockIds])
+    : { data: [] as { id: string }[] };
+
+  const groupIds = [...(sceneGroupRows ?? []).map((g) => g.id), ...(attachedGroupRows ?? []).map((g) => g.id)];
   const { data: groupedTasks } = groupIds.length
     ? await supabase
         .from("tasks")

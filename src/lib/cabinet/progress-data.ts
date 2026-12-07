@@ -19,6 +19,12 @@ import {
 } from "@/lib/cabinet/home-data";
 import { computeTaskBest, BILAN_REDO_THRESHOLD_PERCENT } from "@/lib/exercises/scene-summary";
 import { GRADABLE_TASK_TYPES } from "@/lib/exercises/gradable-types";
+import {
+  buildGradableTasksByScene,
+  buildVisibleContentBlockIds,
+  type AttributableTaskGroup,
+  type AttributableContentBlock,
+} from "@/lib/cabinet/scene-task-attribution";
 import { isExamProductType } from "@/lib/cabinet/exam-products";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, type ExamSection } from "@/lib/delf/exam-structure";
 
@@ -89,12 +95,17 @@ export async function getCabinetProgressData(
       scenes = [];
     }
     try {
+      // Задача-виправлення "A: gradable tasks inside task groups are not
+      // counted" — БЕЗ .not("scene_id","is",null): цей фільтр раніше
+      // прибирав усі завдання-члени task_group ДО того, як вони взагалі
+      // потрапляли в tasksByScene (їхня ефективна сцена — не власна
+      // task.scene_id, завжди null для члена групи, а group.scene_id/
+      // group.scene_content_block_id -> scene.id, резолвиться нижче).
       const { data } = await supabase
         .from("tasks")
-        .select("id, type, config, scene_id, product_id")
+        .select("id, type, config, scene_id, task_group_id, product_id")
         .in("product_id", resultsProductIds)
-        .in("type", GRADABLE_TASK_TYPES as unknown as string[])
-        .not("scene_id", "is", null);
+        .in("type", GRADABLE_TASK_TYPES as unknown as string[]);
       tasks = (data ?? []) as TaskRow[];
     } catch {
       tasks = [];
@@ -114,15 +125,45 @@ export async function getCabinetProgressData(
     }
   }
 
+  // Ефективна сцена (scene-task-attribution.ts) — ті самі два додаткові
+  // пакетні запити, що home-data.ts/library-data.ts/achievements.ts/
+  // film-page-data.ts.
+  const sceneIds = scenes.map((s) => s.id);
+  let taskGroups: AttributableTaskGroup[] = [];
+  let contentBlocks: AttributableContentBlock[] = [];
+  let sceneBlocksRaw: { block_type: string; ref_id: string | null }[] = [];
+  if (resultsProductIds.length > 0) {
+    try {
+      const { data } = await supabase
+        .from("task_groups")
+        .select("id, scene_id, scene_content_block_id")
+        .in("product_id", resultsProductIds);
+      taskGroups = (data ?? []) as AttributableTaskGroup[];
+    } catch {
+      taskGroups = [];
+    }
+  }
+  if (sceneIds.length > 0) {
+    try {
+      const { data } = await supabase.from("scene_content_blocks").select("id, scene_id").in("scene_id", sceneIds);
+      contentBlocks = (data ?? []) as AttributableContentBlock[];
+    } catch {
+      contentBlocks = [];
+    }
+    try {
+      const { data } = await supabase.from("scene_blocks").select("block_type, ref_id").in("scene_id", sceneIds);
+      sceneBlocksRaw = data ?? [];
+    } catch {
+      sceneBlocksRaw = [];
+    }
+  }
+  const taskGroupsById = new Map(taskGroups.map((g) => [g.id, g]));
+  const contentBlocksById = new Map(contentBlocks.map((b) => [b.id, b]));
+  const visibleContentBlockIds = buildVisibleContentBlockIds(sceneBlocksRaw);
+
   const productById = new Map(enrolledProducts.map((p) => [p.id, p]));
   const progressByTaskId = new Map(progressRows.map((p) => [p.task_id, p]));
-  const tasksByScene = new Map<string, TaskRow[]>();
-  for (const task of tasks) {
-    if (!task.scene_id) continue;
-    const list = tasksByScene.get(task.scene_id) ?? [];
-    list.push(task);
-    tasksByScene.set(task.scene_id, list);
-  }
+  const tasksByScene = buildGradableTasksByScene(tasks, taskGroupsById, contentBlocksById, visibleContentBlockIds);
 
   const sceneResults: SceneResultRow[] = [];
   for (const scene of scenes) {

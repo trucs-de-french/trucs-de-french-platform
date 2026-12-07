@@ -5,6 +5,7 @@ import {
   buildMistakesOverview,
   type MistakeTaskRow,
   type MistakeTaskGroupRow,
+  type MistakeContentBlockRow,
   type MistakeSceneRow,
   type MistakeProductRow,
 } from "./mistakes-overview";
@@ -281,6 +282,53 @@ function mcDetail(wrongIds: string[]) {
   });
   const ids = overview.scenes[0]?.tasks.map((t) => t.taskId);
   assert(JSON.stringify(ids) === JSON.stringify(["direct", "grouped"]), "direct tasks sort before grouped tasks regardless of order_index value");
+}
+
+// 13. Задача-виправлення "A: ... which miss block-attached groups" — task
+//     in a group attached to a content-block (scene_content_block_id, no
+//     direct taskGroups.sceneId), with that content block wired into
+//     scene_blocks (visible) -> resolves to the block's scene.
+{
+  const tasks: MistakeTaskRow[] = [
+    { id: "t1", type: "multiple_choice", title: "Block-attached", config: { items: [{ id: "i1" }, { id: "i2" }] }, sceneId: null, taskGroupId: "g1", productId: "p1", orderIndex: 0 },
+  ];
+  const taskGroups: MistakeTaskGroupRow[] = [{ id: "g1", sceneId: null, sceneContentBlockId: "cb1" }];
+  const contentBlocks: MistakeContentBlockRow[] = [{ id: "cb1", sceneId: "s1" }];
+  const overview = buildMistakesOverview({
+    mistakeRows: [{ taskId: "t1", createdAt: "2026-01-01", detail: mcDetail(["i1"]) }],
+    tasks,
+    taskGroups,
+    scenes,
+    products,
+    progress: [],
+    correctionStates: [],
+    contentBlocks,
+    visibleContentBlockIds: ["cb1"],
+  });
+  assert(overview.scenes.length === 1, "block-attached group task (visible block) produces one scene group");
+  assert(overview.scenes[0]?.sceneId === "s1", "block-attached group task resolves to the content block's scene");
+}
+
+// 14. Same as #13, but the content block is NOT in visibleContentBlockIds
+//     (not wired into scene_blocks) -> invisible to the student -> excluded.
+{
+  const tasks: MistakeTaskRow[] = [
+    { id: "t1", type: "multiple_choice", title: "Invisible block-attached", config: { items: [{ id: "i1" }, { id: "i2" }] }, sceneId: null, taskGroupId: "g1", productId: "p1", orderIndex: 0 },
+  ];
+  const taskGroups: MistakeTaskGroupRow[] = [{ id: "g1", sceneId: null, sceneContentBlockId: "cb1" }];
+  const contentBlocks: MistakeContentBlockRow[] = [{ id: "cb1", sceneId: "s1" }];
+  const overview = buildMistakesOverview({
+    mistakeRows: [{ taskId: "t1", createdAt: "2026-01-01", detail: mcDetail(["i1"]) }],
+    tasks,
+    taskGroups,
+    scenes,
+    products,
+    progress: [],
+    correctionStates: [],
+    contentBlocks,
+    visibleContentBlockIds: [], // cb1 not wired into scene_blocks
+  });
+  assert(overview.scenes.length === 0, "block-attached group task excluded when its content block is not visible");
 }
 
 if (failures > 0) {
