@@ -25,7 +25,7 @@
 // телефоні, "До кабінету" переносилось на 2 рядки в половині ширини).
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bookmark, BookmarkPlus, Check } from "lucide-react";
+import { Bookmark, Check } from "lucide-react";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { accuracyBand, buildTypeBreakdown, type QuestionType } from "@/lib/cabinet/word-training-session";
@@ -35,6 +35,40 @@ import { saveWord } from "@/app/cabinet/dictionary/actions";
 
 type SaveState = "idle" | "saving" | "error" | "saved";
 type AddState = "idle" | "saving" | "done" | "error";
+
+// Задача "icon still tiny, trace the real size" — звичайний
+// lucide BookmarkPlus (viewBox 0 0 24 24) сам НЕ заповнює свій квадрат
+// (вузька стрічка-закладка з великими порожніми полями зверху/з боків
+// усередині власного viewBox) — навіть 24px-бокс давав видиму чорнильну
+// частину заледве 55-60% від боксу. Тут — ТІ САМІ шляхи (скопійовано з
+// node_modules/lucide-react/dist/esm/icons/bookmark-plus.mjs, нічого не
+// вигадано), лише viewBox обрізаний до "4 2 16 20" (ink-box самої
+// стрічки, той самий прийом, що задача прямо просить) — той самий
+// глиф, без порожніх полів навколо, тож явний розмір svg (CSS нижче)
+// тепер дорівнює РЕАЛЬНІЙ видимій чорнильній частині, не контейнеру
+// навколо неї. Лише для телефонного варіанта (-phone); desktop/tablet
+// лишається звичайним lucide Bookmark (wide), без змін.
+function BookmarkPlusCropped({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="4 2 16 20"
+      width={22}
+      height={27}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ overflow: "visible" }}
+    >
+      <path d="M12 7v6" />
+      <path d="M15 10H9" />
+      <path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" />
+    </svg>
+  );
+}
 
 export function Train5ResultsPanel({
   lang,
@@ -149,13 +183,7 @@ export function Train5ResultsPanel({
                         aria-label={t(lang, "cabinet.train5.results.addWord")}
                       >
                         <Bookmark size={14} aria-hidden="true" className="train5-add-word-icon-wide" />
-                        {/* size=24 на самому проп (не лише CSS width/height нижче) —
-                            задача-фікс "icon still tiny": цей варіант іконки
-                            рендериться ЛИШЕ на телефоні (-phone, ніколи на
-                            desktop/tablet, на відміну від Check нижче, спільного
-                            для обох), тож явний розмір тут безпечний і не залежить
-                            від жодної можливої невдачі CSS-перебиття атрибута. */}
-                        <BookmarkPlus size={24} aria-hidden="true" className="train5-add-word-icon-phone" />
+                        <BookmarkPlusCropped className="train5-add-word-icon-phone" />
                         <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.addWord")}</span>
                       </button>
                     )}
