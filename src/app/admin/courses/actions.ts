@@ -170,10 +170,18 @@ export async function toggleArchive(productId: string, next: boolean) {
 // дописує FormData ще одним аргументом при виклику; якби path лишався
 // неприв'язаним, FormData потрапила б саме туди.
 export async function startStudentPreview(productId: string, path?: string) {
-  await requireTeacherOrThrow();
+  const { supabase } = await requireTeacherOrThrow();
   const cookieStore = await cookies();
   cookieStore.set(PREVIEW_COOKIE, productId, previewCookieOptions);
-  redirect(path ?? `/courses/${productId}`);
+  if (path) redirect(path);
+  // Без явного path (кнопка "Переглянути як студент" на огляді курсу) —
+  // фільм веде на нову студентську сторінку фільму (/cabinet/library/[id],
+  // та сама сторінка, куди веде "Продовжити"/"Почати" з бібліотеки), DELF
+  // лишається на /courses/[id] (своя структура, без сторінки фільму).
+  // Той самий teacher-клієнт із requireTeacherOrThrow() — is_teacher() у
+  // products_select бачить рядок незалежно від is_published/archived_at.
+  const { data: product } = await supabase.from("products").select("type").eq("id", productId).single();
+  redirect(product?.type === "film" ? `/cabinet/library/${productId}` : `/courses/${productId}`);
 }
 
 // Без redirect — для прямого виклику з клієнтського компонента (не через

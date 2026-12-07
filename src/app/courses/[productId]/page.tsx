@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPreviewCourseId, isVisibleToEnrolledStudent } from "@/lib/course-preview";
 import { PreviewBanner, PreviewBlocked } from "@/components/preview-banner";
@@ -42,6 +42,41 @@ export default async function CoursePage({
         <PreviewBlocked productId={productId} />
       </main>
     );
+  }
+
+  // Нова студентська сторінка фільму (/cabinet/library/[productId]) —
+  // РІВНО той самий правило доступу, що сама ця сторінка вже реалізує
+  // (enrolled active СТУДЕНТ, АБО вчитель, respecting is_published/
+  // archived_at як RLS): previewBlocked вище вже відсікло "preview, але
+  // недоступно" — якщо дійшли сюди, previewing (коли є) вже дозволений.
+  // Будь-хто БЕЗ доступу (анонім/незаписаний студент) — без редіректу,
+  // "keep current behaviour for everyone else" (нижче лишається та сама
+  // поведінка, що й була: порожній список сцен для фільму, таби для DELF).
+  if (product.type === "film") {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    let hasAccess = false;
+    if (user) {
+      if (isPreviewing) {
+        hasAccess = true;
+      } else {
+        const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+        if (profile?.role === "teacher") {
+          hasAccess = true;
+        } else {
+          const { data: enrollment } = await supabase
+            .from("enrollments")
+            .select("id")
+            .eq("user_id", user.id)
+            .eq("product_id", productId)
+            .eq("status", "active")
+            .maybeSingle();
+          hasAccess = !!enrollment;
+        }
+      }
+    }
+    if (hasAccess) redirect(`/cabinet/library/${productId}`);
   }
 
   if (product.type === "delf") {

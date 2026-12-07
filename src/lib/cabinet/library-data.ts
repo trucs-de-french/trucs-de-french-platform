@@ -33,6 +33,11 @@ export type LibraryItem = {
   lastAttemptAt: string | null;
   href: string;
   progressFraction: number;
+  // Фільм-сторінка (/cabinet/library/[productId]) — клік по обкладинці/
+  // назві картки (library-view.tsx), ЛИШЕ для фільмів (задача "films
+  // only"); null для DELF — обкладинка/назва там лишаються нерухомі,
+  // як і зараз, "Продовжити"/"Почати" — ОКРЕМЕ поле href вище.
+  filmPageHref: string | null;
 };
 
 type EnrolledProduct = {
@@ -186,6 +191,15 @@ export async function getLibraryData(
       }
     }
 
+    // Фолбек "немає конкретної сцени" (жодної спроби ще не знайдено /
+    // курс узагалі без сцен / усе пройдено) — для фільму веде на нову
+    // сторінку фільму (/cabinet/library/[productId]), не на стару
+    // /courses/[productId]: задача прямо каже "targets that currently
+    // fall back to /courses/[productId] for films go to the film page".
+    // Коли конкретну сцену знайдено (continue/not_started) — як і раніше,
+    // напряму на сцену, фільмову сторінку не чіпаємо.
+    const filmFallbackHref = product.type === "film" ? `/cabinet/library/${product.id}` : `/courses/${product.id}`;
+
     let href: string;
     if (status === "in_progress") {
       let latestTask: TaskRow | null = null;
@@ -200,14 +214,12 @@ export async function getLibraryData(
       const scene = latestTask?.scene_id
         ? productScenes.find((s) => s.id === latestTask!.scene_id) ?? null
         : null;
-      href = scene
-        ? `/courses/${product.id}/scenes/${scene.id}#task-${latestTask!.id}`
-        : `/courses/${product.id}`;
+      href = scene ? `/courses/${product.id}/scenes/${scene.id}#task-${latestTask!.id}` : filmFallbackHref;
     } else if (status === "not_started") {
       const firstScene = productScenes[0] ?? null;
-      href = firstScene ? `/courses/${product.id}/scenes/${firstScene.id}` : `/courses/${product.id}`;
+      href = firstScene ? `/courses/${product.id}/scenes/${firstScene.id}` : filmFallbackHref;
     } else {
-      href = `/courses/${product.id}`;
+      href = filmFallbackHref;
     }
 
     return {
@@ -224,6 +236,7 @@ export async function getLibraryData(
       lastAttemptAt,
       href,
       progressFraction: unitsTotal > 0 ? unitsDone / unitsTotal : 0,
+      filmPageHref: product.type === "film" ? `/cabinet/library/${product.id}` : null,
     };
   });
 

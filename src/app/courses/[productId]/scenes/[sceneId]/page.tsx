@@ -192,7 +192,7 @@ export default async function ScenePage({
   if (previewBlocked) {
     return (
       <main className="mx-auto w-full max-w-3xl p-6">
-        <Link href={`/courses/${productId}`} className="text-sm underline">
+        <Link href={`/cabinet/library/${productId}`} className="text-sm underline">
           {t(lang, "scene.backToCourse")}
         </Link>
         <h1 className={`mt-2 ${STUDENT_PAGE_TITLE}`}>{scene.title}</h1>
@@ -1073,7 +1073,7 @@ export default async function ScenePage({
       <SceneBackground desktopUrl={bgDesktopUrl} mobileUrl={bgMobileUrl} fillColor={bgFillColor} />
       <main className="student-bg-content mx-auto w-full max-w-3xl p-6">
         <ScrollTopOnReload />
-        <Link href={`/courses/${productId}`} className="student-on-bg text-sm underline">
+        <Link href={`/cabinet/library/${productId}`} className="student-on-bg text-sm underline">
           {t(lang, "scene.backToCourse")}
         </Link>
         {isPreviewing && <PreviewBanner productId={productId} />}

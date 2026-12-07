@@ -27,43 +27,56 @@ function LibraryCard({ lang, item }: { lang: UiLang; item: LibraryItem }) {
   const metaKey = item.unitKind === "scenes" ? "library.progress.scenes" : "library.progress.tasks";
   const isGhost = item.status === "completed";
 
-  return (
-    <div className="cabinet-card flex flex-col gap-3 p-3">
-      <div className="relative h-[104px] w-full overflow-hidden rounded-2xl bg-black/5">
-        {item.coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns у next.config
-          <img src={item.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
-        ) : item.type === "film" ? (
-          <div
-            className="flex h-full w-full items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #2f2c6b, #4b46da)" }}
-          >
-            <Film size={36} className="text-white" aria-hidden="true" />
-          </div>
-        ) : (
-          <div
-            className="flex h-full w-full items-center justify-center"
-            style={{ background: "linear-gradient(135deg, #f6dc8e, #e0aa3e)" }}
-          >
-            <Target size={36} className="text-[var(--cabinet-on-gold)]" aria-hidden="true" />
-          </div>
-        )}
-        <span
-          className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--cabinet-on-gold)]"
+  // Клік по обкладинці/назві відкриває сторінку фільму (library-data.ts,
+  // filmPageHref — ЛИШЕ для type:"film", null для DELF) — задача "films
+  // only": DELF-картка лишається з нерухомою обкладинкою/заголовком, як і
+  // раніше, "Продовжити"/"Почати" (кнопка нижче, окреме поле item.href) —
+  // ОКРЕМА, самостійна ціль (пряма сцена), не ця.
+  const cover = (
+    <div className="relative h-[104px] w-full overflow-hidden rounded-2xl bg-black/5">
+      {item.coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns у next.config
+        <img src={item.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+      ) : item.type === "film" ? (
+        <div
+          className="flex h-full w-full items-center justify-center"
+          style={{ background: "linear-gradient(135deg, #2f2c6b, #4b46da)" }}
+        >
+          <Film size={36} className="text-white" aria-hidden="true" />
+        </div>
+      ) : (
+        <div
+          className="flex h-full w-full items-center justify-center"
           style={{ background: "linear-gradient(135deg, #f6dc8e, #e0aa3e)" }}
         >
-          {item.type === "film" ? t(lang, "library.type.film") : t(lang, "library.type.delf")}
+          <Target size={36} className="text-[var(--cabinet-on-gold)]" aria-hidden="true" />
+        </div>
+      )}
+      <span
+        className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--cabinet-on-gold)]"
+        style={{ background: "linear-gradient(135deg, #f6dc8e, #e0aa3e)" }}
+      >
+        {item.type === "film" ? t(lang, "library.type.film") : t(lang, "library.type.delf")}
+      </span>
+      {level && (
+        <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white dark:border dark:border-[var(--cabinet-line)] dark:bg-[var(--cabinet-track)] dark:text-[var(--cabinet-ink)]">
+          {level}
         </span>
-        {level && (
-          <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white dark:border dark:border-[var(--cabinet-line)] dark:bg-[var(--cabinet-track)] dark:text-[var(--cabinet-ink)]">
-            {level}
-          </span>
-        )}
-      </div>
+      )}
+    </div>
+  );
 
-      <h3 className="line-clamp-2 font-body text-base font-semibold leading-tight text-[var(--cabinet-ink)]">
-        {item.title}
-      </h3>
+  const titleHeading = (
+    <h3 className="line-clamp-2 font-body text-base font-semibold leading-tight text-[var(--cabinet-ink)]">
+      {item.title}
+    </h3>
+  );
+
+  return (
+    <div className="cabinet-card flex flex-col gap-3 p-3">
+      {item.filmPageHref ? <a href={item.filmPageHref}>{cover}</a> : cover}
+
+      {item.filmPageHref ? <a href={item.filmPageHref}>{titleHeading}</a> : titleHeading}
 
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate text-xs text-[var(--cabinet-muted)]">

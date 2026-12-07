@@ -266,8 +266,14 @@ export function hasTaskAttempt(p: ProgressRow | undefined): boolean {
 
 // Чи "здана" сцена для рахунку scenesCompleted: кожне гардоване завдання
 // сцени має хоч одну спробу — рахується лише ознака "здано", без балів.
+// Сигнатура приймає лише { id } (структурна підмножина TaskRow) — функція
+// насправді звертається тільки до task.id; film-page-data.ts (сторінка
+// фільму) передає свій власний рядок завдання (TaskRecord, без
+// config/product_id, не потрібні тут), не повний TaskRow із home-data.ts/
+// library-data.ts — звуження типу тут навмисне, не випадкове розширення
+// доступу.
 export function isSceneCompleted(
-  sceneTasks: TaskRow[],
+  sceneTasks: Pick<TaskRow, "id">[],
   progressByTaskId: Map<string, ProgressRow>
 ): boolean {
   if (sceneTasks.length === 0) return false;
