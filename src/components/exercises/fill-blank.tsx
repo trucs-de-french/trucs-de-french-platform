@@ -733,23 +733,34 @@ export function FillBlankExercise({
                           error-review.ts "practice NEVER auto-reveals into
                           input"). */}
                       {/* Задача "punctuation after the eye button must not
-                          start a line alone" — обгортка без власного CSS,
-                          лише групує кнопку/розкрите слово РАЗОМ із
-                          прив'язаним знаком пунктуації (attachedAfterBlank,
-                          відірваним від ПОЧАТКУ наступного сегмента вище) в
-                          ОДНОМУ flex-елементі .practice-answer-group: на
-                          десктопі/планшеті (inline-flex, gap:10px) проміжок
-                          і далі рахується МІЖ полем і цим одним елементом —
-                          той самий 10px, що раніше був МІЖ полем і самою
-                          кнопкою, пунктуація всередині елемента без жодного
-                          додаткового проміжку. На телефоні (<639.98px,
-                          group display:inline) — звичайний <span> у потоці,
-                          margin-left:10px (globals.css) лишається на самій
-                          кнопці/слові, як і раніше; текст пунктуації просто
-                          приклеєний одразу ПІСЛЯ них без пробілу/<wbr/> —
-                          тієї самої причини, що тримає разом поле БЕЗ
-                          <wbr/>, тут тримає разом кнопку й знак. */}
-                      <span className="fill-blank-eye-glue">
+                          start a line alone" — span групує кнопку/розкрите
+                          слово РАЗОМ із прив'язаним знаком пунктуації
+                          (attachedAfterBlank, відірваним від ПОЧАТКУ
+                          наступного сегмента вище) в ОДНОМУ flex-елементі
+                          .practice-answer-group: на десктопі/планшеті
+                          (inline-flex, gap:10px) проміжок і далі рахується
+                          МІЖ полем і цим одним елементом — той самий 10px,
+                          що раніше був МІЖ полем і самою кнопкою.
+                          .fill-blank-eye-glue (globals.css, усі ширини) —
+                          line-height:1, щоб голий текст пунктуації не
+                          успадкував 38px/1.5 рядковий інтервал абзацу й не
+                          "роздув" сам span вище за 28px кнопки (що зсунуло
+                          б вирівнювання по висоті в .practice-answer-group
+                          відносно стану ДО цієї задачі). --punct
+                          (globals.css, лише коли attachedAfterBlank[i]
+                          непорожній) — white-space:nowrap: без own
+                          display:flex/block браузери дають soft-wrap-
+                          можливість ПЕРЕД/ПІСЛЯ атомарного inline (сама
+                          кнопка) НАВІТЬ без пробілу/<wbr/> (на відміну від
+                          поля й кнопки, де явний <wbr/> якраз ТРЕБА було
+                          додати, щоб точка розриву з'явилась) — nowrap
+                          забороняє й цю, непотрібну тут, можливість.
+                          Розрив МІЖ полем і цим span (той самий <wbr/>
+                          вище) лишається чинним — nowrap діє лише
+                          всередині самого span, не перед ним. */}
+                      <span
+                        className={`fill-blank-eye-glue${attachedAfterBlank[i] ? " fill-blank-eye-glue--punct" : ""}`}
+                      >
                         {practiceCheck.revealed[String(i)] ? (
                           // Задача "pill-to-eye gap still off" — без ml-1:
                           // цей блок рендериться ЛИШЕ коли isPractice===true
