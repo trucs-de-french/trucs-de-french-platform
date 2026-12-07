@@ -149,7 +149,13 @@ export function Train5ResultsPanel({
                         aria-label={t(lang, "cabinet.train5.results.addWord")}
                       >
                         <Bookmark size={14} aria-hidden="true" className="train5-add-word-icon-wide" />
-                        <BookmarkPlus size={18} aria-hidden="true" className="train5-add-word-icon-phone" />
+                        {/* size=24 на самому проп (не лише CSS width/height нижче) —
+                            задача-фікс "icon still tiny": цей варіант іконки
+                            рендериться ЛИШЕ на телефоні (-phone, ніколи на
+                            desktop/tablet, на відміну від Check нижче, спільного
+                            для обох), тож явний розмір тут безпечний і не залежить
+                            від жодної можливої невдачі CSS-перебиття атрибута. */}
+                        <BookmarkPlus size={24} aria-hidden="true" className="train5-add-word-icon-phone" />
                         <span className="train5-add-word-label">{t(lang, "cabinet.train5.results.addWord")}</span>
                       </button>
                     )}
