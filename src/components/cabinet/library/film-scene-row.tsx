@@ -93,7 +93,12 @@ export function FilmSceneRow({ lang, row }: { lang: UiLang; row: FilmSceneRowDat
       {row.href && label && (
         <Link
           href={row.href}
-          className="flex min-h-11 w-full shrink-0 items-center justify-center rounded-full px-5 text-sm cabinet-btn-primary sm:w-auto"
+          // Фіксована ширина (≥640px) — однакова для "Почати"/"Продовжити"/
+          // "Повторити" у всіх трьох мовах (задача "equal row buttons"):
+          // 44 (uk) "Продовжити" — найдовший варіант, 160px із запасом під
+          // будь-який шрифт/масштаб. На телефоні (<640px) лишається
+          // w-full, як і було.
+          className="flex min-h-11 w-full shrink-0 items-center justify-center whitespace-nowrap rounded-full px-5 text-sm cabinet-btn-primary sm:w-40"
         >
           {label}
         </Link>

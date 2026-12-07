@@ -870,6 +870,7 @@ export const uk = {
   "library.empty.reset": "Скинути фільтри",
   "library.action.repeat": "Повторити",
   "library.film.header.continue": "Продовжити сцену {n}",
+  "library.film.header.start": "Почати сцену {n}",
   "library.film.scenesHeading": "Сцени",
   "library.film.scene.completed": "Пройдено · {total}",
   "library.film.scene.inProgress": "{done} з {total}",

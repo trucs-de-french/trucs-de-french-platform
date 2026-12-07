@@ -866,6 +866,7 @@ export const fr: Record<MessageKey, string> = {
   "library.empty.reset": "Réinitialiser les filtres",
   "library.action.repeat": "Refaire",
   "library.film.header.continue": "Continuer la scène {n}",
+  "library.film.header.start": "Commencer la scène {n}",
   "library.film.scenesHeading": "Scènes",
   "library.film.scene.completed": "Terminé · {total}",
   "library.film.scene.inProgress": "{done} sur {total}",

@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isGradableTaskType } from "@/lib/exercises/gradable-types";
 import { hasTaskAttempt, isSceneCompleted, type ProgressRow } from "@/lib/cabinet/home-data";
 import { validateR2ImageUrl } from "@/lib/validate-r2-url";
+import { contentBlockHasRenderableContent } from "@/lib/exercises/task-visibility";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -27,7 +28,12 @@ export type FilmSceneRow = {
 };
 
 export type FilmHeaderAction = {
-  kind: "continue" | "start" | "repeat";
+  // "start" — ще жодної спроби в усьому фільмі взагалі, ціль — перша
+  // доступна сцена (без номера в лейблі, "Почати"). "startNext" — остання
+  // спробувана сцена вже завершена, ціль — наступна доступна незавершена
+  // сцена, яку САМУ ще НЕ пробували (0 спроб) — "Почати сцену N" (з
+  // номером, на відміну від "start" — інакший лейбл-ключ нижче).
+  kind: "continue" | "start" | "startNext" | "repeat";
   href: string;
   sceneNumber: number;
 };
@@ -62,6 +68,21 @@ type TaskGroupRecord = {
   scene_content_block_id: string | null;
 };
 
+type ContentBlockRecord = {
+  id: string;
+  scene_id: string;
+  content_type: string;
+  content_text: string | null;
+  media_url: string | null;
+  dialogue: unknown[] | null;
+};
+
+type SceneLinkRecord = {
+  id: string;
+  scene_id: string;
+  content_block_id: string | null;
+};
+
 export async function getFilmPageData(
   supabase: SupabaseClient,
   userId: string,
@@ -79,21 +100,37 @@ export async function getFilmPageData(
     return { scenes: [], unitsDone: 0, unitsTotal: 0, progressFraction: 0, headerAction: null };
   }
 
-  const [{ data: tasksData }, { data: contentBlocksData }, { data: sceneBlocksData }, { data: taskGroupsData }] =
+  const [{ data: tasksData }, { data: contentBlocksData }, { data: sceneLinksData }, { data: taskGroupsData }] =
     await Promise.all([
       // Усі типи (не лише гарадовані) — потрібно для "coming soon"
       // (існування БУДЬ-ЯКОГО завдання), гарадовані рахунки на бейджах
       // рядків фільтруються з цього самого масиву нижче, окремого запиту
       // не потрібно.
       supabase.from("tasks").select("id, type, scene_id, task_group_id").eq("product_id", productId),
-      supabase.from("scene_content_blocks").select("id, scene_id").in("scene_id", sceneIds),
-      supabase.from("scene_blocks").select("id, scene_id").in("scene_id", sceneIds),
+      // content_text/media_url/dialogue — потрібні, щоб відрізнити
+      // РЕАЛЬНИЙ вміст від порожнього плейсхолдера (той самий предикат,
+      // що й сама сторінка сцени, contentBlockHasRenderableContent нижче)
+      // — задача-виправлення "'coming soon' is not detected for empty
+      // scenes": сам РЯДОК scene_content_blocks/scene_blocks може існувати
+      // без жодного реального вмісту (адмінка завжди створює порожню
+      // "оболонку" блоку одразу при додаванні).
+      supabase
+        .from("scene_content_blocks")
+        .select("id, scene_id, content_type, content_text, media_url, dialogue")
+        .in("scene_id", sceneIds),
+      // scene_links — ОБИДВА джерела разом: фіксована Практика сцени
+      // (content_block_id null, scene_id напряму) і посилання всередині
+      // додаткового content-блоку типу 'links' (content_block_id set) —
+      // обидва мають scene_id напряму (0001_init.sql: not null), тож один
+      // запит по scene_id дає й те, й те, розрізнене нижче по
+      // content_block_id.
+      supabase.from("scene_links").select("id, scene_id, content_block_id").in("scene_id", sceneIds),
       supabase.from("task_groups").select("id, scene_id, scene_content_block_id").eq("product_id", productId),
     ]);
 
   const allTasks = (tasksData ?? []) as TaskRecord[];
-  const contentBlocks = (contentBlocksData ?? []) as { id: string; scene_id: string }[];
-  const sceneBlocks = (sceneBlocksData ?? []) as { id: string; scene_id: string }[];
+  const contentBlocks = (contentBlocksData ?? []) as ContentBlockRecord[];
+  const sceneLinks = (sceneLinksData ?? []) as SceneLinkRecord[];
   const taskGroups = (taskGroupsData ?? []) as TaskGroupRecord[];
 
   // contentBlockId -> sceneId (для task_groups, прив'язаних до content-
@@ -111,8 +148,43 @@ export async function getFilmPageData(
     if (sceneId) sceneByGroupId.set(group.id, sceneId);
   }
 
-  const contentBlockScenes = new Set(contentBlocks.map((b) => b.scene_id));
-  const sceneBlockScenes = new Set(sceneBlocks.map((b) => b.scene_id));
+  // Посилання всередині content-блоку типу 'links' — content_block_id
+  // set, groupId -> links[] для contentBlockHasRenderableContent нижче.
+  const linksByContentBlockId = new Map<string, SceneLinkRecord[]>();
+  // Фіксована Практика сцени (той самий scene_blocks "link"-плейсхолдер,
+  // ref_id null) — content_block_id null, scene_id напряму: реальний
+  // вміст лише якщо ХОЧ ОДНЕ таке посилання існує.
+  const fixedLinkScenes = new Set<string>();
+  for (const link of sceneLinks) {
+    if (link.content_block_id) {
+      const list = linksByContentBlockId.get(link.content_block_id) ?? [];
+      list.push(link);
+      linksByContentBlockId.set(link.content_block_id, list);
+    } else {
+      fixedLinkScenes.add(link.scene_id);
+    }
+  }
+
+  // Задача-виправлення "'coming soon' is not detected for empty scenes" —
+  // сам РЯДОК scene_content_blocks НЕ є вмістом (адмінка створює порожню
+  // оболонку одразу при додаванні блоку, scene-content-blocks/new/page.tsx)
+  // — contentBlockHasRenderableContent (task-visibility.ts, та сама
+  // функція, що сторінка сцени сама вживає, щоб не рендерити порожню
+  // EXERCISE_BLOCK_CLASS-рамку) вирішує, чи в блоку є РЕАЛЬНИЙ вміст
+  // (content_text/media_url/dialogue/links — залежно від content_type).
+  const contentBlockScenesWithContent = new Set(
+    contentBlocks
+      .filter((b) =>
+        contentBlockHasRenderableContent({
+          content_type: b.content_type,
+          content_text: b.content_text,
+          media_url: b.media_url,
+          dialogue: b.dialogue,
+          links: linksByContentBlockId.get(b.id) ?? [],
+        })
+      )
+      .map((b) => b.scene_id)
+  );
   const taskGroupScenes = new Set(sceneByGroupId.values());
 
   // "Будь-яке завдання присутнє" (coming_soon, усі типи) — пряма scene_id
@@ -156,11 +228,16 @@ export async function getFilmPageData(
     const attempted = sceneTasks.some((t) => hasTaskAttempt(progressByTaskId.get(t.id)));
 
     const hasDialogue = Array.isArray(scene.dialogue) && scene.dialogue.length > 0;
+    // scene_blocks (сама ордер-метадані "яка секція і де") свідомо НЕ
+    // перевіряється взагалі — задача прямо каже "a scene_blocks row must
+    // not count as material by itself": адмінка створює фіксовані рядки
+    // video/script/link/task/vocab (ref_id null) одразу при створенні
+    // сцени, незалежно від того, чи щось туди реально додали.
     const hasAnyMaterial =
       !!scene.video_url ||
       hasDialogue ||
-      contentBlockScenes.has(scene.id) ||
-      sceneBlockScenes.has(scene.id) ||
+      contentBlockScenesWithContent.has(scene.id) ||
+      fixedLinkScenes.has(scene.id) ||
       taskGroupScenes.has(scene.id) ||
       anyTaskSceneIds.has(scene.id);
 
@@ -191,12 +268,23 @@ export async function getFilmPageData(
     (gradableByScene.get(scene.id) ?? []).some((t) => hasTaskAttempt(progressByTaskId.get(t.id)))
   );
 
+  // Задача-виправлення "header button target" — "Продовжити сцену N"
+  // вело на вже ЗАВЕРШЕНУ сцену, коли саме вона була останньою спробуваною
+  // (lastRow нижче): якщо остання спробувана сцена ще НЕ завершена —
+  // лишаємось на ній ("keep it"); інакше шукаємо НАСТУПНУ доступну
+  // (не coming_soon) незавершену сцену за order_index ПІСЛЯ останньої
+  // спробуваної, а якщо такої нема — з початку списку (загортання); якщо
+  // й так нічого не знайшлось (усі доступні сцени завершені) — "Повторити"
+  // на першій доступній. "available" — status !== "coming_soon" (ЛИШЕ
+  // такі сцени мають href і взагалі можуть бути ціллю кнопки).
+  const availableRows = rows.filter((r) => r.href);
+
   let headerAction: FilmHeaderAction | null = null;
-  if (rows.length > 0) {
-    if (unitsTotal > 0 && unitsDone === unitsTotal) {
-      const first = rows[0];
-      if (first.href) headerAction = { kind: "repeat", href: first.href, sceneNumber: first.number };
-    } else if (attemptedAny) {
+  if (availableRows.length > 0) {
+    if (!attemptedAny) {
+      const first = availableRows[0];
+      headerAction = { kind: "start", href: first.href!, sceneNumber: first.number };
+    } else {
       let latestAt: string | null = null;
       let latestSceneId: string | null = null;
       for (const scene of scenes) {
@@ -208,11 +296,25 @@ export async function getFilmPageData(
           }
         }
       }
-      const row = latestSceneId ? rows.find((r) => r.id === latestSceneId) : undefined;
-      if (row?.href) headerAction = { kind: "continue", href: row.href, sceneNumber: row.number };
-    } else {
-      const firstAvailable = rows.find((r) => r.href);
-      if (firstAvailable) headerAction = { kind: "start", href: firstAvailable.href!, sceneNumber: firstAvailable.number };
+      const lastRow = latestSceneId ? rows.find((r) => r.id === latestSceneId) : undefined;
+
+      if (lastRow && lastRow.status !== "completed" && lastRow.href) {
+        headerAction = { kind: "continue", href: lastRow.href, sceneNumber: lastRow.number };
+      } else {
+        const lastNumber = lastRow?.number ?? 0;
+        const notCompletedAvailable = availableRows.filter((r) => r.status !== "completed");
+        const next = notCompletedAvailable.find((r) => r.number > lastNumber) ?? notCompletedAvailable[0] ?? null;
+        if (next) {
+          headerAction = {
+            kind: next.tasksDone > 0 ? "continue" : "startNext",
+            href: next.href!,
+            sceneNumber: next.number,
+          };
+        } else {
+          const first = availableRows[0];
+          headerAction = { kind: "repeat", href: first.href!, sceneNumber: first.number };
+        }
+      }
     }
   }
 

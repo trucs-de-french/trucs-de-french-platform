@@ -32,9 +32,11 @@ export function FilmHeaderCard({
   const actionLabel = headerAction
     ? headerAction.kind === "continue"
       ? t(lang, "library.film.header.continue", { n: headerAction.sceneNumber })
-      : headerAction.kind === "repeat"
-        ? t(lang, "library.action.repeat")
-        : t(lang, "library.action.start")
+      : headerAction.kind === "startNext"
+        ? t(lang, "library.film.header.start", { n: headerAction.sceneNumber })
+        : headerAction.kind === "repeat"
+          ? t(lang, "library.action.repeat")
+          : t(lang, "library.action.start")
     : null;
 
   return (
