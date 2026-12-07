@@ -156,7 +156,7 @@ export async function updateSceneThumbnail(
   if (raw && !thumbnailUrl) {
     return {
       ok: false,
-      error: "Мініатюра сцени — недійсне посилання (приймаються лише завантажені png, jpg, webp або avif).",
+      error: "Картинка сцени — недійсне посилання (приймаються лише завантажені png, jpg, webp або avif).",
     };
   }
 

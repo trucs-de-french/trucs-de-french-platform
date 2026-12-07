@@ -2,23 +2,28 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { useFileOrLink } from "@/components/file-or-link-field";
+import { FileUpload } from "@/components/file-upload";
+import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
 
-// Мініатюра сцени (thumbnail_url, 0074_scene_thumbnail.sql) — той самий
-// примітив, що обкладинка курсу (useFileOrLink: дозволяє і вставити
-// посилання, і завантажити файл через FileUpload kind="image"), але
-// mode="controlled" (не "name", як у cover_image_url) — єдиний локальний
-// url-стан одразу показує ЖИВЕ прев'ю одразу після завантаження файлу чи
-// вставки посилання (а не лише те, що вже збережено в БД з попереднього
-// рендеру сервер-компонента), без потреби в окремому "файл перекриває
-// посилання" розв'язанні на сервері (resolveCoverImageUrl-стиль) — тут
-// лишається РІВНО одне значення, що й надсилається формі ОДНИМ
-// прихованим <input>, який пишемо самі (mode="controlled" сам такого не
-// рендерить).
+// Картинка сцени (thumbnail_url, 0074_scene_thumbnail.sql) — задача-
+// виправлення "scene thumbnail field is not visible": попередня версія
+// (useFileOrLink, той самий примітив, що обкладинка курсу) технічно
+// рендерила все потрібне (підтверджено SSR-рендером окремо, без
+// вчительського сеансу — жодної помилки чи порожнього виводу не було),
+// але сама модель useFileOrLink ХОВАЄ текстове поле посилання за іконкою-
+// тоглом (Link2) і показує лише ІКОНКУ завантаження (variant="icon", 20px,
+// без фону/рамки до hover) — порожнє значення (ще не збережена картинка)
+// давало рівно ДВІ ледь помітні іконки без жодного видимого поля вводу,
+// що й виглядало як "порожнє місце" (задача прямо вимагає "the upload
+// control, the link input" — ОБИДВА ОДРАЗУ видимі, не за тоглом).
 //
-// "Прибрати" — лише локальний стан (url -> ""), нічого не стирається без
-// сабміту форми (SaveForm) саме цього поля.
+// Тут — FileUpload напряму (variant="button", видима пілюля з текстом) +
+// звичайний текстовий <input>, завжди ОБИДВА в DOM одночасно, без
+// жодного приховування. Контрольований url — та сама причина, що раніше
+// (живе прев'ю одразу після завантаження/вставки, не лише після
+// router.refresh()); "Прибрати" — лише локальний стан (url -> ""),
+// нічого не стирається без сабміту форми (SaveForm) саме цього поля.
 export function SceneThumbnailField({
   name,
   defaultValue,
@@ -28,18 +33,11 @@ export function SceneThumbnailField({
 }) {
   const [url, setUrl] = useState(defaultValue);
 
-  const { icons, input } = useFileOrLink({
-    kind: "image",
-    mode: "controlled",
-    value: url,
-    onChange: setUrl,
-    placeholder: "Посилання на мініатюру",
-  });
-
   return (
     <div className="flex flex-col gap-2">
-      <label className={LABEL_TEXT}>Мініатюра сцени</label>
+      <label className={LABEL_TEXT}>Картинка сцени</label>
       <input type="hidden" name={name} value={url} readOnly />
+
       {url && (
         <div className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- довільний зовнішній R2-origin, next/image тут не додає нічого (вже стиснутий upload) */}
@@ -58,8 +56,17 @@ export function SceneThumbnailField({
           </button>
         </div>
       )}
-      {icons}
-      {input}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <FileUpload kind="image" onUploaded={(uploadedUrl) => setUrl(uploadedUrl)} />
+        <input
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="Посилання на картинку"
+          className={`${INPUT_BORDER} min-w-[14rem] flex-1 px-2 py-2 text-sm`}
+        />
+      </div>
+
       <p className={HINT_TEXT}>
         Рекомендуємо горизонтальне зображення 16:9, приблизно 640×360. Якщо порожньо, у списку сцен буде показано
         номер сцени.
