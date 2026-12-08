@@ -38,5 +38,5 @@ export function BilanTrainCta({
     );
   }
 
-  return <p className="max-w-sm text-left text-sm text-[#55546b] dark:text-[#b8b6d9]">{t(lang, "bilan.trainHint")}</p>;
+  return <p className="text-left text-sm text-[#55546b] dark:text-[#b8b6d9]">{t(lang, "bilan.trainHint")}</p>;
 }
