@@ -146,11 +146,12 @@ export function SceneHeaderCard({
         // 16:9 мініатюра сцени (88×50 телефон, 128×72 десктоп/планшет) —
         // задача "show the scene thumbnail instead of the number square":
         // тонка золота рамка (--cabinet-line, той самий токен, що рамка
-        // .cabinet-card/FilmSceneRow), сам рендер (картинка+бейдж номера)
-        // — SceneThumbnailImage, спільний з film-scene-row.tsx. Номер тут
-        // НЕ aria-hidden (на відміну від фолбек-квадрата нижче) — бейдж
-        // всередині SceneThumbnailImage звичайний текстовий вузол,
-        // доступний читачам з екрана без додаткової розмітки.
+        // .cabinet-card/FilmSceneRow), сам рендер (картинка+золотий
+        // кутовий язичок номера, верхній лівий кут) — SceneThumbnailImage,
+        // спільний з film-scene-row.tsx. Номер тут НЕ aria-hidden (на
+        // відміну від фолбек-квадрата нижче) — язичок усередині
+        // SceneThumbnailImage звичайний текстовий вузол, доступний
+        // читачам з екрана без додаткової розмітки.
         <div
           className="relative h-[50px] w-[88px] shrink-0 overflow-hidden rounded-xl border border-[var(--cabinet-line,#e4cf94)] bg-[var(--surface-1,#0a0e38)] sm:h-[72px] sm:w-[128px]"
         >
@@ -159,6 +160,9 @@ export function SceneHeaderCard({
             thumbnailFocusX={current!.thumbnailFocusX}
             thumbnailFocusY={current!.thumbnailFocusY}
             number={current!.number}
+            // 32×28 телефон (18px текст), 46×42 десктоп/планшет (26px) —
+            // задача дає обидва розміри явно.
+            cornerTabClassName="h-7 min-w-8 text-[18px] sm:h-[42px] sm:min-w-[46px] sm:text-[26px]"
             onError={() => setImgFailed(true)}
           />
         </div>

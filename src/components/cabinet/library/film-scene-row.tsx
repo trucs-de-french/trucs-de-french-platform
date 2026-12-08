@@ -53,6 +53,11 @@ function SceneThumbnail({ row }: { row: FilmSceneRowData }) {
           thumbnailFocusX={row.thumbnailFocusX}
           thumbnailFocusY={row.thumbnailFocusY}
           number={row.number}
+          // Пропорційно до розміру самої мініатюри тут (80×45 моб./
+          // 112×63 десктоп) — менше, ніж на картці заголовка сцени (там
+          // мініатюра більша), але номер не менше 18px на жодному
+          // брейкпоінті (задача явно вимагає мінімум).
+          cornerTabClassName="h-[26px] min-w-[30px] text-[18px] sm:h-[36px] sm:min-w-[40px] sm:text-[22px]"
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-sm font-bold text-[var(--cabinet-muted)]">
