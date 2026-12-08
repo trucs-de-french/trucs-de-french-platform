@@ -137,7 +137,13 @@ export function BilanCard({
             </div>
           )}
 
-          <div className="mt-6 flex justify-center">
+          {/* Задача "align the button/hint to the left, like exercise action
+              buttons (e.g. 'Виправити 10', self-start у flex-col)" — тут flex-
+              ряд без власного horizontal padding (той самий .px-5/.px-7, що й
+              grid статкарток вище, успадкований від батьківського div), тож
+              justify-start без жодного зсуву ліворуч вирівнює лівий край
+              кнопки/підказки з лівим краєм статкарток. */}
+          <div className="mt-6 flex justify-start">
             <BilanTrainCta lang={lang} trainHref={trainHref} fallbackCount={savedWordsCount} />
           </div>
         </div>
