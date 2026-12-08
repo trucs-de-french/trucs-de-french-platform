@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, ArrowLeft } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeUiLang } from "@/lib/ui/product-lang";
 import { t } from "@/lib/i18n/t";
@@ -109,20 +109,17 @@ export default async function CabinetMistakesScenePage({
             й різні ліві краї title/pill проти плашки/панелі нижче і проти
             старої кнопки "До списку вправ" усередині ErrorReviewBlock,
             теж у ЦІЙ-таки обгортці). PageHeader (спільний компонент,
-            page-header.tsx) тут більше НЕ використовується — пілюля+заголовок
-            тепер пряма частина ЦІЄЇ самої max-w-3xl-обгортки, що й
-            плашка/чипи/панель нижче, тож усі чотири мають РІВНО один лівий
-            край і одну ширину контейнера. */}
+            page-header.tsx) тут більше НЕ використовується.
+            Задача-аудит "redundant back links" — пілюля "← Робота над
+            помилками" прибрана: /cabinet/mistakes/[sceneId] лежить під
+            активним префіксом вкладки "Робота над помилками" (sidebar/
+            мобільна панель), яка й так підсвічена й веде РІВНО на
+            /cabinet/mistakes, той самий href, що мала ця пілюля — меню
+            лишається доступним способом туди повернутись. mt-3 на h1-
+            блоці нижче прибрано разом із пілюлею (більше нема нічого
+            вище, що потребувало б цього відступу). */}
         <div className="mx-auto w-full max-w-3xl">
-          <Link
-            href="/cabinet/mistakes"
-            aria-label={t(lang, "cabinet.mistakes.scene.backToMistakes")}
-            className="mistakes-scene-back-pill"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            {t(lang, "cabinet.mistakes.scene.backToMistakes")}
-          </Link>
-          <div className="mt-3 mb-6">
+          <div className="mb-6">
             <h1 className="cabinet-page-title">{scene.title}</h1>
             {courseTitle && <p className="cabinet-page-subtitle">{courseTitle}</p>}
           </div>

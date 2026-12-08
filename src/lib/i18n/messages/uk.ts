@@ -600,7 +600,6 @@ export const uk = {
   "cabinet.mistakes.scene.emptyTitle": "У цій сцені помилок не лишилось",
   "cabinet.mistakes.scene.emptyText": "Нові помилки з'являться тут, коли Ви їх зробите.",
   "cabinet.mistakes.scene.backToList": "До списку помилок",
-  "cabinet.mistakes.scene.backToMistakes": "Робота над помилками",
   "cabinet.mistakes.scene.allExercises": "Усі вправи",
   "cabinet.mistakes.scene.remainingExercises": "Залишилось {n} {word}",
   "cabinet.mistakes.scene.exerciseChipLabel": "Вправа {n}: {name}",

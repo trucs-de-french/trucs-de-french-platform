@@ -594,7 +594,6 @@ export const en: Record<MessageKey, string> = {
   "cabinet.mistakes.scene.emptyTitle": "No mistakes left in this scene",
   "cabinet.mistakes.scene.emptyText": "New mistakes will show up here when you make them.",
   "cabinet.mistakes.scene.backToList": "Back to the mistakes list",
-  "cabinet.mistakes.scene.backToMistakes": "Mistakes review",
   "cabinet.mistakes.scene.allExercises": "All exercises",
   "cabinet.mistakes.scene.remainingExercises": "{n} {word} left",
   "cabinet.mistakes.scene.exerciseChipLabel": "Exercise {n}: {name}",

@@ -47,11 +47,13 @@ export default async function TrainSetupPage({
   return (
     <div className="train-page flex flex-col gap-6">
       <CabinetMobileHeader />
-      <PageHeader
-        title={t(lang, "cabinet.dictionary.train.setup.title")}
-        backHref="/cabinet/dictionary"
-        backLabel={t(lang, "cabinet.nav.dictionary")}
-      />
+      {/* Задача-аудит "redundant back links" — "← Мій словник" прибрано:
+          /cabinet/dictionary/train лежить під активним префіксом вкладки
+          "Мій словник" (sidebar/мобільна панель, isNavItemActive,
+          nav-items.ts), яка й так підсвічена й доступна одним тапом на
+          цій самій сторінці — той самий пункт меню, не глибша сторінка,
+          тож навігація лишається доступною через меню без дубля в шапці. */}
+      <PageHeader title={t(lang, "cabinet.dictionary.train.setup.title")} />
 
       {!overviewResult.ok || !wordsResult.ok ? (
         <p className="train-status-text">

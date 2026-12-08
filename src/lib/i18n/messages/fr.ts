@@ -596,7 +596,6 @@ export const fr: Record<MessageKey, string> = {
   "cabinet.mistakes.scene.emptyTitle": "Plus aucune erreur dans cette scène",
   "cabinet.mistakes.scene.emptyText": "Les nouvelles erreurs apparaîtront ici quand vous en ferez.",
   "cabinet.mistakes.scene.backToList": "Retour à la liste des erreurs",
-  "cabinet.mistakes.scene.backToMistakes": "Travail sur les erreurs",
   "cabinet.mistakes.scene.allExercises": "Tous les exercices",
   "cabinet.mistakes.scene.remainingExercises": "Il reste {n} {word}",
   "cabinet.mistakes.scene.exerciseChipLabel": "Exercice {n} : {name}",
