@@ -56,6 +56,7 @@ import { normalizePartOfSpeech } from "@/lib/vocab-categories";
 import { sanitizeWordForGrid } from "./grid-word";
 import { chunkMatchingPairs } from "./exercise-blocks";
 import { normalizeWordSearchConfig, normalizeCrosswordConfig, selectWordsForBlock } from "./grid-blocks";
+import { deterministicShuffle } from "./deterministic-shuffle";
 
 export const BLANK_RE = /\{\{([^}]*)\}\}/g;
 
@@ -85,31 +86,12 @@ export function parseBlankMarker(raw: string): { answers: string[]; hint?: strin
   return { answers, hint: hint || undefined };
 }
 
-function shuffle<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-// Детерміноване "перемішування" (sort за хешем стабільного ключа, не
-// Math.random) — лише для sanitizeMatchingForPractice(perBlockShuffle),
-// мистейки-сторінка: той самий config/pairIds мусить дати ТОЙ САМИЙ
-// порядок right на КОЖЕН виклик (router.refresh() після перевірки блоку
-// заново викликає цю функцію на сервері) — звичайний shuffle() вище
-// тасував би правий стовпець заново щоразу, і вже розставлені (чи просто
-// видимі) плитки стрибали б місцями під студентом.
-function stableHash(key: string): number {
-  let h = 0;
-  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
-  return h;
-}
-
-function stableShuffleBy<T>(items: T[], keyOf: (item: T) => string): T[] {
-  return [...items].sort((a, b) => stableHash(keyOf(a)) - stableHash(keyOf(b)));
-}
+// shuffle() (Math.random, не детермінований) і stableHash/stableShuffleBy
+// (sort-за-хешем, лише для perBlockShuffle) — ОБИДВІ приватні копії
+// прибрані звідси: deterministicShuffle (deterministic-shuffle.ts) тепер
+// єдина спільна реалізація для всіх викликів нижче, seed-based, той самий
+// принцип стабільності (той самий seed -> той самий порядок на кожен
+// виклик/рендер), але одним спільним хелпером, не двома паралельними.
 
 // Пілот системи балів, Група B, останній тип (див. resolveTrueFalsePoints)
 // — дефолт 1. На відміну від решти resolveXxxPoints, приймає ЦІЛИЙ config,
@@ -152,7 +134,7 @@ export function sanitizeFillBlank(config: FillBlankConfig): FillBlankPublic {
 // розв'язаний пропуск/речення ПОЗА excludedVariants) чи є реальним
 // "зайвим словом" (інтрудер, не прив'язаний до жодного пропуску), ніколи
 // не видаляється. Порядок інших слів у bank НЕ змінюється (виклик
-// shuffle() лишається за викликачем, як і раніше).
+// deterministicShuffle лишається за викликачем, як і раніше).
 export function filterWordBank(bank: string[], excludedVariants: string[][]): string[] {
   if (excludedVariants.length === 0) return bank;
   const remaining = [...bank];
@@ -233,18 +215,24 @@ export function resolveLetterRearrangementPoints(config: LetterRearrangementConf
   return config.points ?? 1;
 }
 
-// shuffle() — той самий Fisher-Yates, що вже sanitizeReorder — одне
-// перемішування на кожен виклик sanitize (тобто на кожен SSR-рендер
-// студентської сторінки), не збережене в БД. Успадковує ту саму властивість
-// reorder: теоретично може випадково повернути вже правильний порядок.
-export function sanitizeLetterRearrangement(config: LetterRearrangementConfig): LetterRearrangementPublic {
+// deterministicShuffle (той самий seed на кожен виклик sanitize, не
+// Math.random) — не збережене в БД, перераховується щоразу, але тепер
+// однаково на сервері й клієнті (задача-виправлення "hydration mismatch").
+// seed — за словом НЕМАЄ власного id (LetterRearrangementWord), тож індекс
+// у масиві слів (стабільний для ОДНОГО й того самого task.config) — той
+// самий принцип, що "task or block id plus item ids", лише item ids тут
+// замінені на позицію, єдину стабільну альтернативу.
+export function sanitizeLetterRearrangement(
+  config: LetterRearrangementConfig,
+  seed: string
+): LetterRearrangementPublic {
   return {
     instructions: config.instructions,
     subInstructions: config.subInstructions,
     subInstructionsEn: config.subInstructionsEn,
     points: resolveLetterRearrangementPoints(config),
-    words: config.words.map((w) => ({
-      shuffledLetters: shuffle(w.word.split("")),
+    words: config.words.map((w, i) => ({
+      shuffledLetters: deterministicShuffle(w.word.split(""), `${seed}:${i}`),
       hintType: w.hintType,
       hintText: w.hintText,
       imageUrl: w.imageUrl,
@@ -552,7 +540,7 @@ export function resolveMatchingPoints(pair: MatchingPair): number {
   return pair.points ?? 1;
 }
 
-export function sanitizeMatching(config: MatchingConfig): MatchingPublic {
+export function sanitizeMatching(config: MatchingConfig, seed: string): MatchingPublic {
   // left/right тепер похідні з ТІЄЇ САМОЇ відфільтрованої pairs (не сирого
   // config.pairs) — неповна пара (без лівої чи правої частини) не потрапляє
   // студенту в жодному з трьох полів, той самий принцип, що вже нижче для
@@ -569,8 +557,16 @@ export function sanitizeMatching(config: MatchingConfig): MatchingPublic {
   // міг би закинути їх усі в ІНШИЙ блок, залишивши поточний нерозв'язним.
   // Для ≤5 пар це рівно ОДИН чанк = уся вправа — тобто той самий
   // результат, що старий shuffle(pairs.map(...)) без чанкування, поведінка
-  // для наявних коротких вправ НЕ змінюється.
-  const right = chunkMatchingPairs(pairs).flatMap((group) => shuffle(group.map((p) => p.right)));
+  // для наявних коротких вправ НЕ змінюється. seed на кожну групу — task
+  // seed + id пар цієї групи (той самий принцип "task/block id plus item
+  // ids"), щоб групи з однаковою кількістю пар не отримали однаковий
+  // підсумковий порядок.
+  const right = chunkMatchingPairs(pairs).flatMap((group) =>
+    deterministicShuffle(
+      group.map((p) => p.right),
+      `${seed}:${group.map((p) => p.id).join(",")}`
+    )
+  );
   return {
     instructions: config.instructions,
     subInstructions: config.subInstructions,
@@ -602,13 +598,16 @@ export function sanitizeMatching(config: MatchingConfig): MatchingPublic {
 export function sanitizeMatchingForPractice(
   config: MatchingConfig,
   pairIds: string[],
-  perBlockShuffle = false
+  perBlockShuffle: boolean,
+  seed: string
 ): MatchingPublic {
   const idSet = new Set(pairIds);
   const pairs = getMatchingPairs(config).filter((p) => idSet.has(p.id));
   const right = perBlockShuffle
-    ? chunkMatchingPairs(pairs).flatMap((group) => stableShuffleBy(group, (p) => p.id).map((p) => p.right))
-    : shuffle(pairs.map((p) => p.right));
+    ? chunkMatchingPairs(pairs).flatMap((group) =>
+        deterministicShuffle(group, `${seed}:${group.map((p) => p.id).join(",")}`, (p) => p.id).map((p) => p.right)
+      )
+    : deterministicShuffle(pairs.map((p) => p.right), seed);
   return {
     instructions: config.instructions,
     subInstructions: config.subInstructions,
@@ -665,7 +664,7 @@ export function resolveReorderPoints(sequence: ReorderSequence): number {
 // жодного поля конфіга. items нижче лишається ЄДИНИМ джерелом порядку
 // для студента — перемішаним (shuffle), gradeReorder звіряє з серверним
 // ReorderSequence.items (не публічним), той самий шлях, що вже був.
-export function sanitizeReorder(config: ReorderConfig): ReorderPublic {
+export function sanitizeReorder(config: ReorderConfig, seed: string): ReorderPublic {
   return {
     instructions: config.instructions,
     subInstructions: config.subInstructions,
@@ -673,14 +672,15 @@ export function sanitizeReorder(config: ReorderConfig): ReorderPublic {
     hintsReducePoints: !!config.hintsReducePoints,
     hintLegend: config.hintLegend,
     // shuffle ОКРЕМО на кожну послідовність — інакше плитки з різних речень
-    // перемішалися б між собою.
+    // перемішалися б між собою. seed на послідовність — task seed + її
+    // власний id.
     sequences: getReorderSequences(config).map((s) => {
       // trim — пробільний рядок рахується як "нема підказки" (той самий
       // принцип, що sanitizeMultipleChoice).
       const hint = s.hint?.trim();
       return {
         id: s.id,
-        items: shuffle(s.items),
+        items: deterministicShuffle(s.items, `${seed}:${s.id}`),
         points: resolveReorderPoints(s),
         imageUrl: s.imageUrl,
         audioUrl: s.audioUrl,
@@ -707,7 +707,7 @@ export function resolveDragDropPoints(sentence: DragDropSentence): number {
   return sentence.points ?? 1;
 }
 
-export function sanitizeDragDrop(config: DragDropConfig): DragDropPublic {
+export function sanitizeDragDrop(config: DragDropConfig, seed: string): DragDropPublic {
   return {
     instructions: config.instructions,
     subInstructions: config.subInstructions,
@@ -721,7 +721,7 @@ export function sanitizeDragDrop(config: DragDropConfig): DragDropPublic {
       hints: [...s.template.matchAll(BLANK_RE)].map((m) => parseBlankMarker(m[1]).hint ?? null),
     })),
     // Один спільний банк на всю вправу (не по реченню) — свідоме рішення.
-    bank: shuffle(config.bank),
+    bank: deterministicShuffle(config.bank, seed),
     hintsReducePoints: !!config.hintsReducePoints,
     hintLegend: config.hintLegend,
   };
@@ -744,7 +744,11 @@ export function sanitizeDragDrop(config: DragDropConfig): DragDropPublic {
 // пропусків речень sentenceIds (ніколи не видаляються) і справжні
 // дистрактори (не збігаються з жодним пропуском узагалі). Перший варіант
 // ({{chien|chiot}} -> "chien") кожного пропуску цих речень, перемішаний.
-export function sanitizeDragDropForPractice(config: DragDropConfig, sentenceIds: string[]): DragDropPublic {
+export function sanitizeDragDropForPractice(
+  config: DragDropConfig,
+  sentenceIds: string[],
+  seed: string
+): DragDropPublic {
   const idSet = new Set(sentenceIds);
   const allSentences = getDragDropSentences(config);
   const sentences = allSentences.filter((s) => idSet.has(s.id));
@@ -762,7 +766,7 @@ export function sanitizeDragDropForPractice(config: DragDropConfig, sentenceIds:
       points: resolveDragDropPoints(s),
       hints: [...s.template.matchAll(BLANK_RE)].map((m) => parseBlankMarker(m[1]).hint ?? null),
     })),
-    bank: shuffle(bank),
+    bank: deterministicShuffle(bank, seed),
     hintsReducePoints: !!config.hintsReducePoints,
     hintLegend: config.hintLegend,
   };
@@ -773,14 +777,16 @@ export function resolveSortColumnsPoints(item: SortColumnsItem): number {
   return item.points ?? 1;
 }
 
-export function sanitizeSortColumns(config: SortColumnsConfig): SortColumnsPublic {
+export function sanitizeSortColumns(config: SortColumnsConfig, seed: string): SortColumnsPublic {
   return {
     instructions: config.instructions,
     subInstructions: config.subInstructions,
     subInstructionsEn: config.subInstructionsEn,
     columns: config.columns,
-    items: shuffle(
-      config.items.map((i) => ({ id: i.id, text: i.text, points: resolveSortColumnsPoints(i) }))
+    items: deterministicShuffle(
+      config.items.map((i) => ({ id: i.id, text: i.text, points: resolveSortColumnsPoints(i) })),
+      seed,
+      (item) => item.id
     ),
     hintsEnabled: !!config.hintsEnabled,
     hintLegend: config.hintLegend,
@@ -880,7 +886,7 @@ export function resolveImageMatchPoints(item: ImageMatchItem): number {
   return item.points ?? 1;
 }
 
-export function sanitizeImageMatch(config: ImageMatchConfig): ImageMatchPublic {
+export function sanitizeImageMatch(config: ImageMatchConfig, seed: string): ImageMatchPublic {
   return {
     instructions: config.instructions,
     subInstructions: config.subInstructions,
@@ -890,7 +896,7 @@ export function sanitizeImageMatch(config: ImageMatchConfig): ImageMatchPublic {
       imageUrl: i.imageUrl,
       points: resolveImageMatchPoints(i),
     })),
-    bank: shuffle(config.items.map((i) => i.name)),
+    bank: deterministicShuffle(config.items.map((i) => i.name), seed),
   };
 }
 
@@ -900,7 +906,11 @@ export function sanitizeImageMatch(config: ImageMatchConfig): ImageMatchPublic {
 // лише сервер (повний config) може звузити його до назв САМЕ items
 // itemIds, без зайвих дистракторів з інших, уже виправлених/непрактикованих
 // картинок.
-export function sanitizeImageMatchForPractice(config: ImageMatchConfig, itemIds: string[]): ImageMatchPublic {
+export function sanitizeImageMatchForPractice(
+  config: ImageMatchConfig,
+  itemIds: string[],
+  seed: string
+): ImageMatchPublic {
   const idSet = new Set(itemIds);
   const items = config.items.filter((i) => idSet.has(i.id));
   return {
@@ -908,7 +918,7 @@ export function sanitizeImageMatchForPractice(config: ImageMatchConfig, itemIds:
     subInstructions: config.subInstructions,
     subInstructionsEn: config.subInstructionsEn,
     items: items.map((i) => ({ id: i.id, imageUrl: i.imageUrl, points: resolveImageMatchPoints(i) })),
-    bank: shuffle(items.map((i) => i.name)),
+    bank: deterministicShuffle(items.map((i) => i.name), seed),
   };
 }
 
@@ -939,7 +949,8 @@ export function resolveChronologicalOrderPoints(item: ChronologicalOrderItem): n
 }
 
 export function sanitizeChronologicalOrder(
-  config: ChronologicalOrderConfig
+  config: ChronologicalOrderConfig,
+  seed: string
 ): ChronologicalOrderPublic {
   const hint = config.hint?.trim();
   return {
@@ -953,13 +964,15 @@ export function sanitizeChronologicalOrder(
     // Перемішуємо самі елементи (не окремий "банк", як image_match) — тут
     // немає окремого набору відповідей, порядок показу і є тим, що
     // приховує правильну хронологію.
-    items: shuffle(
+    items: deterministicShuffle(
       config.items.map((i) => ({
         id: i.id,
         content: i.content,
         text: i.text,
         points: resolveChronologicalOrderPoints(i),
-      }))
+      })),
+      seed,
+      (item) => item.id
     ),
   };
 }
@@ -976,7 +989,7 @@ export function resolveKaraokePoints(config: KaraokeConfig): number {
 // відволікачів з ІНШИХ пропусків цієї ж пісні (пул рахуємо один раз, не на
 // кожен пропуск окремо), перемішані — сама наявність правильної відповіді
 // серед options НЕ видає, яка саме правильна (порядок randomized).
-export function sanitizeKaraoke(config: KaraokeConfig): KaraokePublic {
+export function sanitizeKaraoke(config: KaraokeConfig, seed: string): KaraokePublic {
   const allGapWords = config.lines.flatMap((line) => line.gapTokenIndices.map((i) => line.tokens[i]));
 
   return {
@@ -987,25 +1000,44 @@ export function sanitizeKaraoke(config: KaraokeConfig): KaraokePublic {
     answerMode: config.answerMode,
     pauseOnGap: config.pauseOnGap,
     pointsPerGap: resolveKaraokePoints(config),
-    lines: config.lines.map((line) => ({
+    lines: config.lines.map((line, lineIndex) => ({
       start: line.start,
       end: line.end,
       tokens: line.tokens.map((t, i) => (line.gapTokenIndices.includes(i) ? null : t)),
+      // seed на кожен пропуск — task seed + індекс рядка + індекс пропуску
+      // в рядку (той самий принцип, що letter_rearrangement — немає
+      // власного id на окремий gap, позиція стабільна для того самого
+      // task.config); ДВА окремих суфікси (distractors/order) — обрання
+      // відволікачів і фінальний порядок карток НЕ повинні корелювати між
+      // собою через той самий seed.
       gapOptions:
         config.answerMode === "choice"
-          ? line.gapTokenIndices.map((i) => {
+          ? line.gapTokenIndices.map((i, gapIndex) => {
               const correct = line.tokens[i];
-              const distractors = shuffle(allGapWords.filter((w) => w !== correct)).slice(0, 2);
-              return shuffle([correct, ...distractors]);
+              const gapSeed = `${seed}:${lineIndex}:${gapIndex}`;
+              const distractors = deterministicShuffle(
+                allGapWords.filter((w) => w !== correct),
+                `${gapSeed}:distractors`
+              ).slice(0, 2);
+              return deterministicShuffle([correct, ...distractors], `${gapSeed}:order`);
             })
           : undefined,
     })),
   };
 }
 
+// seed — задача-виправлення "hydration mismatch": task.id (стабільний,
+// той самий на сервері й клієнті для ОДНОГО й того самого завдання) —
+// кожен викликач (exercise-block.tsx/page.tsx/scene-error-review.ts)
+// передає його сюди, не вигадує власний. Типи без власного shuffle
+// (fill_blank/letter_gaps/multiple_choice/word_choice/word_search/
+// crossword/true_false/listening/open_answer/table_fill/checkbox_grid)
+// seed просто ігнорують — параметр обов'язковий тут заради ОДНАКОВОГО
+// сигнатурного контракту для switch, не тому що кожна гілка його читає.
 export function sanitizeConfigForStudent(
   type: GradableTaskType,
-  config: Record<string, unknown>
+  config: Record<string, unknown>,
+  seed: string
 ): Record<string, unknown> {
   switch (type) {
     case "fill_blank":
@@ -1013,7 +1045,7 @@ export function sanitizeConfigForStudent(
     case "letter_gaps":
       return sanitizeLetterGaps(config as unknown as LetterGapsConfig);
     case "letter_rearrangement":
-      return sanitizeLetterRearrangement(config as unknown as LetterRearrangementConfig);
+      return sanitizeLetterRearrangement(config as unknown as LetterRearrangementConfig, seed);
     case "multiple_choice":
       return sanitizeMultipleChoice(config as unknown as MultipleChoiceConfig);
     case "word_choice":
@@ -1025,15 +1057,15 @@ export function sanitizeConfigForStudent(
     case "true_false":
       return sanitizeTrueFalse(config as unknown as TrueFalseConfig);
     case "matching":
-      return sanitizeMatching(config as unknown as MatchingConfig);
+      return sanitizeMatching(config as unknown as MatchingConfig, seed);
     case "listening":
       return sanitizeListening(config as unknown as ListeningConfig);
     case "reorder":
-      return sanitizeReorder(config as unknown as ReorderConfig);
+      return sanitizeReorder(config as unknown as ReorderConfig, seed);
     case "drag_drop":
-      return sanitizeDragDrop(config as unknown as DragDropConfig);
+      return sanitizeDragDrop(config as unknown as DragDropConfig, seed);
     case "sort_columns":
-      return sanitizeSortColumns(config as unknown as SortColumnsConfig);
+      return sanitizeSortColumns(config as unknown as SortColumnsConfig, seed);
     case "open_answer":
       return sanitizeOpenAnswer(config as unknown as OpenAnswerConfig);
     case "table_fill":
@@ -1041,11 +1073,11 @@ export function sanitizeConfigForStudent(
     case "checkbox_grid":
       return sanitizeCheckboxGrid(config as unknown as CheckboxGridConfig);
     case "image_match":
-      return sanitizeImageMatch(config as unknown as ImageMatchConfig);
+      return sanitizeImageMatch(config as unknown as ImageMatchConfig, seed);
     case "chronological_order":
-      return sanitizeChronologicalOrder(config as unknown as ChronologicalOrderConfig);
+      return sanitizeChronologicalOrder(config as unknown as ChronologicalOrderConfig, seed);
     case "karaoke":
-      return sanitizeKaraoke(config as unknown as KaraokeConfig);
+      return sanitizeKaraoke(config as unknown as KaraokeConfig, seed);
     default:
       return assertNeverGradableType(type);
   }

@@ -146,7 +146,7 @@ export function ExerciseBlock({
         <ExerciseCard
           taskId={task.id}
           type={task.type}
-          config={sanitizeConfigForStudent(task.type, task.config ?? {})}
+          config={sanitizeConfigForStudent(task.type, task.config ?? {}, task.id)}
           plaqueText={plaqueText}
           pointsVisible={task.points_visible}
           onResult={onResult}

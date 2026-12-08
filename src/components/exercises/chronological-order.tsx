@@ -146,15 +146,18 @@ export function ChronologicalOrderExercise({
     return canonical !== null && duplicateNumbers.has(canonical);
   }
 
-  // config.items приходить із sanitizeChronologicalOrder, де shuffle()
-  // недетермінований (Math.random, без seed) — кожен серверний рендер
-  // сторінки (зокрема router.refresh() у use-exercise-check.ts після
-  // "Перевірити") дає НОВИЙ порядок у новому config-пропі. Захоплюємо
-  // показаний порядок ОДИН РАЗ при монтуванні (useState-ініціалізатор, не
-  // залежить від подальших змін config) — звідти й стабільність "до
-  // перевірки" (не реагує на сам re-render/resize/theme), і стабільні
-  // мітки A, B, C... (indexToLabel за позицією в ЦЬОМУ захопленому масиві,
-  // не в живому config.items).
+  // config.items приходить із sanitizeChronologicalOrder, яка тепер
+  // перемішує deterministicShuffle(items, seed) — той самий seed (task.id)
+  // дає ТОЙ САМИЙ порядок на кожен рендер (сервер, гідратація, і
+  // router.refresh() у use-exercise-check.ts після "Перевірити"), тож
+  // сам hydration-mismatch, що раніше тут міг виникнути через Math.random()
+  // без seed, усунено на рівні sanitize.ts. useState-ініціалізатор нижче
+  // лишається — захоплює показаний порядок ОДИН РАЗ при монтуванні заради
+  // стабільності "до перевірки" (не реагує на сам re-render/resize/theme) і
+  // стабільних міток A, B, C... (indexToLabel за позицією в ЦЬОМУ
+  // захопленому масиві, не в живому config.items) — без цієї конкретної
+  // гарантії сам факт, що тепер config.items детермінований, не звільняв
+  // би від потреби "заморозити" порядок саме на момент монтування.
   const [initialItems] = useState(() => config.items);
   const initialLabelById = useMemo(
     () => new Map(initialItems.map((item, i) => [item.id, indexToLabel(i)])),

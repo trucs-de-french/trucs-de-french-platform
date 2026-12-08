@@ -248,16 +248,16 @@ export async function loadSceneErrorReviewEntries(
                 // межах кожного блоку (sanitize.ts), щоб matching.tsx міг
                 // позиційно нарізати config.right тим самим chunkMatchingPairs,
                 // що config.left.
-                sanitizeMatchingForPractice(config as unknown as MatchingConfig, review.remainingItemIds, true)
+                sanitizeMatchingForPractice(config as unknown as MatchingConfig, review.remainingItemIds, true, taskId)
               : taskType === "drag_drop"
-                ? sanitizeDragDropForPractice(config as unknown as DragDropConfig, review.remainingItemIds)
+                ? sanitizeDragDropForPractice(config as unknown as DragDropConfig, review.remainingItemIds, taskId)
                 : taskType === "image_match"
-                  ? sanitizeImageMatchForPractice(config as unknown as ImageMatchConfig, review.remainingItemIds)
+                  ? sanitizeImageMatchForPractice(config as unknown as ImageMatchConfig, review.remainingItemIds, taskId)
                   : taskType === "fill_blank"
                     ? fillBlankPracticeConfig(config as unknown as FillBlankConfig)
-                    : sanitizeConfigForStudent(taskType as GradableTaskType, config)
+                    : sanitizeConfigForStudent(taskType as GradableTaskType, config, taskId)
             : isWholePractice
-              ? sanitizeConfigForStudent(taskType as GradableTaskType, config)
+              ? sanitizeConfigForStudent(taskType as GradableTaskType, config, taskId)
               : null,
       };
     });

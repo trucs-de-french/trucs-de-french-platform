@@ -776,23 +776,26 @@ export default async function ScenePage({
             ? sanitizeMatchingForPractice(
                 (taskConfigById.get(m.task_id) ?? {}) as unknown as MatchingConfig,
                 review.remainingItemIds,
-                true
+                true,
+                m.task_id
               )
             : taskType === "drag_drop"
               ? sanitizeDragDropForPractice(
                   (taskConfigById.get(m.task_id) ?? {}) as unknown as DragDropConfig,
-                  review.remainingItemIds
+                  review.remainingItemIds,
+                  m.task_id
                 )
               : taskType === "image_match"
                 ? sanitizeImageMatchForPractice(
                     (taskConfigById.get(m.task_id) ?? {}) as unknown as ImageMatchConfig,
-                    review.remainingItemIds
+                    review.remainingItemIds,
+                    m.task_id
                   )
                 : taskType === "fill_blank"
                   ? fillBlankPracticeConfig((taskConfigById.get(m.task_id) ?? {}) as unknown as FillBlankConfig)
-                  : sanitizeConfigForStudent(taskType as GradableTaskType, taskConfigById.get(m.task_id) ?? {})
+                  : sanitizeConfigForStudent(taskType as GradableTaskType, taskConfigById.get(m.task_id) ?? {}, m.task_id)
           : isWholePractice
-            ? sanitizeConfigForStudent(taskType as GradableTaskType, taskConfigById.get(m.task_id) ?? {})
+            ? sanitizeConfigForStudent(taskType as GradableTaskType, taskConfigById.get(m.task_id) ?? {}, m.task_id)
             : null,
     };
   });
@@ -1128,7 +1131,7 @@ export default async function ScenePage({
                       <ExerciseCard
                         taskId={task.id}
                         type={task.type}
-                        config={sanitizeConfigForStudent(task.type, task.config ?? {})}
+                        config={sanitizeConfigForStudent(task.type, task.config ?? {}, task.id)}
                         plaqueText={barText}
                         pointsVisible={task.points_visible}
                       />

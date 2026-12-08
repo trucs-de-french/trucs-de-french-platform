@@ -100,7 +100,7 @@ function assert(condition: boolean, label: string) {
   const out = sanitizeChronologicalOrder({
     mode: "image",
     items: [{ id: "a", content: "https://images.trucsdefrench.com/pic.jpeg", points: 2 }],
-  });
+  }, "seed-image");
   const item = out.items[0];
   assert(out.mode === "image", "mode:image sanitizer output keeps mode as image");
   assert(item.content === "https://images.trucsdefrench.com/pic.jpeg", "mode:image item keeps its URL in content, not replaced by text");
@@ -113,7 +113,7 @@ function assert(condition: boolean, label: string) {
   const out = sanitizeChronologicalOrder({
     mode: "text",
     items: [{ id: "a", content: "Le cochon : « Groin groin… »", points: 1 }],
-  });
+  }, "seed-text");
   assert(out.mode === "text", "mode:text sanitizer output keeps mode as text");
   assert(out.items[0].content === "Le cochon : « Groin groin… »", "mode:text item keeps its sentence in content");
 }
@@ -124,7 +124,7 @@ function assert(condition: boolean, label: string) {
   const out = sanitizeChronologicalOrder({
     mode: "mixed",
     items: [{ id: "a", content: "https://images.trucsdefrench.com/pic.jpeg", text: "Le chat", points: 1 }],
-  });
+  }, "seed-mixed");
   const item = out.items[0];
   assert(out.mode === "mixed", "mode:mixed sanitizer output keeps mode as mixed");
   assert(item.content === "https://images.trucsdefrench.com/pic.jpeg", "mode:mixed item keeps its image URL in content");
@@ -144,7 +144,7 @@ function assert(condition: boolean, label: string) {
     liveFeedback: true,
     sequences: [{ id: "s1", items: ["Je", "mange", "une", "pomme"] }],
   } as unknown as ReorderConfig;
-  const out = sanitizeReorder(legacyConfig);
+  const out = sanitizeReorder(legacyConfig, "seed-legacy");
   assert(out.sequences.length === 1, "legacy config with a stray liveFeedback key still sanitizes to one sequence, no crash");
   assert(
     !("correctOrder" in out.sequences[0]),
@@ -162,7 +162,7 @@ function assert(condition: boolean, label: string) {
   // формат, після видалення поля зі схеми) — correctOrder і тут
   // відсутній.
   const modernConfig: ReorderConfig = { sequences: [{ id: "s1", items: ["Il", "pleut"] }] };
-  const out = sanitizeReorder(modernConfig);
+  const out = sanitizeReorder(modernConfig, "seed-modern");
   assert(!("correctOrder" in out.sequences[0]), "no liveFeedback field at all -> still no correctOrder leak");
 }
 
