@@ -25932,6 +25932,37 @@ button.train5-add-word-done:active:not(:disabled) {
     border-width: 0.5px;
   }
 }
+
+/* Сама заголовкова картка (індиго, scene-header-card.tsx) — ОКРЕМА рамка
+   від мініатюри/перемикача вище (задача "Thumbnail and switcher borders
+   do not change" — цей блок їх не торкається). ЛИШЕ темна тема (задача
+   "DARK theme only"): світле/дефолтне значення тут — той самий rgba(255,
+   255,255,.16), що раніше був інлайн-стилем на елементі (border мав
+   найвищу специфічність, тож перенесений у клас, щоб темна тема могла
+   його перебити без !important, світла лишається пікселево тим самим
+   значенням). Темне — var(--gold-border-dark-50) (rgba(243,217,139,.5))
+   — РІВНО той токен, у який --glass-bar-border (.scene-bar, "Відео"-бар
+   під цією карткою) сам резолвиться в темній темі (.dark .scene-bar,
+   globals.css, ~рядок 3581, і медіа-пара поруч) — не --glass-panel-*
+   (та інша проблема вже була в scene-end-card, ці токени на елементах
+   БЕЗ класу .glass-block-panel/.glass-block/.scene-bar не отримують
+   темного значення взагалі; --gold-border-dark-50 — плоский безумовний
+   :root-токен, цієї проблеми не має). Товщина — 1px в обох темах (та
+   сама, що .scene-bar: немає жодної --glass-bar-border-width змінної,
+   яку varіювати). Радіус — НЕ змінено: rounded-2xl (16px) картки й 14px
+   .scene-bar відрізняються лише на 2px, задача каже такий дрібний збіг
+   лишати як є. */
+.scene-header-card-border {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.dark .scene-header-card-border {
+  border-color: var(--gold-border-dark-50);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .scene-header-card-border {
+    border-color: var(--gold-border-dark-50);
+  }
+}
 .scene-switcher-capsule,
 .scene-switcher-popover {
   background: var(--surface-1, #0a0e38);

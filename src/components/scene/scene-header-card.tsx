@@ -43,7 +43,15 @@ import { SceneThumbnailImage } from "@/components/cabinet/scene-thumbnail-image"
 // незмінна в обох темах сайту (задача явно каже "the indigo header card
 // itself stays as is"), тож лишається інлайн-стилем, не CSS-класом.
 const CARD_BG = "linear-gradient(135deg, var(--cabinet-frame-from, #2f2c6b), var(--cabinet-frame-to, #4b46da))";
-const CARD_BORDER = "1px solid rgba(255, 255, 255, 0.16)";
+// Рамка — задача-фікс "same gold border as the Відео-бар, DARK theme
+// only": більше НЕ інлайн-стиль (border:1px solid rgba(255,255,255,.16),
+// колишній CARD_BORDER) — інлайн-стиль має найвищу специфічність у CSS,
+// жоден CSS-клас не міг би перебити лише темну тему, лишивши світлу
+// незмінною. Значення (світле/дефолтне й темне) тепер у
+// .scene-header-card-border (globals.css): світле — те саме rgba(255,
+// 255,255,.16), що було тут; темне — var(--gold-border-dark-50), той
+// самий токен, що "Відео"-бар (.scene-bar, --glass-bar-border) сам
+// резолвить у темній темі.
 // Золотий — те саме в обох темах сайту (номер сцени, чип фільму, і
 // Наступна-стрілка в ТЕМНІЙ темі лише — світла перекриває колір стрілки
 // окремим класом нижче, scene-switcher-arrow--next).
@@ -148,8 +156,8 @@ export function SceneHeaderCard({
       // на ТІЙ обгортці (page.tsx), не тут, той самий принцип, що вже
       // діє для h1 в анонімному фолбеку (той теж без власного
       // margin-bottom).
-      className="scene-cabinet-surface flex w-full flex-wrap items-center gap-3 rounded-2xl p-4 sm:px-6 sm:pb-6 sm:pt-[22px]"
-      style={{ background: CARD_BG, border: CARD_BORDER }}
+      className="scene-cabinet-surface scene-header-card-border flex w-full flex-wrap items-center gap-3 rounded-2xl p-4 sm:px-6 sm:pb-6 sm:pt-[22px]"
+      style={{ background: CARD_BG }}
     >
       {showThumbnail && (
         // 16:9 мініатюра сцени (88×50 телефон, 128×72 десктоп/планшет) —
