@@ -26014,6 +26014,23 @@ button.train5-add-word-done:active:not(:disabled) {
 .scene-switcher-arrow--disabled {
   color: rgba(255, 255, 255, 0.4);
 }
+/* Задача-редизайн "phone header" — компактні стрілки перемикача (32px,
+   h-8 w-8) на телефоні лишаються "at least 30px" самі по собі, але
+   задача прямо просить "a larger invisible touch area" — ::before
+   розширює зону натискання ще на 6px у кожен бік (ефективно ~44px),
+   без жодної зміни вигляду. Псевдоелемент зчитує кліки/тапи як частина
+   самого посилання/кнопки (стандартна поведінка generated content),
+   не окремий елемент. ЛИШЕ телефонний варіант перемикача (variant=
+   "phone", scene-header-card.tsx) — десктопні 40px-стрілки цей клас не
+   отримують, "Desktop unchanged" лишається буквальним. */
+.scene-switcher-arrow-hit {
+  position: relative;
+}
+.scene-switcher-arrow-hit::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
 .scene-switcher-option-number {
   color: rgba(255, 255, 255, 0.6);
 }

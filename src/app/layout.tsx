@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Nunito, Lora } from "next/font/google";
 import { THEME_SCRIPT } from "./theme-script";
 import { ThemeToggleGate } from "@/components/theme-toggle-gate";
+import { ThemeToggleSpacer } from "@/components/theme-toggle-spacer";
 import { THEME_COOKIE } from "@/lib/theme-cookie";
 import "./globals.css";
 
@@ -55,12 +56,18 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      {/* max-[639px]:pt-16 — резервує місце під ThemeToggle, який на цій
-          ширині стає position:absolute (theme-toggle.tsx) й інакше лягав би
-          прямо на перший контент сторінки (наприклад, кнопку "Вийти з
-          перегляду" у PreviewBanner, що теж у правому верхньому куті). На
-          >=640px не впливає — там ThemeToggle лишається fixed, як і раніше. */}
-      <body className="min-h-full flex flex-col max-[639px]:pt-16">
+      {/* Задача-фікс "empty band on pages without the floating toggle" —
+          резерв місця під ThemeToggle (position:absolute нижче 640px,
+          theme-toggle.tsx, інакше лягала б прямо на перший контент,
+          напр. кнопку "Вийти з перегляду" у PreviewBanner) тепер
+          ThemeToggleSpacer, не статичний padding на самому <body>: на
+          сторінках, де ThemeToggleGate (нижче) і так не показує кнопку,
+          спейсер теж нічого не рендерить — той самий shouldShowFloating
+          ThemeToggle() з theme-toggle-visibility.ts з обох боків. На
+          >=640px не впливає — там ThemeToggle лишається fixed, як і
+          раніше (сам спейсер — лише max-[639px]:h-16). */}
+      <body className="min-h-full flex flex-col">
+        <ThemeToggleSpacer />
         {children}
         <ThemeToggleGate />
       </body>

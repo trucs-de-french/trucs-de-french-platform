@@ -1193,7 +1193,6 @@ export default async function ScenePage({
                 sceneTitle={scene.title}
                 scenes={cabinetNav.scenes}
                 currentSceneId={sceneId}
-                initialIsDark={initialIsDark}
               />
             ) : (
               <>
