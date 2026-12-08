@@ -1,8 +1,10 @@
 "use client";
 
 // Верх сторінки сцени — ОДНА індиго-картка (скролиться з контентом, НЕ
-// fixed — задача прямо вимагає), що об'єднує: золотий квадрат з номером
-// сцени; золотий чип з назвою фільму (замінює "← До курсу") над заголовком
+// fixed — задача прямо вимагає), що об'єднує: мініатюру сцени 16:9 з
+// золотим бейджем номера (чи золотий квадрат із самим номером, коли
+// мініатюри немає чи вона не завантажилась); золотий чип з назвою фільму
+// (замінює "← До курсу") над заголовком
 // h1 (світлий текст — картка завжди темна індиго в обох темах сайту, як і
 // сама рейка кабінету, тож --cabinet-ink тут НЕ підходить, він перемикається
 // з темою); перемикач сцен (капсула, темніша індиго поверхня, відрізняється
@@ -28,6 +30,7 @@ import type { UiLang } from "@/lib/ui/product-lang";
 import type { FilmSceneRow } from "@/lib/cabinet/film-page-data";
 import { findAdjacentScenes } from "@/lib/cabinet/scene-adjacent";
 import { useTheme } from "@/lib/use-theme";
+import { SceneThumbnailImage } from "@/components/cabinet/scene-thumbnail-image";
 
 // Фон картки — та сама рейка/рамка кабінету (--cabinet-frame-from/-to);
 // незмінна в обох темах сайту (задача явно каже "the indigo header card
@@ -88,6 +91,20 @@ export function SceneHeaderCard({
   const current = scenes.find((s) => s.id === currentSceneId) ?? null;
   const { previous, next } = findAdjacentScenes(scenes, currentSceneId);
 
+  // thumbnailUrl уже валідований validateR2ImageUrl у film-page-data.ts
+  // (getFilmPageData, та сама функція, що дані для /cabinet/library/
+  // [productId]) — current тут узагалі з тих самих даних (scenes проп,
+  // page.tsx передає cabinetNav.scenes), повторної валідації/запиту не
+  // потрібно. imgFailed — задача "if the image fails to load, keep the
+  // current gold number square": onError на самому <img> (усередині
+  // SceneThumbnailImage) перемикає цей прапорець; скидати його в ефекті
+  // не потрібно — навігація на іншу сцену (інший href) рендерить ЦЕЙ
+  // клієнтський компонент заново (сторінка сцени без власного layout.tsx,
+  // немає спільного persisted-дерева між сценами), тож imgFailed щоразу
+  // стартує з false.
+  const [imgFailed, setImgFailed] = useState(false);
+  const showThumbnail = Boolean(current?.thumbnailUrl) && !imgFailed;
+
   useEffect(() => {
     if (!open) return;
     function onPointerDown(e: PointerEvent) {
@@ -125,15 +142,39 @@ export function SceneHeaderCard({
       className="scene-cabinet-surface flex w-full flex-wrap items-center gap-3 rounded-2xl p-4 sm:px-6 sm:pb-6 sm:pt-[22px]"
       style={{ background: CARD_BG, border: CARD_BORDER }}
     >
-      {/* Золотий квадрат з номером сцени — ~44px телефон, ~52px десктоп/
-          планшет (задача явно дає обидва розміри). */}
-      <div
-        aria-hidden="true"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold text-[var(--cabinet-on-gold,#1a1640)] sm:h-[52px] sm:w-[52px] sm:text-xl"
-        style={{ background: GOLD_FILL }}
-      >
-        {current?.number ?? ""}
-      </div>
+      {showThumbnail ? (
+        // 16:9 мініатюра сцени (88×50 телефон, 128×72 десктоп/планшет) —
+        // задача "show the scene thumbnail instead of the number square":
+        // тонка золота рамка (--cabinet-line, той самий токен, що рамка
+        // .cabinet-card/FilmSceneRow), сам рендер (картинка+бейдж номера)
+        // — SceneThumbnailImage, спільний з film-scene-row.tsx. Номер тут
+        // НЕ aria-hidden (на відміну від фолбек-квадрата нижче) — бейдж
+        // всередині SceneThumbnailImage звичайний текстовий вузол,
+        // доступний читачам з екрана без додаткової розмітки.
+        <div
+          className="relative h-[50px] w-[88px] shrink-0 overflow-hidden rounded-xl border border-[var(--cabinet-line,#e4cf94)] bg-[var(--surface-1,#0a0e38)] sm:h-[72px] sm:w-[128px]"
+        >
+          <SceneThumbnailImage
+            thumbnailUrl={current!.thumbnailUrl!}
+            thumbnailFocusX={current!.thumbnailFocusX}
+            thumbnailFocusY={current!.thumbnailFocusY}
+            number={current!.number}
+            onError={() => setImgFailed(true)}
+          />
+        </div>
+      ) : (
+        // Фолбек — БЕЗ мініатюри чи коли картинка не завантажилась:
+        // той самий золотий квадрат з номером, що й раніше ("keep the
+        // current gold number square exactly as now" — задача явно
+        // вимагає залишити цю гілку незмінною, разом з її aria-hidden).
+        <div
+          aria-hidden="true"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold text-[var(--cabinet-on-gold,#1a1640)] sm:h-[52px] sm:w-[52px] sm:text-xl"
+          style={{ background: GOLD_FILL }}
+        >
+          {current?.number ?? ""}
+        </div>
+      )}
 
       <div className="min-w-0 flex-1">
         <Link
