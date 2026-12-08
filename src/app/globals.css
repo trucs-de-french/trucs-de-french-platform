@@ -4025,6 +4025,50 @@ button, input, textarea, select, label, nav, aside {
   padding: 22px 24px 24px;
   color: var(--glass-text);
 }
+/* Хедер-грід BILAN (bilan-card.tsx) — задача-фікс "capsule shown
+   twice on desktop": раніше капсула-підказка рендерилась ДВІЧІ, кожна
+   копія прихована/показана Tailwind-утилітами (hidden/sm:block/
+   sm:hidden) — .bilan-hint-capsule задає display:inline-block
+   НЕзашарованим правилом (globals.css, поза @layer), а Tailwind v4
+   кладе ВСІ свої утиліти в @layer utilities; незашаровані правила
+   ЗАВЖДИ перебивають зашаровані, незалежно від специфічності чи
+   порядку в файлі (той самий принцип, що вже багато разів
+   задокументований по цьому файлу) — тож display:inline-block
+   перебивав і hidden, і sm:block/sm:hidden одночасно, обидві копії
+   лишались видимими завжди. Фікс — ОДНА капсула через grid-area
+   (інлайн-стиль у JSX, не Tailwind-клас — конфлікту шарування для
+   inline style бути не може), а не Tailwind show/hide взагалі.
+   2 колонки (1fr текст, auto кубок — auto сам підганяється під
+   фіксовану ширину картинки, той самий ефект, що колишній flex
+   justify-between), 2 рядки: "trophy" на телефоні займає ЛИШЕ перший
+   рядок (той самий вигляд, що коміт d830523 — капсула окремим
+   повношириннім рядком нижче), на sm+ (640px+) "trophy" розтягується
+   на ОБИДВА рядки (grid-template-areas повторює ту саму назву в обох
+   рядках — валідний прямокутник, grid сам об'єднує в один span), а
+   "capsule" переходить у ту саму колонку, що текст (той самий вигляд,
+   що коміт a043aae — капсула під вердиктом, кубок по всій висоті
+   колонки). align-items:center центрує і текст (у межах рядка 1), і
+   кубок (у межах свого span) — та сама "vertically centred" вимога
+   без жодного додаткового flex/JS. */
+.bilan-header-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "text trophy"
+    "capsule capsule";
+  column-gap: 16px;
+  row-gap: 8px;
+  align-items: center;
+}
+@media (min-width: 640px) {
+  .bilan-header-grid {
+    grid-template-areas:
+      "text trophy"
+      "capsule trophy";
+    row-gap: 10px;
+  }
+}
+
 /* Вердикт BILAN (h2, bilan-card.tsx) — задача-фікс "À retravailler
    breaks into À / retravailler on phone": .text-[32px] фіксований раніше
    не лишав досить місця для 14-символьного "À retravailler" поруч із
