@@ -115,13 +115,16 @@ export function BilanCard({
               від items-center батьківського flex-рядка, той самий, що мав
               старий круг. Однакова в обох темах (задача) — next/image
               (локальний файл під /public, remotePatterns не потрібні),
-              без dark:-варіанту. */}
+              без dark:-варіанту. .bilan-trophy-image (globals.css) — м'яка
+              тінь по формі кубка, filter:drop-shadow НА САМОМУ img (не
+              box-shadow, не filter на предку — задача прямо вимагає),
+              менша на телефоні (~половина offset/blur). */}
           <Image
             src={`/trophies/${trophyImage}.webp`}
             alt=""
             width={140}
             height={140}
-            className="relative z-10 h-[92px] w-[92px] shrink-0 sm:h-[140px] sm:w-[140px]"
+            className="bilan-trophy-image relative z-10 h-[92px] w-[92px] shrink-0 sm:h-[140px] sm:w-[140px]"
           />
         </div>
 

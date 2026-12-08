@@ -4065,6 +4065,25 @@ button, input, textarea, select, label, nav, aside {
   color: var(--cabinet-gold, #d9b765);
 }
 
+/* Тінь кубка-трофея в BILAN-хедері (bilan-card.tsx) — ЛИШЕ filter:
+   drop-shadow НА САМОМУ <img> (задача прямо каже "not box-shadow, and
+   no filter on any parent"): drop-shadow слідує формі самого кубка
+   (прозорий фон png/webp), на відміну від box-shadow, що дав би
+   прямокутну тінь навколо прозорих країв. Два шари — м'який контактний
+   (ближче до поверхні) + м'якший розсіяний (далі, "піднімає" кубок) —
+   однакові в обох темах і для всіх 4 кубків (сам колір/прозорість тіні
+   не залежить від вмісту картинки). Телефон (<640px, той самий
+   брейкпоінт, що розмір img sm:h-[140px]) — приблизно половина offset/
+   blur обох шарів, пропорційно меншому 92px кубку. */
+.bilan-trophy-image {
+  filter: drop-shadow(0 1px 1.5px rgba(14, 12, 60, 0.35)) drop-shadow(0 5px 8px rgba(14, 12, 60, 0.4));
+}
+@media (min-width: 640px) {
+  .bilan-trophy-image {
+    filter: drop-shadow(0 2px 3px rgba(14, 12, 60, 0.35)) drop-shadow(0 10px 16px rgba(14, 12, 60, 0.4));
+  }
+}
+
 /* BILAN-редизайн (сценовий підсумок, bilan-card.tsx) — статкартки
    ("Бали"/"Слова сцени"/"У моєму словнику") і картки "Mots à revoir"
    лишають клас .glass-block-panel ЛИШЕ заради color:var(--glass-text)
