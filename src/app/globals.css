@@ -4145,47 +4145,38 @@ button, input, textarea, select, label, nav, aside {
    .scene-bar (.dark .glass-block-panel {...}, ~рядок 3576, і медіа-пара
    поруч) — .scene-end-card жодного з них не має й не мусить, тож
    успадковував світлий :root-дефолт цього ж токена (rgba(255,255,255,
-   .68), ~рядок 3501) — звідси й сірувато-білий фон/нечитані підписи
-   (--cabinet-muted/--cabinet-ink тут самі коректно темні, світлий текст
-   на світлому фоні і був "майже невидимий"). Фікс — ЛІТЕРАЛЬНЕ
-   rgba(10, 16, 48, 0.9) (той самий "темний navy", що й насправді дає
-   --glass-panel-bg на панелі вправи, лише без залежності від його
-   області дії) замість var(--glass-panel-bg). --card-bg/--gold-border-
-   dark-50/--border-card НЕ мають цієї проблеми — перевірено: --card-bg
-   і --gold-border-dark-50/--border-card визначені на РІВНІ :root.dark/
-   @media(dark) :root:not(.light) (рядки ~256/500 і ~715 відповідно),
-   без жодної вимоги конкретного класу — успадковуються від будь-якого
-   нащадка <html class="dark">, лишені без змін.
-   Фон — ДВОШАРОВИЙ (background-image+-color, не один background-color:
-   CSS не дозволяє "накласти" напівпрозорий колір на інший кольором-
-   шортхендом): --card-bg (той самий синюватий відтінок, що статкартки
-   BILAN, rgba(120,150,235,.15)) ЗГОРИ, літеральний темний navy ЗНИЗУ —
-   ці картки лежать прямо на фото фону сцени, а сам --card-bg
-   напівпрозорий, фото просвічувало б без опачної підкладки. Рамка —
-   ЗОЛОТА (задача "the same color and thickness as the border of the
-   task panels… not the blue --card-border"): --gold-border-dark-50/
+   .68), ~рядок 3501) — звідси й сірувато-білий фон/нечитані підписи.
+   Задача-фікс (друга ітерація) — "exactly the same background as the
+   lower part of the Bilan card": та частина (bilan-card.tsx, div навколо
+   статкарток/кнопки) — ГОЛИЙ літерал Tailwind-класу dark:bg-[rgba(10,
+   16,48,0.82)], без жодної CSS-змінної й без жодного шару під ним (сама
+   картка BILAN нічого не малює під цим div — лише він і фото сторінки
+   позаду). Тут тепер РІВНО той самий літерал — замінив попередній
+   двошаровий підхід (--card-bg синюватий тон ПОВЕРХ rgba(10,16,48,.9) —
+   та сама "0.9", не "0.82" BILAN-у, задача прямо просить прибрати цей
+   відтінок): один background-color, не background-image/-color пара,
+   бо більше нема другого напівпрозорого шару, який треба накладати.
+   Рамка — ЗОЛОТА (задача "the same color and thickness as the border of
+   the task panels… not the blue --card-border"): --gold-border-dark-50/
    --border-card — ТІ САМІ токени, в які --glass-panel-border/-border-
    width самі резолвляться на .glass-block-panel у темній темі —
-   звернення напряму (вже без проблеми вище, перевірено окремо: обидва —
-   плоскі :root-токени, без вимоги конкретного класу). Раніше тут була
-   синя --cabinet-line (var(--border-blue)=#27338f у темній темі) —
-   задача "if these cards
-   already have the blue border from a previous commit, replace it"
-   прямо про це. Hover/focus — раніше не було жодного: яскравіша
-   золота рамка на hover/focus-visible, той самий відчутний
-   :focus-visible outline, що scene-switcher-капсула (FOCUS_RING_GOLD,
-   scene-header-card.tsx) — лише темна тема, світла й так має свій
-   дефолтний фокус незмінним. */
+   звернення напряму (перевірено: обидва — плоскі :root-токени, без
+   вимоги конкретного класу, тієї самої проблеми, що --glass-panel-bg,
+   не мають). Раніше тут була синя --cabinet-line (var(--border-blue)=
+   #27338f у темній темі) — задача "if these cards already have the blue
+   border from a previous commit, replace it" прямо про це. Hover/focus —
+   раніше не було жодного: яскравіша золота рамка на hover/focus-visible,
+   той самий відчутний :focus-visible outline, що scene-switcher-капсула
+   (FOCUS_RING_GOLD, scene-header-card.tsx) — лише темна тема, світла й
+   так має свій дефолтний фокус незмінним. */
 .dark .scene-end-card {
-  background-color: rgba(10, 16, 48, 0.9);
-  background-image: linear-gradient(var(--card-bg), var(--card-bg));
+  background-color: rgba(10, 16, 48, 0.82);
   border-color: var(--gold-border-dark-50);
   border-width: var(--border-card);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .scene-end-card {
-    background-color: rgba(10, 16, 48, 0.9);
-    background-image: linear-gradient(var(--card-bg), var(--card-bg));
+    background-color: rgba(10, 16, 48, 0.82);
     border-color: var(--gold-border-dark-50);
     border-width: var(--border-card);
   }
