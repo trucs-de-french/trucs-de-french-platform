@@ -4138,40 +4138,53 @@ button, input, textarea, select, label, nav, aside {
    nav.tsx) — ЛИШЕ темна тема (задача "Light theme stays exactly as it
    is", світлі Tailwind-утиліти border-[var(--cabinet-line)]/bg-[var(
    --cabinet-card-bg)] на самому елементі лишаються незмінними й далі
-   керують світлою темою). Фон — ДВОШАРОВИЙ (background-image+-color, не
-   один background-color: CSS не дозволяє "накласти" прозорий колір на
-   інший кольором-шортхендом): --card-bg (той самий синюватий відтінок,
-   що статкартки BILAN вище, rgba(120,150,235,.15)) ЗГОРИ, --glass-panel-
-   bg (той самий, що панель вправи темної теми, rgba(10,16,48,.9)) —
-   ОПАЧНА підкладка ЗНИЗУ, бо ці картки лежать прямо на фото фону сцени,
-   а сам --card-bg напівпрозорий і фото просвічувало б без цієї
-   підкладки. Рамка — ЗОЛОТА (задача "the same color and thickness as
-   the border of the task panels… not the blue --card-border"):
-   --gold-border-dark-50/--border-card — ТІ САМІ токени, в які --glass-
-   panel-border/-border-width самі резолвляться на .glass-block-panel у
-   темній темі (globals.css, ~рядок 3576) — звернення напряму, не через
-   --glass-panel-* (ті самі custom properties отримують НОВІ значення
-   лише на елементах, що САМІ мають клас .glass-block-panel/.glass-
-   block/.scene-bar, а ці картки такого класу не мають і не повинні).
-   border-color/-width (не ціле border: ...) — не перебиває border-style
-   (Tailwind-утиліта .border вище вже дає solid) чи сам факт наявності
-   рамки, лише колір/товщину. Раніше тут була синя --cabinet-line
-   (var(--border-blue)=#27338f у темній темі) — задача "if these cards
+   керують світлою темою).
+   Задача-фікс (баг коміту c9a1161) — ПІДКЛАДКА раніше читала var(
+   --glass-panel-bg): цей токен дійсно темний (rgba(10,16,48,.9)) лише
+   на елементах, що САМІ мають клас .glass-block-panel/.glass-block/
+   .scene-bar (.dark .glass-block-panel {...}, ~рядок 3576, і медіа-пара
+   поруч) — .scene-end-card жодного з них не має й не мусить, тож
+   успадковував світлий :root-дефолт цього ж токена (rgba(255,255,255,
+   .68), ~рядок 3501) — звідси й сірувато-білий фон/нечитані підписи
+   (--cabinet-muted/--cabinet-ink тут самі коректно темні, світлий текст
+   на світлому фоні і був "майже невидимий"). Фікс — ЛІТЕРАЛЬНЕ
+   rgba(10, 16, 48, 0.9) (той самий "темний navy", що й насправді дає
+   --glass-panel-bg на панелі вправи, лише без залежності від його
+   області дії) замість var(--glass-panel-bg). --card-bg/--gold-border-
+   dark-50/--border-card НЕ мають цієї проблеми — перевірено: --card-bg
+   і --gold-border-dark-50/--border-card визначені на РІВНІ :root.dark/
+   @media(dark) :root:not(.light) (рядки ~256/500 і ~715 відповідно),
+   без жодної вимоги конкретного класу — успадковуються від будь-якого
+   нащадка <html class="dark">, лишені без змін.
+   Фон — ДВОШАРОВИЙ (background-image+-color, не один background-color:
+   CSS не дозволяє "накласти" напівпрозорий колір на інший кольором-
+   шортхендом): --card-bg (той самий синюватий відтінок, що статкартки
+   BILAN, rgba(120,150,235,.15)) ЗГОРИ, літеральний темний navy ЗНИЗУ —
+   ці картки лежать прямо на фото фону сцени, а сам --card-bg
+   напівпрозорий, фото просвічувало б без опачної підкладки. Рамка —
+   ЗОЛОТА (задача "the same color and thickness as the border of the
+   task panels… not the blue --card-border"): --gold-border-dark-50/
+   --border-card — ТІ САМІ токени, в які --glass-panel-border/-border-
+   width самі резолвляться на .glass-block-panel у темній темі —
+   звернення напряму (вже без проблеми вище, перевірено окремо: обидва —
+   плоскі :root-токени, без вимоги конкретного класу). Раніше тут була
+   синя --cabinet-line (var(--border-blue)=#27338f у темній темі) —
+   задача "if these cards
    already have the blue border from a previous commit, replace it"
-   прямо про це. Hover/focus — раніше не було жодного (задача "hover and
-   keyboard focus states visible"): яскравіша золота рамка на
-   hover/focus-visible, той самий відчутний :focus-visible outline, що
-   scene-switcher-капсула (FOCUS_RING_GOLD, scene-header-card.tsx) —
-   лише темна тема, світла й так має свій дефолтний фокус незмінним. */
+   прямо про це. Hover/focus — раніше не було жодного: яскравіша
+   золота рамка на hover/focus-visible, той самий відчутний
+   :focus-visible outline, що scene-switcher-капсула (FOCUS_RING_GOLD,
+   scene-header-card.tsx) — лише темна тема, світла й так має свій
+   дефолтний фокус незмінним. */
 .dark .scene-end-card {
-  background-color: var(--glass-panel-bg);
+  background-color: rgba(10, 16, 48, 0.9);
   background-image: linear-gradient(var(--card-bg), var(--card-bg));
   border-color: var(--gold-border-dark-50);
   border-width: var(--border-card);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .scene-end-card {
-    background-color: var(--glass-panel-bg);
+    background-color: rgba(10, 16, 48, 0.9);
     background-image: linear-gradient(var(--card-bg), var(--card-bg));
     border-color: var(--gold-border-dark-50);
     border-width: var(--border-card);
