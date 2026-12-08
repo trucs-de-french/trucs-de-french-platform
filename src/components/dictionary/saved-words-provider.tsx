@@ -43,6 +43,12 @@ export type SavedWordsContextValue = {
   // одразу після першого збереження, без чекання наступного завантаження
   // сторінки.
   hasSavedAny: boolean;
+  // Кількість збережених слів ДЖЕРЕЛА (ЦІЄЇ сцени, бо провайдер завжди
+  // монтується з sourceId=sceneId, scene-header-card... ні — page.tsx,
+  // SavedWordsProvider) — задача-редизайн BILAN "У моєму словнику" читає
+  // звідси, щоб число оновлювалось без reload при save()/remove(), той
+  // самий savedByKey, що й isSaved/getSaved вище, просто .size.
+  savedCount: number;
 };
 
 const SavedWordsContext = createContext<SavedWordsContextValue | null>(null);
@@ -184,9 +190,11 @@ export function SavedWordsProvider({
     [savedByKey]
   );
 
+  const savedCount = savedByKey.size;
+
   const value = useMemo(
-    () => ({ isSaved, getSaved, save, remove, isPending, getError, clearError, hasSavedAny }),
-    [isSaved, getSaved, save, remove, isPending, getError, clearError, hasSavedAny]
+    () => ({ isSaved, getSaved, save, remove, isPending, getError, clearError, hasSavedAny, savedCount }),
+    [isSaved, getSaved, save, remove, isPending, getError, clearError, hasSavedAny, savedCount]
   );
 
   return <SavedWordsContext.Provider value={value}>{children}</SavedWordsContext.Provider>;
