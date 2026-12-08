@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Layers, Languages, Shuffle, AlignLeft } from "lucide-react";
 import { t } from "@/lib/i18n/t";
 import type { MessageKey } from "@/lib/i18n/messages/uk";
@@ -106,6 +107,7 @@ export function TrainSetupView({
   initialCategory = "all",
   initialLimit = 10,
   initialTypes,
+  sourceId,
 }: {
   lang: UiLang;
   overview: TrainingOverview;
@@ -125,6 +127,11 @@ export function TrainSetupView({
   initialCategory?: PartOfSpeech | "none" | "all";
   initialLimit?: TrainingLimit;
   initialTypes?: QuestionType[];
+  // Задача "train words saved from this scene" (BILAN) — опційний
+  // sceneId-фільтр, вже UUID-провалідований сервером
+  // (parseTrainingSourceIdParam, train/page.tsx). Присутній усюди, де
+  // потрібно ЛИШИТИСЬ у сценовому режимі (перезчит filter, "Почати").
+  sourceId?: string;
 }) {
   const router = useRouter();
   const [filter, setFilter] = useState<TrainingFilter>(initialFilter);
@@ -167,7 +174,7 @@ export function TrainSetupView({
     const requestId = ++requestIdRef.current;
     setLoading(true);
     setLoadError(false);
-    loadTrainingWords({ filter, category: "all", limit: "all" }).then((result) => {
+    loadTrainingWords({ filter, category: "all", limit: "all", sourceId }).then((result) => {
       if (requestIdRef.current !== requestId) return; // застарілий запит (filter змінився знову раніше)
       setLoading(false);
       if (!result.ok) {
@@ -177,7 +184,7 @@ export function TrainSetupView({
       setCandidateWords(result.words);
       setCandidatePool(result.pool);
     });
-  }, [filter]);
+  }, [filter, sourceId]);
 
   // Якщо вибрана категорія зникла з нового filter-набору (0 слів) —
   // похідне значення для РЕНДЕРУ (не окремий стейт+ефект-корекція):
@@ -271,11 +278,27 @@ export function TrainSetupView({
     params.set("category", effectiveCategory);
     params.set("limit", String(limit));
     params.set("types", selectedTypeIds.join(","));
+    if (sourceId) params.set("sourceId", sourceId);
     router.push(`/cabinet/dictionary/train/play?${params.toString()}`);
   }
 
   return (
     <div className="train-setup">
+      {/* Задача "settings screen must make it visible that only this
+          scene's words are trained and offer a way to train all words" —
+          банер лише коли sourceId задано; лінк веде на ЦЕЙ САМИЙ /train
+          без query (full reload навігації — найпростіший спосіб
+          гарантовано скинути УСІ клієнтські фільтри цього екрана, не
+          лише sourceId). */}
+      {sourceId && (
+        <div className="train-card train-scope-banner">
+          <span>{t(lang, "cabinet.dictionary.train.setup.sceneScope")}</span>
+          <Link href="/cabinet/dictionary/train" className="train-scope-banner-link">
+            {t(lang, "cabinet.dictionary.train.setup.trainAllWords")}
+          </Link>
+        </div>
+      )}
+
       <section className="train-card train-section">
         <h2 className="train-section-label">{t(lang, "cabinet.dictionary.train.setup.whichWordsLabel")}</h2>
         <div

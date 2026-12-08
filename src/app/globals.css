@@ -4025,6 +4025,84 @@ button, input, textarea, select, label, nav, aside {
   padding: 22px 24px 24px;
   color: var(--glass-text);
 }
+/* BILAN-редизайн (сценовий підсумок, bilan-card.tsx) — статкартки
+   ("Бали"/"Слова сцени"/"У моєму словнику") і картки "Mots à revoir"
+   отримують клас .glass-block-panel НАПРЯМУ (та сама картка, що панель
+   самої вправи, EXERCISE_STACK/GlassBlock) — задача явно просить "dark
+   theme: card background and border exactly like the exercise question
+   cards... reuse the same tokens or classes": жодних нових --glass-*
+   значень тут не вводиться, лише той самий клас, тож temні/світлі-system
+   варіанти (.dark/.light/@media вище) підхоплюються автоматично. Два
+   додаткові класи (.bilan-stat-card/.bilan-word-card) МАЮТЬ ПО ДВА класи
+   в селекторі нижче (вища специфічність за голий .glass-block-panel, 1
+   клас) — лише так padding/border-radius тут можуть перебити 22px/24px/
+   16px базової панелі вправи (той самий Tailwind-vs-unlayered принцип,
+   що решта globals.css: new-клас+.glass-block-panel — компаунд-селектор,
+   не Tailwind-утиліта, тож виграє без !important, незалежно від порядку
+   у файлі). Світла тема — задача прямо каже "white cards" (не
+   напівпрозорий крем .light .glass-block-panel дає вправам), тож
+   background/border-color тут явно hardcoded (ТОЙ САМИЙ #e4cf94, що вже
+   мали старі BilanTile-картки) — border-WIDTH (1.5px) і далі читається з
+   --glass-panel-border-width (.light .glass-block-panel, globals.css),
+   не перезаписаний тут навмисно: той-таки токен для обох класів. */
+.bilan-stat-card.glass-block-panel,
+.bilan-word-card.glass-block-panel {
+  border-radius: 16px;
+}
+.bilan-stat-card.glass-block-panel {
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.bilan-word-card.glass-block-panel {
+  padding: 10px 14px;
+}
+.light .bilan-stat-card.glass-block-panel,
+.light .bilan-word-card.glass-block-panel {
+  background: #fff;
+  border-color: #e4cf94;
+}
+@media (prefers-color-scheme: light) {
+  :root:not(.dark) .bilan-stat-card.glass-block-panel,
+  :root:not(.dark) .bilan-word-card.glass-block-panel {
+    background: #fff;
+    border-color: #e4cf94;
+  }
+}
+
+/* Золота пілюля-лейбл статкартки — ТОЙ САМИЙ градієнт/текст, що чип
+   фільму в шапці сцени (GOLD_FILL/--cabinet-on-gold, scene-header-
+   card.tsx) — фіксований колір, однаковий в обох темах сайту (задача:
+   "gold pill like the film chip"). border-radius менший на вузькому
+   телефоні (640px-брейкпоінт не підходить — задача каже "360px" прямо,
+   тож власний вузький медіа-запит) — найдовший лейбл ("У моєму
+   словнику") там переноситься на два рядки, і повна капсула (999px)
+   на дворядковому тексті виглядала б як занадто витягнутий овал; менший
+   фіксований радіус виглядає як пілюля-з-переносом, а не овал. */
+.bilan-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--cabinet-on-gold, #1a1640);
+  background: linear-gradient(135deg, var(--cabinet-gold-light, #f6dc8e), var(--cabinet-gold, #d9b765));
+}
+@media (max-width: 400px) {
+  .bilan-stat-pill {
+    border-radius: 10px;
+  }
+}
+
 /* Інфо-callout (CalloutExercise, style "info") переїхав на фон/рамку/
    радіус/тінь/padding панелі вправ вище — ЛИШЕ це: колір тексту в старій
    синій версії ні з чим не був пов'язаний (border/bg-only), тож тут
@@ -20909,6 +20987,29 @@ button.cabinet-nav-item {
     border-color: transparent;
     box-shadow: inset 0 0 0 0.5px #2f3da8;
   }
+}
+
+/* Задача "BILAN: train words saved from this scene" — банер на setup-
+   екрані (train-setup-view.tsx), коли тренування обмежене sourceId: сама
+   картка — звичайний .train-card (вище), тут лише ряд текст+лінк
+   усередині нього. */
+.train-scope-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--cabinet-ink);
+}
+.dark .train-scope-banner {
+  color: #fff;
+}
+.train-scope-banner-link {
+  font-weight: 600;
+  color: var(--cabinet-primary);
+  text-decoration: underline;
+  white-space: nowrap;
 }
 
 /* Картка-вхід (dictionary/page.tsx, над рядком пошуку/фільтра) — ціла

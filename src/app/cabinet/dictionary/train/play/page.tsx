@@ -8,6 +8,7 @@ import {
   parseTrainingCategoryParam,
   parseTrainingLimitParam,
   parseTrainingExerciseTypesParam,
+  parseTrainingSourceIdParam,
 } from "@/lib/cabinet/word-training";
 import { TrainPlayView } from "@/components/cabinet/dictionary/train-play-view";
 
@@ -32,8 +33,9 @@ export default async function TrainPlayPage({
   // двох різних словниках (звіт 379d493), тому перемикачі на setup майже
   // не впливали на сесію.
   const types = parseTrainingExerciseTypesParam(first(sp.types));
+  const sourceId = parseTrainingSourceIdParam(first(sp.sourceId));
 
-  const result = await loadTrainingWords({ filter, category, limit });
+  const result = await loadTrainingWords({ filter, category, limit, sourceId });
 
   // "unavailable"/0 слів (ex: усі слова з обраної категорії були видалені
   // між setup-екраном і цим переходом) — дружнє повідомлення+лінк назад,
@@ -71,7 +73,7 @@ export default async function TrainPlayPage({
         words={result.words}
         pool={result.pool}
         enabledTypes={types}
-        setupParams={{ filter, category, limit, types }}
+        setupParams={{ filter, category, limit, types, sourceId }}
       />
     </div>
   );

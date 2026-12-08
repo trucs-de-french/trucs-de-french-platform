@@ -38,7 +38,13 @@ type LoadedOwnWords =
 
 // Спільний зчит для getTrainingOverview/loadTrainingWords — слова
 // студента (saved_words, той самий запит, що /cabinet/dictionary) +
-// його статистика тренувань, об'єднані за saved_word_id.
+// його статистика тренувань, об'єднані за saved_word_id. БЕЗ sourceId-
+// фільтра в самому SQL (задача "train words saved from this scene"
+// звужує СЕСІЮ/overview, не пул дистракторів нижче) — звуження до
+// ОДНОГО sourceId робить викликач (filterBySourceId), на вже знятому
+// повному масиві, щоб buildDistractorPool (нижче) і далі мав дистрактори
+// з УСІХ слів студента: сцена з 2-3 словами інакше лишила б choice/gap
+// без жодного правдоподібного неправильного варіанта.
 async function loadOwnWordsWithStats(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string
@@ -72,9 +78,18 @@ async function loadOwnWordsWithStats(
   return { ok: true, words, statsByWordId };
 }
 
-export async function getTrainingOverview(): Promise<
-  { ok: true; overview: TrainingOverview } | { ok: false; error: ActionError }
-> {
+// sourceId (вже UUID-провалідований parseTrainingSourceIdParam, звідси
+// довіра без повторної перевірки формату) — задача "train words saved
+// from this scene": той самий RLS user_id і так є, sourceId лише додає
+// другий (in-memory) фільтр на words.sourceId === sourceId.
+function filterBySourceId(words: SavedWord[], sourceId: string | undefined): SavedWord[] {
+  if (!sourceId) return words;
+  return words.filter((w) => w.sourceId === sourceId);
+}
+
+export async function getTrainingOverview(
+  sourceId?: string
+): Promise<{ ok: true; overview: TrainingOverview } | { ok: false; error: ActionError }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -84,7 +99,8 @@ export async function getTrainingOverview(): Promise<
   const loaded = await loadOwnWordsWithStats(supabase, user.id);
   if (!loaded.ok) return loaded;
 
-  return { ok: true, overview: computeTrainingOverview(loaded.words, loaded.statsByWordId) };
+  const words = filterBySourceId(loaded.words, sourceId);
+  return { ok: true, overview: computeTrainingOverview(words, loaded.statsByWordId) };
 }
 
 // Сервер не довіряє клієнтським filter/category/limit напряму (той самий
@@ -119,6 +135,7 @@ export async function loadTrainingWords(input: {
   filter?: TrainingFilter;
   category?: PartOfSpeech | "none" | "all";
   limit?: TrainingLimit;
+  sourceId?: string;
 }): Promise<{ ok: true; words: TrainingWord[]; pool: TrainingPoolWord[] } | { ok: false; error: ActionError }> {
   const supabase = await createClient();
   const {
@@ -129,7 +146,8 @@ export async function loadTrainingWords(input: {
   const loaded = await loadOwnWordsWithStats(supabase, user.id);
   if (!loaded.ok) return loaded;
 
-  const selected = selectTrainingWords(loaded.words, loaded.statsByWordId, {
+  const scoped = filterBySourceId(loaded.words, input.sourceId);
+  const selected = selectTrainingWords(scoped, loaded.statsByWordId, {
     filter: validateFilter(input.filter),
     category: validateCategory(input.category),
     limit: validateLimit(input.limit),

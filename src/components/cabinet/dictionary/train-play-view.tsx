@@ -35,6 +35,11 @@ export type TrainSetupParams = {
   category: PartOfSpeech | "none" | "all";
   limit: TrainingLimit;
   types: QuestionType[];
+  // Задача "train words saved from this scene" — той самий sceneId-
+  // фільтр, що відкрив ЦЮ сесію (play/page.tsx), проноситься крізь "Ще
+  // раунд"/"Назад"/exit-діалог, щоб жодна з цих дій не "забувала" про
+  // сценовий скоуп.
+  sourceId?: string;
 };
 
 type Phase = "answering" | "checked";
@@ -183,6 +188,7 @@ export function TrainPlayView({
       filter: setupParams.filter,
       category: setupParams.category,
       limit: setupParams.limit,
+      sourceId: setupParams.sourceId,
     });
     setIsRoundLoading(false);
     if (!result.ok || result.words.length === 0) {
@@ -248,6 +254,7 @@ export function TrainPlayView({
     params.set("category", setupParams.category);
     params.set("limit", String(setupParams.limit));
     params.set("types", setupParams.types.join(","));
+    if (setupParams.sourceId) params.set("sourceId", setupParams.sourceId);
     return params.toString();
   }
 

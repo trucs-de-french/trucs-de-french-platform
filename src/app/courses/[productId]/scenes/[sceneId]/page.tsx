@@ -75,7 +75,7 @@ import { DictHint } from "./dict-hint";
 import { ScrollTopOnReload } from "./scroll-top-on-reload";
 import { VocabSection } from "./vocab-section";
 import { SavedWordsProvider } from "@/components/dictionary/saved-words-provider";
-import { listSavedWordsForSource } from "@/lib/cabinet/saved-words.server";
+import { listSavedWordsForSource, listReviewWordsForScene } from "@/lib/cabinet/saved-words.server";
 import type { ExerciseTask } from "../../exercise-block";
 import { TaskGroupBlock, type TaskGroupData } from "../../task-group-block";
 import { H1_TO_CONTENT, H2_TO_CONTENT, EXERCISE_LIST_GAP, EXERCISE_STACK } from "@/lib/spacing";
@@ -612,19 +612,11 @@ export default async function ScenePage({
     }))
   );
 
-  // Наступна сцена того самого продукту — лише коли картку й так
-  // рендеримо (sceneSummary не null): без цього запит бив би по БД на
-  // КОЖНОМУ відвідуванні сцени, включно з тими, де BILAN не показується.
-  const { data: nextScene } = sceneSummary
-    ? await supabase
-        .from("scenes")
-        .select("id")
-        .eq("product_id", productId)
-        .gt("order_index", scene.order_index)
-        .order("order_index", { ascending: true })
-        .limit(1)
-        .maybeSingle()
-    : { data: null };
+  // "Mots à revoir" (BILAN-редизайн) — лише коли картку й так рендеримо
+  // (sceneSummary не null), той самий принцип, що видалений запит
+  // nextScene раніше тут мав (кнопка "Scène suivante" прибрана задачею,
+  // той запит прибраний разом із нею).
+  const reviewWords = sceneSummary ? await listReviewWordsForScene(sceneId) : [];
 
   // одна найсвіжіша помилка на завдання — не показуємо всю історію спроб
   const latestMistakeByTask = new Map<string, MistakeRow>();
@@ -1285,10 +1277,11 @@ export default async function ScenePage({
           {sceneSummary && (
             <BilanCard
               lang={lang}
-              productId={productId}
+              sceneId={sceneId}
               summary={sceneSummary}
-              newWordsCount={sceneVocab.length}
-              nextSceneHref={nextScene ? `/courses/${productId}/scenes/${nextScene.id}` : null}
+              sceneVocabCount={sceneVocab.length}
+              savedWordsCount={savedWordsForScene.length}
+              reviewWords={reviewWords}
             />
           )}
             </div>

@@ -1,12 +1,14 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { Trophy, Check, ArrowRight } from "lucide-react";
+import { Trophy } from "lucide-react";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { t } from "@/lib/i18n/t";
 import { frenchNbsp } from "@/lib/text/french-typography";
-import { formatPointsLocalized, formatScoreLocalized } from "@/lib/exercises/format-points";
-import { getTaskBarText } from "@/lib/exercises/task-bar-text";
-import { bilanVerdict, type SceneSummary } from "@/lib/exercises/scene-summary";
+import { formatPointsLocalized, formatScoreLocalized, formatPointsCountLocalized } from "@/lib/exercises/format-points";
+import { bilanVerdict, pointsToNextVerdict, type SceneSummary } from "@/lib/exercises/scene-summary";
 import { SectionHeaderBar } from "@/components/scene-header-bar";
+import { SavedWordsCount } from "@/components/dictionary/saved-words-count";
+import type { ReviewWord } from "@/lib/cabinet/saved-words.server";
 
 // Новий сценовий підсумок (BILAN) — НЕ замінює "Підсумок завдання"
 // (TaskSummaryCard, block-navigation.tsx): цей блок рахує ЦІЛУ сцену, той —
@@ -17,34 +19,49 @@ import { SectionHeaderBar } from "@/components/scene-header-bar";
 // t()/i18n-словники нижче: лише ОДИН рядок французькою, не три. Решта
 // підписів картки — звичайний t(lang, ...).
 //
-// wordsToReview — точка розширення на майбутнє ("слова на повторення"),
-// навмисно НІЧОГО не рендерить поки не передано: немає жодного зв'язку
-// mistakes <-> vocab сьогодні (аудит), будувати його зараз НЕ входить у цю
-// задачу.
+// Задача-редизайн "Bilan v2" (аудит + ця задача) прибрала: відсоток
+// (жодного "%" у цьому блоці — лише бали й French-вердикт), список
+// "Exercices à refaire" і кнопку "Scène suivante"/"Retour au cours" (їхні
+// i18n-ключі видалені разом із кодом, bilanVerdict/percent лишаються
+// ВНУТРІШНЬОЮ арифметикою — задача явно просить "Keep percent internally
+// for the verdict"). Натомість: підказка "Ще N балів до «Bien»"
+// (pointsToNextVerdict, scene-summary.ts), три статкартки, "Mots à
+// revoir" і кнопка/підказка тренування слів ЦІЄЇ сцени.
 export function BilanCard({
   lang,
-  productId,
+  sceneId,
   summary,
-  newWordsCount,
-  nextSceneHref,
+  sceneVocabCount,
+  savedWordsCount,
+  reviewWords,
 }: {
   lang: UiLang;
-  productId: string;
+  sceneId: string;
   summary: SceneSummary;
-  newWordsCount: number;
-  nextSceneHref: string | null;
-  // Точка розширення на майбутнє (аудит, п.8: "слова на повторення") —
-  // навмисно НЕ в деструктуризації вище (нема що з ним робити поки не
-  // передано) і навмисно `unknown`, не конкретний тип: форма ще не
-  // вирішена, аудит показав, що зв'язку mistakes<->vocab сьогодні нема.
-  wordsToReview?: unknown;
+  // Скільки слів УСЬОГО у сцені (collectSceneVocab(dialogue).length,
+  // page.tsx) — задача "Слова сцени" статкартка; НЕ те саме, що раніше
+  // malloc тут було під назвою newWordsCount (те рахувало те саме число,
+  // просто під неточною назвою "нові слова" — задача-аудит це й виявила).
+  sceneVocabCount: number;
+  // Початкове (із сервера) число збережених слів ЦІЄЇ сцени — SavedWordsCount
+  // (клієнтський компонент нижче) бере те саме число з SavedWordsProvider
+  // (page.tsx вже монтує його з sourceId=sceneId) і оновлює БЕЗ reload
+  // при save()/remove(); цей prop — лише fallback на першому кадрі/коли
+  // провайдера нема (студент не залогінений — тоді цей блок і так не
+  // монтується вище, sceneSummary==null без progress-рядків).
+  savedWordsCount: number;
+  // "Mots à revoir" — ≤6 найслабших слів ЦІЄЇ сцени (word_training_stats.
+  // isWeak(), listReviewWordsForScene, saved-words.server.ts) — уже
+  // готовий, відсортований список; порожній масив -> секція НЕ рендериться
+  // (задача "If there are none, render nothing at all, no empty state").
+  reviewWords: ReviewWord[];
 }) {
   const verdict = frenchNbsp(bilanVerdict(summary.percent));
-  const statusLabel = summary.allAttempted
-    ? t(lang, "bilan.sceneCompleted")
-    : t(lang, "bilan.sceneInProgress");
+  const statusLabel = summary.allAttempted ? t(lang, "bilan.sceneCompleted") : t(lang, "bilan.sceneInProgress");
   const pointsLine = formatPointsLocalized(summary.pointsEarned, summary.pointsPossible, lang);
-  const percentText = lang === "fr" ? `${summary.percent} %` : `${summary.percent}%`;
+  const hint = pointsToNextVerdict(summary.pointsEarned, summary.pointsPossible);
+
+  const trainHref = `/cabinet/dictionary/train?sourceId=${sceneId}`;
 
   return (
     <section aria-labelledby="bilan-heading" className="flex flex-col gap-[14px]">
@@ -70,7 +87,13 @@ export function BilanCard({
               {verdict}
             </h2>
             <p className="mt-1 text-sm text-white/90 sm:text-base">
-              {pointsLine} · <span aria-label={`${summary.percent} ${t(lang, "bilan.successRate")}`}>{percentText} {t(lang, "bilan.successRate")}</span>
+              {pointsLine}
+              {hint && (
+                <>
+                  {" "}
+                  · {t(lang, "bilan.pointsToNext", { points: formatPointsCountLocalized(hint.points, lang), label: hint.labelNoBang })}
+                </>
+              )}
             </p>
           </div>
 
@@ -82,69 +105,47 @@ export function BilanCard({
           </div>
         </div>
 
-        {/* Тіло — панельний фон проєкту (світла/темна тема), тайли +
-            "Exercices à refaire" + кнопка "Scène suivante". */}
+        {/* Тіло — панельний фон проєкту (світла/темна тема): три статкартки,
+            "Mots à revoir" (опційно) і кнопка/підказка тренування слів. */}
         <div className="bg-[#fdf8ea] px-5 py-6 sm:px-7 dark:bg-[rgba(10,16,48,0.82)]">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <BilanTile
-              label={t(lang, "bilan.pointsLabel")}
-              value={`${formatScoreLocalized(summary.pointsEarned, lang)} / ${formatScoreLocalized(summary.pointsPossible, lang)}`}
-            />
-            <BilanTile label={t(lang, "bilan.successRate")} value={percentText} />
-            {newWordsCount > 0 && (
-              <BilanTile label={t(lang, "bilan.newWords")} value={String(newWordsCount)} />
-            )}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <BilanStatCard label={t(lang, "bilan.pointsLabel")}>
+              {`${formatScoreLocalized(summary.pointsEarned, lang)}/${formatScoreLocalized(summary.pointsPossible, lang)}`}
+            </BilanStatCard>
+            <BilanStatCard label={t(lang, "bilan.sceneWords")}>{String(sceneVocabCount)}</BilanStatCard>
+            <BilanStatCard label={t(lang, "bilan.savedWords")}>
+              <SavedWordsCount fallback={savedWordsCount} />
+            </BilanStatCard>
           </div>
 
-          {summary.tasksToRedo.length > 0 ? (
+          {reviewWords.length > 0 && (
             <div className="mt-6">
               <h3 className="font-heading text-sm font-bold text-[#1a1640] dark:text-[#f6dc8e]">
-                {t(lang, "bilan.redoTitle")}
+                {t(lang, "bilan.reviewTitle")}
               </h3>
               <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {summary.tasksToRedo.map((task) => (
-                  <li key={task.taskId}>
-                    <a
-                      href={`#task-${task.taskId}`}
-                      className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border-[1.5px] border-[#dcbd6e] bg-white px-3 py-2 text-sm transition-colors hover:border-[#d9b765] dark:border-[rgba(243,217,139,0.3)] dark:bg-[rgba(255,255,255,0.06)] dark:hover:border-[#f3d98b]"
-                    >
-                      <span className="min-w-0 truncate text-[#1a1640] dark:text-white">
-                        {getTaskBarText({ type: task.taskType, config: task.config })}
-                        <span className="ml-2 font-heading text-xs font-semibold text-[#55546b] dark:text-[#b8b6d9]">
-                          {task.attempted ? `${task.percent}%` : t(lang, "bilan.notDoneYet")}
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1 font-heading text-xs font-semibold text-[#3b36c4] dark:text-[#a8a4ff]">
-                        {t(lang, "bilan.redoLink")}
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </span>
-                    </a>
+                {reviewWords.map((w) => (
+                  <li key={w.id} className="bilan-word-card glass-block-panel flex items-baseline gap-2">
+                    <span className="font-heading text-sm font-bold">{w.word}</span>
+                    {w.translation && <span className="text-sm text-[#55546b] dark:text-[#b8b6d9]">— {w.translation}</span>}
                   </li>
                 ))}
               </ul>
             </div>
-          ) : (
-            <div className="mt-6 flex items-center gap-2 font-heading text-sm font-semibold text-[#1a1640] dark:text-[#f6dc8e]">
-              <Check size={18} aria-hidden="true" />
-              {t(lang, "bilan.allMastered")}
-            </div>
           )}
 
           <div className="mt-6 flex justify-center">
-            {nextSceneHref ? (
+            {savedWordsCount > 0 ? (
               <Link
-                href={nextSceneHref}
+                href={trainHref}
                 className="font-heading flex min-h-[56px] items-center justify-center rounded-[18px] bg-[linear-gradient(180deg,#5a55e6,#3b36c4)] px-8 text-sm font-bold text-white shadow-sm transition-opacity hover:opacity-90"
               >
-                {t(lang, "bilan.nextScene")}
+                {t(lang, "bilan.trainButton")}
               </Link>
             ) : (
-              <Link
-                href={`/courses/${productId}`}
-                className="font-heading flex min-h-[56px] items-center justify-center rounded-[18px] border-[1.5px] border-[#d9b765] bg-white px-8 text-sm font-bold text-[#1a1640] shadow-sm transition-colors hover:bg-[#fdf8ea] dark:border-[#f3d98b] dark:bg-transparent dark:text-[#f6dc8e] dark:hover:bg-[rgba(243,217,139,0.08)]"
-              >
-                {t(lang, "bilan.backToCourse")}
-              </Link>
+              <p className="max-w-sm text-center text-sm text-[#55546b] dark:text-[#b8b6d9]">
+                {t(lang, "bilan.trainHint")}
+              </p>
             )}
           </div>
         </div>
@@ -153,11 +154,13 @@ export function BilanCard({
   );
 }
 
-function BilanTile({ label, value }: { label: string; value: string }) {
+function BilanStatCard({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border-[1.5px] border-[#e4cf94] bg-white px-3 py-3 text-center dark:border-[rgba(243,217,139,0.3)] dark:bg-[rgba(255,255,255,0.06)]">
-      <p className="font-heading text-xl font-bold text-[#1a1640] dark:text-white">{value}</p>
-      <p className="mt-0.5 text-xs text-[#55546b] dark:text-[#b8b6d9]">{label}</p>
+    <div className="bilan-stat-card glass-block-panel">
+      <p className="font-heading text-xl font-bold leading-none text-[#1a1640] dark:text-white sm:text-2xl">
+        {children}
+      </p>
+      <span className="bilan-stat-pill">{label}</span>
     </div>
   );
 }

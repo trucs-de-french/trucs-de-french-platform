@@ -50,6 +50,17 @@ export function parseTrainingLimitParam(raw: string | null | undefined): Trainin
   return (TRAINING_LIMITS as readonly (number | "all")[]).includes(n) ? (n as TrainingLimit) : "all";
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Задача "train words saved from this scene" (BILAN, кнопка "Тренувати
+// слова") — опційний sceneId-фільтр на тренування, що проходить через той
+// самий query-string шлях, що filter/category/limit/types вище: невідоме/
+// невалідне значення тихо падає до undefined ("без фільтра", той самий
+// принцип, що решта parseTraining*Param), не помилка.
+export function parseTrainingSourceIdParam(raw: string | null | undefined): string | undefined {
+  return raw && UUID_RE.test(raw) ? raw : undefined;
+}
+
 // "types" — той самий канонічний QuestionType-словник, що buildSession
 // (word-training-session.ts) сам використовує, тож setup-перемикачі,
 // query-параметр і сесія завжди говорять ОДНОЮ мовою; легасі-назви
