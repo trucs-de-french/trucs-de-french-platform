@@ -4059,27 +4059,24 @@ button, input, textarea, select, label, nav, aside {
    завжди той самий, задача явно каже "the indigo header card itself
    stays as is"), тонка золота рамка (1px, 0.5px на Retina — той самий
    hairline-паттерн проєкту).
-   Задача-фікс "icon sits on its own line, capsule is a big oval" —
-   корінь: .bilan-hint-capsule раніше був inline-flex із ДВОМА flex-
-   дітьми (іконка-svg, span тексту) і flex-wrap:wrap — коли вузька
-   текстова колонка (поруч із кубком) не вміщала обидва, WRAP ставався
-   МІЖ flex-дітьми (іконка — свій рядок, увесь текст — другий), а не
-   всередині самого тексту; малий inline-flex на два рядки з border-
-   radius:999px і давав той самий "великий овал". Фікс — display:block
-   на звичайному document-flow (не flex): іконка тепер inline-block
-   усередині ТОГО Ж абзацу, що текст (margin-right замість flex gap),
-   тож перенос, якщо станеться, рве звичайний рядок ПІСЛЯ іконки, не
-   між іконкою й текстом ("icon stays beside the text" — рівно це).
-   width:100% — JSX (bilan-card.tsx) тепер рендерить капсулу ОКРЕМИМ
-   рядком під усім вердикт+кубок-рядком (full hero width, задача), не
-   всередині вузької текстової колонки, тож їй рідко й доведеться
-   переноситись узагалі. border-radius менший <400px — та сама логіка,
-   що .bilan-stat-pill нижче (не можемо виявити факт переносу чистим
-   CSS, тож той самий евристичний брейкпоінт: вузько — ймовірно
-   перенесеться, менший радіус читається природніше на 2+ рядках). */
+   Задача-фікс "icon sits on its own line, capsule is a big oval" (друга
+   ітерація скасована задачею-фіксом "became a full-width bar after
+   70e6225") — корінь ОБОХ багів один: .bilan-hint-capsule мав
+   display:flex (versія 1) чи display:block + width:100% (версія 70e6225)
+   замість display:inline-block. Фікс — inline-block: ширина = ширина
+   вмісту (задача "fits its content, never stretched"), не 100% колонки
+   чи рядка. Іконка лишається inline-block УСЕРЕДИНІ ТОГО Ж абзацу, що
+   текст (margin-right, не flex-gap) — перенос, якщо станеться, рве
+   звичайний рядок ПІСЛЯ іконки, не між іконкою й текстом ("icon stays
+   in line with the text" — та сама вимога, що й раніше). Капсула тепер
+   знову ВСЕРЕДИНІ текстової колонки (сиблінг h2, bilan-card.tsx), не
+   окремим рядком під усім хедером — border-radius менший <400px — та
+   сама логіка, що .bilan-stat-pill нижче (не можемо виявити факт
+   переносу чистим CSS, тож той самий евристичний брейкпоінт: вузько —
+   ймовірно перенесеться, менший радіус читається природніше на 2+
+   рядках). */
 .bilan-hint-capsule {
-  display: block;
-  width: 100%;
+  display: inline-block;
   max-width: 100%;
   padding: 6px 14px;
   border-radius: 999px;
@@ -4167,6 +4164,18 @@ button, input, textarea, select, label, nav, aside {
   justify-content: center;
   gap: 8px;
   text-align: center;
+  /* Задача-фікс "shadow too heavy" — .glass-block-panel (база, вище)
+     задає box-shadow:var(--glass-panel-shadow) (питальна панель вправи:
+     0 10px 30px rgba(0,0,0,.3) світла / 0 6px 24px rgba(0,0,0,.35)
+     темна — зроблено для великої панелі, завелике для маленької
+     статкартки). Один м'який, ОДНАКОВИЙ в обох темах, літерал тут —
+     .bilan-stat-card.glass-block-panel (два класи) має вищу
+     специфічність за голий .glass-block-panel (один клас), тож
+     перебиває var() без потреби у .dark/.light парі. Лише статкартки
+     (не .bilan-word-card — задача явно каже "do not change shadows of
+     other cards that share those classes", тінь "Mots à revoir" карток
+     лишається тією ж var(--glass-panel-shadow)). */
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 .bilan-word-card.glass-block-panel {
   padding: 10px 14px;
