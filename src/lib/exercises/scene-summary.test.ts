@@ -1,7 +1,8 @@
 // Немає тестового фреймворку в проєкті (package.json) — простий assert-
 // скрипт, той самий принцип, що format-reveal-answer.test.ts.
 // Запуск вручну: npx tsx src/lib/exercises/scene-summary.test.ts
-import { pointsToNextVerdict, BILAN_VERDICT_THRESHOLDS } from "./scene-summary";
+import { pointsToNextVerdict, buildSceneSummary, BILAN_VERDICT_THRESHOLDS } from "./scene-summary";
+import type { SceneSummaryTaskInput } from "./scene-summary";
 
 let failures = 0;
 function assert(condition: boolean, label: string) {
@@ -75,6 +76,54 @@ assert(pointsToNextVerdict(0, 0) === null, "0/0 has no hint");
 // Жоден label порогу не лишився без обробки "без !" (сам масив порогів не
 // зламаний випадково під час редизайну).
 assert(BILAN_VERDICT_THRESHOLDS.length === 4, "4 thresholds");
+
+// Задача-фікс "16 проти 16,5" — МЕХАНІЗМ бага: computeTaskBest's fallback
+// (best_score/score — ЦІЛИЙ відсоток, помножений назад на pointsPossible)
+// дає довільний дробовий хвіст для завдань, чий pointsPossible не ділиться
+// рівно (напр. 282.5*0.44=124.3 чи будь-яке pointsPossible, не кратне 4,
+// з непарним percent) — показаний earned ("124", formatScoreLocalized
+// округлює до 0.5) і СИРА сума можуть розійтись. Нижче — те САМЕ
+// розходження, що в репорті (сире 123.83 проти показаних 124), напряму на
+// pointsToNextVerdict: до фіксу buildSceneSummary викликачі передавали
+// сире значення (16,5); після фіксу вони отримують лише вже округлене
+// summary.pointsEarned (124 -> 16) — обидва виклики тут навмисно
+// документують ЦЮ різницю, не випадковість.
+{
+  const raw = pointsToNextVerdict(123.83, 282.5);
+  assert(raw?.points === 16.5, `raw (unrounded) 123.83/282.5 -> 16.5 (the bug), got ${raw?.points}`);
+
+  const rounded = pointsToNextVerdict(124, 282.5);
+  assert(rounded?.points === 16, `rounded (displayed) 124/282.5 -> 16 (the fix), got ${rounded?.points}`);
+}
+
+// Задача-фікс, п.4 — buildSceneSummary сам округлює earned/possible до
+// найближчих 0.5 РАЗ, а не лишає виклик-сайтам (pointsToNextVerdict,
+// formatScoreLocalized) кожному округлювати ОКРЕМО (саме це раніше
+// розходилось). true_false без block_progress (прогрес створено до
+// міграції 0063, чи ще не рахувала найкращу спробу по блоках) бере
+// bestPercent/100*pointsPossible — непарний pointsPossible (37) з
+// непарним percent (55%) дає 20.35, якраз НЕ кратне 0.5: реальний кейс
+// "дробовий earned", не вигаданий.
+{
+  const tasks: SceneSummaryTaskInput[] = [
+    {
+      taskId: "t1",
+      taskType: "true_false",
+      config: { statements: [{ statement: "x", isTrue: true, points: 37 }] },
+      progress: { score: null, bestScore: 55, blockProgress: null },
+    },
+  ];
+  const summary = buildSceneSummary(tasks);
+  assert(summary !== null, "fractional-earned task still produces a summary");
+  assert(summary?.pointsPossible === 37, `pointsPossible stays 37, got ${summary?.pointsPossible}`);
+  // roundToHalf(20.35) = Math.round(40.7)/2 = 41/2 = 20.5 — a clean half-point.
+  assert(summary?.pointsEarned === 20.5, `fractional 20.35 rounds to 20.5, got ${summary?.pointsEarned}`);
+  assert(Number.isInteger((summary?.pointsEarned ?? 0) * 2), "pointsEarned is always a multiple of 0.5");
+  // percent computed from the ALREADY-rounded 20.5/37, not the raw 20.35/37
+  // (round(100*20.5/37)=round(55.4)=55 — same result here, but computed
+  // from the rounded value, consistent with what pointsToNextVerdict sees).
+  assert(summary?.percent === 55, `percent from the rounded value, got ${summary?.percent}`);
+}
 
 if (failures > 0) {
   console.error(`${failures} failure(s)`);

@@ -246,6 +246,32 @@ export function bilanVerdict(percent: number): string {
   return BILAN_VERDICT_THRESHOLDS[BILAN_VERDICT_THRESHOLDS.length - 1].label;
 }
 
+// Найближче кратне 0.5 — ТА САМА формула, що roundToHalf (format-points.ts)
+// і pluralizePoints (pluralize-points.ts); навмисна КОПІЯ, не імпорт — цей
+// файл чистий (без React/Supabase/i18n), а format-points.ts тягне t()/
+// plural()/pluralizePoints. "Знайти причину 16 проти 16,5" (задача-фікс):
+// computeTaskBest має ДВА шляхи підрахунку pointsEarned одного завдання —
+// block_progress (точні бали) і, для рядків прогресу СТАРІШИХ за міграцію
+// 0063 (чи де block_progress порожній), fallback best_score/score —
+// ЦІЛИЙ відсоток (0-100), перемножений назад на pointsPossible: `pointsPossible
+// * bestPercent / 100` (scene-summary.ts, computeTaskBest). Для
+// pointsPossible, що не ділиться рівно на 100/4 (типові "непарні" суми
+// балів із кількох vocab-пунктів), це дає ДОВІЛЬНИЙ дробовий хвіст —
+// напр. pointsPossible=37, bestPercent=55 -> 20.35, НЕ кратне 0.5. Сума
+// кількох таких завдань (buildSceneSummary) і дає "сирі" 123.8-подібні
+// earned, які formatScoreLocalized (ЛИШЕ для показу) округлює до
+// найближчих 0.5 і показує як "124" — але pointsToNextVerdict раніше
+// рахував N від ЦЬОГО СИРОГО 123.8, не від показаних "124", звідки й
+// розбіжність "16 проти 16,5" (задача). Фікс — округлити ОБИДВІ суми до
+// 0.5 ОДИН РАЗ тут, у buildSceneSummary, і звідти й percent/вердикт, і
+// pointsEarned/pointsPossible у поверненому SceneSummary (те, що
+// показує formatScoreLocalized) — ОДНЕ і те саме округлене число всюди,
+// а не повторне (і, як тут, по-різному застосоване) округлення в кожного
+// викликача окремо.
+function roundToHalf(value: number): number {
+  return Math.round(value * 2) / 2;
+}
+
 // null — "не рендерити BILAN взагалі" (задача, крок 3): або в сцені немає
 // жодного завдання з балами (possible<=0), або студент іще нічого не здавав
 // (жодного progress-рядка серед гардованих завдань).
@@ -261,11 +287,17 @@ export function buildSceneSummary(tasks: SceneSummaryTaskInput[]): SceneSummary 
     return { pointsPossible, pointsEarned, attempted };
   });
 
-  const pointsPossible = computed.reduce((sum, t) => sum + t.pointsPossible, 0);
-  const pointsEarned = computed.reduce((sum, t) => sum + t.pointsEarned, 0);
+  const rawPointsPossible = computed.reduce((sum, t) => sum + t.pointsPossible, 0);
+  const rawPointsEarned = computed.reduce((sum, t) => sum + t.pointsEarned, 0);
   const anyAttempted = computed.some((t) => t.attempted);
 
-  if (pointsPossible <= 0 || !anyAttempted) return null;
+  if (rawPointsPossible <= 0 || !anyAttempted) return null;
+
+  // Округлено ОДИН РАЗ тут (коментар roundToHalf вище) — percent/вердикт
+  // і pointsToNextVerdict (bilan-card.tsx, отримує саме ЦІ поля) рахують
+  // від ТОГО САМОГО числа, яке потім показує formatScoreLocalized.
+  const pointsEarned = roundToHalf(rawPointsEarned);
+  const pointsPossible = roundToHalf(rawPointsPossible);
 
   const percent = Math.round((100 * pointsEarned) / pointsPossible);
   const allAttempted = computed.every((t) => t.attempted);

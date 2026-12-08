@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { Trophy } from "lucide-react";
+import { Trophy, TrendingUp } from "lucide-react";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { t } from "@/lib/i18n/t";
 import { frenchNbsp } from "@/lib/text/french-typography";
-import { formatPointsLocalized, formatScoreLocalized, formatPointsCountLocalized } from "@/lib/exercises/format-points";
+import { formatScoreLocalized, formatPointsCountLocalized } from "@/lib/exercises/format-points";
 import { bilanVerdict, pointsToNextVerdict, type SceneSummary } from "@/lib/exercises/scene-summary";
 import { SectionHeaderBar } from "@/components/scene-header-bar";
 import { SavedWordsCount } from "@/components/dictionary/saved-words-count";
 import type { ReviewWord } from "@/lib/cabinet/saved-words.server";
+import { BilanTrainCta } from "./bilan-train-cta";
 
 // Новий сценовий підсумок (BILAN) — НЕ замінює "Підсумок завдання"
 // (TaskSummaryCard, block-navigation.tsx): цей блок рахує ЦІЛУ сцену, той —
@@ -58,7 +58,6 @@ export function BilanCard({
 }) {
   const verdict = frenchNbsp(bilanVerdict(summary.percent));
   const statusLabel = summary.allAttempted ? t(lang, "bilan.sceneCompleted") : t(lang, "bilan.sceneInProgress");
-  const pointsLine = formatPointsLocalized(summary.pointsEarned, summary.pointsPossible, lang);
   const hint = pointsToNextVerdict(summary.pointsEarned, summary.pointsPossible);
 
   const trainHref = `/cabinet/dictionary/train?sourceId=${sceneId}`;
@@ -86,15 +85,19 @@ export function BilanCard({
             >
               {verdict}
             </h2>
-            <p className="mt-1 text-sm text-white/90 sm:text-base">
-              {pointsLine}
-              {hint && (
-                <>
-                  {" "}
-                  · {t(lang, "bilan.pointsToNext", { points: formatPointsCountLocalized(hint.points, lang), label: hint.labelNoBang })}
-                </>
-              )}
-            </p>
+            {/* Задача "no hint at the top grade" — hint===null там (pointsToNextVerdict,
+                scene-summary.ts), капсула просто не рендериться, жодного порожнього
+                місця (margin-top лежить НА капсулі, не на обгортці вище). */}
+            {hint && (
+              <div className="bilan-hint-capsule mt-2">
+                <TrendingUp size={14} aria-hidden="true" />
+                <span>
+                  {t(lang, "bilan.pointsToNextPrefix")}
+                  <span className="bilan-hint-points">{formatPointsCountLocalized(hint.points, lang)}</span>
+                  {t(lang, "bilan.pointsToNextSuffix", { label: hint.labelNoBang })}
+                </span>
+              </div>
+            )}
           </div>
 
           <div
@@ -135,18 +138,7 @@ export function BilanCard({
           )}
 
           <div className="mt-6 flex justify-center">
-            {savedWordsCount > 0 ? (
-              <Link
-                href={trainHref}
-                className="font-heading flex min-h-[56px] items-center justify-center rounded-[18px] bg-[linear-gradient(180deg,#5a55e6,#3b36c4)] px-8 text-sm font-bold text-white shadow-sm transition-opacity hover:opacity-90"
-              >
-                {t(lang, "bilan.trainButton")}
-              </Link>
-            ) : (
-              <p className="max-w-sm text-center text-sm text-[#55546b] dark:text-[#b8b6d9]">
-                {t(lang, "bilan.trainHint")}
-              </p>
-            )}
+            <BilanTrainCta lang={lang} trainHref={trainHref} fallbackCount={savedWordsCount} />
           </div>
         </div>
       </div>

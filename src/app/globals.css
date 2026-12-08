@@ -4025,26 +4025,72 @@ button, input, textarea, select, label, nav, aside {
   padding: 22px 24px 24px;
   color: var(--glass-text);
 }
+/* BILAN-редизайн, капсула-підказка "Ще N балів до «Bien»" під вердиктом
+   (bilan-card.tsx) — ОДНАКОВА в обох темах сайту (задача: "Same look in
+   both themes, since the hero is indigo in both"), тож без .dark/.light
+   пар узагалі: напівпрозорий темний indigo-вош ПОВЕРХ градієнта хедера
+   (rgba(20,16,56,.35) — темніший за БУДЬ-яку точку градієнта
+   #2f2c6b->#4b46da під ним, незалежно від теми сайту, бо градієнт сам
+   завжди той самий, задача явно каже "the indigo header card itself
+   stays as is"), тонка золота рамка (1px, 0.5px на Retina — той самий
+   hairline-паттерн проєкту). flex-wrap — "fits on 360px, wrapping inside
+   if needed": замість fixed nowrap, текст сам переноситься, капсула й
+   далі rounded-full (задача не просить менший радіус тут на відміну від
+   статкартки-пілюлі нижче). */
+.bilan-hint-capsule {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 16, 56, 0.35);
+  border: 1px solid rgba(217, 183, 101, 0.6);
+  color: #fff;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .bilan-hint-capsule {
+    border-width: 0.5px;
+  }
+}
+.bilan-hint-capsule svg {
+  color: var(--cabinet-gold, #d9b765);
+  flex-shrink: 0;
+}
+.bilan-hint-points {
+  font-weight: 700;
+  color: var(--cabinet-gold, #d9b765);
+}
+
 /* BILAN-редизайн (сценовий підсумок, bilan-card.tsx) — статкартки
    ("Бали"/"Слова сцени"/"У моєму словнику") і картки "Mots à revoir"
-   отримують клас .glass-block-panel НАПРЯМУ (та сама картка, що панель
-   самої вправи, EXERCISE_STACK/GlassBlock) — задача явно просить "dark
-   theme: card background and border exactly like the exercise question
-   cards... reuse the same tokens or classes": жодних нових --glass-*
-   значень тут не вводиться, лише той самий клас, тож temні/світлі-system
-   варіанти (.dark/.light/@media вище) підхоплюються автоматично. Два
-   додаткові класи (.bilan-stat-card/.bilan-word-card) МАЮТЬ ПО ДВА класи
-   в селекторі нижче (вища специфічність за голий .glass-block-panel, 1
-   клас) — лише так padding/border-radius тут можуть перебити 22px/24px/
-   16px базової панелі вправи (той самий Tailwind-vs-unlayered принцип,
-   що решта globals.css: new-клас+.glass-block-panel — компаунд-селектор,
-   не Tailwind-утиліта, тож виграє без !important, незалежно від порядку
-   у файлі). Світла тема — задача прямо каже "white cards" (не
-   напівпрозорий крем .light .glass-block-panel дає вправам), тож
-   background/border-color тут явно hardcoded (ТОЙ САМИЙ #e4cf94, що вже
-   мали старі BilanTile-картки) — border-WIDTH (1.5px) і далі читається з
-   --glass-panel-border-width (.light .glass-block-panel, globals.css),
-   не перезаписаний тут навмисно: той-таки токен для обох класів. */
+   лишають клас .glass-block-panel ЛИШЕ заради color:var(--glass-text)
+   (правильний колір тексту під тему) і базового padding/radius, який
+   нижче перебитий. Задача-фікс "не ПАНЕЛЬ вправи, а картка ПИТАННЯ
+   всередині неї" (напр. .glass-item-card, нумеровані рядки open-answer-
+   check.tsx "Qui suis-je ?") уточнила: та картка темної теми НЕ читає
+   --glass-panel-*, вона читає --glass-item-bg/--glass-item-border/
+   --glass-item-border-width (.glass-item-card, globals.css), які на
+   .dark .glass-block-panel самі лише АЛІАСяться на --card-bg/--card-
+   border/--card-border-width (:root.dark, globals.css, ~рядок 256) — тож
+   тут іде НАПРЯМУ до цих коренних токенів, без зайвого рівня псевдонімів:
+   --card-bg = rgba(120,150,235,.15) (той самий "синюватий" фон, що й
+   бачив власник), --card-border = var(--lavender-card) = rgba(130,160,
+   240,.42) (світло-синя рамка), --card-border-width = 1.5px — РІВНО ті ж
+   три значення, що .glass-item-card резолвить на сторінці сцени. Два
+   додаткові класи (.bilan-stat-card/.bilan-word-card) МАЮТЬ ПО ДВА-ТРИ
+   класи в кожному селекторі нижче (вища специфічність за голий
+   .glass-block-panel, 1 клас, і за .dark .glass-block-panel, 2 класи) —
+   лише так це тут перебиває і padding/radius базової панелі вправи
+   (22px/24px/16px), і її --glass-panel-bg/border (той самий Tailwind-
+   vs-unlayered принцип, що решта globals.css: власний клас+.glass-
+   block-panel — компаунд-селектор, не Tailwind-утиліта, тож виграє без
+   !important, незалежно від порядку у файлі). Світла тема — БЕЗ ЗМІН
+   (задача "Light theme stays as now"): той самий явний hardcoded білий+
+   #e4cf94, що вже був. */
 .bilan-stat-card.glass-block-panel,
 .bilan-word-card.glass-block-panel {
   border-radius: 16px;
@@ -4060,6 +4106,20 @@ button, input, textarea, select, label, nav, aside {
 }
 .bilan-word-card.glass-block-panel {
   padding: 10px 14px;
+}
+.dark .bilan-stat-card.glass-block-panel,
+.dark .bilan-word-card.glass-block-panel {
+  background: var(--card-bg);
+  border-color: var(--card-border);
+  border-width: var(--card-border-width);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .bilan-stat-card.glass-block-panel,
+  :root:not(.light) .bilan-word-card.glass-block-panel {
+    background: var(--card-bg);
+    border-color: var(--card-border);
+    border-width: var(--card-border-width);
+  }
 }
 .light .bilan-stat-card.glass-block-panel,
 .light .bilan-word-card.glass-block-panel {
