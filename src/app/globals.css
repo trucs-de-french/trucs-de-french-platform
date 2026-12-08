@@ -4025,6 +4025,31 @@ button, input, textarea, select, label, nav, aside {
   padding: 22px 24px 24px;
   color: var(--glass-text);
 }
+/* Вердикт BILAN (h2, bilan-card.tsx) — задача-фікс "À retravailler
+   breaks into À / retravailler on phone": .text-[32px] фіксований раніше
+   не лишав досить місця для 14-символьного "À retravailler" поруч із
+   кубком на 360px. Fluid clamp (22px..32px, 6.5vw) + white-space:nowrap
+   (жодного переносу всередині самого вердикту, включно з "!" — frenchNbsp
+   уже ставить нерозривний пробіл перед ним, nowrap тут лише гарантує, що
+   й решта рядка не розірветься десь-інде) — рахунок під НАЙДОВЩИЙ
+   вердикт при зменшеному до ~80px кубку (bilan-card.tsx): на 360px
+   6.5vw=23.4px, з запасом нижче математичного максимуму (~28px для
+   "À retravailler" у залишку ширини після кубка/padding/gap). 44px на
+   sm+ — РІВНО те саме значення, що раніше, "Desktop unchanged"; Tailwind-
+   утиліта sm:text-[44px] прибрана з JSX навмисно (clamp тут — unlayered
+   CSS, перебив би sm:-утиліту й НИЖЧЕ 640px, якби лишилась лише
+   напівдорога заміна, той самий Tailwind-vs-unlayered принцип, що решта
+   файлу) — тепер розмір ПОВНІСТЮ в цьому класі, на обох брейкпоінтах. */
+.bilan-verdict {
+  font-size: clamp(22px, 6.5vw, 32px);
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .bilan-verdict {
+    font-size: 44px;
+  }
+}
+
 /* BILAN-редизайн, капсула-підказка "Ще N балів до «Bien»" під вердиктом
    (bilan-card.tsx) — ОДНАКОВА в обох темах сайту (задача: "Same look in
    both themes, since the hero is indigo in both"), тож без .dark/.light
@@ -4033,16 +4058,29 @@ button, input, textarea, select, label, nav, aside {
    #2f2c6b->#4b46da під ним, незалежно від теми сайту, бо градієнт сам
    завжди той самий, задача явно каже "the indigo header card itself
    stays as is"), тонка золота рамка (1px, 0.5px на Retina — той самий
-   hairline-паттерн проєкту). flex-wrap — "fits on 360px, wrapping inside
-   if needed": замість fixed nowrap, текст сам переноситься, капсула й
-   далі rounded-full (задача не просить менший радіус тут на відміну від
-   статкартки-пілюлі нижче). */
+   hairline-паттерн проєкту).
+   Задача-фікс "icon sits on its own line, capsule is a big oval" —
+   корінь: .bilan-hint-capsule раніше був inline-flex із ДВОМА flex-
+   дітьми (іконка-svg, span тексту) і flex-wrap:wrap — коли вузька
+   текстова колонка (поруч із кубком) не вміщала обидва, WRAP ставався
+   МІЖ flex-дітьми (іконка — свій рядок, увесь текст — другий), а не
+   всередині самого тексту; малий inline-flex на два рядки з border-
+   radius:999px і давав той самий "великий овал". Фікс — display:block
+   на звичайному document-flow (не flex): іконка тепер inline-block
+   усередині ТОГО Ж абзацу, що текст (margin-right замість flex gap),
+   тож перенос, якщо станеться, рве звичайний рядок ПІСЛЯ іконки, не
+   між іконкою й текстом ("icon stays beside the text" — рівно це).
+   width:100% — JSX (bilan-card.tsx) тепер рендерить капсулу ОКРЕМИМ
+   рядком під усім вердикт+кубок-рядком (full hero width, задача), не
+   всередині вузької текстової колонки, тож їй рідко й доведеться
+   переноситись узагалі. border-radius менший <400px — та сама логіка,
+   що .bilan-stat-pill нижче (не можемо виявити факт переносу чистим
+   CSS, тож той самий евристичний брейкпоінт: вузько — ймовірно
+   перенесеться, менший радіус читається природніше на 2+ рядках). */
 .bilan-hint-capsule {
-  display: inline-flex;
+  display: block;
+  width: 100%;
   max-width: 100%;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
   padding: 6px 14px;
   border-radius: 999px;
   background: rgba(20, 16, 56, 0.35);
@@ -4056,9 +4094,16 @@ button, input, textarea, select, label, nav, aside {
     border-width: 0.5px;
   }
 }
+@media (max-width: 400px) {
+  .bilan-hint-capsule {
+    border-radius: 14px;
+  }
+}
 .bilan-hint-capsule svg {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 6px;
   color: var(--cabinet-gold, #d9b765);
-  flex-shrink: 0;
 }
 .bilan-hint-points {
   font-weight: 700;
@@ -4125,6 +4170,38 @@ button, input, textarea, select, label, nav, aside {
 }
 .bilan-word-card.glass-block-panel {
   padding: 10px 14px;
+}
+
+/* Задача-фікс "12,5/26,5 overflows its card" — колонка "Бали" трохи
+   ширша за решту двох (1.3fr проти 1fr/1fr): той самий grid-template-
+   columns перебиває Tailwind-утиліту grid-cols-3 на тому самому елементі
+   (unlayered CSS vs Tailwind, звичний принцип цього файлу) — grid-cols-3
+   лишається в JSX лише як fallback-семантика, не бере участі в розкладці.
+   Grid stretch (дефолтний align-items:stretch рядка) сам тримає три
+   картки однакової висоти (задача "cards keep equal height") — нічого
+   додаткового не потрібно, навіть коли "Бали" тепер двохрядкові на
+   телефоні (bilan-card.tsx, <br className="sm:hidden"> між earned і
+   possible). */
+.bilan-stats-grid {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* Число статкартки — fluid clamp на телефоні (задача "smaller fluid
+   number size on phone"): найдовші реальні значення ("1000,5/1250,5",
+   13 символів) розбиті на ДВА рядки в JSX (bilan-card.tsx), тож це
+   clamp — запасний шар контрасту/безпеки, не єдиний захист від
+   переповнення. 24px на sm+ — те саме значення, що раніше (text-2xl),
+   1 (leading-none); 1.15 на телефоні — трохи повітря між двома рядками
+   earned/possible, не "дотикаються". */
+.bilan-stat-number {
+  font-size: clamp(16px, 5vw, 20px);
+  line-height: 1.15;
+}
+@media (min-width: 640px) {
+  .bilan-stat-number {
+    font-size: 24px;
+    line-height: 1;
+  }
 }
 .dark .bilan-stat-card.glass-block-panel,
 .dark .bilan-word-card.glass-block-panel {

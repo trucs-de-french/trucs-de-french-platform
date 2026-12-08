@@ -446,7 +446,7 @@ export const uk = {
   "bilan.pointsToNextSuffix": " до «{label}»",
   "bilan.reviewTitle": "Mots à revoir",
   "bilan.trainButton": "Тренувати слова",
-  "bilan.trainHint": "Натисніть на слово в субтитрах, щоб додати його до словника — одразу з перекладом.",
+  "bilan.trainHint": "Натисніть на слово в субтитрах, щоб додати його до словника одразу з перекладом.",
 
   "cabinet.nav.home": "Головна",
   "cabinet.nav.library": "Моя бібліотека",
