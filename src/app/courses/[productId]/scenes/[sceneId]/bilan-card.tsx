@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import { Trophy, TrendingUp } from "lucide-react";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { t } from "@/lib/i18n/t";
 import { frenchNbsp } from "@/lib/text/french-typography";
 import { formatScoreLocalized, formatPointsCountLocalized } from "@/lib/exercises/format-points";
-import { bilanVerdict, pointsToNextVerdict, type SceneSummary } from "@/lib/exercises/scene-summary";
+import { bilanVerdict, bilanTrophyImage, pointsToNextVerdict, type SceneSummary } from "@/lib/exercises/scene-summary";
 import { SectionHeaderBar } from "@/components/scene-header-bar";
 import { SavedWordsCount } from "@/components/dictionary/saved-words-count";
 import type { ReviewWord } from "@/lib/cabinet/saved-words.server";
@@ -59,6 +60,7 @@ export function BilanCard({
   const verdict = frenchNbsp(bilanVerdict(summary.percent));
   const statusLabel = summary.allAttempted ? t(lang, "bilan.sceneCompleted") : t(lang, "bilan.sceneInProgress");
   const hint = pointsToNextVerdict(summary.pointsEarned, summary.pointsPossible);
+  const trophyImage = bilanTrophyImage(summary.percent);
 
   const trainHref = `/cabinet/dictionary/train?sourceId=${sceneId}`;
 
@@ -100,12 +102,27 @@ export function BilanCard({
             )}
           </div>
 
-          <div
-            aria-hidden="true"
-            className="relative z-10 flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-[3px] border-[#fdf8ea] bg-[linear-gradient(135deg,#f3dc96,#d9b765)] sm:h-[112px] sm:w-[112px]"
-          >
-            <Trophy size={40} className="text-[#2f2c6b]" />
-          </div>
+          {/* Задача-редизайн "trophy image" — замінила золотий круг+іконку
+              Trophy на картинку кубка, що відповідає ПОТОЧНОМУ вердикту
+              (bilanTrophyImage, той самий масив/прохід, що bilanVerdict,
+              scene-summary.ts — не друга копія 90/70/50/0). Декоративна
+              (alt=""), фіксовані width/height (92 телефон / 140 sm+, задача:
+              "fixed width and height to avoid layout shift"), завантажує
+              ЛИШЕ один файл (той, що відповідає вердикту — не всі чотири
+              одночасно, задача "load only the one that is shown"). Жодного
+              кола/рамки/фону навколо (задача "No circle, border or
+              background behind the image") — vertical-center успадкований
+              від items-center батьківського flex-рядка, той самий, що мав
+              старий круг. Однакова в обох темах (задача) — next/image
+              (локальний файл під /public, remotePatterns не потрібні),
+              без dark:-варіанту. */}
+          <Image
+            src={`/trophies/${trophyImage}.webp`}
+            alt=""
+            width={140}
+            height={140}
+            className="relative z-10 h-[92px] w-[92px] shrink-0 sm:h-[140px] sm:w-[140px]"
+          />
         </div>
 
         {/* Тіло — панельний фон проєкту (світла/темна тема): три статкартки,

@@ -226,12 +226,16 @@ export const BILAN_REDO_THRESHOLD_PERCENT = 70;
 
 // Межі verdict-у — ЄДИНЕ місце для порогів (задача просить саме це), легко
 // змінити. Перевіряються згори вниз, перший, що підходить (percent >= min),
-// виграє — порядок елементів масиву важливий.
+// виграє — порядок елементів масиву важливий. trophy — ім'я файла
+// /public/trophies/<trophy>.webp (задача "map by the verdict thresholds
+// already used… not by a second copy of the numbers": один масив, одне
+// джерело правди і для тексту вердикту, і для картинки кубка — жодних
+// власних percent-меж десь іще).
 export const BILAN_VERDICT_THRESHOLDS = [
-  { min: 90, label: "Excellent !" },
-  { min: BILAN_REDO_THRESHOLD_PERCENT, label: "Très bien !" },
-  { min: 50, label: "Bien" },
-  { min: 0, label: "À retravailler" },
+  { min: 90, label: "Excellent !", trophy: "excellent" },
+  { min: BILAN_REDO_THRESHOLD_PERCENT, label: "Très bien !", trophy: "tres-bien" },
+  { min: 50, label: "Bien", trophy: "bien" },
+  { min: 0, label: "À retravailler", trophy: "a-retravailler" },
 ] as const;
 
 // Вердикт — ЗАВЖДИ французькою (задача: "verdict ALWAYS French, never
@@ -244,6 +248,15 @@ export function bilanVerdict(percent: number): string {
     if (percent >= threshold.min) return threshold.label;
   }
   return BILAN_VERDICT_THRESHOLDS[BILAN_VERDICT_THRESHOLDS.length - 1].label;
+}
+
+// Ім'я файла кубка для поточного вердикту — ТОЙ САМИЙ прохід по ТОМУ
+// САМОМУ масиву, що bilanVerdict вище (не друга копія порогів 90/70/50/0).
+export function bilanTrophyImage(percent: number): string {
+  for (const threshold of BILAN_VERDICT_THRESHOLDS) {
+    if (percent >= threshold.min) return threshold.trophy;
+  }
+  return BILAN_VERDICT_THRESHOLDS[BILAN_VERDICT_THRESHOLDS.length - 1].trophy;
 }
 
 // Найближче кратне 0.5 — ТА САМА формула, що roundToHalf (format-points.ts)
