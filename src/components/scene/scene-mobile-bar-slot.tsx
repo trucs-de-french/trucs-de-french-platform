@@ -152,7 +152,7 @@ export function SceneMobileBarSlot({ lang }: { lang: UiLang }) {
 
   return (
     <div className={`scene-mobile-bar-slot scene-cabinet-surface ${hidden ? "scene-mobile-bar-slot--hidden" : ""}`}>
-      <CabinetMobileTabBar lang={lang} activePathOverride="/cabinet/library" />
+      <CabinetMobileTabBar lang={lang} />
     </div>
   );
 }

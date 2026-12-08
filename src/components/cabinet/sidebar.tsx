@@ -32,7 +32,6 @@ export function CabinetSidebar({
   initialIsDark = null,
   onSignOut,
   persistCollapse = true,
-  activePathOverride,
 }: {
   lang: UiLang;
   isTeacher: boolean;
@@ -48,15 +47,13 @@ export function CabinetSidebar({
   // той самий кук — інакше відкриття/закриття рейки на сторінці сцени
   // тихо змінило би вигляд усього /cabinet для цього ж користувача.
   persistCollapse?: boolean;
-  // Сторінка сцени фільму — реальний pathname там /courses/[productId]/
-  // scenes/[sceneId], жоден пункт меню не збігається з ним за префіксом;
-  // синтетичний шлях ("/cabinet/library") підсвічує "Моя бібліотека" без
-  // зміни isNavItemActive.
-  activePathOverride?: string;
 }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
-  const realPathname = usePathname();
-  const pathname = activePathOverride ?? realPathname;
+  // Реальний pathname — на сторінці сцени фільму (/courses/[productId]/
+  // scenes/[sceneId]) жоден пункт меню не збігається з ним за префіксом,
+  // тож жоден пункт там НЕ підсвічується активним (задача "no active item
+  // on this page"), без потреби в синтетичному оверріді.
+  const pathname = usePathname();
 
   function toggle() {
     const next = !collapsed;

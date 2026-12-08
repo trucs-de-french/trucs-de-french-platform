@@ -6,20 +6,8 @@ import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { CABINET_MOBILE_TABS, isNavItemActive } from "./nav-items";
 
-export function CabinetMobileTabBar({
-  lang,
-  activePathOverride,
-}: {
-  lang: UiLang;
-  // Сторінка сцени фільму (scene-mobile-bar-slot.tsx) — реальний pathname
-  // там /courses/[productId]/scenes/[sceneId], жоден пункт меню не
-  // збігається з ним за префіксом; синтетичний шлях ("/cabinet/library")
-  // підсвічує "Бібліотека" без зміни isNavItemActive. Той самий механізм,
-  // що activePathOverride у sidebar.tsx.
-  activePathOverride?: string;
-}) {
-  const realPathname = usePathname();
-  const pathname = activePathOverride ?? realPathname;
+export function CabinetMobileTabBar({ lang }: { lang: UiLang }) {
+  const pathname = usePathname();
 
   return (
     <nav aria-label={t(lang, "cabinet.nav.home")} className="cabinet-bottom-bar">

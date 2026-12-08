@@ -1152,7 +1152,6 @@ export default async function ScenePage({
             initialIsDark={initialIsDark}
             onSignOut={signOut}
             persistCollapse={false}
-            activePathOverride="/cabinet/library"
           />
         </div>
       )}
