@@ -76,63 +76,104 @@ export function BilanCard({
         {/* Хедер — індиго-градієнт, завжди білий текст (не залежить від
             теми: і світла, і темна тема мають той самий градієнт тут, лише
             решта картки (тайли/фон) перемикається). */}
-        <div className="relative flex items-center justify-between gap-4 bg-[linear-gradient(135deg,#2f2c6b,#4b46da)] px-5 py-6 sm:px-7">
-          <div className="relative z-10 min-w-0">
-            <p className="font-heading text-xs font-semibold uppercase tracking-[0.14em] text-[#f3d98b]">
-              {statusLabel}
-            </p>
-            {/* .bilan-verdict (globals.css) — задача-фікс "À retravailler
-                breaks into two lines on phone": fluid clamp + white-space:
-                nowrap, 44px незмінно на sm+ ("Desktop unchanged"). */}
-            <h2 id="bilan-heading" className="font-heading bilan-verdict mt-1 font-bold leading-tight text-white">
-              {verdict}
-            </h2>
-            {/* Задача-фікс "capsule became a full-width bar" — назад
-                усередину лівої колонки (сиблінг h2), під вердиктом:
-                "fits its content" (.bilan-hint-capsule — inline-block,
-                globals.css), ліве вирівнювання успадковане від звичного
-                block-flow колонки. 8px (mt-2) мобільний відступ /
-                10px (sm:mt-[10px]) — задача дає різні значення для
-                <640px і 640px+. Колонка (цей div) лишається flex-
-                дитиною items-center батьківського рядка — вертикальне
-                центрування проти кубка (вищого за сам текст) не
-                потребує нічого додаткового. */}
-            {hint && (
-              <div className="bilan-hint-capsule mt-2 sm:mt-[10px]">
-                <TrendingUp size={14} aria-hidden="true" />
-                {t(lang, "bilan.pointsToNextPrefix")}
-                <span className="bilan-hint-points">{formatPointsCountLocalized(hint.points, lang)}</span>
-                {t(lang, "bilan.pointsToNextSuffix", { label: hint.labelNoBang })}
-              </div>
-            )}
+        <div className="relative flex flex-col gap-2 bg-[linear-gradient(135deg,#2f2c6b,#4b46da)] px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7">
+          {/* Задача-фікс "hint capsule must fit on ONE line on phone" —
+              sm:contents "розчиняє" цю обгортку на sm+ (640px+): текстова
+              колонка й кубок стають ПРЯМИМИ дітьми зовнішнього flex-рядка
+              (sm:flex-row items-center justify-between gap-4 вище) — РІВНО
+              той самий розклад, що й був (коміт a043aae), капсула-
+              підказка лишається ВСЕРЕДИНІ текстової колонки на sm+
+              (нижче, окремий рендер із sm:block). Нижче 640px ця
+              обгортка — звичайний flex-рядок (текст+кубок РАЗОМ, як і
+              завжди), лише ОДНА дитина зовнішнього flex-col — друга
+              дитина (телефонна капсула) рендериться СИБЛІНГОМ після
+              нього, тож отримує повну ширину хедера для переносу/
+              розміщення, а не вузьку колонку поруч із кубком. */}
+          <div className="flex items-center justify-between gap-4 sm:contents">
+            <div className="relative z-10 min-w-0">
+              <p className="font-heading text-xs font-semibold uppercase tracking-[0.14em] text-[#f3d98b]">
+                {statusLabel}
+              </p>
+              {/* .bilan-verdict (globals.css) — задача-фікс "À retravailler
+                  breaks into two lines on phone": fluid clamp + white-space:
+                  nowrap, 44px незмінно на sm+ ("Desktop unchanged"). Трохи
+                  менший мінімум/нахил clamp цього разу — кубок на телефоні
+                  побільшав (112px, задача), лівій колонці лишається менше
+                  місця. */}
+              <h2 id="bilan-heading" className="font-heading bilan-verdict mt-1 font-bold leading-tight text-white">
+                {verdict}
+              </h2>
+              {/* Капсула-підказка — варіант ДЛЯ sm+ (640px+), РІВНО той
+                  самий вигляд/позиція, що коміт a043aae: усередині
+                  колонки, під вердиктом, content-width (.bilan-hint-
+                  capsule, inline-block), 10px відступ. hidden sm:block —
+                  на телефоні цей рендер НЕ показаний узагалі (телефонна
+                  версія — окремим сиблінгом нижче, поза колонкою). */}
+              {hint && (
+                <div className="bilan-hint-capsule hidden sm:mt-[10px] sm:block">
+                  <TrendingUp size={14} aria-hidden="true" />
+                  {t(lang, "bilan.pointsToNextPrefix")}
+                  <span className="bilan-hint-points">{formatPointsCountLocalized(hint.points, lang)}</span>
+                  {t(lang, "bilan.pointsToNextSuffix", { label: hint.labelNoBang })}
+                </div>
+              )}
+            </div>
+
+            {/* Задача-редизайн "trophy image" — замінила золотий круг+іконку
+                Trophy на картинку кубка, що відповідає ПОТОЧНОМУ вердикту
+                (bilanTrophyImage, той самий масив/прохід, що bilanVerdict,
+                scene-summary.ts — не друга копія 90/70/50/0). Декоративна
+                (alt=""), фіксовані width/height (clamp(92px,30vw,112px)
+                телефон — задача-фікс "trophy bigger: about 112px wide,
+                clamp so it still works at 360px" / 140 sm+, "fixed width
+                and height to avoid layout shift"), завантажує ЛИШЕ один
+                файл (той, що відповідає вердикту — не всі чотири
+                одночасно, задача "load only the one that is shown").
+                Жодного кола/рамки/фону навколо (задача "No circle,
+                border or background behind the image") — vertical-
+                center успадкований від items-center батьківського flex-
+                рядка, той самий, що мав старий круг. Однакова в обох
+                темах (задача) — next/image (локальний файл під /public,
+                remotePatterns не потрібні), без dark:-варіанту.
+                .bilan-trophy-image (globals.css) — м'яка тінь по формі
+                кубка, filter:drop-shadow НА САМОМУ img (не box-shadow,
+                не filter на предку — задача прямо вимагає), менша на
+                телефоні (~половина offset/blur). */}
+            <Image
+              src={`/trophies/${trophyImage}.webp`}
+              alt=""
+              width={140}
+              height={140}
+              className="bilan-trophy-image relative z-10 shrink-0"
+            />
           </div>
 
-          {/* Задача-редизайн "trophy image" — замінила золотий круг+іконку
-              Trophy на картинку кубка, що відповідає ПОТОЧНОМУ вердикту
-              (bilanTrophyImage, той самий масив/прохід, що bilanVerdict,
-              scene-summary.ts — не друга копія 90/70/50/0). Декоративна
-              (alt=""), фіксовані width/height (80 телефон — задача-фікс
-              "trophy may shrink to about 80px", щоб вердикт мав більше
-              місця / 140 sm+, "fixed width and height to avoid layout
-              shift"), завантажує ЛИШЕ один файл (той, що відповідає
-              вердикту — не всі чотири одночасно, задача "load only the
-              one that is shown"). Жодного кола/рамки/фону навколо
-              (задача "No circle, border or background behind the
-              image") — vertical-center успадкований від items-center
-              батьківського flex-рядка, той самий, що мав старий круг.
-              Однакова в обох темах (задача) — next/image (локальний
-              файл під /public, remotePatterns не потрібні), без dark:-
-              варіанту. .bilan-trophy-image (globals.css) — м'яка тінь
-              по формі кубка, filter:drop-shadow НА САМОМУ img (не
-              box-shadow, не filter на предку — задача прямо вимагає),
-              менша на телефоні (~половина offset/blur). */}
-          <Image
-            src={`/trophies/${trophyImage}.webp`}
-            alt=""
-            width={140}
-            height={140}
-            className="bilan-trophy-image relative z-10 h-[80px] w-[80px] shrink-0 sm:h-[140px] sm:w-[140px]"
-          />
+          {/* Капсула-підказка — варіант ДЛЯ ТЕЛЕФОНУ (<640px): окремий
+              сиблінг ПІСЛЯ рядка вердикт+кубок, тож має доступ до повної
+              ширини хедера (задача "so it can use the full header width
+              instead of the narrow text column"), а не вузької колонки.
+              self-start — без цього flex-col батька розтягнув би саму
+              цю обгортку на всю ширину (дефолтний align-items:stretch),
+              content-width (.bilan-hint-capsule, inline-block) інакше
+              не мав би сенсу: сама обгортка лишалась би 100%-широкою,
+              навіть якщо текст усередині вузький. hidden sm:hidden —
+              показано ЛИШЕ нижче 640px, на sm+ капсула вже показана
+              вище, усередині колонки (a043aae). Без nowrap — задача
+              явно дозволяє "if some language cannot fit at 360px, let
+              it wrap there" (пояснення в звіті): французький варіант
+              "Encore 16,5 points avant « Très bien ! »" (~40 символів)
+              за грубим підрахунком майже впритул до доступної ширини на
+              360px (~290px потрібно проти ~292px вільних) — надто
+              тонка межа, щоб безумовно форсувати nowrap і ризикувати
+              горизонтальним переповненням замість керованого переносу. */}
+          {hint && (
+            <div className="bilan-hint-capsule self-start sm:hidden">
+              <TrendingUp size={14} aria-hidden="true" />
+              {t(lang, "bilan.pointsToNextPrefix")}
+              <span className="bilan-hint-points">{formatPointsCountLocalized(hint.points, lang)}</span>
+              {t(lang, "bilan.pointsToNextSuffix", { label: hint.labelNoBang })}
+            </div>
+          )}
         </div>
 
         {/* Тіло — панельний фон проєкту (світла/темна тема): три статкартки,
