@@ -4134,6 +4134,70 @@ button, input, textarea, select, label, nav, aside {
   }
 }
 
+/* "Попередня"/"Наступна"/"До фільму" картки під BILAN (scene-end-
+   nav.tsx) — ЛИШЕ темна тема (задача "Light theme stays exactly as it
+   is", світлі Tailwind-утиліти border-[var(--cabinet-line)]/bg-[var(
+   --cabinet-card-bg)] на самому елементі лишаються незмінними й далі
+   керують світлою темою). Фон — ДВОШАРОВИЙ (background-image+-color, не
+   один background-color: CSS не дозволяє "накласти" прозорий колір на
+   інший кольором-шортхендом): --card-bg (той самий синюватий відтінок,
+   що статкартки BILAN вище, rgba(120,150,235,.15)) ЗГОРИ, --glass-panel-
+   bg (той самий, що панель вправи темної теми, rgba(10,16,48,.9)) —
+   ОПАЧНА підкладка ЗНИЗУ, бо ці картки лежать прямо на фото фону сцени,
+   а сам --card-bg напівпрозорий і фото просвічувало б без цієї
+   підкладки. Рамка — ЗОЛОТА (задача "the same color and thickness as
+   the border of the task panels… not the blue --card-border"):
+   --gold-border-dark-50/--border-card — ТІ САМІ токени, в які --glass-
+   panel-border/-border-width самі резолвляться на .glass-block-panel у
+   темній темі (globals.css, ~рядок 3576) — звернення напряму, не через
+   --glass-panel-* (ті самі custom properties отримують НОВІ значення
+   лише на елементах, що САМІ мають клас .glass-block-panel/.glass-
+   block/.scene-bar, а ці картки такого класу не мають і не повинні).
+   border-color/-width (не ціле border: ...) — не перебиває border-style
+   (Tailwind-утиліта .border вище вже дає solid) чи сам факт наявності
+   рамки, лише колір/товщину. Раніше тут була синя --cabinet-line
+   (var(--border-blue)=#27338f у темній темі) — задача "if these cards
+   already have the blue border from a previous commit, replace it"
+   прямо про це. Hover/focus — раніше не було жодного (задача "hover and
+   keyboard focus states visible"): яскравіша золота рамка на
+   hover/focus-visible, той самий відчутний :focus-visible outline, що
+   scene-switcher-капсула (FOCUS_RING_GOLD, scene-header-card.tsx) —
+   лише темна тема, світла й так має свій дефолтний фокус незмінним. */
+.dark .scene-end-card {
+  background-color: var(--glass-panel-bg);
+  background-image: linear-gradient(var(--card-bg), var(--card-bg));
+  border-color: var(--gold-border-dark-50);
+  border-width: var(--border-card);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .scene-end-card {
+    background-color: var(--glass-panel-bg);
+    background-image: linear-gradient(var(--card-bg), var(--card-bg));
+    border-color: var(--gold-border-dark-50);
+    border-width: var(--border-card);
+  }
+}
+.dark .scene-end-card:hover,
+.dark .scene-end-card:focus-visible {
+  border-color: var(--cabinet-gold-light, #f6dc8e);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .scene-end-card:hover,
+  :root:not(.light) .scene-end-card:focus-visible {
+    border-color: var(--cabinet-gold-light, #f6dc8e);
+  }
+}
+.dark .scene-end-card:focus-visible {
+  outline: 2px solid var(--cabinet-gold-light, #f6dc8e);
+  outline-offset: 2px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .scene-end-card:focus-visible {
+    outline: 2px solid var(--cabinet-gold-light, #f6dc8e);
+    outline-offset: 2px;
+  }
+}
+
 /* Золота пілюля-лейбл статкартки — ТОЙ САМИЙ градієнт/текст, що чип
    фільму в шапці сцени (GOLD_FILL/--cabinet-on-gold, scene-header-
    card.tsx) — фіксований колір, однаковий в обох темах сайту (задача:

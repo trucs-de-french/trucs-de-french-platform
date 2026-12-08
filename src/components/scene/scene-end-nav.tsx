@@ -4,6 +4,17 @@
 // телефоні мініатюра прибрана (sm:block нижче), картки лишаються в один
 // ряд (flex-row, не flex-col) із truncate на довгому заголовку. Остання
 // сцена — замість "Наступна" картка "До фільму".
+//
+// .scene-end-card (globals.css) — ЛИШЕ темна тема (задача "DARK theme
+// only... Light theme stays exactly as it is"): перебиває border-[var(
+// --cabinet-line)]/bg-[var(--cabinet-card-bg)] Tailwind-утиліти нижче
+// (--cabinet-line у темній темі — буквально var(--border-blue)=#27338f,
+// та сама синя рамка задачі "replace it") на --card-bg (той самий
+// синюватий фон, що статкартки BILAN) ПОВЕРХ --glass-panel-bg (картки
+// лежать прямо на фото фону сцени, --card-bg сам напівпрозорий) і золоту
+// --gold-border-dark-50/--border-card (той самий токен-набір, що рамка
+// панелі вправи, .glass-block-panel, globals.css) — світла тема тут
+// узагалі не торкається, лише .dark/системна темна пара нижче.
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { t } from "@/lib/i18n/t";
@@ -40,7 +51,7 @@ function EndCard({ href, label, title, scene }: { href: string; label: string; t
   return (
     <Link
       href={href}
-      className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-[var(--cabinet-line)] bg-[var(--cabinet-card-bg)] p-3 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.25)] dark:shadow-none"
+      className="scene-end-card flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-[var(--cabinet-line)] bg-[var(--cabinet-card-bg)] p-3 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.25)] dark:shadow-none"
     >
       {scene && <EndCardThumb scene={scene} />}
       <div className="min-w-0 flex-1">
@@ -75,7 +86,7 @@ export function SceneEndNav({
       {isLast ? (
         <Link
           href={`/cabinet/library/${productId}`}
-          className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--cabinet-line)] bg-[var(--cabinet-card-bg)] p-3 text-sm font-semibold text-[var(--cabinet-ink)] shadow-[0_10px_30px_-18px_rgba(0,0,0,0.25)] dark:shadow-none"
+          className="scene-end-card flex min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--cabinet-line)] bg-[var(--cabinet-card-bg)] p-3 text-sm font-semibold text-[var(--cabinet-ink)] shadow-[0_10px_30px_-18px_rgba(0,0,0,0.25)] dark:shadow-none"
         >
           {t(lang, "scene.end.backToFilm")}
           <ArrowRight size={16} aria-hidden="true" />
