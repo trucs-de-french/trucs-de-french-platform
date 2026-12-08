@@ -1,4 +1,4 @@
-// Дві картки в кінці сцени ("Попередня"/"Наступна") — звичайний потік
+// Дві картки в кінці сцени ("Попередня сцена"/"Наступна сцена") — звичайний потік
 // (НЕ fixed). На десктопі — мініатюра 16:9 з точкою кадрування (той самий
 // object-position, що film-scene-row.tsx), чи номер сцени як фолбек; на
 // телефоні мініатюра прибрана (sm:block нижче), картки лишаються в один
@@ -24,7 +24,15 @@ import { findAdjacentScenes } from "@/lib/cabinet/scene-adjacent";
 
 function EndCardThumb({ scene }: { scene: FilmSceneRow }) {
   return (
-    <div className="hidden h-[72px] w-32 shrink-0 overflow-hidden rounded-lg bg-[var(--cabinet-track)] sm:block">
+    // scene-header-thumbnail (globals.css) — та сама тонка золота рамка
+    // (1px, 0.5px на Retina, однакова в обох темах), що мініатюра в
+    // шапці сцени (scene-header-card.tsx) — один клас, не копія кольору
+    // (задача "Reuse that class or share its rule"). Клас лише на
+    // border (border-radius/розмір тут і далі суто Tailwind-утиліти
+    // нижче, незмінні), і на самій ЗОВНІШНІЙ обгортці — тож рамка
+    // однаково обводить і img, і фолбек-номер нижче (один контейнер на
+    // обидва випадки, другий клас на фолбеку не потрібен).
+    <div className="scene-header-thumbnail hidden h-[72px] w-32 shrink-0 overflow-hidden rounded-lg bg-[var(--cabinet-track)] sm:block">
       {scene.thumbnailUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns
         <img
@@ -81,7 +89,7 @@ export function SceneEndNav({
   return (
     <div className="scene-cabinet-surface mt-8 flex flex-row gap-3">
       {previous && (
-        <EndCard href={previous.href!} label={t(lang, "scene.end.previous")} title={previous.title} scene={previous} />
+        <EndCard href={previous.href!} label={t(lang, "scene.end.previousScene")} title={previous.title} scene={previous} />
       )}
       {isLast ? (
         <Link
@@ -92,7 +100,7 @@ export function SceneEndNav({
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
       ) : (
-        next && <EndCard href={next.href!} label={t(lang, "scene.end.next")} title={next.title} scene={next} />
+        next && <EndCard href={next.href!} label={t(lang, "scene.end.nextScene")} title={next.title} scene={next} />
       )}
     </div>
   );

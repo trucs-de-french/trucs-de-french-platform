@@ -287,6 +287,8 @@ export const en: Record<MessageKey, string> = {
   "scene.end.previous": "Previous",
   "scene.end.next": "Next",
   "scene.end.backToFilm": "Back to film",
+  "scene.end.previousScene": "Previous scene",
+  "scene.end.nextScene": "Next scene",
   "scene.openGame": "Open the game",
   "linkCard.opensInNewTabAria": "(opens in a new tab)",
   "linkCard.ownGame": "Exclusive game ★",

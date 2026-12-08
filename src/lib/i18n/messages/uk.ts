@@ -291,6 +291,8 @@ export const uk = {
   "scene.end.previous": "Попередня",
   "scene.end.next": "Наступна",
   "scene.end.backToFilm": "До фільму",
+  "scene.end.previousScene": "Попередня сцена",
+  "scene.end.nextScene": "Наступна сцена",
   "linkCard.opensInNewTabAria": "(відкриється в новій вкладці)",
   "linkCard.ownGame": "Власна гра ★",
   "linkCard.genericLink": "Посилання",

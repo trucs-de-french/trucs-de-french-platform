@@ -289,6 +289,8 @@ export const fr: Record<MessageKey, string> = {
   "scene.end.previous": "Précédente",
   "scene.end.next": "Suivante",
   "scene.end.backToFilm": "Vers le film",
+  "scene.end.previousScene": "Scène précédente",
+  "scene.end.nextScene": "Scène suivante",
   "scene.openGame": "Ouvrir le jeu",
   "linkCard.opensInNewTabAria": "(s'ouvre dans un nouvel onglet)",
   "linkCard.ownGame": "Jeu exclusif ★",
