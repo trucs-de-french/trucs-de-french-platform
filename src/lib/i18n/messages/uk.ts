@@ -284,6 +284,7 @@ export const uk = {
   "scene.backToCourse": "← До курсу",
   "scene.openGame": "Відкрити гру",
   "scene.nav.sceneOf": "Сцена {n} з {m}",
+  "scene.nav.ofCompact": "{n} з {m}",
   "scene.nav.openList": "Список сцен",
   "scene.nav.comingSoonBadge": "Скоро",
   "scene.nav.completedAria": "Сцена пройдена",

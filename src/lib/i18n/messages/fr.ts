@@ -282,6 +282,7 @@ export const fr: Record<MessageKey, string> = {
 
   "scene.backToCourse": "← Retour au cours",
   "scene.nav.sceneOf": "Scène {n} sur {m}",
+  "scene.nav.ofCompact": "{n} sur {m}",
   "scene.nav.openList": "Liste des scènes",
   "scene.nav.comingSoonBadge": "Bientôt",
   "scene.nav.completedAria": "Scène terminée",

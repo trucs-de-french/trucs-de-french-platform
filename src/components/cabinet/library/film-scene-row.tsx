@@ -44,6 +44,25 @@ function actionLabel(lang: UiLang, status: FilmSceneRowData["status"]): string |
   return null;
 }
 
+// Номер — ОКРЕМА колонка ФІКСОВАНОЇ ширини ПЕРЕД мініатюрою (задача-
+// виправлення "clean thumbnails, number shown separately"), не бейдж на
+// самій мініатюрі: фіксована (не мінімальна) ширина — щоб мініатюри всіх
+// рядків лишались вирівняними по одній вертикалі незалежно від того, в
+// якому рядку одна цифра, а в якому дві. --cabinet-primary (не
+// --cabinet-gold) — задача явно просить "an existing accent token with
+// enough contrast on the light cream row, not pale gold": --cabinet-gold
+// (#d9b765) — та сама бляклива золота на білій картці світлої теми; той
+// самий токен, що й кольору лінків/кнопок кабінету, уже сам по собі
+// theme-aware (індиго у світлій, лавандовий у темній — обидва з
+// достатнім контрастом на --cabinet-card-bg своєї теми).
+function SceneNumber({ number }: { number: number }) {
+  return (
+    <div className="flex w-8 shrink-0 items-center justify-center font-heading text-[22px] font-bold leading-none tabular-nums text-[var(--cabinet-primary)] sm:w-[40px] sm:text-[28px]">
+      {number}
+    </div>
+  );
+}
+
 function SceneThumbnail({ row }: { row: FilmSceneRowData }) {
   return (
     <div className="relative h-[45px] w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--cabinet-track)] sm:h-[63px] sm:w-28">
@@ -52,17 +71,14 @@ function SceneThumbnail({ row }: { row: FilmSceneRowData }) {
           thumbnailUrl={row.thumbnailUrl}
           thumbnailFocusX={row.thumbnailFocusX}
           thumbnailFocusY={row.thumbnailFocusY}
-          number={row.number}
-          // Пропорційно до розміру самої мініатюри тут (80×45 моб./
-          // 112×63 десктоп) — менше, ніж на картці заголовка сцени (там
-          // мініатюра більша), але номер не менше 18px на жодному
-          // брейкпоінті (задача явно вимагає мінімум).
-          cornerTabClassName="h-[26px] min-w-[30px] text-[18px] sm:h-[36px] sm:min-w-[40px] sm:text-[22px]"
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-sm font-bold text-[var(--cabinet-muted)]">
-          {row.number}
-        </div>
+        // Порожня (без номера) декоративна заглушка — задача прямо
+        // вимагає "rows without a thumbnail must not show the number
+        // twice": SceneNumber (фіксована колонка ліворуч, завжди
+        // рендериться незалежно від наявності мініатюри) УЖЕ показує
+        // номер рівно один раз, тож дублювати його тут більше не можна.
+        <div className="h-full w-full" aria-hidden="true" />
       )}
     </div>
   );
@@ -74,6 +90,7 @@ export function FilmSceneRow({ lang, row }: { lang: UiLang; row: FilmSceneRowDat
   return (
     <div className={`flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${rowShellClass(row.status)}`}>
       <div className="flex items-center gap-3">
+        <SceneNumber number={row.number} />
         <SceneThumbnail row={row} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-body text-sm font-semibold text-[var(--cabinet-ink)]">{row.title}</p>

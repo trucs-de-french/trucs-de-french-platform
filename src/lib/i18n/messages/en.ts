@@ -280,6 +280,7 @@ export const en: Record<MessageKey, string> = {
 
   "scene.backToCourse": "← Back to course",
   "scene.nav.sceneOf": "Scene {n} of {m}",
+  "scene.nav.ofCompact": "{n} of {m}",
   "scene.nav.openList": "Scene list",
   "scene.nav.comingSoonBadge": "Coming soon",
   "scene.nav.completedAria": "Scene completed",
