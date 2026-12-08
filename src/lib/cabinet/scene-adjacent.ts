@@ -1,5 +1,5 @@
 // Попередня/наступна ДОСТУПНА сцена (пропускаючи coming_soon) — спільний
-// хелпер для scene-top-bar.tsx (стрілки перемикача) і scene-end-nav.tsx
+// хелпер для scene-header-card.tsx (стрілки перемикача) і scene-end-nav.tsx
 // (картки в кінці сцени), той самий принцип "no per-scene query loop":
 // рахує лише з уже завантаженого FilmSceneRow[] (getFilmPageData), без
 // власних запитів.

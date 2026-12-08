@@ -8,7 +8,7 @@ import { signOut } from "@/app/login/actions";
 import { THEME_COOKIE, parseThemeCookieValue } from "@/lib/theme-cookie";
 import { CabinetSidebar } from "@/components/cabinet/sidebar";
 import { SceneMobileBarSlot } from "@/components/scene/scene-mobile-bar-slot";
-import { SceneTopBar } from "@/components/scene/scene-top-bar";
+import { SceneHeaderCard } from "@/components/scene/scene-header-card";
 import { SceneEndNav } from "@/components/scene/scene-end-nav";
 import { getFilmPageData } from "@/lib/cabinet/film-page-data";
 import type { Profile } from "@/lib/supabase/profile";
@@ -163,7 +163,7 @@ export default async function ScenePage({
       .single(),
     // Фон — курсовий (один на products, не на scenes, SceneBackground нижче)
     // — окремий запит від scene вище (різні таблиці), той самий productId.
-    // type/title додані для навігації кабінету (scene-top-bar.tsx) — лише
+    // type/title додані для навігації кабінету (scene-header-card.tsx) — лише
     // фільми отримують цю навігацію (DELF лишається без змін), title —
     // текст золотого чипа, що замінює "← До курсу".
     supabase
@@ -1188,21 +1188,27 @@ export default async function ScenePage({
           >
             <ScrollTopOnReload />
             {cabinetNav ? (
-              <SceneTopBar
+              // Картка сама рендерить h1 (sceneTitle) — ОДИН h1 на сторінку,
+              // окремий <h1> нижче існує лише для анонімного фолбеку
+              // (!cabinetNav), де картки взагалі нема.
+              <SceneHeaderCard
                 lang={lang}
                 productId={productId}
                 filmTitle={product?.title ?? scene.title}
+                sceneTitle={scene.title}
                 scenes={cabinetNav.scenes}
                 currentSceneId={sceneId}
                 initialIsDark={initialIsDark}
               />
             ) : (
-              <Link href={`/cabinet/library/${productId}`} className="student-on-bg text-sm underline">
-                {t(lang, "scene.backToCourse")}
-              </Link>
+              <>
+                <Link href={`/cabinet/library/${productId}`} className="student-on-bg text-sm underline">
+                  {t(lang, "scene.backToCourse")}
+                </Link>
+                <h1 className={`student-on-bg mt-2 ${STUDENT_PAGE_TITLE}`}>{scene.title}</h1>
+              </>
             )}
             {isPreviewing && <PreviewBanner productId={productId} />}
-            <h1 className={`student-on-bg mt-2 ${STUDENT_PAGE_TITLE}`}>{scene.title}</h1>
 
         {/* H1_TO_CONTENT — відступ від h1 до першої секції; gap-8 — той самий
             32px МІЖ секціями (Відео/Скрипт/Практика/Вокабуляр/Завдання/
