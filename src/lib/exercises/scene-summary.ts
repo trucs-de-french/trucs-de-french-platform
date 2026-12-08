@@ -211,20 +211,11 @@ export type SceneSummaryTaskInput = {
   progress: SceneTaskProgressRow | undefined;
 };
 
-export type SceneSummaryTask = SceneSummaryTaskInput & {
-  pointsPossible: number;
-  pointsEarned: number;
-  attempted: boolean;
-  percent: number;
-};
-
 export type SceneSummary = {
   pointsEarned: number;
   pointsPossible: number;
   percent: number;
   allAttempted: boolean;
-  allMastered: boolean;
-  tasksToRedo: SceneSummaryTask[];
 };
 
 // Відсоток, нижче якого завдання потрапляє в "Exercices à refaire" — той
@@ -258,18 +249,17 @@ export function bilanVerdict(percent: number): string {
 // null — "не рендерити BILAN взагалі" (задача, крок 3): або в сцені немає
 // жодного завдання з балами (possible<=0), або студент іще нічого не здавав
 // (жодного progress-рядка серед гардованих завдань).
+//
+// Задача-редизайн "Bilan: remove exercise list" прибрала tasksToRedo/
+// allMastered (список "Exercices à refaire" і кнопку більше не рендерять —
+// SceneSummaryTask як тип теж прибраний, ніхто інший його не імпортував,
+// звірено grep'ом): per-task percent/attempted рахувались лише для сортування
+// того списку, тож тепер досить самих сум pointsEarned/pointsPossible.
 export function buildSceneSummary(tasks: SceneSummaryTaskInput[]): SceneSummary | null {
-  const computed: SceneSummaryTask[] = tasks
-    .filter((t) => isGradableTaskType(t.taskType))
-    .map((t) => {
-      const { pointsPossible, pointsEarned, attempted } = computeTaskBest(
-        t.taskType,
-        t.config,
-        t.progress
-      );
-      const percent = pointsPossible > 0 ? Math.round((100 * pointsEarned) / pointsPossible) : 0;
-      return { ...t, pointsPossible, pointsEarned, attempted, percent };
-    });
+  const computed = tasks.filter((t) => isGradableTaskType(t.taskType)).map((t) => {
+    const { pointsPossible, pointsEarned, attempted } = computeTaskBest(t.taskType, t.config, t.progress);
+    return { pointsPossible, pointsEarned, attempted };
+  });
 
   const pointsPossible = computed.reduce((sum, t) => sum + t.pointsPossible, 0);
   const pointsEarned = computed.reduce((sum, t) => sum + t.pointsEarned, 0);
@@ -280,22 +270,45 @@ export function buildSceneSummary(tasks: SceneSummaryTaskInput[]): SceneSummary 
   const percent = Math.round((100 * pointsEarned) / pointsPossible);
   const allAttempted = computed.every((t) => t.attempted);
 
-  // Не здане — наприкінці списку (замінює відсоток на "Pas encore fait",
-  // не 0%, навмисно не сортується разом із реально низькими відсотками);
-  // здане, але нижче порогу — за зростанням відсотка (найгірше спершу).
-  const tasksToRedo = computed
-    .filter((t) => !t.attempted || t.percent < BILAN_REDO_THRESHOLD_PERCENT)
-    .sort((a, b) => {
-      if (a.attempted !== b.attempted) return a.attempted ? -1 : 1;
-      return a.percent - b.percent;
-    });
+  return { pointsEarned, pointsPossible, percent, allAttempted };
+}
 
-  return {
-    pointsEarned,
-    pointsPossible,
-    percent,
-    allAttempted,
-    allMastered: allAttempted && tasksToRedo.length === 0,
-    tasksToRedo,
-  };
+// Найменше кратне 0.5, не менше за x (з epsilon-запасом проти float-хвостів
+// типу 15.799999999999997) — скільки БАЛІВ (не "скільки відсотків") реально
+// бракує, рахуючи в тих самих одиницях, що й сама картка показує (бали, не
+// відсотки, задача "no percentages anywhere in this block").
+function roundUpToHalf(x: number): number {
+  const EPS = 1e-9;
+  return Math.ceil(x / 0.5 - EPS) * 0.5;
+}
+
+export type PointsToNextVerdict = { points: number; labelNoBang: string };
+
+// "Ще N балів до «Bien»" — N має бути НАЙМЕНШИМ кратним 0.5, при якому
+// Math.round(100*(earned+N)/possible) досягає порогу СЛІДУЮЧОГО вердикту
+// (та сама формула округлення, що bilanVerdict/percent вище, навмисно
+// узгоджена: інакше показаний відсоток і "ще скільки балів" могли б
+// розходитись на межі). Math.round(v)>=T точно тоді, коли v>=T-0.5 (round
+// округляє x.5 ВГОРУ) — тож рівно стільки earned потрібно, щоб
+// 100*earned/possible сягнуло (T-0.5)/100*possible; "скільки ще" —
+// різниця з уже заробленим, округлена ВГОРУ до 0.5 (половинки балів —
+// найменша одиниця, яку система рахує, formatScore/pluralizePoints).
+//
+// idx<=0 (вже на топовому вердикті, 90%+) — null, підказки нема (задача
+// "No hint at the top grade"). labelNoBang — назва вердикту БЕЗ "!"
+// (задача: "the next verdict label without its exclamation mark") —
+// лише "Excellent !"/"Très bien !" мають "!", "Bien"/"À retravailler" і
+// так без нього, regex безпечний для обох випадків.
+export function pointsToNextVerdict(pointsEarned: number, pointsPossible: number): PointsToNextVerdict | null {
+  if (pointsPossible <= 0) return null;
+  const percent = Math.round((100 * pointsEarned) / pointsPossible);
+  const idx = BILAN_VERDICT_THRESHOLDS.findIndex((th) => percent >= th.min);
+  if (idx <= 0) return null;
+
+  const next = BILAN_VERDICT_THRESHOLDS[idx - 1];
+  const earnedNeeded = ((next.min - 0.5) / 100) * pointsPossible;
+  const points = roundUpToHalf(earnedNeeded - pointsEarned);
+  if (points <= 0) return null;
+
+  return { points, labelNoBang: next.label.replace(/\s*!$/, "") };
 }
