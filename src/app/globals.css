@@ -25671,19 +25671,41 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 
 /* Перемикач сцен сторінки фільму (капсула + список-попап,
-   scene-header-card.tsx) — базовий (без .light/системної світлої)
-   вигляд НЕ змінюється цією задачею: та сама темна індиго-поверхня, що
-   рейка кабінету (--surface-1), задача прямо каже "the dark theme must
-   look exactly as it does now" — ЦЕ й лишається дефолтом правил нижче,
-   лише світла тема (.light і системна світла через prefers-color-scheme)
-   перекриває кремовим/білим+золотою рамкою. Сама заголовкова картка
+   scene-header-card.tsx) — ФОН лишається попереднім дефолтом нижче (темна
+   індиго-поверхня, --surface-1), лише світла тема (.light і системна
+   світла через prefers-color-scheme) перекриває його кремовим/білим;
+   РАМКА (окремий блок нижче) тепер ОДНА й та сама золота в обох темах,
+   не частина цього фонового перемикання. Сама заголовкова картка
    (scene-header-card, індиго) у це НЕ входить — вона лишається
    незмінною в обох темах, задача прямо каже "the indigo header card
    itself stays as is". */
+/* scene-header-thumbnail — обгортка мініатюри в scene-header-card.tsx
+   (задача-виправлення "thumbnail/switcher borders look bluish in dark
+   theme"): корінь — border там читав --cabinet-line, а той токен сам
+   перемикається з темою (#e4cf94 золотавий у світлій, var(--border-blue)
+   = #27338f, СПРАВЖНІЙ синій, у темній) — звідси синя рамка в темній
+   темі. Капсула/попап перемикача — друга, окрема причина: їхня темна/
+   дефолтна рамка була rgba(255,255,255,.14), прозорий БІЛИЙ на індиго-
+   фоні картки, що на вигляд теж холодний/синюватий, не золотий. Усі три
+   тепер на ОДНОМУ фіксованому золотому (--cabinet-gold, #d9b765 =
+   rgb(217,183,101), той самий, що номер/чип — НЕ теми-залежний токен),
+   ~70% прозорості, ОДНАКОВО в обох темах — світлий .light-перекрив нижче
+   більше не потрібний і прибраний. */
+.scene-header-thumbnail,
+.scene-switcher-capsule,
+.scene-switcher-popover {
+  border: 1px solid rgba(217, 183, 101, 0.7);
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .scene-header-thumbnail,
+  .scene-switcher-capsule,
+  .scene-switcher-popover {
+    border-width: 0.5px;
+  }
+}
 .scene-switcher-capsule,
 .scene-switcher-popover {
   background: var(--surface-1, #0a0e38);
-  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 .scene-switcher-label {
   color: #fff;
@@ -25720,11 +25742,9 @@ button.train5-add-word-done:active:not(:disabled) {
 
 .light .scene-switcher-capsule {
   background: var(--cabinet-panel-bg, #f8f3e4);
-  border-color: var(--cabinet-line, #e4cf94);
 }
 .light .scene-switcher-popover {
   background: var(--cabinet-card-bg, #ffffff);
-  border-color: var(--cabinet-line, #e4cf94);
 }
 .light .scene-switcher-label,
 .light .scene-switcher-option-title,
@@ -25756,11 +25776,9 @@ button.train5-add-word-done:active:not(:disabled) {
 @media (prefers-color-scheme: light) {
   :root:not(.dark) .scene-switcher-capsule {
     background: var(--cabinet-panel-bg, #f8f3e4);
-    border-color: var(--cabinet-line, #e4cf94);
   }
   :root:not(.dark) .scene-switcher-popover {
     background: var(--cabinet-card-bg, #ffffff);
-    border-color: var(--cabinet-line, #e4cf94);
   }
   :root:not(.dark) .scene-switcher-label,
   :root:not(.dark) .scene-switcher-option-title,

@@ -154,10 +154,14 @@ export function SceneHeaderCard({
       {showThumbnail && (
         // 16:9 мініатюра сцени (88×50 телефон, 128×72 десктоп/планшет) —
         // тепер ЧИСТА (жодного номера на ній, задача-виправлення "clean
-        // thumbnails") — тонка золота рамка (--cabinet-line, той самий
-        // токен, що рамка .cabinet-card/FilmSceneRow), сам рендер —
-        // SceneThumbnailImage, спільний з film-scene-row.tsx.
-        <div className="relative h-[50px] w-[88px] shrink-0 overflow-hidden rounded-xl border border-[var(--cabinet-line,#e4cf94)] bg-[var(--surface-1,#0a0e38)] sm:h-[72px] sm:w-[128px]">
+        // thumbnails"); тонка золота рамка — .scene-header-thumbnail
+        // (globals.css), ФІКСОВАНИЙ золотий (--cabinet-gold, той самий,
+        // що номер/чип), ОДНАКОВИЙ в обох темах, а не --cabinet-line
+        // (задача-виправлення "thumbnail border looks bluish in dark
+        // theme" — --cabinet-line сам перемикається на справжній синій
+        // border-blue у темній темі, звідси й була синя рамка). Сам
+        // рендер — SceneThumbnailImage, спільний з film-scene-row.tsx.
+        <div className="scene-header-thumbnail relative h-[50px] w-[88px] shrink-0 overflow-hidden rounded-xl bg-[var(--surface-1,#0a0e38)] sm:h-[72px] sm:w-[128px]">
           <SceneThumbnailImage
             thumbnailUrl={current!.thumbnailUrl!}
             thumbnailFocusX={current!.thumbnailFocusX}
