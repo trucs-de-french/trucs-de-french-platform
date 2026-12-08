@@ -1210,13 +1210,20 @@ export default async function ScenePage({
             )}
             {isPreviewing && <PreviewBanner productId={productId} />}
 
-        {/* H1_TO_CONTENT — відступ від h1 до першої секції; gap-8 — той самий
-            32px МІЖ секціями (Відео/Скрипт/Практика/Вокабуляр/Завдання/
-            довільні content-блоки) — одна спільна обгортка замість mt-8 на
-            КОЖНІЙ із 6 секцій нижче. Секції рендеряться умовно (falsy/null),
-            але це не заважає: React не створює DOM-вузол для false/null,
-            тож flex-gap коректно рахує лише те, що справді відображається. */}
-        <div className={`${H1_TO_CONTENT} flex flex-col gap-8`}>
+        {/* H1_TO_CONTENT (32px) — відступ ВІД H1 у анонімному фолбеку (!cabinetNav,
+            де немає картки); коли попереду картка (SceneHeaderCard), задача
+            "32px gap to Відео instead of 12-16px" вимагає значно меншого
+            відступу САМЕ тут (картка вже сама візуально закрита рамкою —
+            32px, як після звичайного h1, виглядає як розрив, не ритм
+            сторінки) — 12px моб./16px десктоп, той самий брейкпоінт (640px,
+            sm:), що .glass-block-panel. gap-8 — той самий 32px МІЖ секціями
+            (Відео/Скрипт/Практика/Вокабуляр/Завдання/довільні content-блоки,
+            не торкається цією задачею) — одна спільна обгортка замість mt-8
+            на КОЖНІЙ із 6 секцій нижче. Секції рендеряться умовно
+            (falsy/null), але це не заважає: React не створює DOM-вузол для
+            false/null, тож flex-gap коректно рахує лише те, що справді
+            відображається. */}
+        <div className={`${cabinetNav ? "mt-3 sm:mt-4" : H1_TO_CONTENT} flex flex-col gap-8`}>
           {orderedBlockRows.map((row, i) => {
             if (row.block_type === "content") {
               const content = row.ref_id ? contentBlocksById.get(row.ref_id) : undefined;

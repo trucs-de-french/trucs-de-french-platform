@@ -25669,3 +25669,123 @@ button.train5-add-word-done:active:not(:disabled) {
     padding-bottom: calc(var(--cabinet-bottom-bar-height, 64px) + env(safe-area-inset-bottom) + 16px);
   }
 }
+
+/* Перемикач сцен сторінки фільму (капсула + список-попап,
+   scene-header-card.tsx) — базовий (без .light/системної світлої)
+   вигляд НЕ змінюється цією задачею: та сама темна індиго-поверхня, що
+   рейка кабінету (--surface-1), задача прямо каже "the dark theme must
+   look exactly as it does now" — ЦЕ й лишається дефолтом правил нижче,
+   лише світла тема (.light і системна світла через prefers-color-scheme)
+   перекриває кремовим/білим+золотою рамкою. Сама заголовкова картка
+   (scene-header-card, індиго) у це НЕ входить — вона лишається
+   незмінною в обох темах, задача прямо каже "the indigo header card
+   itself stays as is". */
+.scene-switcher-capsule,
+.scene-switcher-popover {
+  background: var(--surface-1, #0a0e38);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.scene-switcher-label {
+  color: #fff;
+}
+.scene-switcher-arrow--prev {
+  color: rgba(255, 255, 255, 0.9);
+}
+.scene-switcher-arrow--next {
+  background: linear-gradient(135deg, var(--cabinet-gold-light, #f6dc8e), var(--cabinet-gold, #d9b765));
+  color: #1a1640;
+}
+.scene-switcher-arrow--disabled {
+  color: rgba(255, 255, 255, 0.4);
+}
+.scene-switcher-option-number {
+  color: rgba(255, 255, 255, 0.6);
+}
+.scene-switcher-option-title {
+  color: #fff;
+}
+.scene-switcher-option-comingsoon {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.7);
+}
+.scene-switcher-option--current {
+  background: rgba(255, 255, 255, 0.15);
+}
+.scene-switcher-option:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.scene-switcher-option-check {
+  color: var(--cabinet-gold, #d9b765);
+}
+
+.light .scene-switcher-capsule {
+  background: var(--cabinet-panel-bg, #f8f3e4);
+  border-color: var(--cabinet-line, #e4cf94);
+}
+.light .scene-switcher-popover {
+  background: var(--cabinet-card-bg, #ffffff);
+  border-color: var(--cabinet-line, #e4cf94);
+}
+.light .scene-switcher-label,
+.light .scene-switcher-option-title,
+.light .scene-switcher-arrow--prev {
+  color: var(--cabinet-ink, #1a1640);
+}
+.light .scene-switcher-arrow--next {
+  background: var(--cabinet-primary, #3b36c4);
+  color: #fff;
+}
+.light .scene-switcher-arrow--disabled {
+  color: var(--cabinet-muted, #6a5d40);
+  opacity: 0.7;
+}
+.light .scene-switcher-option-number {
+  color: var(--cabinet-muted, #6a5d40);
+}
+.light .scene-switcher-option-comingsoon {
+  background: var(--cabinet-track, #f8f3e4);
+  color: var(--cabinet-muted, #6a5d40);
+}
+.light .scene-switcher-option--current {
+  background: rgba(217, 183, 101, 0.22);
+}
+.light .scene-switcher-option:hover {
+  background: rgba(217, 183, 101, 0.14);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not(.dark) .scene-switcher-capsule {
+    background: var(--cabinet-panel-bg, #f8f3e4);
+    border-color: var(--cabinet-line, #e4cf94);
+  }
+  :root:not(.dark) .scene-switcher-popover {
+    background: var(--cabinet-card-bg, #ffffff);
+    border-color: var(--cabinet-line, #e4cf94);
+  }
+  :root:not(.dark) .scene-switcher-label,
+  :root:not(.dark) .scene-switcher-option-title,
+  :root:not(.dark) .scene-switcher-arrow--prev {
+    color: var(--cabinet-ink, #1a1640);
+  }
+  :root:not(.dark) .scene-switcher-arrow--next {
+    background: var(--cabinet-primary, #3b36c4);
+    color: #fff;
+  }
+  :root:not(.dark) .scene-switcher-arrow--disabled {
+    color: var(--cabinet-muted, #6a5d40);
+    opacity: 0.7;
+  }
+  :root:not(.dark) .scene-switcher-option-number {
+    color: var(--cabinet-muted, #6a5d40);
+  }
+  :root:not(.dark) .scene-switcher-option-comingsoon {
+    background: var(--cabinet-track, #f8f3e4);
+    color: var(--cabinet-muted, #6a5d40);
+  }
+  :root:not(.dark) .scene-switcher-option--current {
+    background: rgba(217, 183, 101, 0.22);
+  }
+  :root:not(.dark) .scene-switcher-option:hover {
+    background: rgba(217, 183, 101, 0.14);
+  }
+}
