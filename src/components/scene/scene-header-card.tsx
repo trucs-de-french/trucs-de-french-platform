@@ -103,23 +103,38 @@ function SceneSwitcher({
   }, [open]);
 
   const isPhone = variant === "phone";
-  const arrowIconSize = isPhone ? 16 : 18;
+  const arrowIconSize = isPhone ? 14 : 18;
   // scene-switcher-arrow-hit (globals.css) — ЛИШЕ телефонний варіант
-  // (задача "arrow targets at least 30px with a larger invisible touch
-  // area"): видимий круг 32px (h-8 w-8, уже ≥30px сам по собі), ::before
-  // розширює ще на 6px у кожен бік без зміни вигляду. Десктоп — той самий
-  // 40px (h-10 w-10), що й був, без цього класу (задача "Desktop
-  // unchanged" — жодної, навіть невидимої, зміни там).
-  const arrowBase = `flex shrink-0 items-center justify-center rounded-full ${isPhone ? "h-8 w-8 scene-switcher-arrow-hit" : "h-10 w-10"}`;
+  // (задача "arrow buttons about 28px with an invisible touch area of
+  // about 44px"): видимий круг 28px (h-7 w-7), ::before розширює ще на
+  // 8px у кожен бік (28+8*2=44) без зміни вигляду. Десктоп — той самий
+  // 40px (h-10 w-10), що й був, без цього класу ("Desktop unchanged" —
+  // жодної, навіть невидимої, зміни там).
+  const arrowBase = `flex shrink-0 items-center justify-center rounded-full ${isPhone ? "h-7 w-7 scene-switcher-arrow-hit" : "h-10 w-10"}`;
   const arrowPrevious = `${arrowBase} scene-switcher-arrow--prev ${FOCUS_RING_GOLD}`;
   const arrowNext = `${arrowBase} scene-switcher-arrow--next ${FOCUS_RING_GOLD}`;
   const arrowDisabled = `${arrowBase} scene-switcher-arrow--disabled cursor-default`;
+  // Задача-фікс "capsule too large" — min-h-10 (Tailwind, 40px) на кнопці-
+  // лейблі й p-1 на капсулі були ЄДИНИМ джерелом висоти (ніякого
+  // .scene-switcher-label/-capsule правила в globals.css їх не задає —
+  // перевірено, лише кольори там). Телефонний варіант рахує висоту
+  // напряму тут (h-9 капсула = 36px, той самий h-full на кнопці замість
+  // min-h-10) — не новий CSS-клас/медіа-запит, а просте JS-розгалуження
+  // за variant, безпечніше за спробу перебити Tailwind-утиліту унlayered-
+  // правилом (той самий принцип, що решта цього файлу: там, де можна
+  // уникнути каскадного конфлікту взагалі, обираємо це). Десктопні
+  // значення (capsule p-1, label min-h-10) лишились буквально тими ж
+  // рядками нижче.
+  const capsuleClass = `scene-switcher-capsule flex items-center justify-between gap-0.5 rounded-full ${
+    isPhone ? "h-9 px-1" : "w-full p-1 md:w-auto"
+  }`;
+  const labelClass = `scene-switcher-label flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full font-semibold ${FOCUS_RING_GOLD} ${
+    isPhone ? "h-full px-2 text-[13px]" : "min-h-10 px-3 text-sm"
+  }`;
 
   return (
     <div ref={containerRef} className={isPhone ? "relative" : "relative w-full md:w-auto md:shrink-0"}>
-      <div
-        className={`scene-switcher-capsule flex items-center justify-between gap-0.5 rounded-full p-1 ${isPhone ? "" : "w-full md:w-auto"}`}
-      >
+      <div className={capsuleClass}>
         {previous ? (
           <Link href={previous.href!} aria-label={t(lang, "scene.end.previous")} className={arrowPrevious}>
             <ChevronLeft size={arrowIconSize} aria-hidden="true" />
@@ -136,17 +151,19 @@ function SceneSwitcher({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={popoverId}
-          // Видимий текст — компактний "N з M" (номер уже показаний
-          // великим окремим елементом на десктопі; на телефоні номера
-          // нема взагалі — задача прямо просить прибрати); aria-label —
-          // повна фраза зі словом "Сцена" тією ж мовою як доступне ім'я
-          // кнопки, задача "keep its accessible name with the word
-          // 'Сцена'".
-          aria-label={current ? t(lang, "scene.nav.sceneOf", { n: current.number, m: scenes.length }) : undefined}
-          className={`scene-switcher-label flex min-h-10 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-semibold ${FOCUS_RING_GOLD}`}
+          // Десктоп — компактний видимий текст "N з M" (номер уже
+          // показаний великим окремим елементом поруч), aria-label несе
+          // повну фразу зі словом "Сцена" як доступне ім'я. Телефон —
+          // задача прямо просить ВИДИМИЙ текст "Сцена N з M" (номера
+          // більше нема ніде поруч на телефоні) — той самий ключ
+          // (scene.nav.sceneOf), що раніше був лише aria-label; окремий
+          // aria-label тут уже не потрібен (видимий текст сам і є
+          // повним доступним іменем).
+          aria-label={!isPhone && current ? t(lang, "scene.nav.sceneOf", { n: current.number, m: scenes.length }) : undefined}
+          className={labelClass}
         >
-          {current ? t(lang, "scene.nav.ofCompact", { n: current.number, m: scenes.length }) : ""}
-          <ChevronDown size={14} aria-hidden="true" className={open ? "rotate-180" : ""} />
+          {current ? t(lang, isPhone ? "scene.nav.sceneOf" : "scene.nav.ofCompact", { n: current.number, m: scenes.length }) : ""}
+          <ChevronDown size={isPhone ? 12 : 14} aria-hidden="true" className={open ? "rotate-180" : ""} />
         </button>
 
         {next ? (
@@ -279,20 +296,34 @@ export function SceneHeaderCard({
 
   return (
     <div className="scene-cabinet-surface scene-header-card-border w-full rounded-2xl" style={{ background: CARD_BG }}>
-      {/* ТЕЛЕФОН (<768px) — задача-редизайн "phone header". Жодного
-          overflow-hidden на ЦІЙ (зовнішній, position:relative) обгортці:
-          overflow-hidden живе ЛИШЕ на самій обгортці мініатюри нижче
-          (заради округлення картинки), попап перемикача — сиблінг тієї
-          обгортки, не нащадок, тож ніколи нею не обтинається. */}
-      <div className="relative md:hidden">
+      {/* ТЕЛЕФОН (<768px) — задача-редизайн "phone header". */}
+      <div className="md:hidden">
         {showThumbnail && (
-          <>
-            {/* Мініатюра на всю ширину картки, впритул до країв, ~150px,
+          // Задача-фікс "capsule sits against the bottom of the WHOLE
+          // card, not the picture" — корінь: раніше .absolute bottom-2
+          // right-2 лежав СИБЛІНГОМ усередині зовнішньої .relative
+          // обгортки, що охоплювала й мініатюру, і чип+заголовок НИЖЧЕ —
+          // "position:relative" тоді резолвиться у НАЙБЛИЖЧОГО positioned
+          // предка, а ним і була та зовнішня обгортка (вищa за саму
+          // мініатюру), тож bottom:8px рахувався від НИЗУ ВСЬОГО блоку
+          // (картинка+контент нижче), не від низу картинки — звідси
+          // капсула "провалювалась" під мініатюру й лягала на заголовок.
+          // Фікс — ОКРЕМА .relative обгортка РІВНО з висотою картинки
+          // (h-[150px], та сама, що в задачі), без overflow-hidden на
+          // НІЙ: overflow-hidden лишається ЛИШЕ на внутрішньому шарі
+          // картинки (одразу нижче), попап перемикача — сиблінг ЦЬОГО
+          // внутрішнього шару, не його нащадок, тож ніколи ним не
+          // обтинається, а bottom-2/right-2 тепер рахується рівно від
+          // краю САМОЇ картинки.
+          <div className="relative h-[150px] w-full">
+            {/* Мініатюра на всю ширину картки, впритул до країв,
                 верхні кути — РІВНО той самий радіус, що картка (rounded-
                 2xl, 16px) — задача "inner top corners follow the card
                 radius". object-cover за точкою кадрування —
-                SceneThumbnailImage, спільний з film-scene-row.tsx. */}
-            <div className="h-[150px] w-full overflow-hidden rounded-t-2xl bg-[var(--surface-1,#0a0e38)]">
+                SceneThumbnailImage, спільний з film-scene-row.tsx. ЛИШЕ
+                цей шар має overflow-hidden (задача "Only the image
+                layer gets overflow hidden"). */}
+            <div className="h-full w-full overflow-hidden rounded-t-2xl bg-[var(--surface-1,#0a0e38)]">
               <SceneThumbnailImage
                 thumbnailUrl={current!.thumbnailUrl!}
                 thumbnailFocusX={current!.thumbnailFocusX}
@@ -301,11 +332,11 @@ export function SceneHeaderCard({
               />
             </div>
             {/* Перемикач — компактна капсула НАД мініатюрою, низ-право,
-                8px inset (задача). */}
+                8px inset від краю КАРТИНКИ (задача). */}
             <div className="absolute bottom-2 right-2">
               <SceneSwitcher {...switcherProps} variant="phone" />
             </div>
-          </>
+          </div>
         )}
 
         {/* Чип+заголовок — компактний padding; БЕЗ мініатюри (чи якщо
