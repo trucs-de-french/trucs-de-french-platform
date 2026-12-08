@@ -261,6 +261,16 @@ export async function logPlacementAttempt(attempt: {
   return { ok: true };
 }
 
+// Єдина точка входу для ВСІХ мовних перемикачів сайту (expanded/collapsed
+// рейка, "Ще", Налаштування, і тепер перемикач на сторінці сцени фільму —
+// усі імпортують САМЕ цю функцію, не дублюють запис). Пише ОБИДВІ колонки
+// одночасно — ui_lang (мова кабінету, 0064) і course_ui_lang (явний вибір
+// студента для сторінок фільму, 0077_profiles_course_ui_lang.sql,
+// resolveFilmUiLang/course-ui-lang.ts): "обрав мову БУДЬ-ДЕ" має рахуватись
+// явним вибором для ОБОХ поверхонь одночасно, задача прямо вимагає "every
+// explicit language choice... writes both". Збереження ІНШИХ налаштувань
+// (тема/ціль/тощо) через окремі функції цього файлу course_ui_lang не
+// чіпає взагалі — лише ця функція коли-небудь пише в неї.
 export async function setCabinetUiLang(lang: string) {
   const supabase = await createClient();
   const {
@@ -270,7 +280,18 @@ export async function setCabinetUiLang(lang: string) {
 
   const normalized = normalizeUiLang(lang);
 
-  await supabase.from("profiles").update({ ui_lang: normalized }).eq("id", user.id);
+  await supabase
+    .from("profiles")
+    .update({ ui_lang: normalized, course_ui_lang: normalized })
+    .eq("id", user.id);
 
   revalidatePath("/cabinet", "layout");
+  // Сторінки фільму (сцена/матеріали) — поза /cabinet, той самий принцип,
+  // що DELF-тести НЕ торкаються: revalidatePath з route-паттерном (не
+  // літеральним шляхом) ревалідує ВСІ продукти одразу, без потреби знати
+  // конкретний productId/sceneId тут. "page", не "layout" — у /courses
+  // немає власного layout.tsx (найближчий — кореневий app/layout.tsx,
+  // спільний з усім сайтом, ревалідація якого була б зайве широкою).
+  revalidatePath("/courses/[productId]/scenes/[sceneId]", "page");
+  revalidatePath("/courses/[productId]/materials/[materialId]", "page");
 }

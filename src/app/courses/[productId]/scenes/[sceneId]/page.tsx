@@ -14,6 +14,7 @@ import { getFilmPageData } from "@/lib/cabinet/film-page-data";
 import type { Profile } from "@/lib/supabase/profile";
 import { getPreviewCourseId, isVisibleToEnrolledStudent } from "@/lib/course-preview";
 import { normalizeUiLang } from "@/lib/ui/product-lang";
+import { resolveFilmUiLang } from "@/lib/ui/course-ui-lang";
 import { LangProvider } from "@/lib/i18n/context";
 import { t } from "@/lib/i18n/t";
 import { PreviewBanner, PreviewBlocked } from "@/components/preview-banner";
@@ -153,7 +154,7 @@ export default async function ScenePage({
   const { fix: fixTaskId } = await searchParams;
   const supabase = await createClient();
 
-  const [{ data: scene }, { data: product }] = await Promise.all([
+  const [{ data: scene }, { data: product }, { data: { user } }] = await Promise.all([
     supabase
       .from("scenes")
       .select("id, title, video_url, video_provider, subtitles, dialogue, order_index")
@@ -170,6 +171,12 @@ export default async function ScenePage({
       .select("type, title, background_desktop_url, background_mobile_url, background_fill_color, ui_lang")
       .eq("id", productId)
       .single(),
+    // user — піднятий сюди (раніше читався набагато нижче, лише для
+    // SavedWordsProvider/cabinetNav) САМЕ заради course_ui_lang нижче:
+    // ефективна мова сторінки (lang) мусить бути відома ДО першого
+    // використання (гілка previewBlocked нижче теж її читає), а вона тепер
+    // залежить від студента, не лише від products.ui_lang.
+    supabase.auth.getUser(),
   ]);
 
   if (!scene) {
@@ -182,6 +189,20 @@ export default async function ScenePage({
   // delf-course-tabs.tsx), ця навігація на нього не розповсюджується.
   const isFilm = product?.type === "film";
 
+  // Профіль (роль/ім'я/явний вибір мови сторінок фільму) — лише коли
+  // студент залогінений І це сторінка фільму; той самий профіль
+  // повторно використовується нижче для cabinetNav (displayName/isTeacher),
+  // БЕЗ другого запиту до тієї ж таблиці для того самого користувача.
+  let coreProfile: Pick<Profile, "role" | "full_name" | "course_ui_lang"> | null = null;
+  if (isFilm && user) {
+    const { data } = await supabase
+      .from("profiles")
+      .select("role, full_name, course_ui_lang")
+      .eq("id", user.id)
+      .single<Pick<Profile, "role" | "full_name" | "course_ui_lang">>();
+    coreProfile = data ?? null;
+  }
+
   // Повторна валідація — product щойно з БД, ніколи не довіряємо напряму
   // (ані тут, ані в SceneBackground нижче, яка валідує ще раз сама по
   // собі, читай коментар там): значення могло потрапити в рядок повз цю ж
@@ -193,7 +214,13 @@ export default async function ScenePage({
   const bgFillColor = validateHexColor(product?.background_fill_color ?? null);
   const bgMode = sceneBackgroundMode(bgFillColor, Boolean(bgDesktopUrl || bgMobileUrl));
   const onBackground = bgMode !== null;
-  const lang = normalizeUiLang(product?.ui_lang);
+  // DELF (не фільм) — лишається напряму на products.ui_lang, задача явно
+  // вимагає "DELF pages and tests keep their current behaviour". Для
+  // фільму — resolveFilmUiLang (course-ui-lang.ts): явний вибір студента
+  // (course_ui_lang), якщо колись обирав, інакше той самий products.ui_lang.
+  const lang = isFilm
+    ? resolveFilmUiLang(coreProfile?.course_ui_lang, product?.ui_lang)
+    : normalizeUiLang(product?.ui_lang);
 
   const previewCourseId = await getPreviewCourseId();
   const isPreviewing = previewCourseId === productId;
@@ -396,9 +423,9 @@ export default async function ScenePage({
   // від vocabForQuiz нижче, який може об'єднувати кілька сцен курсу).
   const sceneVocab = collectSceneVocab(dialogue);
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // user — уже визначений вище (піднятий у перший Promise.all заради
+  // resolveFilmUiLang/lang до його першого використання), повторний запит
+  // тут не потрібен.
 
   // "Мій словник" Етап 2 — слова, які студент УЖЕ зберіг саме з цієї сцени
   // (для SavedWordsProvider нижче). Лише коли студент залогінений — інакше
@@ -420,12 +447,9 @@ export default async function ScenePage({
     scenes: Awaited<ReturnType<typeof getFilmPageData>>["scenes"];
   } | null = null;
   if (isFilm && user) {
-    const { data: coreProfile } = await supabase
-      .from("profiles")
-      .select("role, full_name")
-      .eq("id", user.id)
-      .single<Pick<Profile, "role" | "full_name">>();
-
+    // coreProfile — уже завантажений вище (той самий запит обслуговує й
+    // lang/resolveFilmUiLang, і displayName/isTeacher тут), повторний
+    // запит до profiles для того самого користувача не потрібен.
     let avatarUrl: string | null = null;
     let avatarMascot: string | null = null;
     try {

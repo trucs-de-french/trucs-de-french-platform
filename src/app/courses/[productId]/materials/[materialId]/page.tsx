@@ -14,7 +14,9 @@ import { STUDENT_PAGE_TITLE, STUDENT_SECTION_HEADING } from "@/lib/typography-st
 import { taskHasRenderableContent } from "@/lib/exercises/task-visibility";
 import { frenchNbspHtml } from "@/lib/text/french-typography";
 import { normalizeUiLang } from "@/lib/ui/product-lang";
+import { resolveFilmUiLang } from "@/lib/ui/course-ui-lang";
 import { LangProvider } from "@/lib/i18n/context";
+import type { Profile } from "@/lib/supabase/profile";
 
 export default async function MaterialPage({
   params,
@@ -36,10 +38,29 @@ export default async function MaterialPage({
 
   const { data: product } = await supabase
     .from("products")
-    .select("ui_lang")
+    .select("type, ui_lang")
     .eq("id", productId)
     .single();
-  const lang = normalizeUiLang(product?.ui_lang);
+  // Фільм — студент може явно обрати мову сторінок фільму (сцена/
+  // матеріали, той самий резолвер, що scene/[sceneId]/page.tsx); DELF
+  // (материали для DELF-курсів теж рендеряться цим самим файлом) — задача
+  // прямо вимагає "DELF pages and tests keep their current behaviour",
+  // лишається напряму на products.ui_lang.
+  const isFilm = product?.type === "film";
+  let lang = normalizeUiLang(product?.ui_lang);
+  if (isFilm) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("course_ui_lang")
+        .eq("id", user.id)
+        .single<Pick<Profile, "course_ui_lang">>();
+      lang = resolveFilmUiLang(profile?.course_ui_lang, product?.ui_lang);
+    }
+  }
 
   const previewCourseId = await getPreviewCourseId();
   const isPreviewing = previewCourseId === productId;

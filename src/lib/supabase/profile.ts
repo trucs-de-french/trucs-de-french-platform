@@ -22,6 +22,13 @@ export type Profile = {
   role: "student" | "teacher";
   full_name: string | null;
   ui_lang: "uk" | "fr" | "en";
+  // 0077_profiles_course_ui_lang.sql — явний вибір студента для мови
+  // сторінок фільму (сцена/матеріали), ОКРЕМИЙ від ui_lang вище (мова
+  // кабінету). NULL — студент ще ніколи не обирав мову явно жодним
+  // перемикачем (кабінет/"Ще"/Налаштування/сторінка сцени — усі пишуть цю
+  // колонку одночасно, cabinet/actions.ts); сторінки фільму тоді
+  // лишаються на products.ui_lang (мова-дефолт курсу від вчительки).
+  course_ui_lang: "uk" | "fr" | "en" | null;
   exam_type: string | null;
   exam_date: string | null;
   weekly_goal_scenes: number;
