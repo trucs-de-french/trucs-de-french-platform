@@ -19,10 +19,19 @@ export function BilanTrainCta({
   lang,
   trainHref,
   fallbackCount,
+  sceneVocabCount,
 }: {
   lang: UiLang;
   trainHref: string;
   fallbackCount: number;
+  // Задача-фікс: bilan.trainHint раніше показувався при БУДЬ-якому
+  // count===0, навіть коли у сцені Є слова ("Слова сцени" > 0), просто
+  // жодне з них ще не збережене — тоді підказка "Натисніть на слово в
+  // субтитрах..." хибна (студент УЖЕ бачив слова, йому нема що тиснути
+  // заново пояснювати). Підказка доречна лише коли в сцені взагалі НЕМА
+  // слів для тренування (sceneVocabCount===0) — тоді й немає сенсу
+  // показувати кнопку/якийсь інший текст.
+  sceneVocabCount: number;
 }) {
   const ctx = useSavedWords();
   const count = ctx ? ctx.savedCount : fallbackCount;
@@ -38,5 +47,9 @@ export function BilanTrainCta({
     );
   }
 
-  return <p className="text-left text-sm text-[#55546b] dark:text-[#b8b6d9]">{t(lang, "bilan.trainHint")}</p>;
+  if (sceneVocabCount === 0) {
+    return <p className="text-left text-sm text-[#55546b] dark:text-[#b8b6d9]">{t(lang, "bilan.trainHint")}</p>;
+  }
+
+  return null;
 }

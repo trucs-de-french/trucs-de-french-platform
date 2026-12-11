@@ -97,9 +97,34 @@ export function BilanCard({
             вердикт+кубок). grid-area призначається inline style (не
             новий Tailwind-клас) — для grid-area це й так єдиний спосіб,
             конфлікту з шаруванням тут бути не може. */}
-        <div className="bilan-header-grid relative bg-[linear-gradient(135deg,#2f2c6b,#4b46da)] px-5 py-6 sm:px-7">
-          <div className="relative z-10 min-w-0" style={{ gridArea: "text" }}>
-            <p className="font-heading text-xs font-semibold uppercase tracking-[0.14em] text-[#f3d98b]">
+        {/* Задача-фікс "gap verdict->capsule ~8px/10px, text flush with
+            trophy bottom, less empty space above the status label" —
+            корінь: align-items:center на .bilan-header-grid центрувало
+            "text" (і "capsule") у ЗРОЩЕНИХ grid-трек(ах) (трек росте, щоб
+            вмістити кубок-спен, той самий механізм track-sizing, що дає
+            точний запас = висота кубка, не більше) — центрування
+            розкидало цей запас по ОБИДВА боки (над текстом і між
+            текстом/капсулою), замість того, щоб увесь запас пішов НАД
+            колонку. self-end/self-start (нижче, на "text"/"capsule")
+            притискають їх одне до одного (видимий gap = лише row-gap,
+            8px телефон/10px sm+, globals.css), весь запас спливає над
+            "text" і під "capsule" (поза видимим вмістом) — трофей
+            (align-items:center, без власного self-*) лишається
+            центрованим відносно ЦІЛОЇ висоти колонки, як і раніше.
+            Паддинг хедера зверху зменшено на телефоні (pt-4=16px замість
+            24px) — лишковий запас над "text" (вище) додається до
+            padding-top, тож зменшення padding напряму зменшує видиму
+            порожнечу над "Сцену завершено"; sm+ — 24px (як і було,
+            "Desktop padding ~24px top/bottom" з задачі). */}
+        <div className="bilan-header-grid relative bg-[linear-gradient(135deg,#2f2c6b,#4b46da)] px-5 pt-4 pb-6 sm:px-7 sm:pt-6 sm:pb-6">
+          <div className="relative z-10 min-w-0 self-end" style={{ gridArea: "text" }}>
+            {/* tracking/розмір зменшені лише на телефоні (задача-фікс
+                "Сцену завершено" wraps onto two lines) — sm+ без змін
+                (0.14em/text-xs, як і раніше). Не перевірено візуально
+                (без браузера/Playwright за умовами задачі) — якщо fr/en
+                досі не влізуть в один рядок на 360px, повернення до
+                переносу (білд це не ламає). */}
+            <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.04em] text-[#f3d98b] sm:text-xs sm:tracking-[0.14em]">
               {statusLabel}
             </p>
             {/* .bilan-verdict (globals.css) — задача-фікс "À retravailler
@@ -157,7 +182,7 @@ export function BilanCard({
               межа, щоб безумовно форсувати nowrap і ризикувати
               горизонтальним переповненням замість керованого переносу. */}
           {hint && (
-            <div className="bilan-hint-capsule justify-self-start" style={{ gridArea: "capsule" }}>
+            <div className="bilan-hint-capsule justify-self-start self-start" style={{ gridArea: "capsule" }}>
               <TrendingUp size={14} aria-hidden="true" />
               {t(lang, "bilan.pointsToNextPrefix")}
               <span className="bilan-hint-points">{formatPointsCountLocalized(hint.points, lang)}</span>
@@ -212,7 +237,12 @@ export function BilanCard({
               justify-start без жодного зсуву ліворуч вирівнює лівий край
               кнопки/підказки з лівим краєм статкарток. */}
           <div className="mt-6 flex justify-start">
-            <BilanTrainCta lang={lang} trainHref={trainHref} fallbackCount={savedWordsCount} />
+            <BilanTrainCta
+              lang={lang}
+              trainHref={trainHref}
+              fallbackCount={savedWordsCount}
+              sceneVocabCount={sceneVocabCount}
+            />
           </div>
         </div>
       </div>
