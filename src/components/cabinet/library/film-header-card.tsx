@@ -7,10 +7,14 @@ import type { FilmHeaderAction } from "@/lib/cabinet/film-page-data";
 // — gold-градієнт на типі, темна напівпрозора пілюля на рівні — лише
 // тут рендериться КОЖЕН рівень окремо (задача, п. "level chip(s)" —
 // множина), не лише levels[0], як на маленькій картці списку.
+//
+// Задача-редизайн "about the film" — компактна картка (без description:
+// синопсис+description-фолбек тепер показує FilmAboutBlock поруч, "Do
+// not show the old description anywhere else on this page") — ширину/
+// пропорцію 2/5 задає БАТЬКІВСЬКИЙ контейнер (page.tsx), не ця картка.
 export function FilmHeaderCard({
   lang,
   title,
-  description,
   coverUrl,
   levels,
   unitsDone,
@@ -20,7 +24,6 @@ export function FilmHeaderCard({
 }: {
   lang: UiLang;
   title: string;
-  description: string | null;
   coverUrl: string | null;
   levels: string[];
   unitsDone: number;
@@ -40,8 +43,8 @@ export function FilmHeaderCard({
     : null;
 
   return (
-    <div className="cabinet-card flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-5">
-      <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-2xl bg-black/5 sm:h-32 sm:w-56">
+    <div className="cabinet-card flex h-full flex-col gap-3 p-4">
+      <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-2xl bg-black/5">
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns у next.config
           <img src={coverUrl} alt="" className="h-full w-full object-cover" />
@@ -73,11 +76,7 @@ export function FilmHeaderCard({
           ))}
         </div>
 
-        <h1 className="font-body text-lg font-semibold leading-tight text-[var(--cabinet-ink)] sm:text-xl">
-          {title}
-        </h1>
-
-        {description && <p className="text-sm text-[var(--cabinet-muted)]">{description}</p>}
+        <h1 className="font-body text-lg font-semibold leading-tight text-[var(--cabinet-ink)]">{title}</h1>
 
         <p className="text-xs text-[var(--cabinet-muted)]">
           {t(lang, "library.progress.scenes", { done: unitsDone, total: unitsTotal })}
@@ -99,7 +98,7 @@ export function FilmHeaderCard({
         {headerAction && (
           <a
             href={headerAction.href}
-            className="flex min-h-11 w-full items-center justify-center rounded-full px-6 text-sm cabinet-btn-primary sm:w-auto sm:self-start"
+            className="mt-auto flex min-h-11 w-full items-center justify-center rounded-full px-6 text-sm cabinet-btn-primary"
           >
             {actionLabel}
           </a>

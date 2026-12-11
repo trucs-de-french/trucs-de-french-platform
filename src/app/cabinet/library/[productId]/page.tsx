@@ -5,8 +5,10 @@ import { normalizeUiLang } from "@/lib/ui/product-lang";
 import { getPreviewCourseId, isVisibleToEnrolledStudent } from "@/lib/course-preview";
 import { PreviewBanner, PreviewBlocked } from "@/components/preview-banner";
 import { getFilmPageData } from "@/lib/cabinet/film-page-data";
+import { resolveFilmSynopsis } from "@/lib/cabinet/film-synopsis";
 import { CabinetMobileHeader } from "@/components/cabinet/mobile-header";
 import { FilmHeaderCard } from "@/components/cabinet/library/film-header-card";
+import { FilmAboutBlock } from "@/components/cabinet/library/film-about-block";
 import { FilmSceneRow } from "@/components/cabinet/library/film-scene-row";
 import type { Profile } from "@/lib/supabase/profile";
 
@@ -20,6 +22,13 @@ type ProductRow = {
   cover_image_url: string | null;
   is_published: boolean;
   archived_at: string | null;
+  audience: string[] | null;
+  special_tags: string[] | null;
+  genres: string[] | null;
+  release_year: number | null;
+  synopsis_uk: string | null;
+  synopsis_fr: string | null;
+  synopsis_en: string | null;
 };
 
 export default async function FilmPage({ params }: { params: Promise<{ productId: string }> }) {
@@ -49,7 +58,9 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
   // випадків без потреби розрізняти їх.
   const { data: product } = await supabase
     .from("products")
-    .select("id, title, description, type, level, levels, cover_image_url, is_published, archived_at")
+    .select(
+      "id, title, description, type, level, levels, cover_image_url, is_published, archived_at, audience, special_tags, genres, release_year, synopsis_uk, synopsis_fr, synopsis_en"
+    )
     .eq("id", productId)
     .single<ProductRow>();
 
@@ -104,10 +115,13 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
   const levels =
     product.levels && product.levels.length > 0 ? product.levels : product.level ? [product.level] : [];
 
-  const { scenes, unitsDone, unitsTotal, progressFraction, headerAction } = await getFilmPageData(
-    supabase,
-    user.id,
-    productId
+  const { scenes, unitsDone, unitsTotal, progressFraction, headerAction, vocabCount, exerciseCount } =
+    await getFilmPageData(supabase, user.id, productId);
+
+  const synopsis = resolveFilmSynopsis(
+    lang,
+    { uk: product.synopsis_uk, fr: product.synopsis_fr, en: product.synopsis_en },
+    product.description
   );
 
   return (
@@ -116,23 +130,46 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
 
       {isPreviewing && <PreviewBanner productId={productId} />}
 
-      <FilmHeaderCard
-        lang={lang}
-        title={product.title}
-        description={product.description}
-        coverUrl={product.cover_image_url}
-        levels={levels}
-        unitsDone={unitsDone}
-        unitsTotal={unitsTotal}
-        progressFraction={progressFraction}
-        headerAction={headerAction}
-      />
+      {/* Задача-редизайн "about the film" — компактна картка (2/5) +
+          блок "Про фільм" (3/5) поруч на десктопі (md: 768px, той самий
+          брейкпоінт, що решта проєкту), одна колонка на телефоні —
+          md:grid-cols-5/md:col-span-* (звичайні Tailwind-утиліти, жодного
+          нового unlayered-класу в globals.css, тож конфлікту шарування з
+          Tailwind-варіантами тут бути не може, той самий принцип, що вже
+          задокументований по файлу). */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
+        <div className="md:col-span-2">
+          <FilmHeaderCard
+            lang={lang}
+            title={product.title}
+            coverUrl={product.cover_image_url}
+            levels={levels}
+            unitsDone={unitsDone}
+            unitsTotal={unitsTotal}
+            progressFraction={progressFraction}
+            headerAction={headerAction}
+          />
+        </div>
+        <div className="md:col-span-3">
+          <FilmAboutBlock
+            lang={lang}
+            levels={levels}
+            audience={product.audience ?? []}
+            specialTags={product.special_tags ?? []}
+            releaseYear={product.release_year}
+            genres={product.genres ?? []}
+            vocabCount={vocabCount}
+            exerciseCount={exerciseCount}
+            synopsis={synopsis}
+          />
+        </div>
+      </div>
 
       <div className="flex flex-col gap-3">
         <h2 className="font-body text-base font-semibold text-[var(--cabinet-ink)]">
           {t(lang, "library.film.scenesHeading")}
         </h2>
-        <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {scenes.map((scene) => (
             <FilmSceneRow key={scene.id} lang={lang} row={scene} />
           ))}

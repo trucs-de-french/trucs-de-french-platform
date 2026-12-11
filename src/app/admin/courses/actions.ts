@@ -8,6 +8,13 @@ import { PREVIEW_COOKIE, previewCookieOptions } from "@/lib/course-preview";
 import type { ActionState } from "@/lib/action-state";
 import { validateR2ImageUrl, validateHexColor } from "@/lib/validate-r2-url";
 import { CEFR_LEVELS, normalizeUiLang } from "@/lib/ui/product-lang";
+import {
+  validFilmAudience,
+  validFilmSpecialTags,
+  validFilmGenres,
+  validFilmReleaseYear,
+  validFilmSynopsis,
+} from "@/lib/film-metadata";
 
 // Чіпи рівнів шлють лише значення з CEFR_LEVELS, але formData завжди
 // довільний текст з мережі — фільтруємо, а не довіряємо клієнту (той самий
@@ -79,6 +86,20 @@ export async function updateProduct(
       level: (formData.get("level") as string) || null,
       levels: extractLevels(formData),
       ui_lang: normalizeUiLang(formData.get("ui_lang")),
+      // Метадані фільму (0078_film_metadata.sql) — рендеряться у формі
+      // лише для type="film" ([id]/page.tsx), для DELF-продуктів formData
+      // просто не має цих ключів, і сервер пише порожні/null значення
+      // (ті самі, що колонки й так мають за замовчуванням) — безпечно,
+      // DELF їх не читає. Валідація списків — той самий принцип, що
+      // extractLevels вище: клієнту не довіряємо, фільтруємо проти
+      // фіксованого списку.
+      audience: validFilmAudience(formData.getAll("audience") as string[]),
+      special_tags: validFilmSpecialTags(formData.getAll("special_tags") as string[]),
+      genres: validFilmGenres(formData.getAll("genres") as string[]),
+      release_year: validFilmReleaseYear(formData.get("release_year")),
+      synopsis_uk: validFilmSynopsis(formData.get("synopsis_uk")),
+      synopsis_fr: validFilmSynopsis(formData.get("synopsis_fr")),
+      synopsis_en: validFilmSynopsis(formData.get("synopsis_en")),
     })
     .eq("id", productId);
 

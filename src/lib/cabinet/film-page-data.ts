@@ -17,6 +17,7 @@ import {
 } from "@/lib/cabinet/scene-task-attribution";
 import { computeScenesWithMaterial } from "@/lib/cabinet/scene-material";
 import { resolveContinueTarget, type ContinueTargetScene } from "@/lib/cabinet/scene-continue-target";
+import { collectSceneVocab, type VocabItem } from "@/lib/vocab";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -57,6 +58,10 @@ export type FilmPageData = {
   unitsTotal: number;
   progressFraction: number;
   headerAction: FilmHeaderAction | null;
+  // Задача-редизайн "about the film" — унікальні слова/вирази і
+  // гарадовані вправи по ВИДИМИХ (не coming_soon) сценах фільму.
+  vocabCount: number;
+  exerciseCount: number;
 };
 
 type SceneRecord = {
@@ -112,7 +117,7 @@ export async function getFilmPageData(
   const sceneIds = scenes.map((s) => s.id);
 
   if (scenes.length === 0) {
-    return { scenes: [], unitsDone: 0, unitsTotal: 0, progressFraction: 0, headerAction: null };
+    return { scenes: [], unitsDone: 0, unitsTotal: 0, progressFraction: 0, headerAction: null, vocabCount: 0, exerciseCount: 0 };
   }
 
   const [
@@ -187,6 +192,22 @@ export async function getFilmPageData(
   // achievements.ts/progress-data.ts) — задача-виправлення "A: gradable
   // tasks inside task groups are not counted".
   const gradableByScene = buildGradableTasksByScene(allTasks, taskGroupsById, contentBlocksById, visibleContentBlockIds);
+
+  // Задача-редизайн "about the film" (/cabinet/library/[productId]) —
+  // "слів і виразів"/"вправ" по ВИДИМИХ сценах (не coming_soon), без
+  // жодного додаткового запиту: той самий scenesWithMaterial/
+  // gradableByScene, що й статуси рядків нижче, той самий dialogue, що
+  // вже прийшов разом зі scenes на початку функції. collectSceneVocab
+  // (vocab.ts) сам підтримує об'єднаний dialogue з кількох сцен (коментар
+  // функції прямо каже "викликач може об'єднати dialogue з кількох сцен
+  // перед передачею сюди") — рівно той самий дедуп (word.toLowerCase()),
+  // що й vocab_quiz-сцени вже використовують, лише по ширшому вхідному
+  // масиву. "Вправи" — лише гарадовані (isGradableTaskType, узгоджено з
+  // усім іншим підрахунком на платформі), сума .length по видимих сценах.
+  const visibleScenes = scenes.filter((s) => scenesWithMaterial.has(s.id));
+  const visibleDialogue = visibleScenes.flatMap((s) => (s.dialogue ?? []) as { vocab?: VocabItem[] }[]);
+  const vocabCount = collectSceneVocab(visibleDialogue).length;
+  const exerciseCount = visibleScenes.reduce((sum, s) => sum + (gradableByScene.get(s.id)?.length ?? 0), 0);
 
   const gradableTaskIds = [...gradableByScene.values()].flat().map((t) => t.id);
   let progressRows: ProgressRow[] = [];
@@ -266,5 +287,7 @@ export async function getFilmPageData(
     unitsTotal,
     progressFraction: unitsTotal > 0 ? unitsDone / unitsTotal : 0,
     headerAction,
+    vocabCount,
+    exerciseCount,
   };
 }

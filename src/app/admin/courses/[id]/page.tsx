@@ -21,6 +21,7 @@ import { ConfirmForm } from "@/components/confirm-form";
 import { GoToTestForm } from "./go-to-test-form";
 import { SceneDragList } from "./scene-drag-list";
 import { LevelUiLangFields } from "../level-ui-lang-fields";
+import { FilmMetadataFields } from "./film-metadata-fields";
 import { ADMIN_PAGE_TITLE, H2_TEXT, BREADCRUMB_LINK, LABEL_TEXT, HINT_TEXT, CARD_GROUP_LABEL } from "@/lib/typography-styles";
 import {
   BUTTON_PRIMARY,
@@ -247,6 +248,24 @@ export default async function AdminCoursePage({
           initialUiLang={product.ui_lang ?? "uk"}
           initialDelfLevel={product.level ?? null}
         />
+
+        {/* Метадані фільму — лише для type="film" (аудиторія/теги/жанри/
+            рік/синопсис мають сенс лише на студентській сторінці фільму,
+            /cabinet/library/[productId]; DELF-курси її не мають). Та
+            сама SaveForm/updateProduct, що решта полів вище — одна
+            дія на submit, тож збереження інших полів ніколи не стирає
+            ці (і навпаки): forma завжди шле ВСІ поля разом. */}
+        {product.type === "film" && (
+          <FilmMetadataFields
+            initialAudience={product.audience ?? []}
+            initialSpecialTags={product.special_tags ?? []}
+            initialGenres={product.genres ?? []}
+            initialReleaseYear={product.release_year ?? null}
+            initialSynopsisUk={product.synopsis_uk ?? null}
+            initialSynopsisFr={product.synopsis_fr ?? null}
+            initialSynopsisEn={product.synopsis_en ?? null}
+          />
+        )}
       </SaveForm>
 
       {/* Фон сцен курсу — лише для фільмів (сцени, і отже студентська
