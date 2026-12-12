@@ -1,6 +1,20 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { getAdminSidebarProfile } from "@/lib/admin/admin-profile";
+import { getAdminSidebarCourses } from "@/lib/admin/admin-sidebar-data";
 
+const NAV_COOKIE = "tdf_cabinet_nav";
+
+// Задача-редизайн "make admin look exactly like the student cabinet by
+// reusing the cabinet's own shell" — єдиний каркас УСІХ /admin/**
+// сторінок тепер АДМІН-ШЕЛЛ (AdminShell: .cabinet.cabinet-frame, та сама
+// рейка/панель, що й /cabinet), а не вузький mx-auto max-w-4xl p-6
+// (той контейнер і CourseSwitcherSidebar, що раніше жив лише під
+// courses/[id]/**, прибрані зовсім — одна рейка на ВСІ сторінки адмінки,
+// з деревом курсів під активним пунктом "Курси", AdminSidebar). Guard
+// (role==="teacher") лишається тим самим.
 export default async function AdminLayout({
   children,
 }: {
@@ -27,26 +41,25 @@ export default async function AdminLayout({
     );
   }
 
-  // Ні лого, ні "До кабінету" тут більше нема — обидва розкладені по
-  // конкретних місцях використання: CourseSwitcherSidebar (усередині курсу,
-  // courses/[id]/**, full-bleed breakout зі своїм sidebar), AdminShell
-  // (courses/page.tsx, achievements-preview/page.tsx — cabinet-style рейка,
-  // теж full-bleed breakout) і AdminLogo (courses/new/page.tsx — досі без
-  // жодного sidebar). Спільного "верхнього nav" для всієї адмінки немає;
-  // цей layout лишається ЛИШЕ guard'ом (role==="teacher") + вузьким
-  // max-w-4xl контейнером для сторінок без власного full-bleed shell.
-  //
-  // .admin-scope (globals.css) — задача-фікс "undefined --cabinet-* tokens
-  // outside .cabinet": цей div — спільний корінь УСІХ /admin/** сторінок,
-  // тож клас тут один раз покриває і courses/new (ADMIN_CARD через
-  // LevelUiLangFields), і courses/[id]/** (CourseSwitcherSidebar/сторінка
-  // курсу/картки форми) — жодна з них не несе класу .cabinet. AdminShell-
-  // сторінки (courses/page.tsx/achievements-preview) несуть СВІЙ .cabinet
-  // усередині дерева нижче — .admin-scope визначає лише --admin-* імена,
-  // не --cabinet-*, тож їм не шкодить.
+  const sidebarProfile = await getAdminSidebarProfile(supabase, user.id);
+  const courses = await getAdminSidebarCourses(supabase);
+
+  const cookieStore = await cookies();
+  // Той самий кук/термін, що й /cabinet (cabinet/layout.tsx) — "рейка
+  // згорнута/розгорнута" лишається спільною звичкою користувача в обох
+  // місцях, не двома незалежними станами.
+  const initialCollapsed = cookieStore.get(NAV_COOKIE)?.value === "collapsed";
+
   return (
-    <div className="admin-scope mx-auto w-full max-w-4xl p-6">
+    <AdminShell
+      fullName={sidebarProfile.fullName}
+      avatarUrl={sidebarProfile.avatarUrl}
+      avatarMascot={sidebarProfile.avatarMascot}
+      initialCollapsed={initialCollapsed}
+      courses={courses}
+      showAchievements
+    >
       {children}
-    </div>
+    </AdminShell>
   );
 }

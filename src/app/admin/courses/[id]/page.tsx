@@ -22,25 +22,26 @@ import { GoToTestForm } from "./go-to-test-form";
 import { SceneDragList } from "./scene-drag-list";
 import { LevelUiLangFields } from "../level-ui-lang-fields";
 import { FilmMetadataFields } from "./film-metadata-fields";
+import { PageHeader } from "@/components/cabinet/page-header";
+import { CardTitle } from "@/components/cabinet/card-title";
 import { H2_TEXT, LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
 import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { ADMIN_CARD, ADMIN_CARD_TITLE } from "@/app/admin/admin-card-styles";
 
 // Статус-пілюля заголовка курсу — ті самі три стани, що крап-індикатор
-// курсу в сайдбарі (course-switcher-sidebar.tsx): опубліковано/чернетка/
-// архів, похідне з тих самих полів (is_published/archived_at), жодної
-// нової колонки.
+// курсу в дереві рейки (admin-sidebar.tsx): опубліковано/чернетка/архів,
+// похідне з тих самих полів (is_published/archived_at), жодної нової
+// колонки. .admin-status-pill — наявний адмінський клас (раніше лише
+// published/draft, courses/page.tsx), тут додано --archived (globals.css).
 type ProductStatus = "published" | "draft" | "archived";
 function productStatus(p: { is_published: boolean; archived_at: string | null }): ProductStatus {
   if (p.archived_at) return "archived";
   return p.is_published ? "published" : "draft";
 }
-const STATUS_PILL_BASE = "rounded-full px-2.5 py-1 text-xs font-medium";
 const STATUS_PILL_CLASS: Record<ProductStatus, string> = {
-  published: "bg-emerald-50 text-emerald-700",
-  draft: "bg-[var(--gold-pill-bg)] text-[var(--gold-pill-ink)]",
-  archived: "bg-neutral-100 text-neutral-600",
+  published: "admin-status-pill--published",
+  draft: "admin-status-pill--draft",
+  archived: "admin-status-pill--archived",
 };
 const STATUS_PILL_LABEL: Record<ProductStatus, string> = {
   published: "Опубліковано",
@@ -48,17 +49,19 @@ const STATUS_PILL_LABEL: Record<ProductStatus, string> = {
   archived: "Архів",
 };
 
-// Контурні пілюлі-дії заголовка курсу («Переглянути як студент»/«Зняти з
+const TYPE_LABEL: Record<string, string> = {
+  film: "Фільм",
+  delf: "DELF",
+};
+
+// Пілюлі-дії заголовка курсу («Переглянути як студент»/«Зняти з
 // публікації»/«Опублікувати»/«Архівувати»/«Відновити курс») — та сама
-// outline-схема, що BUTTON_SECONDARY/_WARNING (border+text, прозорий фон,
-// легка заливка на hover), лише rounded-full і з іконкою, наявні кольори
-// (brand-індиго, --admin-gold, neutral) замість нових. Без dark: — адмінка
-// світла лише (.admin-scope, globals.css, задача "Light theme only").
-const PILL_BASE =
-  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50";
-const PILL_INDIGO = `${PILL_BASE} border-brand text-brand hover:bg-brand/10`;
-const PILL_GOLD = `${PILL_BASE} border-[var(--admin-gold)] text-amber-800 hover:bg-amber-50`;
-const PILL_GREY = `${PILL_BASE} border-neutral-300 text-neutral-600 hover:bg-neutral-50`;
+// outline-пілюля, що вже в адмінці (.achievements-admin-pill-outline,
+// achievements-preview/simulator-panel.tsx): золота рамка, прозорий фон,
+// gold hover — той самий вигляд, що й library-фільтри кабінету. Перша
+// (Переглянути як студент) — з indigo-акцентом тексту/іконки, решта —
+// стандартний --cabinet-ink.
+const PILL_ACCENT_INDIGO = "text-[var(--cabinet-primary)]";
 
 export default async function AdminCoursePage({
   params,
@@ -158,51 +161,61 @@ export default async function AdminCoursePage({
     : { data: null };
 
   const status = productStatus(product);
+  const levelText =
+    product.type === "delf" ? product.level ?? null : (product.levels ?? []).join(", ") || null;
+  const subtitle = levelText ? `${TYPE_LABEL[product.type] ?? product.type} · ${levelText}` : TYPE_LABEL[product.type] ?? product.type;
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h1 className="font-heading text-[22px] font-bold text-[var(--admin-ink)]">{product.title}</h1>
-          <span className={`${STATUS_PILL_BASE} ${STATUS_PILL_CLASS[status]}`}>
-            {STATUS_PILL_LABEL[status]}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <form action={startStudentPreview.bind(null, product.id, undefined)}>
-            <SubmitButton pendingChildren="..." className={PILL_INDIGO}>
-              <Eye size={16} />
-              Переглянути як студент
-            </SubmitButton>
-          </form>
-          <form action={togglePublish.bind(null, product.id, !product.is_published)}>
-            <SubmitButton pendingChildren="..." className={product.is_published ? PILL_GOLD : PILL_INDIGO}>
-              {product.is_published ? <CloudOff size={16} /> : <CloudUpload size={16} />}
-              {product.is_published ? "Зняти з публікації" : "Опублікувати"}
-            </SubmitButton>
-          </form>
-          <form action={toggleArchive.bind(null, product.id, !product.archived_at)}>
-            <SubmitButton pendingChildren="..." className={PILL_GREY}>
-              {product.archived_at ? <ArchiveRestore size={16} /> : <Archive size={16} />}
-              {product.archived_at ? "Відновити курс" : "Архівувати"}
-            </SubmitButton>
-          </form>
-          {product.archived_at && (
-            <ConfirmForm
-              action={deleteProductPermanently.bind(null, product.id)}
-              message="Курс і весь вміст (сцени, тести, матеріали, завдання) буде видалено назавжди. Це незворотно. Ви впевнені?"
-            >
+      <PageHeader
+        title={product.title}
+        titleBadge={
+          <span className={`admin-status-pill ${STATUS_PILL_CLASS[status]}`}>{STATUS_PILL_LABEL[status]}</span>
+        }
+        subtitle={subtitle}
+        actions={
+          <>
+            <form action={startStudentPreview.bind(null, product.id, undefined)}>
               <SubmitButton
                 pendingChildren="..."
-                className={`inline-flex items-center gap-1.5 ${BUTTON_DANGER}`}
+                className={`achievements-admin-pill-outline gap-1.5 ${PILL_ACCENT_INDIGO}`}
               >
-                <Trash2 size={16} />
-                Видалити назавжди
+                <Eye size={16} />
+                Переглянути як студент
               </SubmitButton>
-            </ConfirmForm>
-          )}
-        </div>
-      </div>
+            </form>
+            <form action={togglePublish.bind(null, product.id, !product.is_published)}>
+              <SubmitButton
+                pendingChildren="..."
+                className={`achievements-admin-pill-outline gap-1.5 ${product.is_published ? "" : PILL_ACCENT_INDIGO}`}
+              >
+                {product.is_published ? <CloudOff size={16} /> : <CloudUpload size={16} />}
+                {product.is_published ? "Зняти з публікації" : "Опублікувати"}
+              </SubmitButton>
+            </form>
+            <form action={toggleArchive.bind(null, product.id, !product.archived_at)}>
+              <SubmitButton pendingChildren="..." className="achievements-admin-pill-outline gap-1.5">
+                {product.archived_at ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+                {product.archived_at ? "Відновити курс" : "Архівувати"}
+              </SubmitButton>
+            </form>
+            {product.archived_at && (
+              <ConfirmForm
+                action={deleteProductPermanently.bind(null, product.id)}
+                message="Курс і весь вміст (сцени, тести, матеріали, завдання) буде видалено назавжди. Це незворотно. Ви впевнені?"
+              >
+                <SubmitButton
+                  pendingChildren="..."
+                  className={`inline-flex items-center gap-1.5 ${BUTTON_DANGER}`}
+                >
+                  <Trash2 size={16} />
+                  Видалити назавжди
+                </SubmitButton>
+              </ConfirmForm>
+            )}
+          </>
+        }
+      />
 
       {error && (
         <p className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
@@ -211,8 +224,8 @@ export default async function AdminCoursePage({
       )}
 
       <SaveForm action={updateProduct.bind(null, product.id)} className="mt-4 flex flex-col gap-3">
-        <div className={ADMIN_CARD}>
-          <p className={ADMIN_CARD_TITLE}>Основна інформація</p>
+        <div className="cabinet-card flex flex-col gap-3 p-5">
+          <CardTitle>Основна інформація</CardTitle>
           <div className="flex flex-col gap-1">
             <label className={LABEL_TEXT}>Назва</label>
             <input
@@ -233,8 +246,8 @@ export default async function AdminCoursePage({
           </div>
         </div>
 
-        <div className={ADMIN_CARD}>
-          <p className={ADMIN_CARD_TITLE}>Ціна та обкладинка</p>
+        <div className="cabinet-card flex flex-col gap-3 p-5">
+          <CardTitle>Ціна та обкладинка</CardTitle>
           <div className="flex flex-col gap-1">
             <label className={LABEL_TEXT}>Ціна (грн)</label>
             <input
@@ -296,8 +309,8 @@ export default async function AdminCoursePage({
           action={updateProductBackground.bind(null, product.id)}
           className="mt-3 flex flex-col gap-3"
         >
-          <div className={ADMIN_CARD}>
-            <p className={ADMIN_CARD_TITLE}>Фон сцен курсу</p>
+          <div className="cabinet-card flex flex-col gap-3 p-5">
+            <CardTitle>Фон сцен курсу</CardTitle>
             <div className="flex flex-col gap-1">
               <label className={LABEL_TEXT}>Фон для комп&apos;ютера</label>
               <BackgroundImageField

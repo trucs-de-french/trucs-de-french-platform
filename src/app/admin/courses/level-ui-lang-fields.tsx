@@ -5,7 +5,7 @@ import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
 import { BUTTON_PRIMARY_SM, BUTTON_SECONDARY_SM } from "@/lib/button-styles";
 import { CEFR_LEVELS } from "@/lib/ui/product-lang";
-import { ADMIN_CARD, ADMIN_CARD_TITLE } from "@/app/admin/admin-card-styles";
+import { CardTitle } from "@/components/cabinet/card-title";
 
 type Props = {
   type: string;
@@ -52,8 +52,8 @@ export function LevelUiLangFields({ type, initialLevels, initialUiLang, initialD
 
 
   return (
-    <div className={ADMIN_CARD}>
-      <p className={ADMIN_CARD_TITLE}>Рівні</p>
+    <div className="cabinet-card flex flex-col gap-3 p-5">
+      <CardTitle>Рівні</CardTitle>
       <div className="flex flex-col gap-1">
         <label className={LABEL_TEXT}>Рівні</label>
         <div className="flex flex-wrap gap-2">

@@ -1,14 +1,10 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 import { Film, GraduationCap, BookOpen, ChevronRight, Trash2, type LucideIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { toggleArchive, deleteProductPermanently } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 import { ConfirmForm } from "@/components/confirm-form";
-import { AdminShell } from "@/components/admin/admin-shell";
 import { PageHeader } from "@/components/cabinet/page-header";
-import { THEME_COOKIE, parseThemeCookieValue } from "@/lib/theme-cookie";
-import { getAdminSidebarProfile } from "@/lib/admin/admin-profile";
 
 const TYPE_ICON: Record<string, LucideIcon> = {
   film: Film,
@@ -29,12 +25,6 @@ export default async function AdminCoursesPage({
   const showArchived = archived === "1";
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const profile = user
-    ? await getAdminSidebarProfile(supabase, user.id)
-    : { fullName: null, avatarUrl: null, avatarMascot: null };
 
   const [activeQuery, archivedQuery] = await Promise.all([
     supabase
@@ -52,19 +42,11 @@ export default async function AdminCoursesPage({
   const archivedProducts = archivedQuery.data ?? [];
   const products = showArchived ? archivedProducts : activeProducts;
 
-  const cookieStore = await cookies();
-  const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
-
   return (
-    <AdminShell
-      initialIsDark={initialIsDark}
-      fullName={profile.fullName}
-      avatarUrl={profile.avatarUrl}
-      avatarMascot={profile.avatarMascot}
-    >
+    <>
       <PageHeader
         title="Курси"
-        subtitle="Каталог продуктів платформи"
+        subtitle="Усі курси платформи"
         actions={
           <Link href="/admin/courses/new" className="admin-primary-pill">
             + Новий курс
@@ -141,6 +123,6 @@ export default async function AdminCoursesPage({
           {showArchived ? "Архівних курсів немає." : "Курсів ще немає."}
         </p>
       )}
-    </AdminShell>
+    </>
   );
 }

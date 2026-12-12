@@ -4,7 +4,7 @@ import { useState } from "react";
 import { LABEL_TEXT } from "@/lib/typography-styles";
 import { BUTTON_PRIMARY_SM, BUTTON_SECONDARY_SM } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { ADMIN_CARD, ADMIN_CARD_TITLE } from "@/app/admin/admin-card-styles";
+import { CardTitle } from "@/components/cabinet/card-title";
 import {
   FILM_AUDIENCE,
   FILM_SPECIAL_TAG_GROUPS,
@@ -129,8 +129,8 @@ export function FilmMetadataFields({
   initialSynopsisEn: string | null;
 }) {
   return (
-    <div className={ADMIN_CARD}>
-      <p className={ADMIN_CARD_TITLE}>Метадані фільму</p>
+    <div className="cabinet-card flex flex-col gap-3 p-5">
+      <CardTitle>Метадані фільму</CardTitle>
 
       <div className="flex flex-col gap-1">
         <label className={LABEL_TEXT}>Аудиторія</label>
