@@ -139,12 +139,7 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
           задокументований по файлу). */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
         <div className="md:col-span-2">
-          <FilmHeaderCard
-            lang={lang}
-            title={product.title}
-            coverUrl={product.cover_image_url}
-            levels={levels}
-          />
+          <FilmHeaderCard lang={lang} title={product.title} coverUrl={product.cover_image_url} />
         </div>
         <div className="md:col-span-3">
           <FilmAboutBlock

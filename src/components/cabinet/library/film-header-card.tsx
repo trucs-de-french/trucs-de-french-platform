@@ -22,16 +22,23 @@ import type { UiLang } from "@/lib/ui/product-lang";
 // plural-форми (library.progress.scenes.one/.few/.many/.other) лишаються
 // в словниках і далі обслуговують library-view.tsx (картки на /cabinet/
 // home), той самий tPlural там незмінний.
+//
+// Задача-фікс "remove the grey level chip from the caption bar" — рівень
+// (сірий/напівпрозорий чип "B1") прибраний ЛИШЕ тут, разом із пропсом
+// levels (більше нічого в цьому компоненті його не читає) — рівень і
+// далі видимий студенту кольоровою пілюлею в FilmAboutBlock
+// (MetaPill category="level", film-about-block.tsx, той самий масив
+// levels, що передається туди з page.tsx), ЦЕЙ чип тут не був окремим
+// спільним компонентом (звичайний <span> у цьому файлі), тож прибрати
+// його тут безпечно — ніде інде не зламається.
 export function FilmHeaderCard({
   lang,
   title,
   coverUrl,
-  levels,
 }: {
   lang: UiLang;
   title: string;
   coverUrl: string | null;
-  levels: string[];
 }) {
   return (
     <div className="film-header-card relative h-full w-full overflow-hidden aspect-[4/3] md:aspect-auto">
@@ -52,20 +59,16 @@ export function FilmHeaderCard({
         )}
       </div>
 
-      <div className="film-header-caption absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1.5 px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--cabinet-on-gold)]"
-            style={{ background: "linear-gradient(135deg, #f6dc8e, #e0aa3e)" }}
-          >
-            {t(lang, "library.type.film")}
-          </span>
-          {levels.map((level) => (
-            <span key={level} className="rounded-full bg-[rgba(255,255,255,0.2)] px-2 py-0.5 text-[10px] font-bold text-white">
-              {level}
-            </span>
-          ))}
-        </div>
+      {/* py-2 (не py-2.5) — трохи компактніше тепер, коли в чиповому
+          рядку лишився лише один чип (ФІЛЬМ), планка не виглядає
+          непропорційно високою проти свого вмісту. */}
+      <div className="film-header-caption absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1.5 px-4 py-2">
+        <span
+          className="w-fit rounded-full px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--cabinet-on-gold)]"
+          style={{ background: "linear-gradient(135deg, #f6dc8e, #e0aa3e)" }}
+        >
+          {t(lang, "library.type.film")}
+        </span>
 
         <h1 className="text-[20px] font-medium leading-tight text-white">{title}</h1>
       </div>
