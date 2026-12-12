@@ -136,10 +136,14 @@ export function FilmAboutBlock({
           in a 2-column grid") — суцільна заливка, однакова в обох темах
           (задача "Same in both themes"), радіус 14px. Рахуються
           РАЗОМ (не окремо, як раніше) — пара плиток, половина сітки
-          без пари виглядала б розірваною. */}
+          без пари виглядала б розірваною. --film-indigo-fill
+          (globals.css) — ТОЙ САМИЙ токен, що планка-підпис картки-фото
+          (film-header-card.tsx, .film-header-caption) — задача "taken
+          from the same token... so they cannot drift": один :root-
+          токен, не два окремих hex-літерали. */}
       {hasStats && (
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-[14px] bg-[#4540C8] px-3 py-2.5">
+          <div className="rounded-[14px] bg-[var(--film-indigo-fill)] px-3 py-2.5">
             <p className="font-heading text-[28px] font-bold leading-none text-white">{vocabCount}</p>
             <p className="mt-1 text-xs font-semibold text-white/80">
               {tPlural(lang, "library.film.about.words", vocabCount)}

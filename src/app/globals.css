@@ -4393,25 +4393,42 @@ button, input, textarea, select, label, nav, aside {
   }
 }
 
+/* Спільний indigo-токен (/cabinet/library/[productId]) — задача "the
+   caption bar uses exactly the same indigo as the left stat tile,
+   taken from the same token... so they cannot drift": ОДИН :root-
+   токен, читають і статкартка "N слів і виразів" (film-about-block.tsx,
+   bg-[var(--film-indigo-fill)]), і планка-підпис картки-фото
+   (.film-header-caption нижче) — більше ніде hex-літерал #4540c8 не
+   повторюється. Однаковий в обох темах (задача "Same in both themes"
+   для самої статкартки лишається чинною) — без .dark-пари. */
+:root {
+  --film-indigo-fill: #4540c8;
+}
+
 /* "Про фільм" (/cabinet/library/[productId], film-about-block.tsx) —
    темна тема картки-обгортки: та сама пара класів, що
    .bilan-stat-card.glass-block-panel вище (компаунд-селектор, вища
    специфічність за голий .cabinet-card, незалежно від порядку в файлі,
    той самий Tailwind-vs-unlayered принцип по всьому файлу) — світла
    тема лишається РІВНО .cabinet-card (біла картка, той самий вигляд, що
-   FilmHeaderCard поруч), темна — "indigo background like other dark
-   blocks" (той самий плоский rgba-літерал, що тіло Bilan-картки, НЕ
-   --glass-panel-bg: цей токен поза .glass-block-panel резолвиться у
-   світлий :root-дефолт, тут його не було б) і золота рамка
-   (--gold-border-dark-50, той самий токен, що рамка Bilan-картки). */
+   FilmHeaderCard поруч). Темна — задача "match the scene row cards
+   below": той самий --cabinet-card-bg, що .cabinet-card САМ читає (і що
+   FilmSceneRow бере напряму, bg-[var(--cabinet-card-bg)],
+   film-scene-row.tsx) — .dark .cabinet { --cabinet-card-bg: var(
+   --surface-2); } (вище в цьому файлі) — тож ОДИН токен, не окремий
+   rgba-літерал: картка фільму, цей блок і рядки сцен тепер гарантовано
+   не можуть розійтись кольором. НЕ --glass-panel-bg (той токен поза
+   .glass-block-panel резолвиться у світлий :root-дефолт, тут його не
+   було б). Золота рамка (--gold-border-dark-50, той самий токен, що
+   рамка Bilan-картки) — без змін. */
 .dark .cabinet-card.film-about-dark-accent {
-  background-color: rgba(10, 16, 48, 0.82);
+  background-color: var(--cabinet-card-bg);
   border-color: var(--gold-border-dark-50);
   border-width: 1px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .cabinet-card.film-about-dark-accent {
-    background-color: rgba(10, 16, 48, 0.82);
+    background-color: var(--cabinet-card-bg);
     border-color: var(--gold-border-dark-50);
     border-width: 1px;
   }
@@ -4426,11 +4443,17 @@ button, input, textarea, select, label, nav, aside {
 }
 
 /* Внутрішня панель синопсису "Про фільм" — світла #FBF6E6 без рамки
-   (задача), темна — ТІ САМІ токени, що question-картка всередині вправ
+   (задача), темна — ТІ САМІ токени, що question-картка внутрі вправ
    (--card-bg/--card-border, flat :root-токени, не прив'язані до жодного
    конкретного класу, той самий принцип, що .glass-item-card уже бере в
    темній темі). Волосяна рамка на Retina — лише там, де рамка взагалі
-   видима (темна тема), той самий паттерн, що .bilan-hint-capsule. */
+   видима (темна тема), той самий паттерн, що .bilan-hint-capsule.
+   Задача "the inner synopsis panel stays with the question-card
+   tokens, now on the new wrapper color" — ЦІ значення (--card-bg/
+   --card-border) НЕ змінюються тут: лише .cabinet-card.film-about-dark-
+   accent вище (сама картка-обгортка навколо цієї панелі) перейшла на
+   --cabinet-card-bg, ця панель і далі контрастує проти нього тим самим
+   голубуватим "питальним" тоном, що й раніше. */
 .film-about-panel {
   background-color: #fbf6e6;
   border: 1px solid transparent;
@@ -4511,21 +4534,26 @@ button, input, textarea, select, label, nav, aside {
 /* Планка-підпис над фото (film-header-card.tsx) — суцільний фон, НЕ
    --glass-panel-bg (той токен резолвиться лише всередині .glass-block-
    panel, тут його не було б узагалі) і не напівпрозорий/блюр градієнт
-   (задача прямо каже "no gradient and no blur"): світла тема — окремий
-   indigo-navy літерал #1f1b6b (не той самий indigo, що інші елементи
-   сторінки, власне значення задачі), темна — ще темніший navy #0a1030 з
-   тонкою золотою лінією зверху (волосяна на Retina, той самий паттерн,
-   що інші нові 1px-рамки по файлу). */
+   (задача прямо каже "no gradient and no blur"): світла тема —
+   --film-indigo-fill (ТОЙ САМИЙ токен, що статкартка "N слів і виразів",
+   film-about-block.tsx, вище), темна — задача "same background color as
+   the scene row cards below": --cabinet-card-bg (той самий токен, що
+   .cabinet-card і FilmSceneRow, bg-[var(--cabinet-card-bg)],
+   film-scene-row.tsx) — планка, картка-обгортка "Про фільм" і рядки
+   сцен тепер усі читають ОДИН токен, не три окремі літерали. Золота
+   лінія зверху (rgba(243,217,139,.35), волосяна на Retina) лишається —
+   той самий теплий акцент, що й на --cabinet-card-bg (#13164a), читний
+   не гірше, ніж на колишньому #0a1030. */
 .film-header-caption {
-  background-color: #1f1b6b;
+  background-color: var(--film-indigo-fill);
 }
 .dark .film-header-caption {
-  background-color: #0a1030;
+  background-color: var(--cabinet-card-bg);
   border-top: 1px solid rgba(243, 217, 139, 0.35);
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .film-header-caption {
-    background-color: #0a1030;
+    background-color: var(--cabinet-card-bg);
     border-top: 1px solid rgba(243, 217, 139, 0.35);
   }
 }
