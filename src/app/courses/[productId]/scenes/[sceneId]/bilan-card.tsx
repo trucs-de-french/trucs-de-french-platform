@@ -117,16 +117,21 @@ export function BilanCard({
             порожнечу над "Сцену завершено"; sm+ — 24px (як і було,
             "Desktop padding ~24px top/bottom" з задачі). */}
         <div className="bilan-header-grid relative bg-[linear-gradient(135deg,#2f2c6b,#4b46da)] px-4 pt-4 pb-3.5 sm:px-7 sm:pt-6 sm:pb-6">
-          {/* Задача-фікс "text vertically centred against the trophy on
-              phone" — self-end (нижче, sm:self-end) ТУТ без self-end на
-              телефоні взагалі: без явного align-self успадковує
-              align-items:center від .bilan-header-grid, а кубок (єдиний
-              інший елемент рядка "text trophy") сам визначає висоту
-              рядка — центрування в рядку висотою=кубок ЄДНАК = центр
-              відносно кубка. sm:self-end — РІВНО той самий клас, що був
-              тут раніше, незмінний на sm+ (кубок там spans 2 рядки,
-              "Desktop unchanged"). */}
-          <div className="relative z-10 min-w-0 sm:self-end" style={{ gridArea: "text" }}>
+          {/* Задача-фікс "hint capsule back into the left column, directly
+              under the verdict, whole left block vertically centred against
+              the trophy" — self-end тепер БЕЗУМОВНО (було sm:self-end):
+              areas (вище, .bilan-header-grid) тепер однакові на всіх
+              ширинах (trophy спенається на ОБИДВА рядки й на телефоні
+              теж), тож той самий "flush" трюк, що раніше працював лише на
+              sm+, тепер потрібен і на телефоні — self-end тут (низ рядка
+              1) + self-start на капсулі (верх рядка 2, нижче) лишають
+              між ними лише row-gap (8px телефон/10px sm+), а весь
+              "зайвий" запас рядка (висота кубка мінус текст+капсула)
+              спливає НАД цей блок — кубок (align-items:center,
+              .bilan-header-grid) лишається центрованим відносно ЦІЛОЇ
+              висоти колонки тексту+капсули, "whole left block vertically
+              centred against the trophy" без жодного flex/JS. */}
+          <div className="relative z-10 min-w-0 self-end" style={{ gridArea: "text" }}>
             {/* tracking/розмір зменшені лише на телефоні (задача-фікс
                 "Сцену завершено" wraps onto two lines) — sm+ без змін
                 (0.14em/text-xs, як і раніше). Не перевірено візуально
@@ -176,20 +181,32 @@ export function BilanCard({
           />
 
           {/* Капсула-підказка — ОДНА (задача-фікс "exactly one capsule
-              visible at every width"), grid-area "capsule": під
-              вердиктом на sm+ (той самий ряд, що "trophy" займає поруч,
-              колонка 1fr зліва), окремим повношириннім рядком на
-              телефоні (та сама колонка "capsule capsule" з 2 клітинок,
-              .bilan-header-grid, globals.css). hint===null -> узагалі
-              не рендериться — порожній grid-рядок авто-висотою
-              колапсується до 0, жодного зайвого місця (той самий
-              принцип, що раніше). Без nowrap — задача (коміт d830523)
-              явно дозволяє "if some language cannot fit at 360px, let
-              it wrap there": французький варіант "Encore 16,5 points
-              avant « Très bien ! »" (~40 символів) за грубим підрахунком
-              майже впритул до доступної ширини на 360px — надто тонка
-              межа, щоб безумовно форсувати nowrap і ризикувати
-              горизонтальним переповненням замість керованого переносу. */}
+              visible at every width"), grid-area "capsule": під вердиктом,
+              у ТІЙ САМІЙ колонці 1fr зліва, що текст — на всіх ширинах
+              тепер (areas однакові, .bilan-header-grid, globals.css),
+              задача-фікс "hint capsule back into the left text column,
+              phone only" скасувала колишній окремий повноширинний рядок
+              на телефоні. hint===null -> узагалі не рендериться — порожній
+              grid-рядок авто-висотою колапсується до 0, жодного зайвого
+              місця (той самий принцип, що раніше). max-width:100%
+              (.bilan-hint-capsule, globals.css) — капсула ніколи не
+              перекриває кубок, бо колонка "capsule" — лише 1fr (ліва),
+              кубок — своя окрема колонка auto.
+              white-space:normal (.bilan-hint-capsule) — задача явно
+              дозволяє "if a language still doesn't fit at 11.5px, let it
+              wrap to two lines": з трьох реалістичних найдовших варіантів
+              (uk "Ще 16,5 бала до «Très bien !»" ~29 симв., en "16.5 more
+              points to "Très bien !"" ~33, fr "Encore 16,5 points avant
+              « Très bien ! »" ~40) французький — помітно найдовший (і
+              довші пробіли навколо « » додають ще) і вочевидь НЕ влазить
+              в один рядок у лівій колонці на 360px навіть на 11.5px —
+              переноситься там. uk/en лишаються на одному рядку (менший
+              запас для en відчутно тугіший за uk, але ще в рамках
+              clamp-мінімуму); не перевірено візуально (без браузера/
+              Playwright за умовами задачі) — текст сам переноситься, якщо
+              не влазить, тож навіть якщо ця оцінка для en надто
+              оптимістична, вигляд лишається коректним (перенос замість
+              горизонтального переповнення). */}
           {hint && (
             <div className="bilan-hint-capsule justify-self-start self-start" style={{ gridArea: "capsule" }}>
               <TrendingUp size={14} aria-hidden="true" />

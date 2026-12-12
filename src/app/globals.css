@@ -4050,21 +4050,25 @@ button, input, textarea, select, label, nav, aside {
    колонки). align-items:center центрує і текст (у межах рядка 1), і
    кубок (у межах свого span) — та сама "vertically centred" вимога
    без жодного додаткового flex/JS. */
+/* Задача-фікс "hint capsule back into the left text column, phone only" —
+   раніше телефон мав ОКРЕМУ структуру areas ("capsule capsule": повношир-
+   инний рядок під усім хедером, trophy лише в рядку 1). Тепер areas
+   ОДНАКОВІ на всіх ширинах (trophy спенається на ОБИДВА рядки, capsule —
+   у тій самій колонці 1fr, що текст, під ним, як і sm+ раніше) — капсула
+   завжди зліва від кубка, ніколи під ним на всю ширину; лише row-gap
+   лишається різним (8px телефон/10px sm+, як і раніше). */
 .bilan-header-grid {
   display: grid;
   grid-template-columns: 1fr auto;
   grid-template-areas:
     "text trophy"
-    "capsule capsule";
+    "capsule trophy";
   column-gap: 16px;
   row-gap: 8px;
   align-items: center;
 }
 @media (min-width: 640px) {
   .bilan-header-grid {
-    grid-template-areas:
-      "text trophy"
-      "capsule trophy";
     row-gap: 10px;
   }
 }
@@ -4117,8 +4121,9 @@ button, input, textarea, select, label, nav, aside {
    чи рядка. Іконка лишається inline-block УСЕРЕДИНІ ТОГО Ж абзацу, що
    текст (margin-right, не flex-gap) — перенос, якщо станеться, рве
    звичайний рядок ПІСЛЯ іконки, не між іконкою й текстом ("icon stays
-   in line with the text" — та сама вимога, що й раніше). Капсула тепер
-   знову ВСЕРЕДИНІ текстової колонки (сиблінг h2, bilan-card.tsx), не
+   in line with the text" — та сама вимога, що й раніше). Капсула
+   лишається ВСЕРЕДИНІ текстової колонки (сиблінг h2, bilan-card.tsx, та
+   сама колонка 1fr на всіх ширинах тепер, .bilan-header-grid вище) — не
    окремим рядком під усім хедером — border-radius менший <400px — та
    сама логіка, що .bilan-stat-pill нижче (не можемо виявити факт
    переносу чистим CSS, тож той самий евристичний брейкпоінт: вузько —
@@ -4127,22 +4132,39 @@ button, input, textarea, select, label, nav, aside {
 .bilan-hint-capsule {
   display: inline-block;
   max-width: 100%;
-  padding: 6px 14px;
+  /* Задача-фікс "capsule fits the left column on one line at 360px,
+     phone only" — менший padding (5px/10px, було 6px/14px) і fluid
+     font-size (12.5px, звужується до 11.5px на найвужчих ширинах,
+     було фіксоване 0.8125rem=13px): капсула тепер завжди в ЛІВІЙ
+     колонці (.bilan-header-grid, grid-area "capsule" у тому самому
+     1fr, що текст, вище), не під усім хедером на всю ширину — значно
+     менший бюджет ширини, ніж раніше. sm+ (640px+) скидає ОБИДВА назад
+     до старих значень нижче, "Desktop stays exactly as it is now". */
+  padding: 5px 10px;
   border-radius: 999px;
   background: rgba(20, 16, 56, 0.35);
   border: 1px solid rgba(217, 183, 101, 0.6);
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: clamp(11.5px, 3.2vw, 12.5px);
   line-height: 1.3;
-  /* Задача-фікс "hint capsule stays on one line, phone only" — замінює
-     попереднє рішення дозволити перенос (коментар нижче лишений для
-     контексту): нова задача прямо вимагає "one line". sm+ скидається
-     нижче до normal, РІВНО той самий вигляд, що й був ("Desktop stays
-     exactly as it is now"). */
-  white-space: nowrap;
+  /* Задача-фікс "allow wrap to two lines if a language still doesn't fit
+     at 360px, instead of forcing nowrap" — скасовує попередній фікс
+     "stays on one line" (коментар нижче лишений для контексту): нова
+     задача прямо просить протилежне. normal — текст лишається на одному
+     рядку сам, якщо влазить (uk/en, за підрахунком символів під
+     зменшений шрифт/padding вище), і переноситься лише там, де не
+     влазить (fr — найдовший з трьох реалістичних варіантів, ~40
+     символів з додатковими пробілами навколо французьких «лапок»).
+     Іконка лишається inline-block У ТОМУ Ж абзаці, що текст (margin-
+     right, не flex-gap, нижче) — перенос рве рядок ПІСЛЯ іконки, не
+     між іконкою й текстом ("icon stays inline with the text" — та сама
+     вимога, що раніше). */
+  white-space: normal;
 }
 @media (min-width: 640px) {
   .bilan-hint-capsule {
+    padding: 6px 14px;
+    font-size: 0.8125rem;
     white-space: normal;
   }
 }
