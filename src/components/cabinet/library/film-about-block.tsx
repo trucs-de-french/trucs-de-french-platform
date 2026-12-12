@@ -203,9 +203,15 @@ export function FilmAboutBlock({
             </p>
           </FilmStatTile>
           {hasPointsTile && (
+            // Темний фон — var(--cabinet-card-bg) (задача "same
+            // background color as the scene row cards below"): ТОЙ
+            // САМИЙ токен, що FilmSceneRow читає напряму (bg-[var(
+            // --cabinet-card-bg)], film-scene-row.tsx) — не власний
+            // напівпрозорий rgba-тінт (був rgba(120,115,240,.14) до цієї
+            // задачі). Світла тема (bg-white) — без змін.
             <FilmStatTile
               minWidthClass="min-w-[120px]"
-              className="border-[1.5px] border-[#4540C8] bg-white dark:border-[#8C88F0] dark:bg-[rgba(120,115,240,0.14)]"
+              className="border-[1.5px] border-[#4540C8] bg-white dark:border-[#8C88F0] dark:bg-[var(--cabinet-card-bg)]"
             >
               <p className="font-heading leading-none">
                 <span className="text-[28px] font-bold text-[#2E2A9A] dark:text-[#CFCDFB]">
