@@ -1,10 +1,7 @@
-import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSidebarProfile } from "@/lib/admin/admin-profile";
 import { getAdminSidebarCourses } from "@/lib/admin/admin-sidebar-data";
 import { CourseSidebar } from "./course-sidebar";
-
-const NAV_COOKIE = "tdf_cabinet_nav";
 
 // Задача "course pages use the same cabinet shell as the student platform,
 // scope ONLY /admin/courses/[id]/…" — курс-редактор (і лише він) отримує
@@ -33,6 +30,12 @@ const NAV_COOKIE = "tdf_cabinet_nav";
 // cabinet-frame на одному <div> працює, бо немає жодного предка з
 // max-width — тут є, звідси різниця). Нижче — РІВНО та сама двоповерхова
 // структура, що AdminShell.
+//
+// Задача "remove «Згорнути меню» from the constructor rail" — CourseSidebar
+// більше не має колапс-режиму (кнопка й увесь стан, що служив лише їй,
+// видалені в самому компоненті), тож тут більше не читається tdf_cabinet_nav
+// і не передається initialCollapsed — кабінет і /admin/courses (список)
+// лишають свій ОКРЕМИЙ контроль згортання й той самий кук незмінним.
 export default async function CourseLayout({
   children,
 }: {
@@ -49,9 +52,6 @@ export default async function CourseLayout({
     : { fullName: null, avatarUrl: null, avatarMascot: null };
   const courses = await getAdminSidebarCourses(supabase);
 
-  const cookieStore = await cookies();
-  const initialCollapsed = cookieStore.get(NAV_COOKIE)?.value === "collapsed";
-
   return (
     <div className="cabinet admin-shell-fixed admin-light-scope">
       <div className="cabinet-frame">
@@ -59,7 +59,6 @@ export default async function CourseLayout({
           fullName={sidebarProfile.fullName}
           avatarUrl={sidebarProfile.avatarUrl}
           avatarMascot={sidebarProfile.avatarMascot}
-          initialCollapsed={initialCollapsed}
           courses={courses}
         />
         <main className="cabinet-panel">{children}</main>

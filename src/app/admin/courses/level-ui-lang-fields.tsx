@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { HINT_TEXT } from "@/lib/typography-styles";
 import { BUTTON_PRIMARY_SM, BUTTON_SECONDARY_SM } from "@/lib/button-styles";
 import { CEFR_LEVELS } from "@/lib/ui/product-lang";
 import { CardTitle } from "@/components/cabinet/card-title";
@@ -55,7 +55,7 @@ export function LevelUiLangFields({ type, initialLevels, initialUiLang, initialD
     <div className="cabinet-card flex flex-col gap-3 p-5">
       <CardTitle>Рівні</CardTitle>
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Рівні</label>
+        <label className="field-label">Рівні</label>
         <div className="flex flex-wrap gap-2">
           {CEFR_LEVELS.map((level) => {
             const active = levels.includes(level);
@@ -79,7 +79,7 @@ export function LevelUiLangFields({ type, initialLevels, initialUiLang, initialD
 
       {type === "delf" && (
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Рівень DELF</label>
+          <label className="field-label">Рівень DELF</label>
           <select
             name="level"
             required
@@ -100,7 +100,7 @@ export function LevelUiLangFields({ type, initialLevels, initialUiLang, initialD
       )}
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Мова інтерфейсу</label>
+        <label className="field-label">Мова інтерфейсу</label>
         <div className="flex gap-2">
           {(["uk", "fr", "en"] as const).map((lang) => (
             <button

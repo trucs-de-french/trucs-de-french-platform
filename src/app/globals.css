@@ -17420,6 +17420,136 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   color: var(--cabinet-muted);
 }
 
+/* Форма редагування курсу (admin/courses/[id]/page.tsx + level-ui-lang-
+   fields.tsx/film-metadata-fields.tsx — усі рендеряться ЯК НАЩАДКИ
+   .admin-course-page, корінь сторінки) — "variant A" лейблів полів і
+   кольорові пілюлі метаданих фільму. УСІ правила нижче скоповані під
+   .admin-course-page, тож нічого звідси не протікає в /admin/courses
+   чи /cabinet; літеральні hex замість --cabinet-* (ті не визначені в
+   цьому скоупі — сторінка курсу не всередині .cabinet/.scene-cabinet-
+   surface, лише рейка курсу, course-sidebar.tsx, є).
+
+   Лейбл поля — малі золоті капітелі з волосяною лінією праворуч (задача
+   "variant A"). margin:18px 0 7px — відступ від попереднього поля;
+   перший лейбл картки (одразу після .cabinet-card-title, той самий
+   клас, що CardTitle рендерить) — лише 4px, бо риска під самим
+   заголовком картки й так дає візуальний відступ. */
+.admin-course-page .field-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 7px;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #8a6a1c;
+}
+.admin-course-page .cabinet-card-title + div .field-label {
+  margin-top: 4px;
+}
+.admin-course-page .field-label::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 0.5px;
+  background: rgba(201, 162, 74, 0.6);
+}
+
+/* Кольорові пілюлі "Метадані фільму" (film-metadata-fields.tsx) — та
+   сама логіка категорій, що студентська сторінка фільму (FilmAboutBlock,
+   film-about-block.tsx): --c/--t/--b/--l на класі категорії, пілюля сама
+   лише ЧИТАЄ ці змінні, той самий набір кольорів для Аудиторія/Сезони/
+   Теми/Позначки (filmSpecialTagCategory, film-metadata.ts — не
+   дубльована мапа), плюс своя "genre" (студентська сторінка жанри
+   пілюлями не показує, тут — indigo, той самий відтінок, що "level"
+   там). */
+.admin-course-page .meta-pill-audience {
+  --c: #1f8f72;
+  --t: #0f5b47;
+  --b: #e3f5ee;
+  --l: #bfe3d6;
+}
+.admin-course-page .meta-pill-season {
+  --c: #d4623f;
+  --t: #8a3a20;
+  --b: #fcebe4;
+  --l: #f0c9bb;
+}
+.admin-course-page .meta-pill-theme {
+  --c: #8e3f94;
+  --t: #6b2a7a;
+  --b: #f4e6f6;
+  --l: #ddbfe2;
+}
+.admin-course-page .meta-pill-mark {
+  --c: #c9a24a;
+  --t: #6b4a00;
+  --b: #fbf3d9;
+  --l: #ead9a6;
+}
+.admin-course-page .meta-pill-genre {
+  --c: #4540c8;
+  --t: #2e2a9a;
+  --b: #eeedfb;
+  --l: #c9c7f0;
+}
+
+.admin-course-page .meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--l);
+  background: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #6b6890;
+  cursor: pointer;
+}
+.admin-course-page .meta-pill .meta-pill-check {
+  display: none;
+  flex: none;
+}
+.admin-course-page .meta-pill[aria-pressed="true"] {
+  border-color: var(--c);
+  background: var(--b);
+  color: var(--t);
+}
+.admin-course-page .meta-pill[aria-pressed="true"] .meta-pill-check {
+  display: inline-flex;
+}
+.admin-course-page .meta-pill:focus-visible {
+  outline: 2px solid #4540c8;
+  outline-offset: 2px;
+}
+
+/* Підзаголовок групи спецтегів (Сезони/Теми/Позначки) — sentence case
+   (НЕ uppercase, на відміну від .field-label вище), колір і крап —
+   категорія цієї групи (meta-pill-* клас вище застосований і сюди,
+   задача "same category assignment"). */
+.admin-course-page .meta-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 7px;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--t);
+}
+.admin-course-page .meta-group-heading::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--c);
+}
+
 .achievements-chip-row {
   display: flex;
   flex-wrap: wrap;

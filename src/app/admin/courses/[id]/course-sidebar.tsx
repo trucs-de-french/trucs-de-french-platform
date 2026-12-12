@@ -6,7 +6,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   BookOpen,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Clapperboard,
   GraduationCap,
@@ -18,12 +17,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { PlatformWordmark } from "@/components/platform-wordmark";
-import { PlatformBadge } from "@/components/platform-badge";
 import { CabinetSidebarProfile } from "@/components/cabinet/sidebar-profile";
 import { Z_MODAL } from "@/lib/z-layers";
 
-const NAV_COOKIE = "tdf_cabinet_nav";
-const NAV_COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 рік — той самий кук/термін, що CabinetSidebar
 // v2 — форма стейту змінилась (expanded: string[] → expandedByGroup:
 // Record<string,string>, задача "accordion for scenes"), новий ключ, щоб
 // стара несумісна форма просто мовчки ігнорувалась (readStoredState і
@@ -98,26 +94,30 @@ function writeStoredState(state: SidebarState) {
 // Рейка курс-редактора (/admin/courses/[id]/**) — задача "course pages use
 // the same cabinet shell as the student platform": ТІ САМІ класи/
 // компоненти, що CabinetSidebar (.cabinet-sidebar/.cabinet-nav-item/
-// .cabinet-rail-icon/.cabinet-tooltip/CabinetSidebarProfile/PlatformWordmark),
-// лише свій вміст — без мовних/темних пігулок (світла адмінка лише),
-// без верхніх пунктів "Курси"/"Досягнення" (ті лишаються на /admin/courses
-// і /admin/achievements-preview з їхнім ОКРЕМИМ старим AdminShell/
-// AdminSidebar, незмінним). Групи "Кіно"/DELF — самі є тогл-рядками
-// (не статичні лейбли під окремим пунктом "Курси", як у попередній
-// ітерації) — розгортання/згортання групи й курсу пам'ятається в
-// sessionStorage (GROUPS_STORAGE_KEY), переживає навігацію між сторінками
-// цього ж курсу (і інших), доки не закриється вкладка.
+// CabinetSidebarProfile/PlatformWordmark), лише свій вміст — без мовних/
+// темних пігулок (світла адмінка лише), без верхніх пунктів "Курси"/
+// "Досягнення" (ті лишаються на /admin/courses і /admin/achievements-
+// preview з їхнім ОКРЕМИМ старим AdminShell/AdminSidebar, незмінним).
+// Групи "Кіно"/DELF — самі є тогл-рядками (не статичні лейбли під
+// окремим пунктом "Курси", як у попередній ітерації) — розгортання/
+// згортання групи й курсу пам'ятається в sessionStorage
+// (GROUPS_STORAGE_KEY), переживає навігацію між сторінками цього ж
+// курсу (і інших), доки не закриється вкладка.
+//
+// Задача "remove «Згорнути меню» from the constructor rail" — ЦЯ рейка
+// більше не має власного стану collapsed/колапс-контролу взагалі (кнопка
+// й усе, що служило лише їй, видалені); кабінет і /admin/courses (список)
+// лишають свій СВІЙ контроль згортання незмінним — той самий кук
+// tdf_cabinet_nav, що раніше читав і цей файл, тут більше не читається.
 export function CourseSidebar({
   fullName,
   avatarUrl,
   avatarMascot,
-  initialCollapsed,
   courses,
 }: {
   fullName: string | null;
   avatarUrl: string | null;
   avatarMascot: string | null;
-  initialCollapsed: boolean;
   courses: CourseSidebarCourse[];
 }) {
   const pathname = usePathname();
@@ -130,7 +130,6 @@ export function CourseSidebar({
   const currentCourseId = match && match[1] !== "new" ? match[1] : null;
   const currentType = courses.find((c) => c.id === currentCourseId)?.type ?? null;
 
-  const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   // Дефолт — задача "default state: the group of the active course is open
@@ -180,12 +179,6 @@ export function CourseSidebar({
     writeStoredState({ openGroups: [...openGroups], expandedByGroup });
   }, [openGroups, expandedByGroup]);
 
-  function toggleCollapsed() {
-    const next = !collapsed;
-    setCollapsed(next);
-    document.cookie = `${NAV_COOKIE}=${next ? "collapsed" : "expanded"}; path=/; max-age=${NAV_COOKIE_MAX_AGE}`;
-  }
-
   function toggleGroup(type: string) {
     setOpenGroups((prev) => {
       const next = new Set(prev);
@@ -224,16 +217,8 @@ export function CourseSidebar({
   ];
 
   const logo = (
-    <Link
-      href="/admin/courses"
-      aria-label="Trucs d’French"
-      onClick={() => setMobileOpen(false)}
-    >
-      {collapsed ? (
-        <PlatformBadge size={46} />
-      ) : (
-        <PlatformWordmark size="sidebar" tone="dark" tagline align="left" />
-      )}
+    <Link href="/admin/courses" aria-label="Trucs d’French" onClick={() => setMobileOpen(false)}>
+      <PlatformWordmark size="sidebar" tone="dark" tagline align="left" />
     </Link>
   );
 
@@ -242,7 +227,7 @@ export function CourseSidebar({
       fullName={fullName}
       avatarUrl={avatarUrl}
       avatarMascot={avatarMascot}
-      collapsed={collapsed}
+      collapsed={false}
       roleTag="ADMIN"
       href="/admin/courses"
     />
@@ -347,8 +332,8 @@ export function CourseSidebar({
 
   const bottomLinks = (
     <div className="flex flex-col gap-0.5 border-t border-white/15 pt-3">
-      <RailLink href="/admin/courses" icon={List} label="До списку курсів" collapsed={collapsed} onNavigate={() => setMobileOpen(false)} />
-      <RailLink href="/cabinet" icon={Home} label="До кабінету" collapsed={collapsed} onNavigate={() => setMobileOpen(false)} />
+      <RailLink href="/admin/courses" icon={List} label="До списку курсів" onNavigate={() => setMobileOpen(false)} />
+      <RailLink href="/cabinet" icon={Home} label="До кабінету" onNavigate={() => setMobileOpen(false)} />
     </div>
   );
 
@@ -383,54 +368,18 @@ export function CourseSidebar({
         </div>
       )}
 
-      <aside className={`cabinet-sidebar ${collapsed ? "cabinet-sidebar--collapsed" : ""}`}>
-        <div
-          className={
-            collapsed
-              ? "cabinet-sidebar-logo-wrap flex justify-center pb-[18px]"
-              : "cabinet-sidebar-logo-wrap cabinet-sidebar-logo pb-[18px]"
-          }
-        >
-          {logo}
-        </div>
+      <aside className="cabinet-sidebar">
+        <div className="cabinet-sidebar-logo-wrap cabinet-sidebar-logo pb-[18px]">{logo}</div>
 
         <div className="admin-sidebar-profile-row">{profile}</div>
 
-        {!collapsed && (
-          <div className="flex w-full min-h-0 flex-1 flex-col gap-3">
-            {search}
-            {groups}
-          </div>
-        )}
+        <div className="flex w-full min-h-0 flex-1 flex-col gap-3">
+          {search}
+          {groups}
+        </div>
 
         <nav aria-label="Курс" className="mt-auto flex w-full flex-col gap-[2px]">
-          {collapsed ? (
-            <>
-              <RailLink href="/admin/courses" icon={List} label="До списку курсів" collapsed />
-              <RailLink href="/cabinet" icon={Home} label="До кабінету" collapsed />
-            </>
-          ) : (
-            bottomLinks
-          )}
-
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? "Розгорнути меню" : "Згорнути меню"}
-            className={collapsed ? "cabinet-nav-item w-full justify-center" : "cabinet-nav-item w-full"}
-          >
-            {collapsed ? (
-              <span className="cabinet-rail-icon">
-                <ChevronRight size={22} aria-hidden="true" />
-              </span>
-            ) : (
-              <>
-                <ChevronLeft size={22} aria-hidden="true" />
-                <span>Згорнути меню</span>
-              </>
-            )}
-          </button>
+          {bottomLinks}
         </nav>
       </aside>
     </>
@@ -441,30 +390,17 @@ function RailLink({
   href,
   icon: Icon,
   label,
-  collapsed,
   onNavigate,
 }: {
   href: string;
   icon: LucideIcon;
   label: string;
-  collapsed: boolean;
   onNavigate?: () => void;
 }) {
   return (
     <Link href={href} aria-label={label} onClick={onNavigate} className="cabinet-nav-item">
-      {collapsed ? (
-        <span className="cabinet-rail-icon">
-          <Icon size={22} aria-hidden="true" />
-        </span>
-      ) : (
-        <Icon size={22} aria-hidden="true" />
-      )}
-      {!collapsed && <span>{label}</span>}
-      {collapsed && (
-        <span className="cabinet-tooltip" role="tooltip">
-          {label}
-        </span>
-      )}
+      <Icon size={22} aria-hidden="true" />
+      <span>{label}</span>
     </Link>
   );
 }

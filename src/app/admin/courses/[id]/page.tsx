@@ -35,7 +35,7 @@ import { LevelUiLangFields } from "../level-ui-lang-fields";
 import { FilmMetadataFields } from "./film-metadata-fields";
 import { PageHeader } from "@/components/cabinet/page-header";
 import { CardTitle } from "@/components/cabinet/card-title";
-import { H2_TEXT, LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { H2_TEXT, HINT_TEXT } from "@/lib/typography-styles";
 import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
 
@@ -198,7 +198,7 @@ export default async function AdminCoursePage({
   const TypeIcon = TYPE_ICON[product.type] ?? Film;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col">
+    <div className="admin-course-page mx-auto flex max-w-3xl flex-col">
       {/* Задача-редизайн "approved design" — заголовок тепер лише назва
           курсу + золота риска (PageHeader без titleBadge/subtitle/actions:
           рівно той самий вигляд, що й будь-яка інша сторінка кабінету з
@@ -274,7 +274,7 @@ export default async function AdminCoursePage({
         <div className="cabinet-card flex flex-col gap-3 p-5">
           <CardTitle>Основна інформація</CardTitle>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Назва</label>
+            <label className="field-label">Назва</label>
             <input
               name="title"
               defaultValue={product.title}
@@ -283,7 +283,7 @@ export default async function AdminCoursePage({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Опис</label>
+            <label className="field-label">Опис</label>
             <textarea
               name="description"
               defaultValue={product.description ?? ""}
@@ -296,7 +296,7 @@ export default async function AdminCoursePage({
         <div className="cabinet-card flex flex-col gap-3 p-5">
           <CardTitle>Ціна та обкладинка</CardTitle>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Ціна (грн)</label>
+            <label className="field-label">Ціна (грн)</label>
             <input
               name="price"
               type="number"
@@ -307,7 +307,7 @@ export default async function AdminCoursePage({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Обкладинка</label>
+            <label className="field-label">Обкладинка</label>
             <FileOrLinkField
               kind="image"
               mode="name"
@@ -359,7 +359,7 @@ export default async function AdminCoursePage({
           <div className="cabinet-card flex flex-col gap-3 p-5">
             <CardTitle>Фон сцен курсу</CardTitle>
             <div className="flex flex-col gap-1">
-              <label className={LABEL_TEXT}>Фон для комп&apos;ютера</label>
+              <label className="field-label">Фон для комп&apos;ютера</label>
               <BackgroundImageField
                 name="background_desktop_url"
                 defaultValue={product.background_desktop_url ?? ""}
@@ -368,7 +368,7 @@ export default async function AdminCoursePage({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className={LABEL_TEXT}>Банер для телефона/планшета</label>
+              <label className="field-label">Банер для телефона/планшета</label>
               <BackgroundImageField
                 name="background_mobile_url"
                 defaultValue={product.background_mobile_url ?? ""}
@@ -377,7 +377,7 @@ export default async function AdminCoursePage({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className={LABEL_TEXT}>Колір заливки</label>
+              <label className="field-label">Колір заливки</label>
               <FillColorField
                 name="background_fill_color"
                 defaultValue={product.background_fill_color ?? ""}

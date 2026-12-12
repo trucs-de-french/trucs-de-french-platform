@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LABEL_TEXT } from "@/lib/typography-styles";
-import { BUTTON_PRIMARY_SM, BUTTON_SECONDARY_SM } from "@/lib/button-styles";
+import { Check } from "lucide-react";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { CardTitle } from "@/components/cabinet/card-title";
 import {
@@ -12,6 +11,8 @@ import {
   FILM_RELEASE_YEAR_MIN,
   FILM_RELEASE_YEAR_MAX,
   FILM_SYNOPSIS_MAX_LENGTH,
+  filmSpecialTagCategory,
+  type FilmPillCategory,
 } from "@/lib/film-metadata";
 
 const AUDIENCE_LABELS: Record<string, string> = {
@@ -63,22 +64,47 @@ const GENRE_LABELS: Record<string, string> = {
   family: "сімейний",
 };
 
+// Категорія пілюлі цієї форми — ТІ САМІ категорії, що студентська
+// FilmPillCategory (film-metadata.ts), плюс "genre" (студентська сторінка
+// жанри пілюлями не показує взагалі, лише текстовим рядком, тож для них
+// там немає категорії — тут вона своя, суто адмінська). "level" із
+// спільного типу тут ніколи не застосовується (ця картка не керує
+// рівнями), лишений у мапі нижче лише для повноти Record-типу.
+type PillCategory = FilmPillCategory | "genre";
+const PILL_CATEGORY_CLASS: Record<PillCategory, string> = {
+  level: "meta-pill-genre",
+  audience: "meta-pill-audience",
+  season: "meta-pill-season",
+  theme: "meta-pill-theme",
+  mark: "meta-pill-mark",
+  genre: "meta-pill-genre",
+};
+
 // Чипи-мультиселект для одного name — той самий паттерн, що "Рівні" в
 // level-ui-lang-fields.tsx (чіпи + приховані input-и, по одному на
 // обране значення). Кілька екземплярів з ОДНИМ name (спецтеги: три
 // групи, одне й те саме name="special_tags") коректно агрегуються
 // formData.getAll на сервері — кожен екземпляр лише своя підмножина
 // id-ів, незалежний стан.
+//
+// category — або одна категорія для всього списку (Аудиторія/Жанри), або
+// функція id → категорія (Спеціальні теги: кожен id своя категорія,
+// filmSpecialTagCategory — ТА САМА функція, що студентська сторінка
+// фільму, "do not duplicate the mapping"). aria-pressed керує кольором/
+// чеком через CSS-атрибутний селектор (.meta-pill[aria-pressed="true"],
+// globals.css) — жодного окремого класу "вибрано" не потрібно.
 function MultiSelectChips({
   name,
   ids,
   labels,
   initial,
+  category,
 }: {
   name: string;
   ids: readonly string[];
   labels: Record<string, string>;
   initial: string[];
+  category: PillCategory | ((id: string) => PillCategory);
 }) {
   const [selected, setSelected] = useState<string[]>(() => initial.filter((v) => ids.includes(v)));
 
@@ -91,14 +117,16 @@ function MultiSelectChips({
       <div className="flex flex-wrap gap-2">
         {ids.map((id) => {
           const active = selected.includes(id);
+          const cat = typeof category === "function" ? category(id) : category;
           return (
             <button
               key={id}
               type="button"
               onClick={() => toggle(id)}
               aria-pressed={active}
-              className={active ? BUTTON_PRIMARY_SM : BUTTON_SECONDARY_SM}
+              className={`meta-pill ${PILL_CATEGORY_CLASS[cat]}`}
             >
+              <Check size={12} strokeWidth={3.2} className="meta-pill-check" aria-hidden="true" />
               {labels[id] ?? id}
             </button>
           );
@@ -133,27 +161,55 @@ export function FilmMetadataFields({
       <CardTitle>Метадані фільму</CardTitle>
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Аудиторія</label>
-        <MultiSelectChips name="audience" ids={FILM_AUDIENCE} labels={AUDIENCE_LABELS} initial={initialAudience} />
+        <label className="field-label">Аудиторія</label>
+        <MultiSelectChips
+          name="audience"
+          ids={FILM_AUDIENCE}
+          labels={AUDIENCE_LABELS}
+          initial={initialAudience}
+          category="audience"
+        />
       </div>
 
       <div className="flex flex-col gap-2">
-        <label className={LABEL_TEXT}>Спеціальні теги</label>
-        {FILM_SPECIAL_TAG_GROUPS.map((g) => (
-          <div key={g.group} className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-gray-500 dark:text-neutral-400">{TAG_GROUP_LABELS[g.group]}</span>
-            <MultiSelectChips name="special_tags" ids={g.ids} labels={TAG_LABELS} initial={initialSpecialTags} />
-          </div>
-        ))}
+        <label className="field-label">Спеціальні теги</label>
+        {FILM_SPECIAL_TAG_GROUPS.map((g) => {
+          // Категорія всіх id в межах однієї групи завжди однакова (сама
+          // група ВИЗНАЧАЄ категорію, filmSpecialTagCategory(g.ids[0]) —
+          // той самий довільний представник підійде для будь-якого id
+          // цієї групи) — жодної власної мапи "група → категорія" тут,
+          // щоб не дублювати ту, що вже в film-metadata.ts.
+          const groupCategory = filmSpecialTagCategory(g.ids[0]);
+          return (
+            <div key={g.group} className="flex flex-col gap-1">
+              <span className={`meta-group-heading ${PILL_CATEGORY_CLASS[groupCategory]}`}>
+                {TAG_GROUP_LABELS[g.group]}
+              </span>
+              <MultiSelectChips
+                name="special_tags"
+                ids={g.ids}
+                labels={TAG_LABELS}
+                initial={initialSpecialTags}
+                category={filmSpecialTagCategory}
+              />
+            </div>
+          );
+        })}
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Жанри</label>
-        <MultiSelectChips name="genres" ids={FILM_GENRES} labels={GENRE_LABELS} initial={initialGenres} />
+        <label className="field-label">Жанри</label>
+        <MultiSelectChips
+          name="genres"
+          ids={FILM_GENRES}
+          labels={GENRE_LABELS}
+          initial={initialGenres}
+          category="genre"
+        />
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Рік випуску</label>
+        <label className="field-label">Рік випуску</label>
         <input
           name="release_year"
           type="number"
@@ -165,7 +221,7 @@ export function FilmMetadataFields({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Синопсис (укр)</label>
+        <label className="field-label">Синопсис (укр)</label>
         <textarea
           name="synopsis_uk"
           defaultValue={initialSynopsisUk ?? ""}
@@ -175,7 +231,7 @@ export function FilmMetadataFields({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Синопсис (fr)</label>
+        <label className="field-label">Синопсис (fr)</label>
         <textarea
           name="synopsis_fr"
           defaultValue={initialSynopsisFr ?? ""}
@@ -185,7 +241,7 @@ export function FilmMetadataFields({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Синопсис (en)</label>
+        <label className="field-label">Синопсис (en)</label>
         <textarea
           name="synopsis_en"
           defaultValue={initialSynopsisEn ?? ""}
