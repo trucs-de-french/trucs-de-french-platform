@@ -38,9 +38,9 @@ function productStatus(p: { is_published: boolean; archived_at: string | null })
 }
 const STATUS_PILL_BASE = "rounded-full px-2.5 py-1 text-xs font-medium";
 const STATUS_PILL_CLASS: Record<ProductStatus, string> = {
-  published: "bg-emerald-50 text-emerald-700",
+  published: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
   draft: "bg-[var(--gold-pill-bg)] text-[var(--gold-pill-ink)]",
-  archived: "bg-neutral-100 text-neutral-600",
+  archived: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
 };
 const STATUS_PILL_LABEL: Record<ProductStatus, string> = {
   published: "Опубліковано",
@@ -52,13 +52,13 @@ const STATUS_PILL_LABEL: Record<ProductStatus, string> = {
 // публікації»/«Опублікувати»/«Архівувати»/«Відновити курс») — та сама
 // outline-схема, що BUTTON_SECONDARY/_WARNING (border+text, прозорий фон,
 // легка заливка на hover), лише rounded-full і з іконкою, наявні кольори
-// (brand-індиго, --admin-gold, neutral) замість нових. Без dark: — адмінка
-// світла лише (.admin-scope, globals.css, задача "Light theme only").
+// (brand-індиго, cabinet-gold, neutral) замість нових.
 const PILL_BASE =
   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50";
 const PILL_INDIGO = `${PILL_BASE} border-brand text-brand hover:bg-brand/10`;
-const PILL_GOLD = `${PILL_BASE} border-[var(--admin-gold)] text-amber-800 hover:bg-amber-50`;
-const PILL_GREY = `${PILL_BASE} border-neutral-300 text-neutral-600 hover:bg-neutral-50`;
+const PILL_GOLD = `${PILL_BASE} border-[var(--cabinet-gold)] text-amber-800 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30`;
+const PILL_GREY =
+  `${PILL_BASE} border-neutral-300 text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800`;
 
 export default async function AdminCoursePage({
   params,
@@ -163,7 +163,7 @@ export default async function AdminCoursePage({
     <div className="mx-auto flex max-w-3xl flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h1 className="font-heading text-[22px] font-bold text-[var(--admin-ink)]">{product.title}</h1>
+          <h1 className="font-heading text-[22px] font-bold text-[var(--cabinet-ink)]">{product.title}</h1>
           <span className={`${STATUS_PILL_BASE} ${STATUS_PILL_CLASS[status]}`}>
             {STATUS_PILL_LABEL[status]}
           </span>
