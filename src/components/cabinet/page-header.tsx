@@ -9,40 +9,19 @@ import { ArrowLeft } from "lucide-react";
 // сторінки (не з sidebar) — напр. повна сторінка досягнень, відкрита з
 // "Мій прогрес". Top-level sidebar-сторінки (Головна, Бібліотека, Мій
 // прогрес, Налаштування) backHref не передають.
-//
-// titleBadge — опційний елемент одразу після h1, у тому самому рядку
-// (напр. статус-пілюля курсу на сторінці редагування курсу адмінки,
-// admin/courses/[id]/page.tsx) — жодний наявний викликач це не передає,
-// тож без цього пропу вигляд лишається РІВНО тим самим, що й був.
 export function PageHeader({
   title,
-  titleBadge,
   subtitle,
   actions,
   backHref,
   backLabel,
 }: {
   title: string;
-  titleBadge?: React.ReactNode;
   subtitle?: string;
   actions?: React.ReactNode;
   backHref?: string;
   backLabel?: string;
 }) {
-  const heading = (
-    <div>
-      {titleBadge ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="cabinet-page-title">{title}</h1>
-          {titleBadge}
-        </div>
-      ) : (
-        <h1 className="cabinet-page-title">{title}</h1>
-      )}
-      {subtitle && <p className="cabinet-page-subtitle">{subtitle}</p>}
-    </div>
-  );
-
   return (
     <header className="cabinet-page-header">
       {backHref && backLabel && (
@@ -55,11 +34,17 @@ export function PageHeader({
       )}
       {actions ? (
         <div className="cabinet-page-header-row">
-          {heading}
+          <div>
+            <h1 className="cabinet-page-title">{title}</h1>
+            {subtitle && <p className="cabinet-page-subtitle">{subtitle}</p>}
+          </div>
           <div className="cabinet-page-header-actions">{actions}</div>
         </div>
       ) : (
-        heading
+        <>
+          <h1 className="cabinet-page-title">{title}</h1>
+          {subtitle && <p className="cabinet-page-subtitle">{subtitle}</p>}
+        </>
       )}
     </header>
   );

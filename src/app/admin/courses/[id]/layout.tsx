@@ -1,16 +1,22 @@
 import { createClient } from "@/lib/supabase/server";
-import type { AdminSidebarCourse } from "@/components/admin/admin-sidebar";
+import { CourseSwitcherSidebar, type SidebarCourse } from "./course-switcher-sidebar";
 
-type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+// Батьківський admin/layout.tsx має жорсткий mx-auto max-w-4xl p-6 (потрібний
+// admin/courses і admin/courses/new, які лишаються вузькими) — тому тут
+// full-bleed breakout (mx-[calc(50%-50vw)] w-screen), а не зміна батька.
+// Формула коректна незалежно від власного padding батька: "50%" рахується
+// від W (ширина контентної area батька, тобто max-w-4xl мінус його padding),
+// а це саме компенсує зсув, який цей padding вносить.
+export default async function CourseLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const supabase = await createClient();
 
-// Дерево курсів рейки адмінки (AdminSidebar/CourseTree) — перенесено сюди
-// з колишнього admin/courses/[id]/layout.tsx (CourseSwitcherSidebar,
-// видалено задачею-редизайном "reuse the cabinet shell"): тепер
-// викликається РІВНО раз у кореневому admin/layout.tsx (єдиний каркас
-// УСІХ /admin/** сторінок), а не лише всередині конкретного курсу —
-// дерево видно під пунктом "Курси" на будь-якій /admin/courses/**
-// сторінці, включно зі списком курсів.
-export async function getAdminSidebarCourses(supabase: SupabaseClient): Promise<AdminSidebarCourse[]> {
   const { data: products } = await supabase
     .from("products")
     .select("id, title, type, is_published, archived_at")
@@ -69,7 +75,7 @@ export async function getAdminSidebarCourses(supabase: SupabaseClient): Promise<
     testNumbersByProduct.set(row.product_id, set);
   }
 
-  return courses.map((c) => {
+  const sidebarCourses: SidebarCourse[] = courses.map((c) => {
     if (c.type === "film") {
       const scenes = scenesByProduct.get(c.id) ?? [];
       return {
@@ -100,4 +106,15 @@ export async function getAdminSidebarCourses(supabase: SupabaseClient): Promise<
       })),
     };
   });
+
+  return (
+    <div className="mx-[calc(50%-50vw)] w-screen px-6">
+      <div className="mx-auto flex max-w-6xl items-start gap-6">
+        <CourseSwitcherSidebar courses={sidebarCourses} currentCourseId={id} />
+        <div className="min-w-0 flex-1 rounded-2xl bg-[var(--admin-page-bg)] p-4">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
 }
