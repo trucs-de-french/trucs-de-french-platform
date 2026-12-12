@@ -15572,6 +15572,68 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
      сторінки). clip не створює scroll-контейнер. */
   overflow-x: clip;
 }
+
+/* Скоуп токенів адмінки (admin/layout.tsx, корінь УСІХ /admin/** сторінок)
+   — задача-фікс "admin sidebar/cards мають undefined --cabinet-* токени":
+   --cabinet-* вище визначені лише під .cabinet/.scene-cabinet-surface
+   (і .dark-варіант), жодного з них немає на /admin/** (там немає класу
+   .cabinet взагалі, крім courses/page.tsx й achievements-preview/page.tsx,
+   що рендерять AdminShell і САМІ несуть клас .cabinet — той блок далі
+   нижче, цей новий .admin-scope його НЕ чіпає і НЕ перевизначає жодного
+   --cabinet-* імені, лише власний --admin-* ряд, тож AdminShell-сторінки
+   лишаються повністю на старому .cabinet/.dark .cabinet механізмі,
+   включно зі своєю підтримкою темної теми). Адмінка (курс-редактор,
+   course-switcher-sidebar.tsx/[id]/page.tsx/admin-card-styles.ts) —
+   світла тема лише (задача "Light theme and Ukrainian only" — явна
+   вимога), тож тут ОДИН набір значень, без .dark-пари й без
+   @media(prefers-color-scheme:dark)-дубля: --admin-* ніяк не залежить
+   від системної/сайтової теми. color-scheme:light — браузерні нативні
+   елементи (checkbox/select/scrollbar) теж лишаються світлими тут,
+   незалежно від theme-script.tsx (.dark/.light на <html>).
+   --background/--foreground перевизначені тут ЯВНО (ті самі значення,
+   що світлий :root, globals.css ~рядок 33) — властивість, задана
+   напряму на елементі, завжди переважає успадковане від предка (.dark
+   на <html>), незалежно від спеціфічності цього предкового правила:
+   так адмінка лишається світлою, навіть якщо сайт-wide тема — темна. */
+.admin-scope {
+  color-scheme: light;
+  --background: #f7f5fa;
+  --foreground: #1b1b2e;
+  --admin-frame-from: #3a38ae;
+  --admin-frame-to: #2f2d95;
+  --admin-page-bg: #f7f2e3;
+  --admin-card-bg: #ffffff;
+  --admin-line: #e6d3a0;
+  --admin-gold: #f3d98b;
+  --admin-ink: #1a1640;
+  --admin-active-bg: #fdf8ea;
+  --admin-active-ink: #2f2c6b;
+}
+
+/* Заголовок картки-секції форми курсу (admin-card-styles.ts, ADMIN_CARD_
+   TITLE) — та сама gold-риска-акцент, що .cabinet-card-title вище
+   (card-title.tsx, /cabinet), ОКРЕМИЙ клас (не той самий), бо
+   .cabinet-card-title читає --cabinet-ink (існує лише під .cabinet) —
+   на /admin/** (.admin-scope, не .cabinet) це був би undefined var. */
+.admin-card-title {
+  position: relative;
+  margin: 0;
+  padding-bottom: 10px;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 19px;
+  color: var(--admin-ink);
+}
+.admin-card-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--admin-line), var(--admin-gold));
+}
 .dark .cabinet,
 .dark .scene-cabinet-surface {
   /* Variant 3 "Тихий мінімал" — спокійніша/темніша пласка палітра, без
