@@ -17419,16 +17419,6 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   border: 1.5px dashed var(--cabinet-line);
   color: var(--cabinet-muted);
 }
-/* Третій статус курсу (архів) — courses/[id]/page.tsx, задача-редизайн
-   "reuse the cabinet shell" — суцільний сірий, ніде поряд із draft
-   (dashed gold) чи published (indigo tint), щоб три стани не плутались. */
-.admin-status-pill--archived {
-  background: rgba(0, 0, 0, 0.06);
-  color: var(--cabinet-muted);
-}
-.dark .admin-status-pill--archived {
-  background: rgba(255, 255, 255, 0.08);
-}
 
 .achievements-chip-row {
   display: flex;

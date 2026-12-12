@@ -1,5 +1,16 @@
 import Link from "next/link";
-import { Copy, Trash2, Eye, EyeOff, Archive, ArchiveRestore, CloudUpload } from "lucide-react";
+import {
+  Copy,
+  Trash2,
+  Eye,
+  EyeOff,
+  Archive,
+  ArchiveRestore,
+  CloudUpload,
+  Film,
+  GraduationCap,
+  type LucideIcon,
+} from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -31,27 +42,34 @@ import { INPUT_BORDER } from "@/lib/input-styles";
 // Статус-пілюля заголовка курсу — ті самі три стани, що крап-індикатор
 // курсу в дереві рейки (course-sidebar.tsx): опубліковано/чернетка/архів,
 // похідне з тих самих полів (is_published/archived_at), жодної нової
-// колонки. .admin-status-pill — наявний адмінський клас (раніше лише
-// published/draft, courses/page.tsx), тут додано --archived (globals.css).
+// колонки. Задача-редизайн "pills row under the title" — пілюля тепер
+// ОДНА й та сама пофарбована "рамка" (bg #EEEDFB/text #2E2A9A) для всіх
+// трьох станів, статус передає лише крап зліва (STATUS_DOT_CLASS) — не
+// той самий .admin-status-pill, що courses/page.tsx (список курсів,
+// незмінний, свій власний вигляд пілюлі лишається там).
 type ProductStatus = "published" | "draft" | "archived";
 function productStatus(p: { is_published: boolean; archived_at: string | null }): ProductStatus {
   if (p.archived_at) return "archived";
   return p.is_published ? "published" : "draft";
 }
-const STATUS_PILL_CLASS: Record<ProductStatus, string> = {
-  published: "admin-status-pill--published",
-  draft: "admin-status-pill--draft",
-  archived: "admin-status-pill--archived",
-};
 const STATUS_PILL_LABEL: Record<ProductStatus, string> = {
   published: "Опубліковано",
   draft: "Чернетка",
   archived: "Архів",
 };
+const STATUS_DOT_CLASS: Record<ProductStatus, string> = {
+  published: "bg-[#3DD68C] shadow-[0_0_0_3px_rgba(61,214,140,0.25)]",
+  draft: "bg-[#9A98B5] shadow-[0_0_0_3px_rgba(154,152,181,0.25)]",
+  archived: "bg-[#C9A24A] shadow-[0_0_0_3px_rgba(201,162,74,0.25)]",
+};
 
 const TYPE_LABEL: Record<string, string> = {
   film: "Фільм",
   delf: "DELF",
+};
+const TYPE_ICON: Record<string, LucideIcon> = {
+  film: Film,
+  delf: GraduationCap,
 };
 
 // Пілюлі-дії заголовка курсу («Переглянути як студент»/«Зняти з
@@ -69,6 +87,15 @@ const ACTION_PILL_INDIGO = `${ACTION_PILL_BASE} bg-[#EEEDFB] border-[#4540C8] te
 const ACTION_PILL_RED = `${ACTION_PILL_BASE} bg-[#FCECE9] border-[#D45A4A] text-[#8F2A1F] hover:bg-[#f9ddd7]`;
 const ACTION_PILL_GOLD = `${ACTION_PILL_BASE} bg-[#FBF3D9] border-[#C9A24A] text-[#6B4A00] hover:bg-[#f7eac2]`;
 const ACTION_PILL_GREEN = `${ACTION_PILL_BASE} bg-[#DDF1EA] border-[#1F8F72] text-[#0F5B47] hover:bg-[#cce8df]`;
+
+// Пілюлі під заголовком (тип курсу + статус) — задача-редизайн "approved
+// design": замінює колишнє "сіре серифне слово «Фільм»" (TYPE_PILL) і
+// колишню пілюлю в одному рядку з назвою (STATUS_PILL, тепер тут,
+// одного вигляду для всіх статусів — лише крап зліва різний, вище).
+const TYPE_PILL =
+  "inline-flex h-8 items-center gap-[7px] rounded-full bg-[linear-gradient(90deg,#E8CC7A,#D9B95E)] py-1.5 pl-[11px] pr-3.5 text-[13px] font-extrabold uppercase tracking-[0.1em] text-[#2A2160]";
+const STATUS_PILL =
+  "inline-flex h-8 items-center gap-2 rounded-full bg-[#EEEDFB] px-3.5 py-1.5 text-[13.5px] font-extrabold text-[#2E2A9A]";
 
 export default async function AdminCoursePage({
   params,
@@ -168,62 +195,74 @@ export default async function AdminCoursePage({
     : { data: null };
 
   const status = productStatus(product);
-  const subtitle = TYPE_LABEL[product.type] ?? product.type;
+  const TypeIcon = TYPE_ICON[product.type] ?? Film;
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col">
-      <PageHeader
-        title={product.title}
-        titleBadge={
-          <span className={`admin-status-pill ${STATUS_PILL_CLASS[status]}`}>{STATUS_PILL_LABEL[status]}</span>
-        }
-        subtitle={subtitle}
-        actions={
-          // Один рядок, ніколи не в стовпчик (задача) — overflow-x-auto
-          // замість flex-wrap: на вузьких екранах пілюлі скролляться
-          // горизонтально, не переносяться одна під одну.
-          <div className="flex items-center gap-2 overflow-x-auto">
-            <form action={startStudentPreview.bind(null, product.id, undefined)}>
-              <SubmitButton pendingChildren="..." className={ACTION_PILL_INDIGO}>
-                <Eye size={16} />
-                Переглянути як студент
-              </SubmitButton>
-            </form>
-            <form action={togglePublish.bind(null, product.id, !product.is_published)}>
-              <SubmitButton
-                pendingChildren="..."
-                className={product.is_published ? ACTION_PILL_RED : ACTION_PILL_GREEN}
-              >
-                {product.is_published ? <EyeOff size={16} /> : <CloudUpload size={16} />}
-                {product.is_published ? "Зняти з публікації" : "Опублікувати"}
-              </SubmitButton>
-            </form>
-            <form action={toggleArchive.bind(null, product.id, !product.archived_at)}>
-              <SubmitButton
-                pendingChildren="..."
-                className={product.archived_at ? ACTION_PILL_INDIGO : ACTION_PILL_GOLD}
-              >
-                {product.archived_at ? <ArchiveRestore size={16} /> : <Archive size={16} />}
-                {product.archived_at ? "Відновити" : "Архівувати"}
-              </SubmitButton>
-            </form>
-            {product.archived_at && (
-              <ConfirmForm
-                action={deleteProductPermanently.bind(null, product.id)}
-                message="Курс і весь вміст (сцени, тести, матеріали, завдання) буде видалено назавжди. Це незворотно. Ви впевнені?"
-              >
-                <SubmitButton
-                  pendingChildren="..."
-                  className={`inline-flex items-center gap-1.5 ${BUTTON_DANGER}`}
-                >
-                  <Trash2 size={16} />
-                  Видалити назавжди
-                </SubmitButton>
-              </ConfirmForm>
-            )}
-          </div>
-        }
-      />
+      {/* Задача-редизайн "approved design" — заголовок тепер лише назва
+          курсу + золота риска (PageHeader без titleBadge/subtitle/actions:
+          рівно той самий вигляд, що й будь-яка інша сторінка кабінету з
+          голим title). Тип курсу й статус переїхали в окремий рядок
+          пілюль нижче риски (mt-4 = 16px — те саме "underline margin
+          ...16px" знизу, бо сама риска, спільна для всього /cabinet,
+          margin-bottom:0 і лишається незмінною для решти сторінок). */}
+      <PageHeader title={product.title} />
+
+      <div className="mt-4 flex flex-wrap items-center gap-[10px]">
+        <span className={TYPE_PILL}>
+          <TypeIcon size={16} strokeWidth={2.2} aria-hidden="true" />
+          {TYPE_LABEL[product.type] ?? product.type}
+        </span>
+        <span className={STATUS_PILL}>
+          <span className={`h-[9px] w-[9px] shrink-0 rounded-full ${STATUS_DOT_CLASS[status]}`} aria-hidden="true" />
+          {STATUS_PILL_LABEL[status]}
+        </span>
+      </div>
+
+      {/* Один рядок, ніколи не в стовпчик (задача) — overflow-x-auto
+          замість flex-wrap: на вузьких екранах пілюлі скролляться
+          горизонтально, не переносяться одна під одну. mt-5 = 20px
+          (задача "action buttons stay... with margin-top 20px"). */}
+      <div className="mt-5 flex items-center gap-2 overflow-x-auto">
+        <form action={startStudentPreview.bind(null, product.id, undefined)}>
+          <SubmitButton pendingChildren="..." className={ACTION_PILL_INDIGO}>
+            <Eye size={16} />
+            Переглянути як студент
+          </SubmitButton>
+        </form>
+        <form action={togglePublish.bind(null, product.id, !product.is_published)}>
+          <SubmitButton
+            pendingChildren="..."
+            className={product.is_published ? ACTION_PILL_RED : ACTION_PILL_GREEN}
+          >
+            {product.is_published ? <EyeOff size={16} /> : <CloudUpload size={16} />}
+            {product.is_published ? "Зняти з публікації" : "Опублікувати"}
+          </SubmitButton>
+        </form>
+        <form action={toggleArchive.bind(null, product.id, !product.archived_at)}>
+          <SubmitButton
+            pendingChildren="..."
+            className={product.archived_at ? ACTION_PILL_INDIGO : ACTION_PILL_GOLD}
+          >
+            {product.archived_at ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+            {product.archived_at ? "Відновити" : "Архівувати"}
+          </SubmitButton>
+        </form>
+        {product.archived_at && (
+          <ConfirmForm
+            action={deleteProductPermanently.bind(null, product.id)}
+            message="Курс і весь вміст (сцени, тести, матеріали, завдання) буде видалено назавжди. Це незворотно. Ви впевнені?"
+          >
+            <SubmitButton
+              pendingChildren="..."
+              className={`inline-flex items-center gap-1.5 ${BUTTON_DANGER}`}
+            >
+              <Trash2 size={16} />
+              Видалити назавжди
+            </SubmitButton>
+          </ConfirmForm>
+        )}
+      </div>
 
       {error && (
         <p className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
