@@ -271,6 +271,22 @@ export default async function AdminCoursePage({
       )}
 
       <SaveForm action={updateProduct.bind(null, product.id)} className="mt-4 flex flex-col gap-3">
+        {/* Задача "merge cards" — "Ціна та обкладинка" злита в "Основна
+            інформація" (обидві й так були в ОДНІЙ SaveForm/updateProduct —
+            один save-хендлер, без окремого dirty-стану/кнопки, тож злиття
+            карток — лише переставлення JSX, жодної зміни поведінки
+            збереження). Порядок полів для фільму: Назва, Ціна (грн),
+            Обкладинка — "Опис" прибраний (задача "remove the Опис field"),
+            бо студентська сторінка фільму (/cabinet/library/[productId])
+            його вже ніде не показує (лише internal fallback у
+            resolveFilmSynopsis, не видимий студенту напряму). DELF —
+            навпаки, "Опис" студент БАЧИТЬ напряму (/courses/[productId]/
+            page.tsx, DELF-гілка) і в каруселі "Нове в бібліотеці"
+            (library-carousel.tsx) — лишається, одразу під "Назва", той
+            самий порядок, що й раніше. Сервер (actions.ts) пише
+            description лише коли формда його й справді містить
+            (formData.has) — для фільму поля нема у формі взагалі, тож
+            прибирання ніколи не стирає вже збережений текст. */}
         <div className="cabinet-card flex flex-col gap-3 p-5">
           <CardTitle>Основна інформація</CardTitle>
           <div className="flex flex-col gap-1">
@@ -282,19 +298,17 @@ export default async function AdminCoursePage({
               className={`${INPUT_BORDER} px-3 py-2`}
             />
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="field-label">Опис</label>
-            <textarea
-              name="description"
-              defaultValue={product.description ?? ""}
-              rows={3}
-              className={`${INPUT_BORDER} px-3 py-2`}
-            />
-          </div>
-        </div>
-
-        <div className="cabinet-card flex flex-col gap-3 p-5">
-          <CardTitle>Ціна та обкладинка</CardTitle>
+          {!isFilm && (
+            <div className="flex flex-col gap-1">
+              <label className="field-label">Опис</label>
+              <textarea
+                name="description"
+                defaultValue={product.description ?? ""}
+                rows={3}
+                className={`${INPUT_BORDER} px-3 py-2`}
+              />
+            </div>
+          )}
           <div className="flex flex-col gap-1">
             <label className="field-label">Ціна (грн)</label>
             <input

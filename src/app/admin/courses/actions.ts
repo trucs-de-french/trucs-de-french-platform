@@ -73,11 +73,22 @@ export async function updateProduct(
   if (!session) return { ok: false, error: "Немає доступу" };
   const { supabase } = session;
 
+  // "Опис" — у формі лише для DELF (задача "remove the Опис field for
+  // film, keep it where students still see it" — film-студентська
+  // сторінка description більше ніде не показує, DELF-сторінка курсу й
+  // карусель "Нове в бібліотеці" показують). formData.has, НЕ
+  // formData.get(...)||null: для фільму поля в DOM нема взагалі, тож
+  // .get завжди повернув би null і стер би вже збережений текст — без
+  // ключа в update-об'єкті просто не чіпає колонку.
+  const descriptionPatch = formData.has("description")
+    ? { description: (formData.get("description") as string) || null }
+    : {};
+
   const { error } = await supabase
     .from("products")
     .update({
       title: formData.get("title") as string,
-      description: (formData.get("description") as string) || null,
+      ...descriptionPatch,
       price: Number(formData.get("price") || 0),
       cover_image_url: resolveCoverImageUrl(formData),
       // type незмінний після створення (форма його не показує), тож поле
