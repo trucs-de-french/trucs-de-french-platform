@@ -16909,30 +16909,48 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
    (не negative) відносно цього вже розширеного контейнера, активний
    рядок — margin-right:0 (сягає того самого розширеного краю напряму,
    без жодного negative margin на собі). */
+/* Задача-фікс "remove the visible scrollbar" — скасовує тонку золоту
+   доріжку з попереднього коміту: скрол (колесо/трекпад/тач) лишається
+   робочим через overflow-y:auto, просто без видимої доріжки (той самий
+   прийом, що .cabinet-sidebar/.cabinet-panel нижче — scrollbar-width:
+   none + ::-webkit-scrollbar{display:none}). */
 .course-sidebar-tree {
   flex: 1 1 auto;
   min-height: 0;
   margin-right: -12px;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(243, 217, 139, 0.35) transparent;
+  scrollbar-width: none;
 }
 .course-sidebar-tree::-webkit-scrollbar {
-  width: 6px;
+  display: none;
+  width: 0;
+  height: 0;
 }
-.course-sidebar-tree::-webkit-scrollbar-track {
-  background: transparent;
-}
-.course-sidebar-tree::-webkit-scrollbar-thumb {
-  background: rgba(243, 217, 139, 0.35);
-  border-radius: 999px;
+
+/* Задача-фікс "DELF plate (and any collapsed plate) is narrower than
+   the rest of the rail" — корінь: .group-header — <button>, а кнопки
+   мають власну, "вбудовану" ширину за змістом (intrinsic/content-based
+   sizing), яку деякі браузери лишають НАВІТЬ після display:flex (на
+   відміну від звичайного <div> — той завжди width:auto = "на всю
+   ширину предка мінус margin", без жодних "вбудованих" розмірів).
+   Саме тому це не було видно послідовно (справжня причина — сама
+   природа <button>, не "відкрита/закрита" група) — .group-block
+   (обгортка "<div key={type}>" у JSX) робить сам себе flex-контейнером:
+   align-items за замовчуванням — stretch, і ВІН примусово розтягує
+   .group-header (і <ul> курсів, якщо є) на всю свою ширину, повністю
+   перебиваючи "вбудований" розмір кнопки, у БУДЬ-якому стані (відкрито/
+   закрито/з дітьми/без). */
+.course-sidebar-tree .group-block {
+  display: flex;
+  flex-direction: column;
 }
 
 /* Категорія-плашка (КІНО/DELF) — суцільна золота пілюля-кнопка. Без
-   явного width — flex-блок сам fill-ується на всю ширину контейнера
-   МІНУС власний margin-right (на відміну від width:100%, що ламало це
-   й спричиняло горизонтальний скрол, див. коментар вище). */
+   явного width — .group-block вище розтягує її на всю ширину (align-
+   items:stretch), МІНУС власний margin-right (на відміну від
+   width:100%, що ламало це й спричиняло горизонтальний скрол, див.
+   коментар вище). */
 .course-sidebar-tree .group-header {
   display: flex;
   align-items: center;

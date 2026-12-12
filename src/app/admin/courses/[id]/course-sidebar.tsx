@@ -24,7 +24,11 @@ import { Z_MODAL } from "@/lib/z-layers";
 
 const NAV_COOKIE = "tdf_cabinet_nav";
 const NAV_COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 рік — той самий кук/термін, що CabinetSidebar
-const GROUPS_STORAGE_KEY = "tdf_admin_course_sidebar_state";
+// v2 — форма стейту змінилась (expanded: string[] → expandedByGroup:
+// Record<string,string>, задача "accordion for scenes"), новий ключ, щоб
+// стара несумісна форма просто мовчки ігнорувалась (readStoredState і
+// так валідує форму нижче, але окремий ключ чистіший за міграцію).
+const GROUPS_STORAGE_KEY = "tdf_admin_course_sidebar_state_v2";
 
 export type CourseSidebarCourseChild = { key: string; label: string; href: string };
 export type CourseSidebarCourse = {
@@ -56,14 +60,26 @@ function groupMeta(type: string): { label: string; icon: LucideIcon } {
   return KNOWN_GROUPS[type] ?? { label: type.toUpperCase(), icon: BookOpen };
 }
 
-type SidebarState = { openGroups: string[]; expanded: string[] };
+// expandedByGroup: щонайбільше ОДИН розгорнутий курс на групу (задача
+// "accordion for scenes: only one film may show its scenes at a time ...
+// in the same group") — об'єкт сам гарантує це: один ключ (тип групи)
+// не може тримати два значення одночасно, на відміну від Set<courseId>
+// (той дозволяв кілька розгорнутих курсів одночасно в тій самій групі).
+type SidebarState = { openGroups: string[]; expandedByGroup: Record<string, string> };
 
 function readStoredState(): SidebarState | null {
   try {
     const raw = sessionStorage.getItem(GROUPS_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed.openGroups) || !Array.isArray(parsed.expanded)) return null;
+    if (
+      !Array.isArray(parsed.openGroups) ||
+      typeof parsed.expandedByGroup !== "object" ||
+      parsed.expandedByGroup === null ||
+      Array.isArray(parsed.expandedByGroup)
+    ) {
+      return null;
+    }
     return parsed;
   } catch {
     return null;
@@ -132,25 +148,26 @@ export function CourseSidebar({
     const stored = typeof window !== "undefined" ? readStoredState() : null;
     return new Set([...defaults, ...(stored?.openGroups ?? [])]);
   });
-  const [expanded, setExpanded] = useState<Set<string>>(() => {
-    const defaults = currentCourseId ? [currentCourseId] : [];
+  // expandedByGroup — один розгорнутий курс на групу (акордеон, задача
+  // "only one film may show its scenes at a time ... in the same
+  // group"): об'єкт сам не дозволяє двох значень під тим самим ключем.
+  const [expandedByGroup, setExpandedByGroup] = useState<Record<string, string>>(() => {
+    const defaults = currentType && currentCourseId ? { [currentType]: currentCourseId } : {};
     const stored = typeof window !== "undefined" ? readStoredState() : null;
-    return new Set([...defaults, ...(stored?.expanded ?? [])]);
+    return { ...stored?.expandedByGroup, ...defaults };
   });
 
-  // Навігація на ІНШИЙ активний курс — його групу й сам курс дооткриваємо
-  // (не замінюємо, а доповнюємо: те, що користувач сам розгорнув раніше,
-  // лишається розгорнутим — "remember the state during navigation"). Той
-  // самий render-time-adjustment патерн, що вище (prevCourseId замінює
-  // deps-масив useEffect).
+  // Навігація на ІНШИЙ активний курс — його групу відкриваємо, а сам курс
+  // стає ЄДИНИМ розгорнутим у цій групі (той самий акордеон — перехід на
+  // інший активний курс у тій самій групі закриває попередній, навіть
+  // якщо користувач його сам розгорнув). Той самий render-time-adjustment
+  // патерн, що вище (prevCourseId замінює deps-масив useEffect).
   const [prevCourseId, setPrevCourseId] = useState(currentCourseId);
   if (currentCourseId !== prevCourseId) {
     setPrevCourseId(currentCourseId);
-    if (currentCourseId) {
-      setExpanded((prev) => (prev.has(currentCourseId) ? prev : new Set(prev).add(currentCourseId)));
-      if (currentType) {
-        setOpenGroups((prev) => (prev.has(currentType) ? prev : new Set(prev).add(currentType)));
-      }
+    if (currentCourseId && currentType) {
+      setExpandedByGroup((prev) => ({ ...prev, [currentType]: currentCourseId }));
+      setOpenGroups((prev) => (prev.has(currentType) ? prev : new Set(prev).add(currentType)));
     }
   }
 
@@ -160,8 +177,8 @@ export function CourseSidebar({
   // самий сховок). Наступний монтаж (інша сторінка цього ж курсу чи інший
   // курс) підхопить записане тут через ці lazy-інціалізатори.
   useEffect(() => {
-    writeStoredState({ openGroups: [...openGroups], expanded: [...expanded] });
-  }, [openGroups, expanded]);
+    writeStoredState({ openGroups: [...openGroups], expandedByGroup });
+  }, [openGroups, expandedByGroup]);
 
   function toggleCollapsed() {
     const next = !collapsed;
@@ -178,12 +195,18 @@ export function CourseSidebar({
     });
   }
 
-  function toggleCourse(id: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
+  // Відкриває id у своїй групі (type) — акордеон: будь-який курс, уже
+  // розгорнутий у ТІЙ САМІЙ групі, автоматично закривається (один ключ
+  // об'єкта тримає лише одне значення). Повторний клік на вже відкритий
+  // курс закриває його (звичайний тогл).
+  function toggleCourse(type: string, id: string) {
+    setExpandedByGroup((prev) => {
+      if (prev[type] === id) {
+        const next = { ...prev };
+        delete next[type];
+        return next;
+      }
+      return { ...prev, [type]: id };
     });
   }
 
@@ -247,7 +270,7 @@ export function CourseSidebar({
         const list = byType.get(type) ?? [];
         const isOpen = openGroups.has(type);
         return (
-          <div key={type}>
+          <div key={type} className="group-block">
             <button
               type="button"
               onClick={() => toggleGroup(type)}
@@ -266,7 +289,7 @@ export function CourseSidebar({
             {isOpen && (
               <ul className="flex flex-col">
                 {list.map((c) => {
-                  const isCourseOpen = expanded.has(c.id) && c.children.length > 0;
+                  const isCourseOpen = expandedByGroup[type] === c.id && c.children.length > 0;
                   const status = courseStatus(c);
                   const isActive = c.id === currentCourseId;
                   return (
@@ -274,7 +297,7 @@ export function CourseSidebar({
                       <div className={`course-row ${isActive ? "course-row--active" : ""}`}>
                         <button
                           type="button"
-                          onClick={() => toggleCourse(c.id)}
+                          onClick={() => toggleCourse(type, c.id)}
                           disabled={c.children.length === 0}
                           aria-label={isCourseOpen ? "Згорнути" : "Розгорнути"}
                           className="course-row-toggle"
