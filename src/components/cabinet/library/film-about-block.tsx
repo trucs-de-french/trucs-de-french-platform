@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BarChart3, Users, Calendar, Tag, Sparkles, type LucideIcon } from "lucide-react";
 import { t, type MessageKey } from "@/lib/i18n/t";
+import { tPlural } from "@/lib/i18n/plural";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { filmSpecialTagCategory, type FilmPillCategory } from "@/lib/film-metadata";
 
@@ -140,11 +141,15 @@ export function FilmAboutBlock({
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-[14px] bg-[#4540C8] px-3 py-2.5">
             <p className="font-heading text-[28px] font-bold leading-none text-white">{vocabCount}</p>
-            <p className="mt-1 text-xs font-semibold text-white/80">{t(lang, "library.film.about.words")}</p>
+            <p className="mt-1 text-xs font-semibold text-white/80">
+              {tPlural(lang, "library.film.about.words", vocabCount)}
+            </p>
           </div>
           <div className="rounded-[14px] bg-[#E8CC7A] px-3 py-2.5">
             <p className="font-heading text-[28px] font-bold leading-none text-[#3A2A00]">{exerciseCount}</p>
-            <p className="mt-1 text-xs font-semibold text-[#5A4410]">{t(lang, "library.film.about.exercises")}</p>
+            <p className="mt-1 text-xs font-semibold text-[#5A4410]">
+              {tPlural(lang, "library.film.about.exercises", exerciseCount)}
+            </p>
           </div>
         </div>
       )}

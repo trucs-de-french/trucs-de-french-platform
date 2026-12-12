@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Check, Film, Search, Target } from "lucide-react";
 import { t } from "@/lib/i18n/t";
+import { tPlural } from "@/lib/i18n/plural";
 import type { UiLang } from "@/lib/ui/product-lang";
 import type { LibraryItem } from "@/lib/cabinet/library-data";
 
@@ -24,7 +25,17 @@ function LibraryCard({ lang, item }: { lang: UiLang; item: LibraryItem }) {
       : item.status === "in_progress"
         ? "library.action.continue"
         : "library.action.start";
-  const metaKey = item.unitKind === "scenes" ? "library.progress.scenes" : "library.progress.tasks";
+  // "сцен"/"scenes"/"scènes" узгоджується за ЧИСЛОМ (item.unitsTotal), не
+  // якимсь фіксованим рядком — задача-фікс "scene count wrong for 1/2-4/
+  // 11-14/21" (той самий tPlural, що film-header-card.tsx тепер
+  // використовує для тієї самої фрази, бо ключ library.progress.scenes
+  // ОДИН спільний між цією карткою й FilmHeaderCard). "завдань"/"tasks" —
+  // поза межами задачі (інша картка, DELF-юніти), лишається фіксованим
+  // ключем, як і раніше.
+  const metaText =
+    item.unitKind === "scenes"
+      ? tPlural(lang, "library.progress.scenes", item.unitsTotal, { done: item.unitsDone, total: item.unitsTotal })
+      : t(lang, "library.progress.tasks", { done: item.unitsDone, total: item.unitsTotal });
   const isGhost = item.status === "completed";
 
   // Клік по обкладинці/назві відкриває сторінку фільму (library-data.ts,
@@ -79,9 +90,7 @@ function LibraryCard({ lang, item }: { lang: UiLang; item: LibraryItem }) {
       {item.filmPageHref ? <a href={item.filmPageHref}>{titleHeading}</a> : titleHeading}
 
       <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 truncate text-xs text-[var(--cabinet-muted)]">
-          {t(lang, metaKey, { done: item.unitsDone, total: item.unitsTotal })}
-        </p>
+        <p className="min-w-0 flex-1 truncate text-xs text-[var(--cabinet-muted)]">{metaText}</p>
         {item.status === "completed" && (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--cabinet-surface-2)] px-2 py-0.5 text-[10px] font-bold text-[var(--cabinet-ink)]">
             <Check size={11} aria-hidden="true" />
