@@ -1,49 +1,52 @@
-import { AdminSidebar, type AdminSidebarCourse } from "@/components/admin/admin-sidebar";
+import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { AdminMobileHeader } from "@/components/admin/admin-mobile-header";
 
-// Той самий shell, що /cabinet (cabinet/layout.tsx): .cabinet.cabinet-frame
-// (рейка-градієнт + .cabinet-panel), тепер рівно той самий, без жодного
-// "fixed overlay" хака — admin/layout.tsx (єдиний каркас УСІХ /admin/**
-// сторінок, задача-редизайн "reuse the cabinet shell, not a custom one")
-// рендерить САМЕ цей компонент напряму, без конкуруючого батьківського
-// контейнера (mx-auto max-w-4xl p-6 прибрано звідти) — "fixed;inset:0"
-// був потрібен лише щоб вирватись із того контейнера, тепер контейнера
-// нема, тож .cabinet-frame поводиться як і в кабінеті (нормальний
-// document-flow на телефоні, flex-row на 768px+).
+// Той самий вигляд, що /cabinet (темна indigo/gold рейка + крем/темна
+// панель контенту), для сторінок адмінки, що отримали новий дизайн
+// (courses, achievements-preview).
 //
-// .admin-light-scope (globals.css) — адмінка світла лише (задача "Light
-// theme and Ukrainian only"): форсує світлі значення --cabinet-* токенів
-// навіть якщо сайт-wide тема користувача темна (.dark на <html>), без
-// зміни самого /cabinet.
+// position:fixed;inset:0 (.admin-shell-fixed) — НЕ full-bleed breakout
+// (mx-[calc(50%-50vw)] w-screen): той давав горизонтальний скрол (100vw
+// рахує і ширину вертикальної скрол-доріжки документа) і білі смуги
+// зверху/знизу (p-6 кореневого admin/layout.tsx навколо, висота рейки не
+// сягала самого низу вьюпорта). Фіксований оверлей повністю виходить за
+// межі batьківського padding'а в обох напрямках одразу, рейка/панель —
+// .cabinet-frame/.cabinet-panel (ті самі класи, що /cabinet) всередині
+// нього скролять і заповнюють точно 100dvh.
+//
+// fullName/avatarUrl/avatarMascot — ТІ САМІ поля profiles, що cabinet/
+// layout.tsx читає для CabinetSidebarProfile; кожна сторінка з AdminShell
+// сама фетчить їх (lib/admin/admin-profile.ts) і передає сюди.
 export function AdminShell({
+  initialIsDark,
   fullName,
   avatarUrl,
   avatarMascot,
-  initialCollapsed,
-  courses,
-  showAchievements,
   children,
 }: {
+  initialIsDark: boolean | null;
   fullName: string | null;
   avatarUrl: string | null;
   avatarMascot: string | null;
-  initialCollapsed: boolean;
-  courses: AdminSidebarCourse[];
-  showAchievements: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="cabinet cabinet-frame admin-light-scope">
-      <AdminMobileHeader fullName={fullName} avatarUrl={avatarUrl} avatarMascot={avatarMascot} showAchievements={showAchievements} />
-      <AdminSidebar
-        fullName={fullName}
-        avatarUrl={avatarUrl}
-        avatarMascot={avatarMascot}
-        initialCollapsed={initialCollapsed}
-        courses={courses}
-        showAchievements={showAchievements}
-      />
-      <main className="cabinet-panel">{children}</main>
+    <div className="cabinet admin-shell-fixed">
+      <div className="cabinet-frame">
+        <AdminMobileHeader
+          initialIsDark={initialIsDark}
+          fullName={fullName}
+          avatarUrl={avatarUrl}
+          avatarMascot={avatarMascot}
+        />
+        <AdminSidebar
+          initialIsDark={initialIsDark}
+          fullName={fullName}
+          avatarUrl={avatarUrl}
+          avatarMascot={avatarMascot}
+        />
+        <main className="cabinet-panel">{children}</main>
+      </div>
     </div>
   );
 }

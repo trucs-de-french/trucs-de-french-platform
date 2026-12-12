@@ -1,11 +1,12 @@
+import Link from "next/link";
 import { createProduct } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
 import { FileOrLinkField } from "@/components/file-or-link-field";
 import { CourseTypeFields } from "./course-type-fields";
 import { BUTTON_PRIMARY_LG } from "@/lib/button-styles";
+import { AdminLogo } from "@/components/admin-logo";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT } from "@/lib/typography-styles";
-import { PageHeader } from "@/components/cabinet/page-header";
+import { ADMIN_PAGE_TITLE, BREADCRUMB_LINK, LABEL_TEXT } from "@/lib/typography-styles";
 
 export default async function NewCoursePage({
   searchParams,
@@ -16,10 +17,21 @@ export default async function NewCoursePage({
 
   return (
     <div>
-      {/* Лого/"До кабінету"/"До списку курсів" — уже в рейці (AdminShell,
-          admin/layout.tsx), не дублюються тут окремим nav-баром (те, що
-          було тут раніше, лишилось з часів до спільного shell). */}
-      <PageHeader title="Новий курс" />
+      {/* pr-14 — той самий резерв під плаваючу ThemeToggle-кнопку, що був у
+          спільному admin/layout.tsx nav (тепер видаленому). */}
+      <nav className="mb-8 flex items-center justify-between gap-4 border-b border-gray-200 pb-4 pr-14 dark:border-neutral-800">
+        <AdminLogo />
+        <Link
+          href="/cabinet"
+          className="text-sm text-slate-500 no-underline hover:text-brand dark:text-neutral-400 dark:hover:text-brand"
+        >
+          До кабінету
+        </Link>
+      </nav>
+      <Link href="/admin/courses" className={BREADCRUMB_LINK}>
+        ← До списку курсів
+      </Link>
+      <h1 className={`mt-2 ${ADMIN_PAGE_TITLE}`}>Новий курс</h1>
 
       {error && (
         <p className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">

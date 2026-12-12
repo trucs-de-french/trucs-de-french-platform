@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Copy, Trash2, Eye, Archive, ArchiveRestore, CloudOff, CloudUpload } from "lucide-react";
+import { Copy, Trash2, Eye, EyeOff, Archive, ArchiveRestore, CloudUpload } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -29,7 +29,7 @@ import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
 
 // Статус-пілюля заголовка курсу — ті самі три стани, що крап-індикатор
-// курсу в дереві рейки (admin-sidebar.tsx): опубліковано/чернетка/архів,
+// курсу в дереві рейки (course-sidebar.tsx): опубліковано/чернетка/архів,
 // похідне з тих самих полів (is_published/archived_at), жодної нової
 // колонки. .admin-status-pill — наявний адмінський клас (раніше лише
 // published/draft, courses/page.tsx), тут додано --archived (globals.css).
@@ -55,13 +55,20 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 // Пілюлі-дії заголовка курсу («Переглянути як студент»/«Зняти з
-// публікації»/«Опублікувати»/«Архівувати»/«Відновити курс») — та сама
-// outline-пілюля, що вже в адмінці (.achievements-admin-pill-outline,
-// achievements-preview/simulator-panel.tsx): золота рамка, прозорий фон,
-// gold hover — той самий вигляд, що й library-фільтри кабінету. Перша
-// (Переглянути як студент) — з indigo-акцентом тексту/іконки, решта —
-// стандартний --cabinet-ink.
-const PILL_ACCENT_INDIGO = "text-[var(--cabinet-primary)]";
+// публікації»/«Опублікувати»/«Архівувати»/«Відновити курс») — кожна своїм
+// кольором, залита тонована пілюля (fill+border+text), а не контурна
+// нейтральна: задача прямо дає hex для кожної ролі (жодного чистого
+// червоного — "Зняти з публікації" притлумлений коралово-червоний, не
+// red-500/600). INDIGO — "Переглянути як студент" і "Відновити" (архівний
+// курс повертається до того самого indigo-акценту, що перегляд); GREEN —
+// лише "Опублікувати" (чернетка → публікація); RED/CORAL — "Зняти з
+// публікації"; GOLD — "Архівувати".
+const ACTION_PILL_BASE =
+  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50";
+const ACTION_PILL_INDIGO = `${ACTION_PILL_BASE} bg-[#EEEDFB] border-[#4540C8] text-[#2E2A9A] hover:bg-[#e4e2f9]`;
+const ACTION_PILL_RED = `${ACTION_PILL_BASE} bg-[#FCECE9] border-[#D45A4A] text-[#8F2A1F] hover:bg-[#f9ddd7]`;
+const ACTION_PILL_GOLD = `${ACTION_PILL_BASE} bg-[#FBF3D9] border-[#C9A24A] text-[#6B4A00] hover:bg-[#f7eac2]`;
+const ACTION_PILL_GREEN = `${ACTION_PILL_BASE} bg-[#DDF1EA] border-[#1F8F72] text-[#0F5B47] hover:bg-[#cce8df]`;
 
 export default async function AdminCoursePage({
   params,
@@ -161,9 +168,7 @@ export default async function AdminCoursePage({
     : { data: null };
 
   const status = productStatus(product);
-  const levelText =
-    product.type === "delf" ? product.level ?? null : (product.levels ?? []).join(", ") || null;
-  const subtitle = levelText ? `${TYPE_LABEL[product.type] ?? product.type} · ${levelText}` : TYPE_LABEL[product.type] ?? product.type;
+  const subtitle = TYPE_LABEL[product.type] ?? product.type;
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col">
@@ -174,12 +179,12 @@ export default async function AdminCoursePage({
         }
         subtitle={subtitle}
         actions={
-          <>
+          // Один рядок, ніколи не в стовпчик (задача) — overflow-x-auto
+          // замість flex-wrap: на вузьких екранах пілюлі скролляться
+          // горизонтально, не переносяться одна під одну.
+          <div className="flex items-center gap-2 overflow-x-auto">
             <form action={startStudentPreview.bind(null, product.id, undefined)}>
-              <SubmitButton
-                pendingChildren="..."
-                className={`achievements-admin-pill-outline gap-1.5 ${PILL_ACCENT_INDIGO}`}
-              >
+              <SubmitButton pendingChildren="..." className={ACTION_PILL_INDIGO}>
                 <Eye size={16} />
                 Переглянути як студент
               </SubmitButton>
@@ -187,16 +192,19 @@ export default async function AdminCoursePage({
             <form action={togglePublish.bind(null, product.id, !product.is_published)}>
               <SubmitButton
                 pendingChildren="..."
-                className={`achievements-admin-pill-outline gap-1.5 ${product.is_published ? "" : PILL_ACCENT_INDIGO}`}
+                className={product.is_published ? ACTION_PILL_RED : ACTION_PILL_GREEN}
               >
-                {product.is_published ? <CloudOff size={16} /> : <CloudUpload size={16} />}
+                {product.is_published ? <EyeOff size={16} /> : <CloudUpload size={16} />}
                 {product.is_published ? "Зняти з публікації" : "Опублікувати"}
               </SubmitButton>
             </form>
             <form action={toggleArchive.bind(null, product.id, !product.archived_at)}>
-              <SubmitButton pendingChildren="..." className="achievements-admin-pill-outline gap-1.5">
+              <SubmitButton
+                pendingChildren="..."
+                className={product.archived_at ? ACTION_PILL_INDIGO : ACTION_PILL_GOLD}
+              >
                 {product.archived_at ? <ArchiveRestore size={16} /> : <Archive size={16} />}
-                {product.archived_at ? "Відновити курс" : "Архівувати"}
+                {product.archived_at ? "Відновити" : "Архівувати"}
               </SubmitButton>
             </form>
             {product.archived_at && (
@@ -213,7 +221,7 @@ export default async function AdminCoursePage({
                 </SubmitButton>
               </ConfirmForm>
             )}
-          </>
+          </div>
         }
       />
 

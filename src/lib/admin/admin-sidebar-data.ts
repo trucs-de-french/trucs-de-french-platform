@@ -1,16 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
-import type { AdminSidebarCourse } from "@/components/admin/admin-sidebar";
+import type { CourseSidebarCourse } from "@/app/admin/courses/[id]/course-sidebar";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-// Дерево курсів рейки адмінки (AdminSidebar/CourseTree) — перенесено сюди
-// з колишнього admin/courses/[id]/layout.tsx (CourseSwitcherSidebar,
-// видалено задачею-редизайном "reuse the cabinet shell"): тепер
-// викликається РІВНО раз у кореневому admin/layout.tsx (єдиний каркас
-// УСІХ /admin/** сторінок), а не лише всередині конкретного курсу —
-// дерево видно під пунктом "Курси" на будь-якій /admin/courses/**
-// сторінці, включно зі списком курсів.
-export async function getAdminSidebarCourses(supabase: SupabaseClient): Promise<AdminSidebarCourse[]> {
+// Дерево курсів рейки курс-редактора (course-sidebar.tsx) — задача
+// "ONLY /admin/courses/[id]/… pages get the new shell", НЕ кореневий
+// admin/layout.tsx (той лишається незмінним, origin/main — courses-
+// список/симулятор досягнень мають свій старий AdminShell/AdminSidebar).
+// Викликається з admin/courses/[id]/layout.tsx, корінь лише ПІДДЕРЕВА
+// конкретного курсу.
+export async function getAdminSidebarCourses(supabase: SupabaseClient): Promise<CourseSidebarCourse[]> {
   const { data: products } = await supabase
     .from("products")
     .select("id, title, type, is_published, archived_at")
