@@ -19,7 +19,7 @@ export default async function CourseLayout({
 
   const { data: products } = await supabase
     .from("products")
-    .select("id, title, type, is_published, archived_at")
+    .select("id, title, type")
     .is("archived_at", null)
     .order("title");
 
@@ -82,8 +82,6 @@ export default async function CourseLayout({
         id: c.id,
         title: c.title,
         type: c.type,
-        isPublished: c.is_published,
-        archivedAt: c.archived_at,
         children: scenes.map((scene, i) => ({
           key: scene.id,
           label: `${i + 1}. ${scene.title}`,
@@ -97,8 +95,6 @@ export default async function CourseLayout({
       id: c.id,
       title: c.title,
       type: c.type,
-      isPublished: c.is_published,
-      archivedAt: c.archived_at,
       children: testNumbers.map((n) => ({
         key: String(n),
         label: `Тест ${n}`,
@@ -111,7 +107,7 @@ export default async function CourseLayout({
     <div className="mx-[calc(50%-50vw)] w-screen px-6">
       <div className="mx-auto flex max-w-6xl items-start gap-6">
         <CourseSwitcherSidebar courses={sidebarCourses} currentCourseId={id} />
-        <div className="min-w-0 flex-1 rounded-2xl bg-[var(--cabinet-panel-bg)] p-4 dark:bg-neutral-900">
+        <div className="min-w-0 flex-1 rounded-lg bg-slate-50 p-4 dark:bg-neutral-900">
           {children}
         </div>
       </div>
