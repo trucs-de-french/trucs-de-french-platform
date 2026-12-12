@@ -35,8 +35,17 @@ export default async function AdminLayout({
   // жодного sidebar). Спільного "верхнього nav" для всієї адмінки немає;
   // цей layout лишається ЛИШЕ guard'ом (role==="teacher") + вузьким
   // max-w-4xl контейнером для сторінок без власного full-bleed shell.
+  //
+  // .admin-scope (globals.css) — задача-фікс "undefined --cabinet-* tokens
+  // outside .cabinet": цей div — спільний корінь УСІХ /admin/** сторінок,
+  // тож клас тут один раз покриває і courses/new (ADMIN_CARD через
+  // LevelUiLangFields), і courses/[id]/** (CourseSwitcherSidebar/сторінка
+  // курсу/картки форми) — жодна з них не несе класу .cabinet. AdminShell-
+  // сторінки (courses/page.tsx/achievements-preview) несуть СВІЙ .cabinet
+  // усередині дерева нижче — .admin-scope визначає лише --admin-* імена,
+  // не --cabinet-*, тож їм не шкодить.
   return (
-    <div className="mx-auto w-full max-w-4xl p-6">
+    <div className="admin-scope mx-auto w-full max-w-4xl p-6">
       {children}
     </div>
   );

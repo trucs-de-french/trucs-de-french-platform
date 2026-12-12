@@ -46,7 +46,7 @@ function StatusDot({ status }: { status: CourseStatus }) {
     status === "published"
       ? "bg-emerald-500"
       : status === "draft"
-        ? "bg-[#f3d98b]"
+        ? "bg-[var(--admin-gold)]"
         : "bg-neutral-400";
   return <span title={title} aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${color}`} />;
 }
@@ -102,7 +102,7 @@ export function CourseSwitcherSidebar({
       className="flex flex-col items-start leading-tight"
     >
       <PlatformWordmark size="sidebar" tone="dark" align="left" />
-      <span className="mt-1 text-[11px] font-semibold tracking-wide text-[#f3d98b]">Адмінка</span>
+      <span className="mt-1 text-[11px] font-semibold tracking-wide text-[var(--admin-gold)]">Адмінка</span>
     </Link>
   );
 
@@ -113,7 +113,7 @@ export function CourseSwitcherSidebar({
         onClick={() => setMobileOpen(false)}
         className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-white/85 hover:bg-white/10"
       >
-        <List size={16} className="text-[#f3d98b]" aria-hidden="true" />
+        <List size={16} className="text-[var(--admin-gold)]" aria-hidden="true" />
         До списку курсів
       </Link>
       <Link
@@ -121,7 +121,7 @@ export function CourseSwitcherSidebar({
         onClick={() => setMobileOpen(false)}
         className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-white/85 hover:bg-white/10"
       >
-        <Home size={16} className="text-[#f3d98b]" aria-hidden="true" />
+        <Home size={16} className="text-[var(--admin-gold)]" aria-hidden="true" />
         До кабінету
       </Link>
     </div>
@@ -188,7 +188,7 @@ export function CourseSwitcherSidebar({
       {mobileOpen && (
         <div className={`fixed inset-0 ${Z_MODAL} lg:hidden`} role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[80vw] flex-col gap-4 overflow-y-auto bg-gradient-to-b from-[var(--cabinet-frame-from)] to-[var(--cabinet-frame-to)] p-4 text-white">
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[80vw] flex-col gap-4 overflow-y-auto bg-gradient-to-b from-[var(--admin-frame-from)] to-[var(--admin-frame-to)] p-4 text-white">
             <div className="flex items-center justify-between">
               {logo}
               <button
@@ -206,7 +206,7 @@ export function CourseSwitcherSidebar({
         </div>
       )}
 
-      <aside className="hidden w-56 shrink-0 flex-col gap-4 overflow-y-auto rounded-2xl bg-gradient-to-b from-[var(--cabinet-frame-from)] to-[var(--cabinet-frame-to)] p-4 text-white lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100vh-3rem)] lg:self-start">
+      <aside className="hidden w-56 shrink-0 flex-col gap-4 overflow-y-auto rounded-2xl bg-gradient-to-b from-[var(--admin-frame-from)] to-[var(--admin-frame-to)] p-4 text-white lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100vh-3rem)] lg:self-start">
         {logo}
         {list}
         {bottomLinks}
@@ -240,10 +240,10 @@ function CourseGroup({
 
   return (
     <div>
-      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#f3d98b]">
+      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[var(--admin-gold)]">
         <Icon size={13} className="shrink-0" />
         {label}
-        <span className="ml-auto rounded-full bg-[#f3d98b] px-1.5 py-0.5 text-[10px] font-bold text-[#2f2c6b]">
+        <span className="ml-auto rounded-full bg-[var(--admin-gold)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--admin-active-ink)]">
           {courses.length}
         </span>
       </p>
@@ -260,7 +260,7 @@ function CourseGroup({
                   onClick={() => onToggleExpanded(c.id)}
                   disabled={c.children.length === 0}
                   aria-label={isOpen ? "Згорнути" : "Розгорнути"}
-                  className="shrink-0 rounded p-1 text-[#f3d98b]/70 hover:text-[#f3d98b] disabled:opacity-0"
+                  className="shrink-0 rounded p-1 text-[var(--admin-gold)]/70 hover:text-[var(--admin-gold)] disabled:opacity-0"
                 >
                   {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                 </button>
@@ -269,7 +269,7 @@ function CourseGroup({
                   onClick={onNavigate}
                   className={`flex flex-1 items-center gap-2 truncate rounded-lg px-2 py-2 text-sm ${
                     isActive
-                      ? "bg-[#fdf8ea] font-medium text-[#2f2c6b]"
+                      ? "bg-[var(--admin-active-bg)] font-medium text-[var(--admin-active-ink)]"
                       : "text-white/85 hover:bg-white/10"
                   }`}
                 >
@@ -278,7 +278,7 @@ function CourseGroup({
                 </Link>
               </div>
               {isOpen && (
-                <ul className="ml-5 mt-0.5 flex flex-col gap-0.5 border-l-2 border-[#f3d98b]/60 pl-2">
+                <ul className="ml-5 mt-0.5 flex flex-col gap-0.5 border-l-2 border-[var(--admin-gold)]/60 pl-2">
                   {c.children.map((child) => (
                     <li key={child.key}>
                       <Link

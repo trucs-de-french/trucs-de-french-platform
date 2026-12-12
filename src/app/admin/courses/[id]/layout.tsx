@@ -111,7 +111,7 @@ export default async function CourseLayout({
     <div className="mx-[calc(50%-50vw)] w-screen px-6">
       <div className="mx-auto flex max-w-6xl items-start gap-6">
         <CourseSwitcherSidebar courses={sidebarCourses} currentCourseId={id} />
-        <div className="min-w-0 flex-1 rounded-2xl bg-[var(--cabinet-panel-bg)] p-4 dark:bg-neutral-900">
+        <div className="min-w-0 flex-1 rounded-2xl bg-[var(--admin-page-bg)] p-4">
           {children}
         </div>
       </div>
