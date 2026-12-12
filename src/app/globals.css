@@ -15573,67 +15573,6 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   overflow-x: clip;
 }
 
-/* Скоуп токенів адмінки (admin/layout.tsx, корінь УСІХ /admin/** сторінок)
-   — задача-фікс "admin sidebar/cards мають undefined --cabinet-* токени":
-   --cabinet-* вище визначені лише під .cabinet/.scene-cabinet-surface
-   (і .dark-варіант), жодного з них немає на /admin/** (там немає класу
-   .cabinet взагалі, крім courses/page.tsx й achievements-preview/page.tsx,
-   що рендерять AdminShell і САМІ несуть клас .cabinet — той блок далі
-   нижче, цей новий .admin-scope його НЕ чіпає і НЕ перевизначає жодного
-   --cabinet-* імені, лише власний --admin-* ряд, тож AdminShell-сторінки
-   лишаються повністю на старому .cabinet/.dark .cabinet механізмі,
-   включно зі своєю підтримкою темної теми). Адмінка (курс-редактор,
-   course-switcher-sidebar.tsx/[id]/page.tsx/admin-card-styles.ts) —
-   світла тема лише (задача "Light theme and Ukrainian only" — явна
-   вимога), тож тут ОДИН набір значень, без .dark-пари й без
-   @media(prefers-color-scheme:dark)-дубля: --admin-* ніяк не залежить
-   від системної/сайтової теми. color-scheme:light — браузерні нативні
-   елементи (checkbox/select/scrollbar) теж лишаються світлими тут,
-   незалежно від theme-script.tsx (.dark/.light на <html>).
-   --background/--foreground перевизначені тут ЯВНО (ті самі значення,
-   що світлий :root, globals.css ~рядок 33) — властивість, задана
-   напряму на елементі, завжди переважає успадковане від предка (.dark
-   на <html>), незалежно від спеціфічності цього предкового правила:
-   так адмінка лишається світлою, навіть якщо сайт-wide тема — темна. */
-.admin-scope {
-  color-scheme: light;
-  --background: #f7f5fa;
-  --foreground: #1b1b2e;
-  --admin-frame-from: #3a38ae;
-  --admin-frame-to: #2f2d95;
-  --admin-page-bg: #f7f2e3;
-  --admin-card-bg: #ffffff;
-  --admin-line: #e6d3a0;
-  --admin-gold: #f3d98b;
-  --admin-ink: #1a1640;
-  --admin-active-bg: #fdf8ea;
-  --admin-active-ink: #2f2c6b;
-}
-
-/* Заголовок картки-секції форми курсу (admin-card-styles.ts, ADMIN_CARD_
-   TITLE) — та сама gold-риска-акцент, що .cabinet-card-title вище
-   (card-title.tsx, /cabinet), ОКРЕМИЙ клас (не той самий), бо
-   .cabinet-card-title читає --cabinet-ink (існує лише під .cabinet) —
-   на /admin/** (.admin-scope, не .cabinet) це був би undefined var. */
-.admin-card-title {
-  position: relative;
-  margin: 0;
-  padding-bottom: 10px;
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 19px;
-  color: var(--admin-ink);
-}
-.admin-card-title::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 40px;
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--admin-line), var(--admin-gold));
-}
 .dark .cabinet,
 .dark .scene-cabinet-surface {
   /* Variant 3 "Тихий мінімал" — спокійніша/темніша пласка палітра, без
@@ -15696,6 +15635,53 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
      #4b46da — свідомо не чіпався тоді, бо крок 2 не включав градієнти). */
   --cabinet-continue-from: var(--gradient-indigo-from);
   --cabinet-continue-to: var(--gradient-indigo-to);
+}
+
+/* Адмінка — завжди світла, навіть якщо сайт-wide тема користувача темна
+   (задача "Light theme and Ukrainian only", admin/layout.tsx/AdminShell).
+   .dark на <html> — descendant-селектор ".dark .cabinet" вище зловив би
+   .cabinet/.cabinet-frame адмінки так само, як і /cabinet (та сама клас-
+   назва, навмисно — задача "reuse the cabinet's own shell", жодного
+   --cabinet-* токена перейменовувати не можна). Єдиний спосіб форсувати
+   світлі значення саме тут — перевизначити їх іще раз, РІВНО тими самими
+   значеннями, що світлий .cabinet/.scene-cabinet-surface вище (рядок
+   ~15502): три класи в селекторі (.dark.cabinet.admin-light-scope — 0,0,3,0)
+   безумовно переважають ".dark .cabinet" (0,0,2,0), незалежно від порядку
+   у файлі. color-scheme:light — нативні контроли (checkbox/select/
+   scrollbar) теж лишаються світлими, незалежно від theme-script.tsx. */
+.admin-light-scope {
+  color-scheme: light;
+}
+.dark .cabinet.admin-light-scope {
+  --cabinet-frame-from: #2f2c6b;
+  --cabinet-frame-to: #4b46da;
+  --cabinet-panel-bg: #f8f3e4;
+  --cabinet-card-bg: #ffffff;
+  --cabinet-line: #e4cf94;
+  --cabinet-divider: #e4cf94;
+  --cabinet-ink: #1a1640;
+  --cabinet-muted: #6a5d40;
+  --cabinet-gold: #d9b765;
+  --cabinet-primary: #3b36c4;
+  --cabinet-continue-from: #2f2c6b;
+  --cabinet-continue-to: #4b46da;
+  --cabinet-on-gold: #1a1640;
+  --cabinet-btn-border: transparent;
+  --cabinet-ghost-fg: var(--cabinet-ink);
+  --cabinet-ghost-bg-hover: transparent;
+  --cabinet-link: var(--cabinet-primary);
+  --cabinet-focus-ring: transparent;
+  --cabinet-surface-2: var(--cabinet-card-bg);
+  --cabinet-track: var(--cabinet-panel-bg);
+  --cabinet-track-strong: #e3def5;
+  --cabinet-page-bg: transparent;
+  --cabinet-field-bg: var(--cabinet-card-bg);
+  --ach-lk: #efe7cf;
+  --ach-lkl: #cdb988;
+  --ach-lkt: #a8966a;
+  --ach-lkn: #8a7740;
+  --scroll-thumb: #d9b765;
+  --scroll-thumb-hover: #b8923f;
 }
 
 /* Модалка, портальована в document.body (exam-card.tsx ExamEditDialog,
@@ -16843,37 +16829,6 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   outline: 2px solid var(--cabinet-focus-ring);
 }
 
-/* Адмінський shell (admin-shell.tsx) — той самий вигляд, що /cabinet,
-   лише на сторінках, що свідомо отримали новий дизайн (courses,
-   achievements-preview), не на кореневому admin/layout.tsx (глибокий
-   редактор курсу лишається зі своїм CourseSwitcherSidebar). position:
-   fixed;inset:0 — виходить за межі mx-auto max-w-4xl p-6 кореневого
-   admin/layout.tsx в ОБОХ напрямках одразу (на відміну від попередньої
-   mx-[calc(50%-50vw)] w-screen — та давала горизонтальний скрол і білі
-   смуги зверху/знизу від padding'а навколо). Усередині — .cabinet-frame/
-   .cabinet-panel, ті самі класи, що й сам /cabinet (рейка-градієнт на
-   всю висоту вьюпорта, панель — єдиний скрол-контейнер). */
-.admin-shell-fixed {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  /* Мобільний .cabinet-frame — лише min-height:100vh (не фіксована висота
-     з overflow:hidden, це лише @media(min-width:768px) нижче), тож
-     контент довший за екран рухав би .cabinet-frame вище його
-     власного flex:1/overflow-y:auto на .cabinet-panel без ефекту —
-     сам фіксований оверлей тоді має скролитись цілком, інакше контент
-     нижче першого екрана був би недосяжний. На десктопі навпаки:
-     .cabinet-frame сам overflow:hidden;height:100dvh, скролить лише
-     .cabinet-panel — тут має бути overflow:hidden, щоб не з'явилось
-     двох скролерів одночасно. */
-  overflow-y: auto;
-}
-@media (min-width: 768px) {
-  .admin-shell-fixed {
-    overflow: hidden;
-  }
-}
-
 /* Профільна пілюля AdminSidebar (CabinetSidebarProfile, roleTag="ADMIN")
    — та сама пілюля, що в кабінеті, лише +8px margin-bottom понад її
    власні 12px (разом 20px до першого пункту навігації — .admin-
@@ -17147,6 +17102,16 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
 .admin-status-pill--draft {
   border: 1.5px dashed var(--cabinet-line);
   color: var(--cabinet-muted);
+}
+/* Третій статус курсу (архів) — courses/[id]/page.tsx, задача-редизайн
+   "reuse the cabinet shell" — суцільний сірий, ніде поряд із draft
+   (dashed gold) чи published (indigo tint), щоб три стани не плутались. */
+.admin-status-pill--archived {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--cabinet-muted);
+}
+.dark .admin-status-pill--archived {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .achievements-chip-row {
