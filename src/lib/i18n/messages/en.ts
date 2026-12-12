@@ -895,6 +895,8 @@ export const en: Record<MessageKey, string> = {
   "library.film.about.exercises.few": "exercises",
   "library.film.about.exercises.many": "exercises",
   "library.film.about.exercises.other": "exercises",
+  "library.film.about.points": "points",
+  "library.film.about.pointsOf": "of {total}",
 
   "film.audience.children": "Children",
   "film.audience.teens": "Teens",

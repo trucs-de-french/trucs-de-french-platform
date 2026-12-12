@@ -18,6 +18,7 @@ import {
 import { computeScenesWithMaterial } from "@/lib/cabinet/scene-material";
 import { resolveContinueTarget, type ContinueTargetScene } from "@/lib/cabinet/scene-continue-target";
 import { collectSceneVocab, type VocabItem } from "@/lib/vocab";
+import { buildSceneSummary, type SceneSummaryTaskInput } from "@/lib/exercises/scene-summary";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -62,6 +63,18 @@ export type FilmPageData = {
   // гарадовані вправи по ВИДИМИХ (не coming_soon) сценах фільму.
   vocabCount: number;
   exerciseCount: number;
+  // Бали — третя статкартка "about the film": сума pointsEarned/
+  // pointsPossible ПО ВСІХ гарадованих завданнях усіх видимих сцен,
+  // округлена до 0.5 ОДИН РАЗ (buildSceneSummary, scene-summary.ts —
+  // та сама функція, що й сценовий BILAN, викликана ОДИН раз на весь
+  // фільм замість по сцені — "весь фільм" тут буквально один великий
+  // "сценовий" вхід для тієї самої арифметики, жодної нової формули).
+  // 0/0, коли buildSceneSummary повертає null (немає можливих балів
+  // ВЗАГАЛІ, або студент іще нічого не здавав) — те саме, що "earned is
+  // 0 and nothing attempted" із задачі; картка-виклик (FilmAboutBlock)
+  // ховає третю плитку саме за pointsPossible<=0.
+  pointsEarned: number;
+  pointsPossible: number;
 };
 
 type SceneRecord = {
@@ -78,6 +91,7 @@ type SceneRecord = {
 type TaskRecord = {
   id: string;
   type: string;
+  config: Record<string, unknown> | null;
   scene_id: string | null;
   task_group_id: string | null;
 };
@@ -117,7 +131,17 @@ export async function getFilmPageData(
   const sceneIds = scenes.map((s) => s.id);
 
   if (scenes.length === 0) {
-    return { scenes: [], unitsDone: 0, unitsTotal: 0, progressFraction: 0, headerAction: null, vocabCount: 0, exerciseCount: 0 };
+    return {
+      scenes: [],
+      unitsDone: 0,
+      unitsTotal: 0,
+      progressFraction: 0,
+      headerAction: null,
+      vocabCount: 0,
+      exerciseCount: 0,
+      pointsEarned: 0,
+      pointsPossible: 0,
+    };
   }
 
   const [
@@ -131,7 +155,7 @@ export async function getFilmPageData(
     // (існування БУДЬ-ЯКОГО завдання), гарадовані рахунки на бейджах
     // рядків фільтруються з цього самого масиву нижче, окремого запиту
     // не потрібно.
-    supabase.from("tasks").select("id, type, scene_id, task_group_id").eq("product_id", productId),
+    supabase.from("tasks").select("id, type, config, scene_id, task_group_id").eq("product_id", productId),
     // content_text/media_url/dialogue — потрібні, щоб відрізнити
     // РЕАЛЬНИЙ вміст від порожнього плейсхолдера (той самий предикат,
     // що й сама сторінка сцени, contentBlockHasRenderableContent нижче)
@@ -221,6 +245,33 @@ export async function getFilmPageData(
   }
   const progressByTaskId = new Map(progressRows.map((p) => [p.task_id, p]));
 
+  // Бали — третя статкартка "Про фільм" (FilmAboutBlock): ОДИН виклик
+  // buildSceneSummary (scene-summary.ts, та сама функція, що сценовий
+  // BILAN) на ВСІ гарадовані завдання ВСІХ видимих сцен разом — "весь
+  // фільм" як один великий вхід тієї самої арифметики, а не сума N
+  // окремих сценових summary: round-to-0.5 застосовується функцією ОДИН
+  // раз до сирих сум (той самий принцип, що й у ній самій, buildSceneSummary
+  // коментар вище), тож сума не "дрейфує" від того, що кожна сцена
+  // округлилась би окремо. null (немає можливих балів взагалі, або
+  // студент іще нічого не здавав) -> 0/0 — той самий сигнал, за яким
+  // FilmAboutBlock ховає цю плитку.
+  const filmSummaryInputs: SceneSummaryTaskInput[] = visibleScenes.flatMap((scene) =>
+    (gradableByScene.get(scene.id) ?? []).map((task) => {
+      const progress = progressByTaskId.get(task.id);
+      return {
+        taskId: task.id,
+        taskType: task.type,
+        config: task.config,
+        progress: progress
+          ? { score: progress.score, bestScore: progress.best_score, blockProgress: progress.block_progress }
+          : undefined,
+      };
+    })
+  );
+  const filmSummary = buildSceneSummary(filmSummaryInputs);
+  const pointsEarned = filmSummary?.pointsEarned ?? 0;
+  const pointsPossible = filmSummary?.pointsPossible ?? 0;
+
   const rows: FilmSceneRow[] = scenes.map((scene, i) => {
     const sceneTasks = gradableByScene.get(scene.id) ?? [];
     const tasksTotal = sceneTasks.length;
@@ -289,5 +340,7 @@ export async function getFilmPageData(
     headerAction,
     vocabCount,
     exerciseCount,
+    pointsEarned,
+    pointsPossible,
   };
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BarChart3, Users, Calendar, Tag, Sparkles, type LucideIcon } from "lucide-react";
 import { t, type MessageKey } from "@/lib/i18n/t";
 import { tPlural } from "@/lib/i18n/plural";
+import { formatScoreLocalized } from "@/lib/exercises/format-points";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { filmSpecialTagCategory, type FilmPillCategory } from "@/lib/film-metadata";
 
@@ -58,6 +59,36 @@ function MetaPill({ category, label }: { category: FilmPillCategory; label: stri
   );
 }
 
+// Спільний вигляд статистичної плитки (задача "same shared tile style"
+// для всіх трьох/двох плиток) — центрування (горизонтальне й
+// вертикальне, flex-col items-center justify-center text-center),
+// радіус 14px, padding, та САМЕ flex-item сайзинг: flex-1 (рівна ширина,
+// коли влазять усі) + explicit min-width (safety floor, свій для
+// кожного викличного сайту — третя плитка довша за текстом "124 з
+// 282,5", тож отримує більший мінімум). .film-stats-row (нижче,
+// батьківський div) — flex-wrap: коли сума мінімальних ширин не влазить
+// у 360px, остання (третя) плитка переноситься на свій окремий
+// повнорядковий рядок (задача "wrap the third tile to its own full-
+// width row") — природна поведінка flexbox, без медіа-запитів/JS: на
+// власному рядку flex-grow:1 сам розтягує її на всю ширину.
+function FilmStatTile({
+  minWidthClass,
+  className,
+  children,
+}: {
+  minWidthClass: string;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] px-3 py-2.5 text-center ${minWidthClass} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 // Довжина синопсису (символів), з якої показуємо clamp+"Читати далі" —
 // задача "Apply the clamp... only when the synopsis is longer than
 // about 600 characters. Short text has no toggle." line-clamp-6
@@ -75,6 +106,8 @@ export function FilmAboutBlock({
   genres,
   vocabCount,
   exerciseCount,
+  pointsEarned,
+  pointsPossible,
   synopsis,
 }: {
   lang: UiLang;
@@ -85,6 +118,8 @@ export function FilmAboutBlock({
   genres: string[];
   vocabCount: number;
   exerciseCount: number;
+  pointsEarned: number;
+  pointsPossible: number;
   synopsis: string | null;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -99,6 +134,14 @@ export function FilmAboutBlock({
 
   const hasPills = levels.length > 0 || audience.length > 0 || specialTags.length > 0;
   const hasStats = vocabCount > 0 || exerciseCount > 0;
+  // Третя плитка "бали" — задача "hide the third tile completely when
+  // the student has no gradable answers in this film yet (earned is 0
+  // and nothing attempted)": getFilmPageData (film-page-data.ts) уже
+  // кодує ЦЕЙ сигнал як pointsPossible<=0 (buildSceneSummary повертає
+  // null і там, і там — "немає можливих балів взагалі", і "ще жоден
+  // гарадований не здавали" — обидва 0/0), тож перевірка тут ЛИШЕ
+  // дублює той самий булевий факт, не вводить окрему умову.
+  const hasPointsTile = pointsPossible > 0;
   const showSynopsisToggle = Boolean(synopsis) && synopsis!.length > SYNOPSIS_CLAMP_THRESHOLD;
 
   return (
@@ -132,29 +175,51 @@ export function FilmAboutBlock({
 
       {yearGenreLine && <p className="text-sm text-[var(--cabinet-muted)]">{yearGenreLine}</p>}
 
-      {/* Дві статистичні плитки в 2-колоночному гріді (задача "two tiles
-          in a 2-column grid") — суцільна заливка, однакова в обох темах
-          (задача "Same in both themes"), радіус 14px. Рахуються
-          РАЗОМ (не окремо, як раніше) — пара плиток, половина сітки
-          без пари виглядала б розірваною. --film-indigo-fill
-          (globals.css) — ТОЙ САМИЙ токен, що планка-підпис картки-фото
-          (film-header-card.tsx, .film-header-caption) — задача "taken
-          from the same token... so they cannot drift": один :root-
-          токен, не два окремих hex-літерали. */}
+      {/* Статистичні плитки (2 або 3, залежно від hasPointsTile) — одним
+          flex-wrap рядком (НЕ grid-cols-2/3: задача явно хоче "same on
+          desktop and phone... if they fit at 360px, otherwise wrap the
+          third"), не фіксований брейкпоінт — FilmStatTile сам flex-1
+          (рівна ширина, коли влазять усі/обидві) + min-width (безпечний
+          мінімум за вмістом, різний для кожної плитки, третя найширша
+          через довший текст "124 з 282,5"). Суцільна заливка, однакова
+          в обох темах (задача "Same in both themes"), радіус 14px.
+          --film-indigo-fill (globals.css) — ТОЙ САМИЙ токен, що планка-
+          підпис картки-фото (film-header-card.tsx, .film-header-
+          caption) — задача "taken from the same token... so they
+          cannot drift": один :root-токен, не два окремих hex-
+          літерали. */}
       {hasStats && (
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-[14px] bg-[var(--film-indigo-fill)] px-3 py-2.5">
+        <div className="flex flex-wrap gap-2">
+          <FilmStatTile minWidthClass="min-w-[84px]" className="bg-[var(--film-indigo-fill)]">
             <p className="font-heading text-[28px] font-bold leading-none text-white">{vocabCount}</p>
-            <p className="mt-1 text-xs font-semibold text-white/80">
+            <p className="text-xs font-semibold text-[#DAD8F7]">
               {tPlural(lang, "library.film.about.words", vocabCount)}
             </p>
-          </div>
-          <div className="rounded-[14px] bg-[#E8CC7A] px-3 py-2.5">
+          </FilmStatTile>
+          <FilmStatTile minWidthClass="min-w-[84px]" className="bg-[#E8CC7A]">
             <p className="font-heading text-[28px] font-bold leading-none text-[#3A2A00]">{exerciseCount}</p>
-            <p className="mt-1 text-xs font-semibold text-[#5A4410]">
+            <p className="text-xs font-semibold text-[#5A4410]">
               {tPlural(lang, "library.film.about.exercises", exerciseCount)}
             </p>
-          </div>
+          </FilmStatTile>
+          {hasPointsTile && (
+            <FilmStatTile
+              minWidthClass="min-w-[120px]"
+              className="border-[1.5px] border-[#4540C8] bg-white dark:border-[#8C88F0] dark:bg-[rgba(120,115,240,0.14)]"
+            >
+              <p className="font-heading leading-none">
+                <span className="text-[28px] font-bold text-[#2E2A9A] dark:text-[#CFCDFB]">
+                  {formatScoreLocalized(pointsEarned, lang)}
+                </span>{" "}
+                <span className="text-[14px] font-semibold text-[#4A4A80] dark:text-[#A9A8C8]">
+                  {t(lang, "library.film.about.pointsOf", { total: formatScoreLocalized(pointsPossible, lang) })}
+                </span>
+              </p>
+              <p className="text-xs font-semibold text-[#4A4A80] dark:text-[#A9A8C8]">
+                {t(lang, "library.film.about.points")}
+              </p>
+            </FilmStatTile>
+          )}
         </div>
       )}
 

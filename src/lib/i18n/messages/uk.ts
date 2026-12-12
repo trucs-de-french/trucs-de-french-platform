@@ -901,6 +901,8 @@ export const uk = {
   "library.film.about.exercises.few": "вправи",
   "library.film.about.exercises.many": "вправ",
   "library.film.about.exercises.other": "вправ",
+  "library.film.about.points": "бали",
+  "library.film.about.pointsOf": "з {total}",
 
   "film.audience.children": "Діти",
   "film.audience.teens": "Підлітки",
