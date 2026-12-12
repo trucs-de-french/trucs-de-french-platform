@@ -207,11 +207,17 @@ export function FilmAboutBlock({
             // background color as the scene row cards below"): ТОЙ
             // САМИЙ токен, що FilmSceneRow читає напряму (bg-[var(
             // --cabinet-card-bg)], film-scene-row.tsx) — не власний
-            // напівпрозорий rgba-тінт (був rgba(120,115,240,.14) до цієї
-            // задачі). Світла тема (bg-white) — без змін.
+            // напівпрозорий rgba-тінт. Темна рамка — ТОЙ САМИЙ колір і
+            // ширина, що рядки сцен (var(--cabinet-line), 1px, той самий
+            // rowShellClass "border border-[var(--cabinet-line)]",
+            // film-scene-row.tsx) — задача-фікс "#8C88F0 must not appear
+            // anywhere on this page any more" (крім пілюлі "рівень",
+            // звіт нижче): замінено, 1.5px лишається лише у світлій
+            // темі. Світла тема (bg-white, border-[#4540C8] 1.5px) —
+            // без змін.
             <FilmStatTile
               minWidthClass="min-w-[120px]"
-              className="border-[1.5px] border-[#4540C8] bg-white dark:border-[#8C88F0] dark:bg-[var(--cabinet-card-bg)]"
+              className="border-[1.5px] border-[#4540C8] bg-white dark:border-[1px] dark:border-[var(--cabinet-line)] dark:bg-[var(--cabinet-card-bg)]"
             >
               <p className="font-heading leading-none">
                 <span className="text-[28px] font-bold text-[#2E2A9A] dark:text-[#CFCDFB]">
@@ -230,18 +236,21 @@ export function FilmAboutBlock({
       )}
 
       {/* "Про фільм" — панель окремо від картки-обгортки (.film-about-
-          panel, globals.css): світла #FBF6E6, темна — ті самі токени
-          "питальної картки" (--card-bg/--card-border), не --glass-panel-
-          bg (той токен поза .glass-block-panel резолвиться у світлий
-          :root-дефолт, та сама пастка, що вже задокументована по
-          globals.css). */}
+          panel, globals.css): світла #FBF6E6 (без змін), темна —
+          глибший "inset" тон #0A0F36 (темніший за var(--cabinet-card-
+          bg) обгортки навколо), БЕЗ рамки (задача прибрала питальні
+          токени --card-bg/--card-border ЛИШЕ в темній темі — світла й
+          далі читає #FBF6E6/прозору рамку, як і раніше). px-3.5
+          (14px) замість p-3 (12px) горизонтально ЛИШЕ в темній темі
+          (dark:px-3.5) — "padding about 12px 14px", вертикальний
+          лишається 12px в обох темах. */}
       {synopsis && (
-        <div className="film-about-panel p-3">
+        <div className="film-about-panel p-3 dark:px-3.5">
           <h2 className="font-heading text-[12px] font-bold uppercase tracking-[0.12em] text-[#8A6A1C] dark:text-[#F3D98B]">
             {t(lang, "library.film.about.heading")}
           </h2>
           <p
-            className={`mt-2 text-sm text-[var(--cabinet-muted)] ${
+            className={`mt-2 text-sm text-[var(--cabinet-muted)] dark:text-[#D9D8EE] ${
               expanded || !showSynopsisToggle ? "" : "line-clamp-6"
             }`}
             style={{ lineHeight: 1.6 }}

@@ -4443,30 +4443,30 @@ button, input, textarea, select, label, nav, aside {
 }
 
 /* Внутрішня панель синопсису "Про фільм" — світла #FBF6E6 без рамки
-   (задача), темна — ТІ САМІ токени, що question-картка внутрі вправ
-   (--card-bg/--card-border, flat :root-токени, не прив'язані до жодного
-   конкретного класу, той самий принцип, що .glass-item-card уже бере в
-   темній темі). Волосяна рамка на Retina — лише там, де рамка взагалі
-   видима (темна тема), той самий паттерн, що .bilan-hint-capsule.
-   Задача "the inner synopsis panel stays with the question-card
-   tokens, now on the new wrapper color" — ЦІ значення (--card-bg/
-   --card-border) НЕ змінюються тут: лише .cabinet-card.film-about-dark-
-   accent вище (сама картка-обгортка навколо цієї панелі) перейшла на
-   --cabinet-card-bg, ця панель і далі контрастує проти нього тим самим
-   голубуватим "питальним" тоном, що й раніше. */
+   (задача, БЕЗ ЗМІН у цій правці). Темна — задача-фікс "a deeper inset
+   panel, no border": власний глибший плоский тон #0A0F36 (темніший за
+   var(--cabinet-card-bg) картки-обгортки навколо, .cabinet-card.film-
+   about-dark-accent вище) замість питальних токенів --card-bg/
+   --card-border (прибрані ЛИШЕ тут, у темній темі — світла й так їх
+   ніколи не читала). border-color:transparent (не border-width:0) —
+   border-width/border-style лишаються тим самим 1px solid, що й у
+   світлій темі (той самий box-model, 0px різниці в розмірі), лише
+   колір прозорий -> візуально "без рамки". Волосяна рамка на Retina
+   (border-width:0.5px) лишається — ширина тут ніяк не залежить від
+   кольору/теми, прозорий бордер на 0.5px таки самий невидимий. */
 .film-about-panel {
   background-color: #fbf6e6;
   border: 1px solid transparent;
   border-radius: 14px;
 }
 .dark .film-about-panel {
-  background-color: var(--card-bg);
-  border-color: var(--card-border);
+  background-color: #0a0f36;
+  border-color: transparent;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .film-about-panel {
-    background-color: var(--card-bg);
-    border-color: var(--card-border);
+    background-color: #0a0f36;
+    border-color: transparent;
   }
 }
 @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
