@@ -116,8 +116,17 @@ export function BilanCard({
             padding-top, тож зменшення padding напряму зменшує видиму
             порожнечу над "Сцену завершено"; sm+ — 24px (як і було,
             "Desktop padding ~24px top/bottom" з задачі). */}
-        <div className="bilan-header-grid relative bg-[linear-gradient(135deg,#2f2c6b,#4b46da)] px-5 pt-4 pb-6 sm:px-7 sm:pt-6 sm:pb-6">
-          <div className="relative z-10 min-w-0 self-end" style={{ gridArea: "text" }}>
+        <div className="bilan-header-grid relative bg-[linear-gradient(135deg,#2f2c6b,#4b46da)] px-4 pt-4 pb-3.5 sm:px-7 sm:pt-6 sm:pb-6">
+          {/* Задача-фікс "text vertically centred against the trophy on
+              phone" — self-end (нижче, sm:self-end) ТУТ без self-end на
+              телефоні взагалі: без явного align-self успадковує
+              align-items:center від .bilan-header-grid, а кубок (єдиний
+              інший елемент рядка "text trophy") сам визначає висоту
+              рядка — центрування в рядку висотою=кубок ЄДНАК = центр
+              відносно кубка. sm:self-end — РІВНО той самий клас, що був
+              тут раніше, незмінний на sm+ (кубок там spans 2 рядки,
+              "Desktop unchanged"). */}
+          <div className="relative z-10 min-w-0 sm:self-end" style={{ gridArea: "text" }}>
             {/* tracking/розмір зменшені лише на телефоні (задача-фікс
                 "Сцену завершено" wraps onto two lines) — sm+ без змін
                 (0.14em/text-xs, як і раніше). Не перевірено візуально
@@ -139,9 +148,9 @@ export function BilanCard({
               Trophy на картинку кубка, що відповідає ПОТОЧНОМУ вердикту
               (bilanTrophyImage, той самий масив/прохід, що bilanVerdict,
               scene-summary.ts — не друга копія 90/70/50/0). Декоративна
-              (alt=""), фіксовані width/height (clamp(92px,30vw,112px)
-              телефон — задача-фікс "trophy bigger: about 112px wide,
-              clamp so it still works at 360px" / 140 sm+, "fixed width
+              (alt=""), фіксовані width/height (clamp(96px,30vw,112px)
+              телефон — задача-фікс "trophy about 104px wide, clamp so
+              it still works at 360px" / 140 sm+, "fixed width
               and height to avoid layout shift"), завантажує ЛИШЕ один
               файл (той, що відповідає вердикту — не всі чотири
               одночасно, задача "load only the one that is shown").
@@ -195,18 +204,17 @@ export function BilanCard({
             "Mots à revoir" (опційно) і кнопка/підказка тренування слів. */}
         <div className="bg-[#fdf8ea] px-5 py-6 sm:px-7 dark:bg-[rgba(10,16,48,0.82)]">
           <div className="bilan-stats-grid grid grid-cols-3 gap-2 sm:gap-3">
-            {/* Задача-фікс "12,5/26,5 overflows its card": довгі значення
-                ("1000,5/1250,5") розбиті на ДВА рядки на телефоні —
-                br.sm:hidden рендерить розрив ЛИШЕ нижче sm (640px,
-                Tailwind-утиліта ховає сам <br> на sm+, повертаючи
-                однорядковий вигляд, що й був). .bilan-stats-grid (ширша
-                перша колонка) і .bilan-stat-number (fluid clamp,
-                globals.css) — додатковий запас на тому самому мобільному
-                брейкпоінті. */}
+            {/* Задача-фікс "999/999,5 no line break, earned big + possible
+                smaller, same line" — замінила попередній <br className=
+                "sm:hidden"> (двохрядковий вигляд на телефоні): тепер
+                .bilan-stat-number-sub (globals.css, 0.6em/lighter,
+                телефон лише — sm+ скидається до "as is", теж без зміни).
+                Три картки РІВНОЇ ширини на телефоні (.bilan-stats-grid,
+                globals.css) — "Бали" більше не потребує ширшої колонки,
+                бо вже не переноситься. */}
             <BilanStatCard label={t(lang, "bilan.pointsLabel")}>
               {formatScoreLocalized(summary.pointsEarned, lang)}
-              <br className="sm:hidden" />
-              {`/${formatScoreLocalized(summary.pointsPossible, lang)}`}
+              <span className="bilan-stat-number-sub">{`/${formatScoreLocalized(summary.pointsPossible, lang)}`}</span>
             </BilanStatCard>
             <BilanStatCard label={t(lang, "bilan.sceneWords")}>{String(sceneVocabCount)}</BilanStatCard>
             <BilanStatCard label={t(lang, "bilan.savedWords")}>
