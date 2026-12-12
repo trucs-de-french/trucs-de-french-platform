@@ -7,6 +7,7 @@ import { PreviewBanner, PreviewBlocked } from "@/components/preview-banner";
 import { getFilmPageData } from "@/lib/cabinet/film-page-data";
 import { resolveFilmSynopsis } from "@/lib/cabinet/film-synopsis";
 import { CabinetMobileHeader } from "@/components/cabinet/mobile-header";
+import { CardTitle } from "@/components/cabinet/card-title";
 import { FilmHeaderCard } from "@/components/cabinet/library/film-header-card";
 import { FilmAboutBlock } from "@/components/cabinet/library/film-about-block";
 import { FilmSceneRow } from "@/components/cabinet/library/film-scene-row";
@@ -115,11 +116,7 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
   const levels =
     product.levels && product.levels.length > 0 ? product.levels : product.level ? [product.level] : [];
 
-  const { scenes, unitsDone, unitsTotal, vocabCount, exerciseCount } = await getFilmPageData(
-    supabase,
-    user.id,
-    productId
-  );
+  const { scenes, vocabCount, exerciseCount } = await getFilmPageData(supabase, user.id, productId);
 
   const synopsis = resolveFilmSynopsis(
     lang,
@@ -147,8 +144,6 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
             title={product.title}
             coverUrl={product.cover_image_url}
             levels={levels}
-            unitsDone={unitsDone}
-            unitsTotal={unitsTotal}
           />
         </div>
         <div className="md:col-span-3">
@@ -167,9 +162,14 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
       </div>
 
       <div className="flex flex-col gap-3">
-        <h2 className="font-body text-base font-semibold text-[var(--cabinet-ink)]">
-          {t(lang, "library.film.scenesHeading")}
-        </h2>
+        {/* Задача "Сцени" heading must look like home subheadings (Тижнева
+            ціль тощо)" — CardTitle (card-title.tsx), той самий спільний
+            заголовок, що всі Home/Settings/Progress-картки вже
+            використовують (золота риска-акцент під текстом,
+            .cabinet-card-title::after, globals.css) — тут напряму над
+            грідом рядків сцен, не всередині .cabinet-card (ця секція не
+            картка), сам стиль заголовка від цього не залежить. */}
+        <CardTitle>{t(lang, "library.film.scenesHeading")}</CardTitle>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {scenes.map((scene) => (
             <FilmSceneRow key={scene.id} lang={lang} row={scene} />

@@ -4475,6 +4475,69 @@ button, input, textarea, select, label, nav, aside {
   }
 }
 
+/* Картка-фото фільму (film-header-card.tsx) — РАМКА тут власна, не
+   .cabinet-card поруч (FilmAboutBlock лишається на .cabinet-card):
+   задача просить ЗОЛОТУ рамку (1.5px світла #d9b765 / 1px темна, той
+   самий --gold-border-dark-50 токен, що й інші темні картки), а не
+   --cabinet-line цієї сторінки. Радіус 22px — той самий, що
+   .cabinet-card, щоб обидві картки поруч (ця й FilmAboutBlock) мали
+   однакове скруглення кутів. Жодних transform/filter/backdrop-filter
+   (задача прямо забороняє) — лише border/border-radius/overflow. */
+.film-header-card {
+  border-style: solid;
+  border-width: 1.5px;
+  border-color: #d9b765;
+  border-radius: 22px;
+}
+.dark .film-header-card {
+  border-width: 1px;
+  border-color: var(--gold-border-dark-50);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .film-header-card {
+    border-width: 1px;
+    border-color: var(--gold-border-dark-50);
+  }
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .dark .film-header-card {
+    border-width: 0.5px;
+  }
+  :root:not(.light) .film-header-card {
+    border-width: 0.5px;
+  }
+}
+
+/* Планка-підпис над фото (film-header-card.tsx) — суцільний фон, НЕ
+   --glass-panel-bg (той токен резолвиться лише всередині .glass-block-
+   panel, тут його не було б узагалі) і не напівпрозорий/блюр градієнт
+   (задача прямо каже "no gradient and no blur"): світла тема — окремий
+   indigo-navy літерал #1f1b6b (не той самий indigo, що інші елементи
+   сторінки, власне значення задачі), темна — ще темніший navy #0a1030 з
+   тонкою золотою лінією зверху (волосяна на Retina, той самий паттерн,
+   що інші нові 1px-рамки по файлу). */
+.film-header-caption {
+  background-color: #1f1b6b;
+}
+.dark .film-header-caption {
+  background-color: #0a1030;
+  border-top: 1px solid rgba(243, 217, 139, 0.35);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .film-header-caption {
+    background-color: #0a1030;
+    border-top: 1px solid rgba(243, 217, 139, 0.35);
+  }
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .dark .film-header-caption {
+    border-top-width: 0.5px;
+  }
+  :root:not(.light) .film-header-caption {
+    border-top-width: 0.5px;
+  }
+}
+
 /* Інфо-callout (CalloutExercise, style "info") переїхав на фон/рамку/
    радіус/тінь/padding панелі вправ вище — ЛИШЕ це: колір тексту в старій
    синій версії ні з чим не був пов'язаний (border/bg-only), тож тут

@@ -1,59 +1,48 @@
 import { Film } from "lucide-react";
 import { t } from "@/lib/i18n/t";
-import { tPlural } from "@/lib/i18n/plural";
 import type { UiLang } from "@/lib/ui/product-lang";
 
-// Той самий вигляд чипа "Фільм"/рівень, що LibraryCard (library-view.tsx)
-// — gold-градієнт на типі, темна напівпрозора пілюля на рівні — лише
-// тут рендериться КОЖЕН рівень окремо (задача, п. "level chip(s)" —
-// множина), не лише levels[0], як на маленькій картці списку.
+// Задача-редизайн "picture fills the card, solid caption bar" — картинка
+// тепер і Є карткою (абсолютне заповнення, object-cover), підпис —
+// суцільна (не градієнт/блюр) планка, приклеєна до низу картинки,
+// впритул до краю картки (flush, inset-x-0 bottom-0, без власного
+// бокового відступу картки — лише внутрішній padding самої планки).
+// .film-header-card/.film-header-caption (globals.css) — рамка картки й
+// фон планки (колір/межа, що відрізняються від .cabinet-card поруч:
+// золота рамка 1.5px світла/1px темна, НЕ --cabinet-line, і суцільний
+// indigo/navy фон планки, НЕ --glass-panel-bg — той токен резолвиться
+// лише всередині .glass-block-panel, тут його взагалі не було б).
+// Жодних transform/filter/backdrop-filter на самій картці (задача прямо
+// забороняє) — лише звичайні background-color/border/border-radius.
 //
-// Задача-редизайн "about the film" — компактна картка (без description:
-// синопсис+description-фолбек тепер показує FilmAboutBlock поруч, "Do
-// not show the old description anywhere else on this page") — ширину/
-// пропорцію 2/5 задає БАТЬКІВСЬКИЙ контейнер (page.tsx), не ця картка.
-//
-// Задача-фікс "remove the Повторити/continue button from this card" —
-// кнопка-дія (headerAction) прибрана ЛИШЕ тут: кожен рядок сцени
-// (FilmSceneRow) має свою власну дію "Продовжити"/"Почати", та сама
-// можливість продовжити фільм лишається доступною там, просто не
-// дублюється тут великою кнопкою під прогрес-баром.
-//
-// Задача-фікс "remove the progress bar, picture fills the card" —
-// прогрес-бар (сам progressFraction) прибраний РАЗОМ з ним (пропс
-// видалений — нічого іншого в цій картці його вже не читає); текст
-// "{done} з {total} сцен" лишається, рахує unitsDone/unitsTotal напряму,
-// не прогрес-бар. Картинка тепер росте (md:flex-1, не фіксована h-36) —
-// займає ВСЮ вільну висоту колонки після тексту під нею (картка сама
-// h-full, розтягнута до висоти FilmAboutBlock поруч, батьківський грід
-// у page.tsx), текстовий блок навпаки більше НЕ flex-1 (інакше забрав би
-// собі лишок висоти замість картинки — та сама "empty space left under
-// the text" помилка, яку задача прямо просить усунути). На телефоні
-// (одна колонка, немає з чим рівняти висоту) — фіксоване
-// співвідношення сторін 16/9 замість flex-1 (aspect-ratio не
-// конфліктує з flex-grow на desktop, бо md:aspect-auto вимикає її там).
+// Задача-фікс "remove the scene count line, no progress bar, no
+// buttons" — ЛИШЕ чипи (ФІЛЬМ/рівень) і заголовок у планці; рядок
+// "{done} з {total} сцен" (tPlural/library.progress.scenes) прибраний
+// РАЗОМ із unitsDone/unitsTotal-пропсами ЛИШЕ тут — сам ключ і його
+// plural-форми (library.progress.scenes.one/.few/.many/.other) лишаються
+// в словниках і далі обслуговують library-view.tsx (картки на /cabinet/
+// home), той самий tPlural там незмінний.
 export function FilmHeaderCard({
   lang,
   title,
   coverUrl,
   levels,
-  unitsDone,
-  unitsTotal,
 }: {
   lang: UiLang;
   title: string;
   coverUrl: string | null;
   levels: string[];
-  unitsDone: number;
-  unitsTotal: number;
 }) {
   return (
-    <div className="cabinet-card flex h-full flex-col gap-3 p-4">
-      <div className="relative w-full shrink-0 overflow-hidden rounded-2xl bg-black/5 aspect-[16/9] md:aspect-auto md:min-h-0 md:flex-1">
+    <div className="film-header-card relative h-full w-full overflow-hidden aspect-[4/3] md:aspect-auto">
+      <div className="absolute inset-0">
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns у next.config
           <img src={coverUrl} alt="" className="h-full w-full object-cover" />
         ) : (
+          // Спокійний плейсхолдер у тоні картки (задача "a calm flat
+          // placeholder in the card tone") — той самий indigo-градієнт,
+          // що був на старій маленькій картинці, планка лишається й тут.
           <div
             className="flex h-full w-full items-center justify-center"
             style={{ background: "linear-gradient(135deg, #2f2c6b, #4b46da)" }}
@@ -63,7 +52,7 @@ export function FilmHeaderCard({
         )}
       </div>
 
-      <div className="flex min-w-0 shrink-0 flex-col gap-2">
+      <div className="film-header-caption absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1.5 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <span
             className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--cabinet-on-gold)]"
@@ -72,20 +61,13 @@ export function FilmHeaderCard({
             {t(lang, "library.type.film")}
           </span>
           {levels.map((level) => (
-            <span
-              key={level}
-              className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white dark:border dark:border-[var(--cabinet-line)] dark:bg-[var(--cabinet-track)] dark:text-[var(--cabinet-ink)]"
-            >
+            <span key={level} className="rounded-full bg-[rgba(255,255,255,0.2)] px-2 py-0.5 text-[10px] font-bold text-white">
               {level}
             </span>
           ))}
         </div>
 
-        <h1 className="font-body text-lg font-semibold leading-tight text-[var(--cabinet-ink)]">{title}</h1>
-
-        <p className="text-xs text-[var(--cabinet-muted)]">
-          {tPlural(lang, "library.progress.scenes", unitsTotal, { done: unitsDone, total: unitsTotal })}
-        </p>
+        <h1 className="text-[20px] font-medium leading-tight text-white">{title}</h1>
       </div>
     </div>
   );

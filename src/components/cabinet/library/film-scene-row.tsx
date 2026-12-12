@@ -88,12 +88,27 @@ export function FilmSceneRow({ lang, row }: { lang: UiLang; row: FilmSceneRowDat
   const label = actionLabel(lang, row.status);
 
   return (
-    <div className={`flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${rowShellClass(row.status)}`}>
-      <div className="flex items-center gap-3">
+    // Задача-фікс "right padding smaller than left in the right grid
+    // column" — px-4 (16px) замість p-3 (12px) горизонтально, ОДНАКОВО
+    // зліва/справа незалежно від того, в якій колонці 2-колоночного
+    // гріда (page.tsx, md:grid-cols-2) опинився рядок: px-* завжди
+    // симетричний сам по собі, різниця була не в самому паддингу, а в
+    // тому, що фіксовані елементи рядка (номер+мініатюра+кнопка) разом
+    // ледь влазять у вузьку колонку — звідси й друга правка нижче.
+    <div className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${rowShellClass(row.status)}`}>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <SceneNumber number={row.number} />
         <SceneThumbnail row={row} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-body text-sm font-semibold text-[var(--cabinet-ink)]">{row.title}</p>
+          {/* line-clamp-2 замість truncate (1 рядок) — задача-фікс
+              "if the title and the button do not fit, let the title
+              truncate with two lines max instead of pushing the button
+              into the border": два рядки лишають кнопці більше шансів
+              влізти без переповнення вузької правої колонки, ніж один
+              примусово нерозривний рядок. */}
+          <p className="line-clamp-2 break-words font-body text-sm font-semibold text-[var(--cabinet-ink)]">
+            {row.title}
+          </p>
           <p className="mt-0.5 text-xs text-[var(--cabinet-muted)]">{statusText(lang, row)}</p>
           {row.status === "in_progress" && (
             <div className="mt-1.5 h-1 w-full max-w-[160px] overflow-hidden rounded-full bg-[var(--cabinet-track)]">
