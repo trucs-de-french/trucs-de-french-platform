@@ -25,6 +25,29 @@ export const FILM_SPECIAL_TAG_GROUPS = [
 export const FILM_SPECIAL_TAGS = FILM_SPECIAL_TAG_GROUPS.flatMap((g) => g.ids);
 export type FilmSpecialTag = (typeof FILM_SPECIAL_TAGS)[number];
 
+// Категорія пілюлі (студентська сторінка фільму, FilmAboutBlock) —
+// визначає колір рамки/тексту й іконку (сама розмальовка — в компоненті,
+// тут лише ЄДИНЕ джерело правди "який id belongs до якої категорії", щоб
+// адмінська форма (групи вище) і студентська сторінка (пілюлі) ніколи не
+// розійшлись у класифікації одного й того ж id. "level"/"audience" не
+// потребують мапи — вони й так приходять окремими пропсами (levels[]/
+// audience[]), лише special_tags змішані в ОДНОМУ плоскому масиві в БД.
+export type FilmPillCategory = "level" | "audience" | "season" | "theme" | "mark";
+
+const SPECIAL_TAG_GROUP_CATEGORY: Record<(typeof FILM_SPECIAL_TAG_GROUPS)[number]["group"], FilmPillCategory> = {
+  seasons: "season",
+  themes: "theme",
+  marks: "mark",
+};
+
+const SPECIAL_TAG_CATEGORY_BY_ID = new Map<string, FilmPillCategory>(
+  FILM_SPECIAL_TAG_GROUPS.flatMap((g) => g.ids.map((id) => [id, SPECIAL_TAG_GROUP_CATEGORY[g.group]] as const))
+);
+
+export function filmSpecialTagCategory(id: string): FilmPillCategory {
+  return SPECIAL_TAG_CATEGORY_BY_ID.get(id) ?? "theme";
+}
+
 export const FILM_GENRES = [
   "comedy",
   "drama",

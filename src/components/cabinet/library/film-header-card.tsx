@@ -1,7 +1,6 @@
 import { Film } from "lucide-react";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
-import type { FilmHeaderAction } from "@/lib/cabinet/film-page-data";
 
 // Той самий вигляд чипа "Фільм"/рівень, що LibraryCard (library-view.tsx)
 // — gold-градієнт на типі, темна напівпрозора пілюля на рівні — лише
@@ -12,6 +11,12 @@ import type { FilmHeaderAction } from "@/lib/cabinet/film-page-data";
 // синопсис+description-фолбек тепер показує FilmAboutBlock поруч, "Do
 // not show the old description anywhere else on this page") — ширину/
 // пропорцію 2/5 задає БАТЬКІВСЬКИЙ контейнер (page.tsx), не ця картка.
+//
+// Задача-фікс "remove the Повторити/continue button from this card" —
+// кнопка-дія (headerAction) прибрана ЛИШЕ тут: кожен рядок сцени
+// (FilmSceneRow) має свою власну дію "Продовжити"/"Почати", та сама
+// можливість продовжити фільм лишається доступною там, просто не
+// дублюється тут великою кнопкою під прогрес-баром.
 export function FilmHeaderCard({
   lang,
   title,
@@ -20,7 +25,6 @@ export function FilmHeaderCard({
   unitsDone,
   unitsTotal,
   progressFraction,
-  headerAction,
 }: {
   lang: UiLang;
   title: string;
@@ -29,18 +33,8 @@ export function FilmHeaderCard({
   unitsDone: number;
   unitsTotal: number;
   progressFraction: number;
-  headerAction: FilmHeaderAction | null;
 }) {
   const progressPercent = Math.round(progressFraction * 100);
-  const actionLabel = headerAction
-    ? headerAction.kind === "continue"
-      ? t(lang, "library.film.header.continue", { n: headerAction.sceneNumber })
-      : headerAction.kind === "startNext"
-        ? t(lang, "library.film.header.start", { n: headerAction.sceneNumber })
-        : headerAction.kind === "repeat"
-          ? t(lang, "library.action.repeat")
-          : t(lang, "library.action.start")
-    : null;
 
   return (
     <div className="cabinet-card flex h-full flex-col gap-3 p-4">
@@ -94,15 +88,6 @@ export function FilmHeaderCard({
             style={{ width: `${progressPercent}%`, background: "linear-gradient(135deg, #f6dc8e, #e0aa3e)" }}
           />
         </div>
-
-        {headerAction && (
-          <a
-            href={headerAction.href}
-            className="mt-auto flex min-h-11 w-full items-center justify-center rounded-full px-6 text-sm cabinet-btn-primary"
-          >
-            {actionLabel}
-          </a>
-        )}
       </div>
     </div>
   );

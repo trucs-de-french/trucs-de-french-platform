@@ -115,8 +115,11 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
   const levels =
     product.levels && product.levels.length > 0 ? product.levels : product.level ? [product.level] : [];
 
-  const { scenes, unitsDone, unitsTotal, progressFraction, headerAction, vocabCount, exerciseCount } =
-    await getFilmPageData(supabase, user.id, productId);
+  const { scenes, unitsDone, unitsTotal, progressFraction, vocabCount, exerciseCount } = await getFilmPageData(
+    supabase,
+    user.id,
+    productId
+  );
 
   const synopsis = resolveFilmSynopsis(
     lang,
@@ -147,7 +150,6 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
             unitsDone={unitsDone}
             unitsTotal={unitsTotal}
             progressFraction={progressFraction}
-            headerAction={headerAction}
           />
         </div>
         <div className="md:col-span-3">

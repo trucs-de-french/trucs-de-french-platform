@@ -4393,6 +4393,88 @@ button, input, textarea, select, label, nav, aside {
   }
 }
 
+/* "Про фільм" (/cabinet/library/[productId], film-about-block.tsx) —
+   темна тема картки-обгортки: та сама пара класів, що
+   .bilan-stat-card.glass-block-panel вище (компаунд-селектор, вища
+   специфічність за голий .cabinet-card, незалежно від порядку в файлі,
+   той самий Tailwind-vs-unlayered принцип по всьому файлу) — світла
+   тема лишається РІВНО .cabinet-card (біла картка, той самий вигляд, що
+   FilmHeaderCard поруч), темна — "indigo background like other dark
+   blocks" (той самий плоский rgba-літерал, що тіло Bilan-картки, НЕ
+   --glass-panel-bg: цей токен поза .glass-block-panel резолвиться у
+   світлий :root-дефолт, тут його не було б) і золота рамка
+   (--gold-border-dark-50, той самий токен, що рамка Bilan-картки). */
+.dark .cabinet-card.film-about-dark-accent {
+  background-color: rgba(10, 16, 48, 0.82);
+  border-color: var(--gold-border-dark-50);
+  border-width: 1px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .cabinet-card.film-about-dark-accent {
+    background-color: rgba(10, 16, 48, 0.82);
+    border-color: var(--gold-border-dark-50);
+    border-width: 1px;
+  }
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .dark .cabinet-card.film-about-dark-accent {
+    border-width: 0.5px;
+  }
+  :root:not(.light) .cabinet-card.film-about-dark-accent {
+    border-width: 0.5px;
+  }
+}
+
+/* Внутрішня панель синопсису "Про фільм" — світла #FBF6E6 без рамки
+   (задача), темна — ТІ САМІ токени, що question-картка всередині вправ
+   (--card-bg/--card-border, flat :root-токени, не прив'язані до жодного
+   конкретного класу, той самий принцип, що .glass-item-card уже бере в
+   темній темі). Волосяна рамка на Retina — лише там, де рамка взагалі
+   видима (темна тема), той самий паттерн, що .bilan-hint-capsule. */
+.film-about-panel {
+  background-color: #fbf6e6;
+  border: 1px solid transparent;
+  border-radius: 14px;
+}
+.dark .film-about-panel {
+  background-color: var(--card-bg);
+  border-color: var(--card-border);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .film-about-panel {
+    background-color: var(--card-bg);
+    border-color: var(--card-border);
+  }
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .film-about-panel {
+    border-width: 0.5px;
+  }
+}
+
+/* Пілюлі метаданих фільму (level/audience/season/theme/mark) — ЛИШЕ
+   форма тут (border-style/width/radius/padding/font-size, волосяна
+   рамка на Retina); колір рамки/тексту/фону за категорією — Tailwind-
+   утиліти поруч у JSX (film-about-block.tsx, border-[#хекс]/text-[#хекс]/
+   bg-[#хекс]) — різні властивості, жодного конфлікту шарування. */
+.film-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-style: solid;
+  border-width: 1px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
+  .film-pill {
+    border-width: 0.5px;
+  }
+}
+
 /* Інфо-callout (CalloutExercise, style "info") переїхав на фон/рамку/
    радіус/тінь/padding панелі вправ вище — ЛИШЕ це: колір тексту в старій
    синій версії ні з чим не був пов'язаний (border/bg-only), тож тут
