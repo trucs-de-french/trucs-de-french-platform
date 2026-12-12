@@ -374,7 +374,7 @@ export function CourseSidebar({
         <div className="admin-sidebar-profile-row">{profile}</div>
 
         {!collapsed && (
-          <div className="flex w-full flex-col gap-3 overflow-y-auto">
+          <div className="flex w-full min-h-0 flex-1 flex-col gap-3">
             {search}
             {groups}
           </div>

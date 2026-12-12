@@ -16882,12 +16882,61 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
    token, do not duplicate a different cream". Токен доступний тут, бо
    все дерево сидить усередині .cabinet (admin/courses/[id]/layout.tsx).
 
-   Категорія-плашка (КІНО/DELF) — суцільна золота пілюля-кнопка. */
+   Задача-фікс "cream plate doesn't reach the card / grey horizontal
+   scrollbar under DELF" — корінь ОБОХ багів:
+   1) .course-sidebar-tree сам сидів усередині батьківського <div
+      overflow-y-auto> (course-sidebar.tsx) БЕЗ власного overflow-x —
+      той самий CSS2.1 §11.1.1 "сюрприз", що вже задокументований для
+      .cabinet-sidebar нижче: overflow-y:auto БЕЗ явного overflow-x сам
+      обчислює overflow-x в auto, а не visible — тож будь-яке
+      горизонтальне переповнення (нижче) одразу малювало сіру доріжку.
+   2) .group-header мав явний width:100% РАЗОМ із margin-right:14px —
+      для блокового боксу width:100% НЕ враховує власні margin (на
+      відміну від width:auto), тож плашка фізично переповнювала
+      контейнер на ці самі 14px — ТОЧНА причина горизонтального
+      скролу. Фікс нижче: width:100% прибрано (width:auto за
+      замовчуванням для flex-блоку сам підлаштовується during під
+      margin), .course-sidebar-tree отримав явний overflow-x:hidden
+      (друга лінія захисту, не лише фікс причини).
+   Активний рядок раніше сягав правого краю через ВЛАСНИЙ margin-right:
+   -12px (той самий прийом, що .cabinet-nav-item, але ТАМ немає жодного
+   overflow:auto предка між пунктом і рейкою — тут є, і саме ця негативна
+   margin, непомічена цим предком (auto-overflow), й не давала плашці
+   реально сягнути краю, "виходячи" в обрізану зону). Фікс — негативний
+   margin переїхав на САМ .course-sidebar-tree (скасовує 12px правого
+   padding .cabinet-sidebar РІВНО один раз, для контейнера дерева
+   цілком), звичайні рядки отримують ЗВИЧАЙНИЙ margin-right:14px
+   (не negative) відносно цього вже розширеного контейнера, активний
+   рядок — margin-right:0 (сягає того самого розширеного краю напряму,
+   без жодного negative margin на собі). */
+.course-sidebar-tree {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-right: -12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 217, 139, 0.35) transparent;
+}
+.course-sidebar-tree::-webkit-scrollbar {
+  width: 6px;
+}
+.course-sidebar-tree::-webkit-scrollbar-track {
+  background: transparent;
+}
+.course-sidebar-tree::-webkit-scrollbar-thumb {
+  background: rgba(243, 217, 139, 0.35);
+  border-radius: 999px;
+}
+
+/* Категорія-плашка (КІНО/DELF) — суцільна золота пілюля-кнопка. Без
+   явного width — flex-блок сам fill-ується на всю ширину контейнера
+   МІНУС власний margin-right (на відміну від width:100%, що ламало це
+   й спричиняло горизонтальний скрол, див. коментар вище). */
 .course-sidebar-tree .group-header {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
   margin: 12px 14px 6px 0;
   padding: 9px 14px;
   border: 0;
@@ -16931,13 +16980,17 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
 
 /* Рядок курсу (фільм/DELF) — 44px, біла назва, статус-крап праворуч від
    шеврона. Шеврон лишається зліва, лише притлумлений (задача "the expand
-   chevron stays on the left as now but slightly dimmed"). */
+   chevron stays on the left as now but slightly dimmed"). margin-right:
+   14px — звичайний (не negative) інсет відносно вже розширеного
+   .course-sidebar-tree (той сам скасував 12px padding рейки собі, не
+   кожному рядку окремо); активний рядок нижче перебиває це на 0. */
 .course-sidebar-tree .course-row {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
+  margin-right: 14px;
   padding-left: 10px;
 }
 .course-sidebar-tree .course-row-toggle {
@@ -16957,6 +17010,15 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
 .course-sidebar-tree .course-row-toggle:disabled {
   opacity: 0;
   cursor: default;
+}
+/* Задача-фікс "chevron on the active row is nearly invisible (light on
+   cream)" — темний indigo замість притлумленого білого, лише на
+   активному рядку; решта рядків лишаються притлумлено-білими (вище). */
+.course-sidebar-tree .course-row--active .course-row-toggle {
+  color: #1a1747;
+}
+.course-sidebar-tree .course-row--active .course-row-toggle:hover {
+  color: #000000;
 }
 .course-sidebar-tree .course-row-link {
   display: flex;
@@ -16998,16 +17060,21 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
 /* Активний (відкритий) курс — та сама cream "таб"-плашка, що
    .cabinet-nav-item--active нижче (sidebar.tsx): fillet-псевдоелементи
    (вгнуті чвертки кола, radial-gradient, 24px) зверху/знизу "зливають"
-   плашку з кремовою контент-панеллю праворуч. margin-right:-12px скасовує
-   власний правий padding .cabinet-sidebar (18px 12px), той самий прийом,
-   що .cabinet-nav-item (margin-right:-12px, globals.css) — плашка
-   реально сягає правого краю рейки. margin:24px 0 — РІВНО запас fillet-ів
-   (24px), щоб вони не перекривали текст сусідніх рядків вище/нижче
-   (задача "the fillets must not overlap neighbouring rows' text"); панель
-   сцен під ним (.scene-panel нижче) додає ще 26px власного margin-top,
-   тож знизу запасу й так більше за потрібні 24px. */
+   плашку з кремовою контент-панеллю праворуч. margin-right:0 (перебиває
+   звичайний 14px вище) — плашка сягає ТОЧНО того самого розширеного
+   правого краю, що вже встановив сам .course-sidebar-tree (margin-right:
+   -12px там, НЕ тут — задача explicitly "do not use negative margins
+   that push content outside the container": контейнер розширюється
+   РАЗ, рядки лишаються в його межах звичайними margin). padding-right:
+   14px — текст не торкається самого краю, фон/fillet-и все одно сягають
+   його (padding не змінює межу боксу). margin-top:24px — РІВНО запас
+   fillet-ів (24px, не більше — задача "the space above the fillet must
+   not be larger than needed"), щоб вони не перекривали текст сусідніх
+   рядків вище/нижче; панель сцен під ним (.scene-panel нижче) додає ще
+   26px власного margin-top, тож знизу запасу й так більше за потрібні
+   24px. */
 .course-sidebar-tree .course-row--active {
-  margin: 24px -12px 0 0;
+  margin: 24px 0 0 0;
   min-height: 48px;
   padding-right: 14px;
   border-radius: 24px 0 0 24px;
