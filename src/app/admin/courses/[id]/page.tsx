@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Copy, Trash2 } from "lucide-react";
+import { Copy, Trash2, Eye, Archive, ArchiveRestore, CloudOff, CloudUpload } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -22,15 +22,43 @@ import { GoToTestForm } from "./go-to-test-form";
 import { SceneDragList } from "./scene-drag-list";
 import { LevelUiLangFields } from "../level-ui-lang-fields";
 import { FilmMetadataFields } from "./film-metadata-fields";
-import { ADMIN_PAGE_TITLE, H2_TEXT, BREADCRUMB_LINK, LABEL_TEXT, HINT_TEXT, CARD_GROUP_LABEL } from "@/lib/typography-styles";
-import {
-  BUTTON_PRIMARY,
-  BUTTON_SECONDARY,
-  BUTTON_WARNING,
-  BUTTON_DANGER,
-  BUTTON_PREVIEW,
-} from "@/lib/button-styles";
+import { H2_TEXT, LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
+import { ADMIN_CARD, ADMIN_CARD_TITLE } from "@/app/admin/admin-card-styles";
+
+// Статус-пілюля заголовка курсу — ті самі три стани, що крап-індикатор
+// курсу в сайдбарі (course-switcher-sidebar.tsx): опубліковано/чернетка/
+// архів, похідне з тих самих полів (is_published/archived_at), жодної
+// нової колонки.
+type ProductStatus = "published" | "draft" | "archived";
+function productStatus(p: { is_published: boolean; archived_at: string | null }): ProductStatus {
+  if (p.archived_at) return "archived";
+  return p.is_published ? "published" : "draft";
+}
+const STATUS_PILL_BASE = "rounded-full px-2.5 py-1 text-xs font-medium";
+const STATUS_PILL_CLASS: Record<ProductStatus, string> = {
+  published: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+  draft: "bg-[var(--gold-pill-bg)] text-[var(--gold-pill-ink)]",
+  archived: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
+};
+const STATUS_PILL_LABEL: Record<ProductStatus, string> = {
+  published: "Опубліковано",
+  draft: "Чернетка",
+  archived: "Архів",
+};
+
+// Контурні пілюлі-дії заголовка курсу («Переглянути як студент»/«Зняти з
+// публікації»/«Опублікувати»/«Архівувати»/«Відновити курс») — та сама
+// outline-схема, що BUTTON_SECONDARY/_WARNING (border+text, прозорий фон,
+// легка заливка на hover), лише rounded-full і з іконкою, наявні кольори
+// (brand-індиго, cabinet-gold, neutral) замість нових.
+const PILL_BASE =
+  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50";
+const PILL_INDIGO = `${PILL_BASE} border-brand text-brand hover:bg-brand/10`;
+const PILL_GOLD = `${PILL_BASE} border-[var(--cabinet-gold)] text-amber-800 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/30`;
+const PILL_GREY =
+  `${PILL_BASE} border-neutral-300 text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800`;
 
 export default async function AdminCoursePage({
   params,
@@ -129,40 +157,33 @@ export default async function AdminCoursePage({
         .order("uploaded_at", { ascending: false })
     : { data: null };
 
-  return (
-    <div>
-      <Link href="/admin/courses" className={BREADCRUMB_LINK}>
-        ← До списку курсів
-      </Link>
+  const status = productStatus(product);
 
-      <div className="mt-2 flex items-center justify-between">
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h1 className={ADMIN_PAGE_TITLE}>{product.title}</h1>
-          {product.archived_at && (
-            <span className="rounded-full bg-neutral-100 px-2 py-1 text-xs text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-              Архівовано
-            </span>
-          )}
+          <h1 className="font-heading text-[22px] font-bold text-[var(--cabinet-ink)]">{product.title}</h1>
+          <span className={`${STATUS_PILL_BASE} ${STATUS_PILL_CLASS[status]}`}>
+            {STATUS_PILL_LABEL[status]}
+          </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <form action={startStudentPreview.bind(null, product.id, undefined)}>
-            <SubmitButton pendingChildren="..." className={BUTTON_PREVIEW}>
+            <SubmitButton pendingChildren="..." className={PILL_INDIGO}>
+              <Eye size={16} />
               Переглянути як студент
             </SubmitButton>
           </form>
           <form action={togglePublish.bind(null, product.id, !product.is_published)}>
-            <SubmitButton
-              pendingChildren="..."
-              className={product.is_published ? BUTTON_WARNING : BUTTON_PRIMARY}
-            >
+            <SubmitButton pendingChildren="..." className={product.is_published ? PILL_GOLD : PILL_INDIGO}>
+              {product.is_published ? <CloudOff size={16} /> : <CloudUpload size={16} />}
               {product.is_published ? "Зняти з публікації" : "Опублікувати"}
             </SubmitButton>
           </form>
           <form action={toggleArchive.bind(null, product.id, !product.archived_at)}>
-            <SubmitButton
-              pendingChildren="..."
-              className={product.archived_at ? BUTTON_SECONDARY : BUTTON_WARNING}
-            >
+            <SubmitButton pendingChildren="..." className={PILL_GREY}>
+              {product.archived_at ? <ArchiveRestore size={16} /> : <Archive size={16} />}
               {product.archived_at ? "Відновити курс" : "Архівувати"}
             </SubmitButton>
           </form>
@@ -189,11 +210,9 @@ export default async function AdminCoursePage({
         </p>
       )}
 
-      <SaveForm action={updateProduct.bind(null, product.id)} className="mt-4 flex flex-col gap-4">
-        <div className="flex flex-col gap-1 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
-          <p className={`mb-2 ${CARD_GROUP_LABEL}`}>
-            Основна інформація
-          </p>
+      <SaveForm action={updateProduct.bind(null, product.id)} className="mt-4 flex flex-col gap-3">
+        <div className={ADMIN_CARD}>
+          <p className={ADMIN_CARD_TITLE}>Основна інформація</p>
           <div className="flex flex-col gap-1">
             <label className={LABEL_TEXT}>Назва</label>
             <input
@@ -203,7 +222,7 @@ export default async function AdminCoursePage({
               className={`${INPUT_BORDER} px-3 py-2`}
             />
           </div>
-          <div className="mt-3 flex flex-col gap-1">
+          <div className="flex flex-col gap-1">
             <label className={LABEL_TEXT}>Опис</label>
             <textarea
               name="description"
@@ -214,10 +233,8 @@ export default async function AdminCoursePage({
           </div>
         </div>
 
-        <div className="flex flex-col gap-1 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
-          <p className={`mb-2 ${CARD_GROUP_LABEL}`}>
-            Ціна та обкладинка
-          </p>
+        <div className={ADMIN_CARD}>
+          <p className={ADMIN_CARD_TITLE}>Ціна та обкладинка</p>
           <div className="flex flex-col gap-1">
             <label className={LABEL_TEXT}>Ціна (грн)</label>
             <input
@@ -229,7 +246,7 @@ export default async function AdminCoursePage({
               className={`${INPUT_BORDER} px-3 py-2`}
             />
           </div>
-          <div className="mt-3 flex flex-col gap-1">
+          <div className="flex flex-col gap-1">
             <label className={LABEL_TEXT}>Обкладинка</label>
             <FileOrLinkField
               kind="image"
@@ -277,10 +294,10 @@ export default async function AdminCoursePage({
       {isFilm && (
         <SaveForm
           action={updateProductBackground.bind(null, product.id)}
-          className="mt-4 flex flex-col gap-4"
+          className="mt-3 flex flex-col gap-3"
         >
-          <div className="flex flex-col gap-3 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
-            <p className={CARD_GROUP_LABEL}>Фон сцен курсу</p>
+          <div className={ADMIN_CARD}>
+            <p className={ADMIN_CARD_TITLE}>Фон сцен курсу</p>
             <div className="flex flex-col gap-1">
               <label className={LABEL_TEXT}>Фон для комп&apos;ютера</label>
               <BackgroundImageField

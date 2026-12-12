@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { LABEL_TEXT, CARD_GROUP_LABEL } from "@/lib/typography-styles";
+import { LABEL_TEXT } from "@/lib/typography-styles";
 import { BUTTON_PRIMARY_SM, BUTTON_SECONDARY_SM } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
+import { ADMIN_CARD, ADMIN_CARD_TITLE } from "@/app/admin/admin-card-styles";
 import {
   FILM_AUDIENCE,
   FILM_SPECIAL_TAG_GROUPS,
@@ -128,8 +129,8 @@ export function FilmMetadataFields({
   initialSynopsisEn: string | null;
 }) {
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
-      <p className={CARD_GROUP_LABEL}>Метадані фільму</p>
+    <div className={ADMIN_CARD}>
+      <p className={ADMIN_CARD_TITLE}>Метадані фільму</p>
 
       <div className="flex flex-col gap-1">
         <label className={LABEL_TEXT}>Аудиторія</label>
