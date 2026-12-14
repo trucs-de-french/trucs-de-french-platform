@@ -348,20 +348,16 @@ function SceneBlockCard({
             </button>
           )}
         </div>
-        <div className={collapsed ? "hidden" : BLOCK_BODY_CLASS}>
-          {bodyContent}
-          {/* Завжди, не лише для "помітно довгих" блоків — визначити
-              реальну відрендерену висоту тут довелось би виміром DOM
-              (ResizeObserver на кожен блок), а вміст contentByKey —
-              непрозорий ReactNode (DialogueEditor/VocabTable/TaskDragList/
-              довільні content-блоки), тож надійно виміряти складно й не
-              варте цього заради дрібної косметики: кнопка на короткому
-              блоці — не завада, довгий блок без неї — реальна незручність. */}
-          <button type="button" onClick={onToggleCollapsed} className={`mt-3 ${TOGGLE_PILL_CLASS}`}>
-            <ChevronUp size={14} aria-hidden="true" />
-            Згорнути
-          </button>
-        </div>
+        {/* Задача-фікс "sticky header has its own Згорнути — remove the
+            bottom one": кнопка внизу тіла блоку дублювала пілюлю "Згорнути"
+            липкого заголовка (та сама useT()/t("button.collapse"), той
+            самий onToggleCollapsed) — тепер, коли заголовок завжди в
+            зоні видимості (sticky), друга кнопка внизу лише займала місце
+            й лишала велику порожню зону під кнопкою "Зберегти" блоку.
+            Видалено без заміни; BLOCK_BODY_CLASS нижче (scene-edit-
+            styles.ts) зменшено bottom-padding до розміру бічного — той
+            самий запас, що лишався б і без цієї кнопки взагалі. */}
+        <div className={collapsed ? "hidden" : BLOCK_BODY_CLASS}>{bodyContent}</div>
       </div>
       {dropAfter && (
         <span className="absolute -bottom-[7px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />

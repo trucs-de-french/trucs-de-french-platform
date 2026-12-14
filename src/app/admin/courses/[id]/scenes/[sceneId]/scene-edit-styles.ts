@@ -113,7 +113,13 @@ export const BLOCK_OPEN_BADGE_STYLE_UNKNOWN: OpenBadgeStyle = { color: "#2E2A9A"
 export const OPEN_BADGE_CLASS =
   "inline-flex items-center rounded-full border bg-white p-[2px_10px] text-[12.5px] font-bold";
 
-export const BLOCK_BODY_CLASS = "border-t-[0.5px] border-[#EDE6CE] p-[2px_18px_20px]";
+// Задача-фікс "remove the bottom Згорнути button" — bottom-padding 18px
+// (було 20px), рівно той самий, що бічний: попередні 20px свідомо
+// лишали трохи більше місця САМЕ під видалену тепер кнопку "Згорнути"
+// (вона сиділа тут, mt-3, одразу під bodyContent) — тепер body
+// закінчується одразу вмістом блоку (найчастіше власною кнопкою
+// "Зберегти" блоку), великий порожній запас знизу більше не потрібен.
+export const BLOCK_BODY_CLASS = "border-t-[0.5px] border-[#EDE6CE] p-[2px_18px_18px]";
 
 export const BLOCK_COLLAPSE_BTN_CLASS =
   "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9]";
