@@ -27,7 +27,7 @@ import { createScene } from "@/app/admin/scenes/actions";
 import { deleteMaterial } from "@/app/admin/materials/actions";
 import { SaveForm } from "@/components/save-form";
 import { SubmitButton } from "@/components/submit-button";
-import { FileOrLinkField } from "@/components/file-or-link-field";
+import { CoverFocusField } from "./cover-focus-field";
 import { ConfirmForm } from "@/components/confirm-form";
 import { GoToTestForm } from "./go-to-test-form";
 import { SceneDragList } from "./scene-drag-list";
@@ -322,13 +322,11 @@ export default async function AdminCoursePage({
           </div>
           <div className="flex flex-col gap-1">
             <label className="field-label">Обкладинка</label>
-            <FileOrLinkField
-              kind="image"
-              mode="name"
-              urlName="cover_image_url"
-              uploadName="cover_image_file_url"
-              defaultValue={product.cover_image_url ?? ""}
-              placeholder="URL картинки"
+            <CoverFocusField
+              initialCoverUrl={product.cover_image_url ?? null}
+              initialFocusX={product.cover_focus_x ?? 50}
+              initialFocusY={product.cover_focus_y ?? 50}
+              courseTitle={product.title}
             />
           </div>
         </div>

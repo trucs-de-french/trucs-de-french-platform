@@ -91,6 +91,8 @@ export function FileUpload({
   name,
   onUploaded,
   variant = "button",
+  label,
+  compactStatus = false,
 }: {
   kind: UploadKind;
   name?: string;
@@ -101,9 +103,22 @@ export function FileUpload({
   onUploaded?: (url: string, contentType?: string) => void;
   // "icon" — компактний тригер (скрепка, без тексту) для розміщення в
   // одному рядку поруч з іншим полем (напр. URL картинки словника) — той
-  // самий icon-only рецепт, що вже Copy/Trash2 по платформі. За
-  // замовчуванням "button" — усі наявні виклики лишаються без змін.
-  variant?: "button" | "icon";
+  // самий icon-only рецепт, що вже Copy/Trash2 по платформі. "pill" —
+  // задача "cover thumbnail with a focus point": іконка+підпис в одному
+  // рядку, власний готовий вигляд пілюлі (bg #EEEDFB/border #C9C7F0/text
+  // #2E2A9A) — поки лише для обкладинки курсу, жоден наявний викличний
+  // сайт на це не переходить. За замовчуванням "button" — усі наявні
+  // виклики лишаються без змін.
+  variant?: "button" | "icon" | "pill";
+  // Підпис для variant="pill" (замінює LABEL_BY_KIND, той лишається
+  // емодзі-підписом для variant="button", незмінним).
+  label?: string;
+  // Задача "cover thumbnail" — коротший статус "✓ Завантажено" (без
+  // імені файлу в тексті, лише в title) і БЕЗ окремого рядка dedup-
+  // нотатки (сама дедуп-логіка не змінюється, лише її видиме
+  // повідомлення сюди не виводиться). За замовчуванням false — усі
+  // наявні виклики лишаються з повним текстом, що й був.
+  compactStatus?: boolean;
 }) {
   const [status, setStatus] = useState<"idle" | "hashing" | "uploading" | "done" | "error">("idle");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -259,12 +274,25 @@ export function FileUpload({
             ? `${ICON_BUTTON} ${
                 status === "uploading" || status === "hashing" ? "pointer-events-none opacity-35" : "cursor-pointer"
               }`
-            : `w-fit rounded-md bg-neutral-100 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 ${
-                status === "uploading" || status === "hashing" ? "pointer-events-none opacity-50" : "cursor-pointer"
-              }`
+            : variant === "pill"
+              ? `inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C9C7F0] bg-[#EEEDFB] px-3.5 text-[13.5px] font-bold text-[#2E2A9A] ${
+                  status === "uploading" || status === "hashing" ? "pointer-events-none opacity-50" : "cursor-pointer"
+                }`
+              : `w-fit rounded-md bg-neutral-100 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 ${
+                  status === "uploading" || status === "hashing" ? "pointer-events-none opacity-50" : "cursor-pointer"
+                }`
         }
       >
-        {variant === "icon" ? <UploadIcon size={20} /> : LABEL_BY_KIND[kind]}
+        {variant === "icon" ? (
+          <UploadIcon size={20} />
+        ) : variant === "pill" ? (
+          <>
+            <UploadIcon size={16} aria-hidden="true" />
+            {label ?? LABEL_BY_KIND[kind]}
+          </>
+        ) : (
+          LABEL_BY_KIND[kind]
+        )}
       </label>
       {status === "hashing" && (
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
@@ -277,7 +305,19 @@ export function FileUpload({
           &raquo;... {elapsedSeconds}с
         </p>
       )}
-      {status === "done" && (
+      {status === "done" && compactStatus && (
+        // Задача "cover thumbnail" — один короткий рядок, хеш/ім'я файлу
+        // лише в title (не видимий текст); dedup-логіка та сама
+        // (dedupNotice і далі рахується вище), просто без власного
+        // окремого повідомлення тут.
+        <p
+          title={dedupNotice ? `${fileName} — файл уже був у сховищі` : fileName}
+          className="text-[13px] font-bold text-[#1F8F72]"
+        >
+          ✓ Завантажено
+        </p>
+      )}
+      {status === "done" && !compactStatus && (
         <div className="flex flex-col gap-0.5">
           <p
             title={fileName}

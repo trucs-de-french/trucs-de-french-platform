@@ -34,6 +34,16 @@ function resolveCoverImageUrl(formData: FormData): string | null {
   return uploadedUrl || (formData.get("cover_image_url") as string) || null;
 }
 
+// Точка фокусу обкладинки (0079_cover_focus_point.sql) — не довіряємо
+// прихованим полям форми напряму (ті самі літерали, що на клієнті, але
+// клієнт довільний): затискаємо 0..100 і округлюємо до 0.1, 50 (центр)
+// за замовчуванням, якщо поля немає чи воно не число.
+function validCoverFocus(raw: FormDataEntryValue | null): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 50;
+  return Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
+}
+
 export async function createProduct(formData: FormData) {
   const { supabase } = await requireTeacherOrThrow();
 
@@ -91,6 +101,8 @@ export async function updateProduct(
       ...descriptionPatch,
       price: Number(formData.get("price") || 0),
       cover_image_url: resolveCoverImageUrl(formData),
+      cover_focus_x: validCoverFocus(formData.get("cover_focus_x")),
+      cover_focus_y: validCoverFocus(formData.get("cover_focus_y")),
       // type незмінний після створення (форма його не показує), тож поле
       // level рендериться лише для вже-DELF продуктів — для film-продуктів
       // його просто нема у formData, і сюди пише null (коректно й так).
