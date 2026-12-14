@@ -2,28 +2,59 @@
 
 import { useState, type DragEvent } from "react";
 import Link from "next/link";
-import { GripVertical, Copy, Trash2, AlertTriangle } from "lucide-react";
+import { GripVertical, Copy, Trash2, AlertTriangle, ChevronUp, ChevronDown } from "lucide-react";
 import { deleteTask } from "@/app/admin/tasks/actions";
 import { detachTask, reorderGroupMembers, copyTaskInGroup } from "@/app/admin/task-groups/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { BUTTON_SECONDARY_SM } from "@/lib/button-styles";
 import { HINT_TEXT } from "@/lib/typography-styles";
+import { TASK_TYPE_ICON } from "@/lib/exercises/task-type-meta";
 import { arrayMove, computeInsertIndex, resolveDropSide, type DropSide } from "@/lib/sortable-list";
 import { useNewTaskHighlight } from "@/lib/use-new-task-highlight";
 import { validateTaskConfig } from "@/lib/exercises/task-validation";
+import {
+  TASK_ROW_CARD_CLASS,
+  TASK_ROW_TYPE_TILE_CLASS,
+  TASK_ROW_TYPE_PILL_CLASS,
+  TASK_ROW_TITLE_CLASS,
+  TASK_ROW_MOVE_CAPSULE_CLASS,
+  TASK_ROW_MOVE_HALF_CLASS,
+  TASK_ROW_MOVE_DIVIDER_CLASS,
+  TASK_ROW_ICON_BTN_CLASS,
+  TASK_ROW_DELETE_BTN_CLASS,
+  TASK_ROW_WARNING_ICON_COLOR,
+  taskRowTypeMeta,
+  REMOVE_FROM_BLOCK_PILL_CLASS,
+} from "../scenes/[sceneId]/scene-edit-styles";
 
 type MemberRow = { id: string; type: string; title: string; config?: Record<string, unknown> | null };
 
 // Той самий попередження-бейдж, що task-drag-list.tsx (сцена) і
 // test-section-drag-list.tsx (DELF) — task-validation.ts, нічого не блокує.
-function IncompleteBadge({ type, config }: { type: string; config?: Record<string, unknown> | null }) {
+// variant="card" малює іконку кольором TASK_ROW_WARNING_ICON_COLOR (та сама
+// картка, що блок "Завдання"); variant="default" лишається text-amber-500,
+// як і було.
+function IncompleteBadge({
+  type,
+  config,
+  variant,
+}: {
+  type: string;
+  config?: Record<string, unknown> | null;
+  variant: "default" | "card";
+}) {
   // Лише "error" — hint-и (порожня інструкція, рекомендована кількість
   // слів) не мають показувати ⚠ у списку, лише справжню незаповненість.
   const errors = validateTaskConfig(type, config ?? {}).filter((p) => p.severity === "error");
   if (errors.length === 0) return null;
   return (
     <span title={`Не заповнено: ${errors.map((p) => p.message).join("; ")}`}>
-      <AlertTriangle size={14} className="shrink-0 text-amber-500" />
+      <AlertTriangle
+        size={14}
+        className={`shrink-0 ${variant === "default" ? "text-amber-500" : ""}`}
+        style={variant === "card" ? { color: TASK_ROW_WARNING_ICON_COLOR } : undefined}
+        aria-hidden="true"
+      />
     </span>
   );
 }
@@ -39,6 +70,13 @@ function IncompleteBadge({ type, config }: { type: string; config?: Record<strin
 // причина, що вже привела до full-page refresh на сторінці сцени: форма+
 // redirect на фоні клієнтського drag-списку відчувається як регресія, тож
 // тут одразу робимо правильно.
+//
+// Задача "Video content block body" — variant: "default" (не передано) —
+// РІВНО той самий рендер, що й раніше (жоден спільний викликач окрім
+// сторінки сцени video/embed-блоку не змінюється); "card" — та сама картка,
+// що блок "Завдання" (TASK_ROW_* стилі/TASK_TYPE_ICON/taskRowTypeMeta),
+// лише без прев'ю-розгортання (тут немає getTaskPreview — не просили) і без
+// кнопки "Скинути мій прогрес" (яка і в default-варіанті тут не було).
 export function GroupMemberDragList({
   groupId,
   productId,
@@ -46,6 +84,7 @@ export function GroupMemberDragList({
   sceneId,
   delfTestNumber,
   newTaskIds = [],
+  variant = "default",
 }: {
   groupId: string;
   productId: string;
@@ -60,6 +99,7 @@ export function GroupMemberDragList({
   // Щойно створені (bulk-from-vocab у цей блок) — підсвічуються рамкою
   // кольору brand на ~3с (useNewTaskHighlight).
   newTaskIds?: string[];
+  variant?: "default" | "card";
 }) {
   const [members, setMembers] = useState(initialMembers);
   const highlightedIds = useNewTaskHighlight(newTaskIds);
@@ -139,8 +179,11 @@ export function GroupMemberDragList({
         </p>
       )}
 
-      <ul className="flex flex-col gap-2">
-        {members.map((task, i) => (
+      <ul className={variant === "card" ? "flex flex-col gap-[10px]" : "flex flex-col gap-2"}>
+        {members.map((task, i) => {
+          const typeMeta = variant === "card" ? taskRowTypeMeta(task.type) : null;
+          const TypeIcon = variant === "card" ? TASK_TYPE_ICON[task.type] : null;
+          return (
           <li key={task.id} className="relative">
             {dropTarget?.id === task.id && dropTarget.side === "before" && (
               <span className="absolute -top-[5px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
@@ -163,88 +206,181 @@ export function GroupMemberDragList({
                 if (fromId && dropTarget) void move(fromId, dropTarget.id, dropTarget.side);
                 setDropTarget(null);
               }}
-              className={`flex items-center justify-between rounded-md border border-gray-100 bg-white p-3 transition-shadow dark:border-neutral-700 dark:bg-neutral-800 ${
-                highlightedIds.has(task.id) ? "ring-2 ring-brand" : ""
-              }`}
+              className={
+                variant === "card"
+                  ? `${TASK_ROW_CARD_CLASS} ${highlightedIds.has(task.id) ? "ring-2 ring-brand" : ""}`
+                  : `flex items-center justify-between rounded-md border border-gray-100 bg-white p-3 transition-shadow dark:border-neutral-700 dark:bg-neutral-800 ${
+                      highlightedIds.has(task.id) ? "ring-2 ring-brand" : ""
+                    }`
+              }
+              style={variant === "card" && typeMeta ? { borderLeft: `5px solid ${typeMeta.stripe}` } : undefined}
             >
-            <div className="flex items-center gap-2">
-              <span
-                draggable
-                onDragStart={(e: DragEvent) => {
-                  e.dataTransfer.setData("text/plain", task.id);
-                  setDraggingId(task.id);
-                }}
-                className="cursor-grab select-none text-neutral-400 active:cursor-grabbing dark:text-neutral-500"
-                aria-hidden
-              >
-                <GripVertical size={16} />
-              </span>
-              <div>
-                <span className={`uppercase ${HINT_TEXT}`}>
-                  {task.type}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Link
-                    href={taskHref(task.id)}
-                    className="block font-medium hover:underline"
+            {variant === "card" && typeMeta ? (
+              <div className="task-row-header">
+                <div className="task-row-main">
+                  <span
+                    draggable
+                    onDragStart={(e: DragEvent) => {
+                      e.dataTransfer.setData("text/plain", task.id);
+                      setDraggingId(task.id);
+                    }}
+                    className="shrink-0 cursor-grab select-none text-[#B9B6DD] active:cursor-grabbing"
+                    aria-hidden
                   >
+                    <GripVertical size={16} />
+                  </span>
+                  <span className={TASK_ROW_TYPE_TILE_CLASS} style={{ background: typeMeta.tint }}>
+                    {TypeIcon && <TypeIcon size={17} style={{ color: typeMeta.text }} aria-hidden="true" />}
+                  </span>
+                  <span
+                    className={TASK_ROW_TYPE_PILL_CLASS}
+                    style={{ background: typeMeta.tint, color: typeMeta.text }}
+                    title={task.type}
+                  >
+                    {typeMeta.label}
+                  </span>
+                  <Link href={taskHref(task.id)} className={`${TASK_ROW_TITLE_CLASS} hover:underline`}>
                     {task.title}
                   </Link>
-                  <IncompleteBadge type={task.type} config={task.config} />
-                </span>
+                  <IncompleteBadge type={task.type} config={task.config} variant="card" />
+                </div>
+                <div className="task-row-actions">
+                  <span className={TASK_ROW_MOVE_CAPSULE_CLASS}>
+                    <button
+                      type="button"
+                      onClick={() => void moveByIndex(i, i - 1)}
+                      disabled={i === 0}
+                      aria-label="Перемістити вище"
+                      title="Перемістити вище"
+                      className={TASK_ROW_MOVE_HALF_CLASS}
+                    >
+                      <ChevronUp size={15} />
+                    </button>
+                    <span className={TASK_ROW_MOVE_DIVIDER_CLASS} aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => void moveByIndex(i, i + 1)}
+                      disabled={i === members.length - 1}
+                      aria-label="Перемістити нижче"
+                      title="Перемістити нижче"
+                      className={TASK_ROW_MOVE_HALF_CLASS}
+                    >
+                      <ChevronDown size={15} />
+                    </button>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void copy(task.id)}
+                    aria-label="Копіювати задачу"
+                    title="Копіювати"
+                    className={TASK_ROW_ICON_BTN_CLASS}
+                  >
+                    <Copy size={15} />
+                  </button>
+                  <form action={detachTask.bind(null, task.id)}>
+                    <SubmitButton
+                      pendingChildren="…"
+                      title="Прибрати з блоку"
+                      className={REMOVE_FROM_BLOCK_PILL_CLASS}
+                    >
+                      Прибрати з блоку
+                    </SubmitButton>
+                  </form>
+                  <form action={deleteTask.bind(null, task.id)}>
+                    <SubmitButton
+                      pendingChildren="…"
+                      aria-label="Видалити задачу"
+                      title="Видалити"
+                      className={TASK_ROW_DELETE_BTN_CLASS}
+                    >
+                      <Trash2 size={15} />
+                    </SubmitButton>
+                  </form>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => void moveByIndex(i, i - 1)}
-                disabled={i === 0}
-                className="rounded border px-2 py-1 text-xs disabled:opacity-30 dark:hover:bg-neutral-800"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                onClick={() => void moveByIndex(i, i + 1)}
-                disabled={i === members.length - 1}
-                className="rounded border px-2 py-1 text-xs disabled:opacity-30 dark:hover:bg-neutral-800"
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                onClick={() => void copy(task.id)}
-                aria-label="Копіювати задачу"
-                title="Копіювати"
-                className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
-              >
-                <Copy size={16} />
-              </button>
-              <form action={detachTask.bind(null, task.id)}>
-                <SubmitButton
-                  pendingChildren="..."
-                  className={BUTTON_SECONDARY_SM}
+            ) : (
+              <>
+              <div className="flex items-center gap-2">
+                <span
+                  draggable
+                  onDragStart={(e: DragEvent) => {
+                    e.dataTransfer.setData("text/plain", task.id);
+                    setDraggingId(task.id);
+                  }}
+                  className="cursor-grab select-none text-neutral-400 active:cursor-grabbing dark:text-neutral-500"
+                  aria-hidden
                 >
-                  Прибрати з блоку
-                </SubmitButton>
-              </form>
-              <form action={deleteTask.bind(null, task.id)}>
-                <SubmitButton
-                  pendingChildren="…"
-                  aria-label="Видалити задачу"
-                  title="Видалити"
-                  className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                  <GripVertical size={16} />
+                </span>
+                <div>
+                  <span className={`uppercase ${HINT_TEXT}`}>
+                    {task.type}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Link
+                      href={taskHref(task.id)}
+                      className="block font-medium hover:underline"
+                    >
+                      {task.title}
+                    </Link>
+                    <IncompleteBadge type={task.type} config={task.config} variant="default" />
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void moveByIndex(i, i - 1)}
+                  disabled={i === 0}
+                  className="rounded border px-2 py-1 text-xs disabled:opacity-30 dark:hover:bg-neutral-800"
                 >
-                  <Trash2 size={16} />
-                </SubmitButton>
-              </form>
-            </div>
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void moveByIndex(i, i + 1)}
+                  disabled={i === members.length - 1}
+                  className="rounded border px-2 py-1 text-xs disabled:opacity-30 dark:hover:bg-neutral-800"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copy(task.id)}
+                  aria-label="Копіювати задачу"
+                  title="Копіювати"
+                  className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+                >
+                  <Copy size={16} />
+                </button>
+                <form action={detachTask.bind(null, task.id)}>
+                  <SubmitButton
+                    pendingChildren="..."
+                    className={BUTTON_SECONDARY_SM}
+                  >
+                    Прибрати з блоку
+                  </SubmitButton>
+                </form>
+                <form action={deleteTask.bind(null, task.id)}>
+                  <SubmitButton
+                    pendingChildren="…"
+                    aria-label="Видалити задачу"
+                    title="Видалити"
+                    className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                  >
+                    <Trash2 size={16} />
+                  </SubmitButton>
+                </form>
+              </div>
+              </>
+            )}
             </div>
             {dropTarget?.id === task.id && dropTarget.side === "after" && (
               <span className="absolute -bottom-[5px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
             )}
           </li>
-        ))}
+          );
+        })}
       </ul>
       {members.length === 0 && (
         <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">

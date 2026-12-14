@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trash2, Film, Plus, Coins, BookOpen } from "lucide-react";
+import { Trash2, Film, Plus, Coins, BookOpen, ChevronDown } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -18,6 +18,12 @@ import {
   GOLD_UNDERLINE_SM_STYLE,
   ADD_BLOCK_PLATE_CLASS,
   INDIGO_CHIP_CLASS,
+  ADD_EXISTING_CHIP_CLASS,
+  DANGER_ZONE_PANEL_CLASS,
+  DANGER_ZONE_LABEL_CLASS,
+  DANGER_BTN_CLASS,
+  DANGER_BTN_STRONG_CLASS,
+  CONTENT_FIELD_SELECT_CLASS,
 } from "./scene-edit-styles";
 import { savePillClass } from "../../save-pill-style";
 import { PageHeader } from "@/components/cabinet/page-header";
@@ -48,8 +54,7 @@ import { AddLinkForm } from "./add-link-form";
 import { GroupMemberDragList } from "../../task-groups/group-member-drag-list";
 import { ContentBlockFields } from "../../scene-content-blocks/content-block-fields";
 import { SceneVideoFields } from "./scene-video-fields";
-import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
-import { INPUT_BORDER } from "@/lib/input-styles";
+import { BUTTON_SECONDARY } from "@/lib/button-styles";
 import { BREADCRUMB_LINK, HINT_TEXT } from "@/lib/typography-styles";
 import { pluralizePoints } from "@/lib/pluralize-points";
 import { formatScore } from "@/lib/exercises/format-points";
@@ -489,34 +494,39 @@ export default async function AdminScenePage({
     // блоку може мати щонайбільше один такий task_group.
     const attachedGroup = attachedGroupByContentBlockId.get(block.refId);
     const exercisesSection = attachedGroup ? (
-      <div className="flex flex-col gap-2 border-t border-gray-100 pt-3 dark:border-neutral-700">
-        <div className="flex items-center justify-between">
-          <span className={`uppercase ${HINT_TEXT}`}>
-            Вправи блоку
-            {(() => {
-              const maxPoints = resolveGroupMaxPoints(
-                attachedGroup,
-                membersByAttachedGroupId.get(attachedGroup.id) ?? []
-              );
-              return maxPoints > 0 ? ` · ${formatScore(maxPoints)} ${pluralizePoints(maxPoints)}` : "";
-            })()}
-          </span>
-          <div className="flex items-center gap-2">
-            {hasSceneVocab && (
-              <Link
-                href={`/admin/courses/${productId}/scenes/${sceneId}/tasks/bulk-from-vocab?taskGroupId=${attachedGroup.id}&anchor=${blockDomId(`content:${block.refId}`)}`}
-                className={BUTTON_SECONDARY}
-              >
-                Створити вправи зі словника
-              </Link>
-            )}
+      <div className="flex flex-col gap-3 border-t border-gray-100 pt-3 dark:border-neutral-700">
+        <div className={FIELD_LABEL_CLASS}>
+          Вправи блоку
+          {(() => {
+            const maxPoints = resolveGroupMaxPoints(
+              attachedGroup,
+              membersByAttachedGroupId.get(attachedGroup.id) ?? []
+            );
+            return maxPoints > 0 ? ` · ${formatScore(maxPoints)} ${pluralizePoints(maxPoints)}` : "";
+          })()}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {hasSceneVocab && (
             <Link
-              href={`/admin/courses/${productId}/tasks/new?taskGroupId=${attachedGroup.id}&anchor=${blockDomId(`content:${block.refId}`)}`}
-              className={BUTTON_SECONDARY}
+              href={`/admin/courses/${productId}/scenes/${sceneId}/tasks/bulk-from-vocab?taskGroupId=${attachedGroup.id}&anchor=${blockDomId(`content:${block.refId}`)}`}
+              title="Створити вправи зі словника"
+              aria-label="Створити вправи зі словника"
+              className={`inline-flex items-center gap-1.5 ${INDIGO_CHIP_CLASS}`}
             >
-              + Нова задача
+              <BookOpen size={15} aria-hidden="true" />
+              Вправи зі словника
             </Link>
-          </div>
+          )}
+          <Link
+            href={`/admin/courses/${productId}/tasks/new?taskGroupId=${attachedGroup.id}&anchor=${blockDomId(`content:${block.refId}`)}`}
+            title="Нова задача"
+            aria-label="Нова задача"
+            className={`ml-auto ${savePillClass("compact")}`}
+          >
+            <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
+            Нове завдання
+          </Link>
         </div>
 
         <GroupMemberDragList
@@ -526,40 +536,41 @@ export default async function AdminScenePage({
           initialMembers={membersByAttachedGroupId.get(attachedGroup.id) ?? []}
           sceneId={sceneId}
           newTaskIds={newTaskIds}
+          variant="card"
         />
 
         {freeSceneTaskCandidates.length > 0 && (
-          <form action={attachTaskToGroup} className="flex items-center gap-2">
+          <form action={attachTaskToGroup} className="add-existing-row">
             <input type="hidden" name="task_group_id" value={attachedGroup.id} />
-            <select
-              name="task_id"
-              required
-              defaultValue=""
-              className={`${INPUT_BORDER} flex-1 px-2 py-2 text-sm`}
-            >
-              <option value="" disabled>
-                — обрати наявну задачу сцени —
-              </option>
-              {freeSceneTaskCandidates.map((c) => (
-                <option key={c.id} value={c.id}>
-                  [{c.type}] {c.title}
-                </option>
-              ))}
-            </select>
-            <SubmitButton pendingChildren="Додаю..." className={BUTTON_SECONDARY}>
-              Додати до блоку
-            </SubmitButton>
+            <div className="add-existing-row-inner">
+              <div className="relative min-w-0 flex-1">
+                <select
+                  name="task_id"
+                  required
+                  defaultValue=""
+                  className={`${CONTENT_FIELD_SELECT_CLASS} w-full`}
+                >
+                  <option value="" disabled>
+                    Обрати наявне завдання сцени
+                  </option>
+                  {freeSceneTaskCandidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      [{c.type}] {c.title}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={14}
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#4540C8]"
+                  aria-hidden="true"
+                />
+              </div>
+              <SubmitButton pendingChildren="Додаю..." className={ADD_EXISTING_CHIP_CLASS}>
+                Додати до блоку
+              </SubmitButton>
+            </div>
           </form>
         )}
-
-        <ConfirmForm
-          action={deleteTaskGroup.bind(null, attachedGroup.id)}
-          message="Вправи блоку буде відкріплено — вони НЕ видаляться, повернуться у звичайний список Завдань сцени. Продовжити?"
-        >
-          <SubmitButton pendingChildren="..." className="self-start text-sm text-red-600 hover:underline dark:text-red-400">
-            Видалити вправи блоку
-          </SubmitButton>
-        </ConfirmForm>
       </div>
     ) : (
       <form
@@ -585,21 +596,32 @@ export default async function AdminScenePage({
         : "Видалити цей блок? Цю дію не можна скасувати.";
 
     contentByKey[`content:${block.refId}`] = (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {editor}
         {exercisesSection}
-        <ConfirmForm
-          action={deleteSceneContentBlock.bind(null, productId, sceneId, block.refId)}
-          message={deleteBlockMessage}
-        >
-          <SubmitButton
-            pendingChildren="Видаляю..."
-            className={`inline-flex items-center gap-1.5 self-start ${BUTTON_DANGER}`}
+        <div className={DANGER_ZONE_PANEL_CLASS}>
+          <span className={DANGER_ZONE_LABEL_CLASS}>Небезпечна зона</span>
+          {attachedGroup && (
+            <ConfirmForm
+              action={deleteTaskGroup.bind(null, attachedGroup.id)}
+              message="Вправи блоку буде відкріплено — вони НЕ видаляться, повернуться у звичайний список Завдань сцени. Продовжити?"
+            >
+              <SubmitButton pendingChildren="..." className={DANGER_BTN_CLASS}>
+                <Trash2 size={14} />
+                Видалити вправи блоку
+              </SubmitButton>
+            </ConfirmForm>
+          )}
+          <ConfirmForm
+            action={deleteSceneContentBlock.bind(null, productId, sceneId, block.refId)}
+            message={deleteBlockMessage}
           >
-            <Trash2 size={16} />
-            Видалити блок
-          </SubmitButton>
-        </ConfirmForm>
+            <SubmitButton pendingChildren="Видаляю..." className={DANGER_BTN_STRONG_CLASS}>
+              <Trash2 size={14} />
+              Видалити блок
+            </SubmitButton>
+          </ConfirmForm>
+        </div>
       </div>
     );
   }

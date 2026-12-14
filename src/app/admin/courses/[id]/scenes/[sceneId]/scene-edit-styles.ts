@@ -586,3 +586,56 @@ export const TASK_ROW_TYPE_META_UNKNOWN: TaskRowTypeMeta = {
 export function taskRowTypeMeta(type: string): TaskRowTypeMeta {
   return TASK_ROW_TYPE_META[type] ?? TASK_ROW_TYPE_META_UNKNOWN;
 }
+
+// ============================================================================
+// Задача "Video content block body" — розгорнуте тіло content-блоку
+// (ContentBlockFields, не "Скрипт"/"Практика" — ті лишаються своїми
+// редакторами) + "Вправи блоку" (GroupMemberDragList variant="card") +
+// небезпечна зона (page.tsx). Рядки вправ перевикористовують TASK_ROW_*
+// вище (та сама картка, що блок "Завдання") — жодного дубля.
+// ============================================================================
+
+export const CONTENT_FIELDS_PANEL_CLASS =
+  "overflow-clip flex flex-col gap-3 rounded-[16px] border border-[#E8D9A6] bg-[#FFFCF2] p-[14px_16px]";
+
+// h-10=40px/radius12/hairline #DDD9EE/14px текст — задача дає інші числа,
+// ніж GOLD_INPUT_CLASS (gold-field-styles.ts, h-10/border #E5E2EE/15px,
+// спільний з іншими картками "Основна інформація" тощо) — НЕ чіпаємо той
+// спільний клас, окремий тут САМЕ для цієї панелі.
+export const CONTENT_FIELD_INPUT_CLASS =
+  "h-10 w-full rounded-[12px] border border-[#DDD9EE] bg-white px-[14px] text-[14px] text-[#1A1747] focus:outline-none focus:border-[#C9A24A] disabled:opacity-60";
+
+// Той самий інпут-клас + appearance-none (рідний шеврон ховаємо) — сам
+// індиго-шеврон малює окрема іконка (ChevronDown, position:absolute)
+// поверх, у виклику компонента, не тут (inline data-URI background-image
+// в Tailwind arbitrary-value — крихкий синтаксис, зайвий ризик без
+// браузера під рукою; окрема іконка — той самий візуальний результат,
+// надійніший спосіб).
+export const CONTENT_FIELD_SELECT_CLASS = `${CONTENT_FIELD_INPUT_CLASS} appearance-none pr-9`;
+
+// Дрібна приглушена підказка одразу після лейбла "НАЗВА БЛОКУ" — НЕ
+// частина gold-капітелей (normal-case скасовує успадкований uppercase
+// .field-label, свій колір/вага/розмір — пряме, не успадковане
+// значення, тож перебиває батьківське незалежно від специфічності).
+export const CONTENT_FIELD_HINT_CLASS = "text-[11px] font-semibold normal-case tracking-normal text-[#9A8F68]";
+
+// "Додати до блоку" — той самий indigo-чип-колір, що INDIGO_CHIP_CLASS,
+// лише 40px/18px padding (задача дає інше число САМЕ для цього місця) —
+// окремий constant, не той самий (36px) клас із іншим padding через
+// конфліктні класи в одному class-list.
+export const ADD_EXISTING_CHIP_CLASS =
+  "inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D7D4F0] bg-[#EEEDFB] px-[18px] text-[13px] font-bold text-[#2E2A8F] hover:bg-[#e4e2f9] disabled:cursor-not-allowed disabled:opacity-50";
+
+// "Прибрати з блоку" — пілюля (не квадратна іконка-кнопка, на відміну
+// від TASK_ROW_ICON_BTN_CLASS): bg БІЛИЙ (не #EEEDFB), той самий
+// indigo-контур/текст.
+export const REMOVE_FROM_BLOCK_PILL_CLASS =
+  "inline-flex h-[30px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D7D4F0] bg-white px-3 text-[12px] font-bold text-[#2E2A8F] hover:bg-[#f7f7fb]";
+
+export const DANGER_ZONE_PANEL_CLASS =
+  "flex flex-wrap items-center gap-3 rounded-[16px] border border-[#F0CFC7] bg-[#FEF6F3] p-[12px_16px]";
+export const DANGER_ZONE_LABEL_CLASS = "shrink-0 text-[11px] font-bold uppercase tracking-[0.12em] text-[#B26A58]";
+const DANGER_BTN_BASE =
+  "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E7B9AD] px-3 text-[13px] font-bold text-[#9A3A25]";
+export const DANGER_BTN_CLASS = `${DANGER_BTN_BASE} bg-white hover:bg-[#fdf0ec]`;
+export const DANGER_BTN_STRONG_CLASS = `${DANGER_BTN_BASE} bg-[#FBEAE6] hover:bg-[#f7ddd6]`;

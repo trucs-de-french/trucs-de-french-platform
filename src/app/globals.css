@@ -17805,6 +17805,49 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   }
 }
 
+/* Задача "Video content block body" — поля "ТИП КОНТЕНТУ"/"ПЛАТФОРМА"
+   (content-block-fields.tsx, goldLabels-варіант) у два рівні стовпці,
+   лише коли контейнер самої панелі полів (не сторінки) дозволяє; і
+   рядок "додати наявну задачу" (page.tsx, виключно content-блоки) —
+   select+чип в один рядок, нижче 640px — select на весь рядок, чіп під
+   ним. Обидва — container query (не viewport-медіа-запит), той самий
+   принцип, що .vocab-card/.link-card/.task-row вище. */
+.admin-course-page .content-fields-panel {
+  container-type: inline-size;
+  container-name: content-fields;
+}
+.admin-course-page .content-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@container content-fields (min-width: 480px) {
+  .admin-course-page .content-fields-grid:has(> :nth-child(2)) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.admin-course-page .add-existing-row {
+  container-type: inline-size;
+  container-name: add-existing-row;
+}
+.admin-course-page .add-existing-row-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@container add-existing-row (max-width: 639px) {
+  .admin-course-page .add-existing-row-inner > div {
+    flex: 1 0 100%;
+  }
+  .admin-course-page .add-existing-row-inner > button,
+  .admin-course-page .add-existing-row-inner > a {
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+}
+
 /* Кольорові пілюлі "Метадані фільму" (film-metadata-fields.tsx) — та
    сама логіка категорій, що студентська сторінка фільму (FilmAboutBlock,
    film-about-block.tsx): --c/--t/--b/--l на класі категорії, пілюля сама
