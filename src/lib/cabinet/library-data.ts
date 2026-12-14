@@ -32,6 +32,8 @@ export type LibraryItem = {
   title: string;
   type: "film" | "delf";
   coverUrl: string | null;
+  coverFocusX: number | null;
+  coverFocusY: number | null;
   levels: string[];
   purchasedAt: string;
   unitsTotal: number;
@@ -53,6 +55,8 @@ type EnrolledProduct = {
   title: string;
   type: "film" | "delf";
   coverUrl: string | null;
+  coverFocusX: number | null;
+  coverFocusY: number | null;
   levels: string[];
   purchasedAt: string;
 };
@@ -66,7 +70,7 @@ export async function getLibraryData(
     const { data } = await supabase
       .from("enrollments")
       .select(
-        "purchased_at, products!inner(id, title, type, cover_image_url, levels, level, archived_at, is_published)"
+        "purchased_at, products!inner(id, title, type, cover_image_url, cover_focus_x, cover_focus_y, levels, level, archived_at, is_published)"
       )
       .eq("user_id", userId)
       .eq("status", "active");
@@ -77,6 +81,8 @@ export async function getLibraryData(
         title: string;
         type: "film" | "delf";
         cover_image_url: string | null;
+        cover_focus_x: number | null;
+        cover_focus_y: number | null;
         levels: string[] | null;
         level: string | null;
         archived_at: string | null;
@@ -97,6 +103,8 @@ export async function getLibraryData(
           title: product.title,
           type: product.type,
           coverUrl: product.cover_image_url,
+          coverFocusX: product.cover_focus_x,
+          coverFocusY: product.cover_focus_y,
           levels,
           purchasedAt: row.purchased_at,
         };
@@ -380,6 +388,8 @@ export async function getLibraryData(
       title: product.title,
       type: product.type,
       coverUrl: product.coverUrl,
+      coverFocusX: product.coverFocusX,
+      coverFocusY: product.coverFocusY,
       levels: product.levels,
       purchasedAt: product.purchasedAt,
       unitsTotal,

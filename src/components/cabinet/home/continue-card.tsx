@@ -3,6 +3,7 @@ import { ArrowRight, Film } from "lucide-react";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import type { ContinueTarget } from "@/lib/cabinet/home-data";
+import { coverObjectPosition } from "@/lib/cover-focus";
 
 export function ContinueCard({ lang, target }: { lang: UiLang; target: ContinueTarget | null }) {
   if (!target) {
@@ -37,7 +38,12 @@ export function ContinueCard({ lang, target }: { lang: UiLang; target: ContinueT
       <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[20px] bg-white/10 sm:aspect-auto sm:h-[190px] sm:w-[340px]">
         {target.productCoverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns у next.config
-          <img src={target.productCoverUrl} alt="" className="h-full w-full object-cover" />
+          <img
+            src={target.productCoverUrl}
+            alt=""
+            className="h-full w-full object-cover"
+            style={{ objectPosition: coverObjectPosition(target.productCoverFocusX, target.productCoverFocusY) }}
+          />
         ) : (
           <div
             className="flex h-full w-full items-center justify-center"

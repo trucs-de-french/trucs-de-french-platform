@@ -21,6 +21,8 @@ type ProductRow = {
   level: string | null;
   levels: string[] | null;
   cover_image_url: string | null;
+  cover_focus_x: number | null;
+  cover_focus_y: number | null;
   is_published: boolean;
   archived_at: string | null;
   audience: string[] | null;
@@ -60,7 +62,7 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
   const { data: product } = await supabase
     .from("products")
     .select(
-      "id, title, description, type, level, levels, cover_image_url, is_published, archived_at, audience, special_tags, genres, release_year, synopsis_uk, synopsis_fr, synopsis_en"
+      "id, title, description, type, level, levels, cover_image_url, cover_focus_x, cover_focus_y, is_published, archived_at, audience, special_tags, genres, release_year, synopsis_uk, synopsis_fr, synopsis_en"
     )
     .eq("id", productId)
     .single<ProductRow>();
@@ -143,7 +145,13 @@ export default async function FilmPage({ params }: { params: Promise<{ productId
           задокументований по файлу). */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
         <div className="md:col-span-2">
-          <FilmHeaderCard lang={lang} title={product.title} coverUrl={product.cover_image_url} />
+          <FilmHeaderCard
+            lang={lang}
+            title={product.title}
+            coverUrl={product.cover_image_url}
+            coverFocusX={product.cover_focus_x}
+            coverFocusY={product.cover_focus_y}
+          />
         </div>
         <div className="md:col-span-3">
           <FilmAboutBlock

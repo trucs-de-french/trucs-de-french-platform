@@ -11,6 +11,7 @@ import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import type { NewLibraryItem } from "@/lib/cabinet/home-data";
 import { CardTitle } from "@/components/cabinet/card-title";
+import { coverObjectPosition } from "@/lib/cover-focus";
 
 function slideStep(track: HTMLDivElement): number {
   const first = track.firstElementChild as HTMLElement | null;
@@ -87,7 +88,7 @@ export function LibraryCarousel({ lang, items }: { lang: UiLang; items: NewLibra
                   src={item.coverUrl}
                   alt=""
                   className="h-full w-full object-cover"
-                  style={{ objectPosition: "center" }}
+                  style={{ objectPosition: coverObjectPosition(item.coverFocusX, item.coverFocusY) }}
                 />
               ) : (
                 <div

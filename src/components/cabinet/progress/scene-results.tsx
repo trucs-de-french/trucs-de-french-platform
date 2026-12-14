@@ -7,6 +7,7 @@ import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import type { SceneResultRow } from "@/lib/cabinet/progress-data";
 import { CardTitle } from "@/components/cabinet/card-title";
+import { coverObjectPosition } from "@/lib/cover-focus";
 
 const INITIAL_ROWS = 5;
 
@@ -96,7 +97,12 @@ export function SceneResults({ lang, items }: { lang: UiLang; items: SceneResult
                 >
                   {row.productCoverUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={row.productCoverUrl} alt="" className="cabinet-scene-thumb" />
+                    <img
+                      src={row.productCoverUrl}
+                      alt=""
+                      className="cabinet-scene-thumb"
+                      style={{ objectPosition: coverObjectPosition(row.productCoverFocusX, row.productCoverFocusY) }}
+                    />
                   ) : (
                     <div className="cabinet-scene-thumb cabinet-scene-thumb-fallback">
                       <Film size={20} strokeWidth={2} color="#f3d98b" aria-hidden="true" />

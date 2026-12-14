@@ -42,6 +42,8 @@ export type EnrolledProduct = {
   title: string;
   type: "film" | "delf";
   cover_image_url: string | null;
+  cover_focus_x: number | null;
+  cover_focus_y: number | null;
   levels: string[];
   purchased_at: string;
 };
@@ -58,7 +60,7 @@ export async function getEnrolledProducts(
     const { data } = await supabase
       .from("enrollments")
       .select(
-        "purchased_at, products!inner(id, title, type, cover_image_url, levels, archived_at, is_published)"
+        "purchased_at, products!inner(id, title, type, cover_image_url, cover_focus_x, cover_focus_y, levels, archived_at, is_published)"
       )
       .eq("user_id", userId)
       .eq("status", "active");
@@ -69,6 +71,8 @@ export async function getEnrolledProducts(
         title: string;
         type: "film" | "delf";
         cover_image_url: string | null;
+        cover_focus_x: number | null;
+        cover_focus_y: number | null;
         levels: string[];
         archived_at: string | null;
         is_published: boolean;
@@ -81,6 +85,8 @@ export async function getEnrolledProducts(
         title: row.products!.title,
         type: row.products!.type,
         cover_image_url: row.products!.cover_image_url,
+        cover_focus_x: row.products!.cover_focus_x,
+        cover_focus_y: row.products!.cover_focus_y,
         levels: row.products!.levels ?? [],
         purchased_at: row.purchased_at,
       }));
@@ -96,6 +102,8 @@ export type ContinueTarget = {
   productTitle: string;
   productType: "film" | "delf";
   productCoverUrl: string | null;
+  productCoverFocusX: number | null;
+  productCoverFocusY: number | null;
   productLevel: string | null;
   sceneTitle: string | null;
   sceneIndex: number | null;
@@ -151,6 +159,8 @@ export type NewLibraryItem = {
   type: "film" | "delf";
   level: string | null;
   coverUrl: string | null;
+  coverFocusX: number | null;
+  coverFocusY: number | null;
   href: string;
 };
 
@@ -164,7 +174,9 @@ export async function getNewLibraryItems(supabase: SupabaseClient, limit = 5): P
   try {
     const { data } = await supabase
       .from("products")
-      .select("id, title, description, type, level, levels, cover_image_url, created_at")
+      .select(
+        "id, title, description, type, level, levels, cover_image_url, cover_focus_x, cover_focus_y, created_at"
+      )
       .eq("is_published", true)
       .is("archived_at", null)
       .order("created_at", { ascending: false })
@@ -177,6 +189,8 @@ export async function getNewLibraryItems(supabase: SupabaseClient, limit = 5): P
       level: string | null;
       levels: string[] | null;
       cover_image_url: string | null;
+      cover_focus_x: number | null;
+      cover_focus_y: number | null;
     };
     return ((data ?? []) as unknown as Row[]).map((p) => ({
       id: p.id,
@@ -185,6 +199,8 @@ export async function getNewLibraryItems(supabase: SupabaseClient, limit = 5): P
       type: p.type,
       level: (p.levels && p.levels.length > 0 ? p.levels[0] : p.level) ?? null,
       coverUrl: p.cover_image_url,
+      coverFocusX: p.cover_focus_x,
+      coverFocusY: p.cover_focus_y,
       href: `/courses/${p.id}`,
     }));
   } catch {
@@ -647,6 +663,8 @@ export async function getCabinetHomeData(
           productTitle: product.title,
           productType: product.type,
           productCoverUrl: product.cover_image_url,
+          productCoverFocusX: product.cover_focus_x,
+          productCoverFocusY: product.cover_focus_y,
           productLevel: product.levels[0] ?? null,
           sceneTitle: scene?.title ?? null,
           sceneIndex: sceneIndex && sceneIndex > 0 ? sceneIndex : null,
@@ -690,6 +708,8 @@ export async function getCabinetHomeData(
         productTitle: mostRecent.title,
         productType: mostRecent.type,
         productCoverUrl: mostRecent.cover_image_url,
+        productCoverFocusX: mostRecent.cover_focus_x,
+        productCoverFocusY: mostRecent.cover_focus_y,
         productLevel: mostRecent.levels[0] ?? null,
         sceneTitle: firstScene?.title ?? null,
         sceneIndex: firstScene ? productScenes.findIndex((s) => s.id === firstScene!.id) + 1 : null,

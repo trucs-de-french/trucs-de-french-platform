@@ -35,6 +35,8 @@ export type SceneResultRow = {
   productId: string;
   productTitle: string;
   productCoverUrl: string | null;
+  productCoverFocusX: number | null;
+  productCoverFocusY: number | null;
   title: string;
   pointsEarned: number;
   pointsPossible: number;
@@ -197,6 +199,8 @@ export async function getCabinetProgressData(
       productId: scene.product_id,
       productTitle: product?.title ?? "",
       productCoverUrl: product?.cover_image_url ?? null,
+      productCoverFocusX: product?.cover_focus_x ?? null,
+      productCoverFocusY: product?.cover_focus_y ?? null,
       title: scene.title,
       pointsEarned: Math.round(pointsEarned * 10) / 10,
       pointsPossible: Math.round(pointsPossible * 10) / 10,

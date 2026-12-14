@@ -1,6 +1,7 @@
 import { Film } from "lucide-react";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
+import { coverObjectPosition } from "@/lib/cover-focus";
 
 // Задача-редизайн "picture fills the card, solid caption bar" — картинка
 // тепер і Є карткою (абсолютне заповнення, object-cover), підпис —
@@ -35,17 +36,26 @@ export function FilmHeaderCard({
   lang,
   title,
   coverUrl,
+  coverFocusX,
+  coverFocusY,
 }: {
   lang: UiLang;
   title: string;
   coverUrl: string | null;
+  coverFocusX?: number | null;
+  coverFocusY?: number | null;
 }) {
   return (
     <div className="film-header-card relative h-full w-full overflow-hidden aspect-[4/3] md:aspect-auto">
       <div className="absolute inset-0">
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns у next.config
-          <img src={coverUrl} alt="" className="h-full w-full object-cover" />
+          <img
+            src={coverUrl}
+            alt=""
+            className="h-full w-full object-cover"
+            style={{ objectPosition: coverObjectPosition(coverFocusX, coverFocusY) }}
+          />
         ) : (
           // Спокійний плейсхолдер у тоні картки (задача "a calm flat
           // placeholder in the card tone") — той самий indigo-градієнт,

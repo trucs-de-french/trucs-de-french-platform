@@ -6,6 +6,7 @@ import { t } from "@/lib/i18n/t";
 import { tPlural } from "@/lib/i18n/plural";
 import type { UiLang } from "@/lib/ui/product-lang";
 import type { LibraryItem } from "@/lib/cabinet/library-data";
+import { coverObjectPosition } from "@/lib/cover-focus";
 
 const CEFR_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
@@ -47,7 +48,13 @@ function LibraryCard({ lang, item }: { lang: UiLang; item: LibraryItem }) {
     <div className="relative h-[104px] w-full overflow-hidden rounded-2xl bg-black/5">
       {item.coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns у next.config
-        <img src={item.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <img
+          src={item.coverUrl}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover"
+          style={{ objectPosition: coverObjectPosition(item.coverFocusX, item.coverFocusY) }}
+        />
       ) : item.type === "film" ? (
         <div
           className="flex h-full w-full items-center justify-center"
