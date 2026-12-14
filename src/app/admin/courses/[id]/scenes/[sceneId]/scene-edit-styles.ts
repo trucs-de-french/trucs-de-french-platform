@@ -34,11 +34,30 @@ export const TOGGLE_PILL_CLASS =
 // радіус (22, як плитка сцени) і без власного padding (padding — лише на
 // заголовку/тілі окремо нижче, бо колірна ліва смуга має йти по всій
 // висоті картки, від краю до краю, без відступу).
+//
+// Задача "sticky block header" — overflow-clip, НЕ overflow-hidden:
+// відомий глюк (Safari й подекуди Chromium) — overflow:hidden РАЗОМ із
+// border-radius на прямому предку position:sticky-елемента інколи
+// повністю вимикає sticky (sticky поводиться як звичайний static). clip
+// дає той самий візуальний ефект (зрізає вміст по заокругленому кутові),
+// але не встановлює той самий "скрол-механізм", що ламає sticky —
+// заголовок блоку нижче (position:sticky, прямий нащадок цієї картки)
+// лишається липким.
 export const BLOCK_CARD_CLASS =
-  "overflow-hidden rounded-[22px] border-[1.5px] border-[#E8D9A6] bg-white shadow-[0_2px_8px_rgba(120,100,40,0.08)]";
+  "overflow-clip rounded-[22px] border-[1.5px] border-[#E8D9A6] bg-white shadow-[0_2px_8px_rgba(120,100,40,0.08)]";
 
-export const BLOCK_HEADER_CLASS =
-  "flex min-h-[60px] items-center gap-3 p-[12px_16px_12px_12px]";
+// bg — викликач додає bg-white/bg-[#FBF3D9] (обраний для click-реордер
+// стан) сам, поверх цього рядка — лишається ОДИН клас фону в класлісті
+// завжди (ніколи обидва одночасно), тож немає конфлікту порядку
+// генерованих Tailwind-правил.
+export const BLOCK_HEADER_CLASS = "flex min-h-[60px] items-center gap-3 p-[12px_16px_12px_12px]";
+
+// Задача "sticky block header", п.2 — волосяна лінія знизу + м'яка тінь
+// ЛИШЕ поки заголовок дійсно прилип (детектиться IntersectionObserver на
+// 1px сентинелі, scene-block-list.tsx, не скрол-листенер). Фон (#FFFFFF)
+// лишається завжди непрозорим, незалежно від stuck — BLOCK_HEADER_CLASS
+// вище вже й так bg-white постійно, це лише border/shadow-додаток.
+export const BLOCK_HEADER_STUCK_CLASS = "border-b-[0.5px] border-[#EDE6CE] shadow-[0_4px_10px_rgba(120,100,40,0.10)]";
 
 export const BLOCK_BODY_CLASS = "border-t-[0.5px] border-[#EDE6CE] p-[2px_18px_20px]";
 

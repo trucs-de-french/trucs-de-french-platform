@@ -29,6 +29,7 @@ import { Z_STICKY_HEADER } from "@/lib/z-layers";
 import {
   BLOCK_CARD_CLASS,
   BLOCK_HEADER_CLASS,
+  BLOCK_HEADER_STUCK_CLASS,
   BLOCK_BODY_CLASS,
   BLOCK_COLLAPSE_BTN_CLASS,
   BLOCK_TYPE_ACCENT,
@@ -151,6 +152,172 @@ const BLOCK_ICON: Record<string, LucideIcon> = {
   vocab: BookOpen,
 };
 
+// Задача "sticky block header" — виявляє "прилипання" заголовка через
+// IntersectionObserver на 1px сентинелі ОДРАЗУ ПЕРЕД заголовком (НЕ
+// scroll-listener): поки сентинель видимий, заголовок ще в звичайному
+// потоці; щойно прокрутка виносить сентинель ЗА верхній край найближчого
+// скрол-контейнера (.cabinet-panel, спільний кабінет-шелл — знаходимо
+// його через closest, нічого в самому layout.tsx не чіпаємо), заголовок
+// рівно в ЦЮ ж мить починає прилипати (сентинель лежить впритул перед
+// ним у звичайному потоці) — isIntersecting === false саме тоді.
+// root:null (viewport) як фолбек, якщо .cabinet-panel раптом не
+// знайдеться (сторінка поза очікуваним shell-ом).
+function useStuckDetection(disabled: boolean): [boolean, (el: HTMLDivElement | null) => void] {
+  const [stuck, setStuck] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+
+  const setSentinel = useCallback((el: HTMLDivElement | null) => {
+    sentinelRef.current = el;
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+    if (!el) return;
+    const root = el.closest<HTMLElement>(".cabinet-panel");
+    const observer = new IntersectionObserver(([entry]) => setStuck(!entry.isIntersecting), {
+      root: root ?? null,
+      threshold: 0,
+    });
+    observer.observe(el);
+    observerRef.current = observer;
+  }, []);
+
+  useEffect(() => () => observerRef.current?.disconnect(), []);
+
+  // Перетягування — задача, п.5 "disable stickiness... while a block is
+  // being dragged": поки disabled, заголовок цього блоку static (JSX
+  // нижче), sticky-обчислення браузера зупиняються — "stuck" тут
+  // примусово false (не окремий ефект із setState: сам stuck-стан
+  // лишається застарілим фоном, але повернене значення нижче вже його
+  // маскує, тінь/лінія ніколи не намальовані на нелипкому заголовку).
+  return [disabled ? false : stuck, setSentinel];
+}
+
+function SceneBlockCard({
+  domId,
+  label,
+  BlockIcon,
+  accentColor,
+  accentTint,
+  selected,
+  isDragging,
+  collapsed,
+  dropBefore,
+  dropAfter,
+  bodyContent,
+  onBlockRef,
+  onHeaderRef,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDragEndCard,
+  onDrop,
+  onClickHandle,
+  onToggleCollapsed,
+}: {
+  domId: string;
+  label: string;
+  BlockIcon: LucideIcon | undefined;
+  accentColor: string;
+  accentTint: string;
+  selected: boolean;
+  isDragging: boolean;
+  collapsed: boolean;
+  dropBefore: boolean;
+  dropAfter: boolean;
+  bodyContent: ReactNode;
+  onBlockRef: (el: HTMLDivElement | null) => void;
+  onHeaderRef: (el: HTMLDivElement | null) => void;
+  onDragStart: (e: DragEvent) => void;
+  onDragOver: (e: DragEvent) => void;
+  onDragLeave: () => void;
+  onDragEndCard: () => void;
+  onDrop: (e: DragEvent) => void;
+  onClickHandle: () => void;
+  onToggleCollapsed: () => void;
+}) {
+  const [stuck, setSentinel] = useStuckDetection(isDragging);
+
+  return (
+    <div ref={onBlockRef} id={domId} className="relative scroll-mt-4">
+      {dropBefore && (
+        <span className="absolute -top-[7px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
+      )}
+      <div
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDragEnd={onDragEndCard}
+        onDrop={onDrop}
+        className={BLOCK_CARD_CLASS}
+        style={{ borderLeft: `7px solid ${accentColor}` }}
+      >
+        {/* 1px-сентинель — лежить ОДРАЗУ перед заголовком у звичайному
+            потоці (не має власної висоти в розкладці, aria-hidden — суто
+            службовий вузол), useStuckDetection вище спостерігає саме за
+            ним. */}
+        <div ref={setSentinel} aria-hidden className="h-0 w-full" />
+        {/* Липкий заголовок — top-0 (задача, п.1 "position: sticky; top:
+            0"), прилипає, лише поки ПОТОЧНА картка (прямий предок,
+            overflow-clip, scene-edit-styles.ts) не проскролилась повз —
+            звідси "кожен блок має власний заголовок, що природно
+            замінюється наступним". Поки isDragging — position:static
+            (задача, п.5): інакше драг-прев'ю спотворюється липким
+            позиціюванням. border-b/shadow (BLOCK_HEADER_STUCK_CLASS) —
+            лише коли stuck, задача, п.2. */}
+        <div
+          ref={onHeaderRef}
+          className={`${isDragging ? "static" : `sticky top-0 ${Z_STICKY_HEADER}`} ${BLOCK_HEADER_CLASS} ${
+            selected ? "bg-[#FBF3D9]" : "bg-white"
+          } ${stuck ? BLOCK_HEADER_STUCK_CLASS : ""}`}
+        >
+          <button
+            type="button"
+            draggable
+            onDragStart={onDragStart}
+            onClick={onClickHandle}
+            className="flex flex-1 cursor-grab items-center gap-3 text-left active:cursor-grabbing"
+          >
+            <GripVertical size={18} className="shrink-0 text-[#B9B3D6]" aria-hidden="true" />
+            <span
+              className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px]"
+              style={{ background: accentTint }}
+            >
+              {BlockIcon && <BlockIcon size={18} style={{ color: accentColor }} aria-hidden="true" />}
+            </span>
+            <span className="text-[19px] font-extrabold text-[#1A1747]">{label}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? "Розгорнути блок" : "Згорнути блок"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Розгорнути" : "Згорнути"}
+            className={BLOCK_COLLAPSE_BTN_CLASS}
+          >
+            <ChevronDown size={18} className={`transition-transform ${collapsed ? "" : "rotate-180"}`} />
+          </button>
+        </div>
+        <div className={collapsed ? "hidden" : BLOCK_BODY_CLASS}>
+          {bodyContent}
+          {/* Завжди, не лише для "помітно довгих" блоків — визначити
+              реальну відрендерену висоту тут довелось би виміром DOM
+              (ResizeObserver на кожен блок), а вміст contentByKey —
+              непрозорий ReactNode (DialogueEditor/VocabTable/TaskDragList/
+              довільні content-блоки), тож надійно виміряти складно й не
+              варте цього заради дрібної косметики: кнопка на короткому
+              блоці — не завада, довгий блок без неї — реальна незручність. */}
+          <button type="button" onClick={onToggleCollapsed} className={`mt-3 ${TOGGLE_PILL_CLASS}`}>
+            <ChevronUp size={14} aria-hidden="true" />
+            Згорнути
+          </button>
+        </div>
+      </div>
+      {dropAfter && (
+        <span className="absolute -bottom-[7px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
+      )}
+    </div>
+  );
+}
+
 // Той самий click+drag insert-патерн, що й у студентському SortableTileRow —
 // клік на ручку однієї групи, потім клік на ручку іншої ставить першу рівно
 // на місце другої (arrayMove); drag-and-drop робить те саме через
@@ -193,10 +360,15 @@ export function SceneBlockList({
     `scene-blocks-collapsed:${sceneId}`,
     () => new Set(initialBlocks.map(blockKey))
   );
-  // Для scrollIntoView з кнопки "Згорнути" — той самий DOM-вузол, що вже
-  // має id/scroll-mt-4 для якорів (#content-{id} тощо), лише прямий ref
-  // замість getElementById, щоб не залежати від того, чи вже змонтовано.
+  // Для scrollIntoView з хеш-якоря (ефект нижче) — той самий DOM-вузол, що
+  // вже має id/scroll-mt-4 для якорів (#content-{id} тощо), лише прямий
+  // ref замість getElementById, щоб не залежати від того, чи вже
+  // змонтовано.
   const blockRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  // Окремий ref саме на ЗАГОЛОВОК (не на всю картку) — задача "Collapse
+  // behavior", п.4: після згортання/розгортання прокручує саме заголовок
+  // у видиму область (block:"nearest", instant), а не весь блок.
+  const headerRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   function toggleCollapsed(key: string) {
     setCollapsedKeys((prev) => {
@@ -205,11 +377,13 @@ export function SceneBlockList({
       else next.add(key);
       return next;
     });
-  }
-
-  function collapseAndScrollToHeader(key: string) {
-    toggleCollapsed(key);
-    blockRefs.current[key]?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // requestAnimationFrame — не одразу: collapsedKeys ще не перемалював
+    // DOM у той самий синхронний момент (React групує оновлення стану),
+    // "nearest" має рахуватись ВЖЕ від нового (згорнутого/розгорнутого)
+    // розкладу, інакше прокрутка орієнтується на застарілу висоту.
+    requestAnimationFrame(() => {
+      headerRefs.current[key]?.scrollIntoView({ behavior: "instant", block: "nearest" });
+    });
   }
 
   function collapseAll() {
@@ -313,23 +487,32 @@ export function SceneBlockList({
       {blocks.map((block, index) => {
         const key = blockKey(block, index);
         const isContent = block.type === "content";
-        const BlockIcon = isContent
-          ? SCENE_CONTENT_BLOCK_ICON[block.contentType ?? ""]
-          : BLOCK_ICON[block.type];
+        const BlockIcon = isContent ? SCENE_CONTENT_BLOCK_ICON[block.contentType ?? ""] : BLOCK_ICON[block.type];
         const accent = isContent ? BLOCK_TYPE_ACCENT_UNKNOWN : BLOCK_TYPE_ACCENT[block.type] ?? BLOCK_TYPE_ACCENT_UNKNOWN;
         return (
-        <div
-          key={key}
-          id={blockDomId(key)}
-          ref={(el) => {
-            blockRefs.current[key] = el;
-          }}
-          className="relative scroll-mt-4"
-        >
-          {dropTarget?.key === key && dropTarget.side === "before" && (
-            <span className="absolute -top-[7px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
-          )}
-          <div
+          <SceneBlockCard
+            key={key}
+            domId={blockDomId(key)}
+            label={block.label}
+            BlockIcon={BlockIcon}
+            accentColor={accent.color}
+            accentTint={accent.tint}
+            selected={selected === key}
+            isDragging={draggingKey === key}
+            collapsed={collapsedKeys.has(key)}
+            dropBefore={dropTarget?.key === key && dropTarget.side === "before"}
+            dropAfter={dropTarget?.key === key && dropTarget.side === "after"}
+            bodyContent={contentByKey[key]}
+            onBlockRef={(el) => {
+              blockRefs.current[key] = el;
+            }}
+            onHeaderRef={(el) => {
+              headerRefs.current[key] = el;
+            }}
+            onDragStart={(e: DragEvent) => {
+              e.dataTransfer.setData("text/plain", key);
+              setDraggingKey(key);
+            }}
             onDragOver={(e: DragEvent) => {
               e.preventDefault();
               if (draggingKey === null) return;
@@ -337,7 +520,7 @@ export function SceneBlockList({
               setDropTarget({ key, side });
             }}
             onDragLeave={() => setDropTarget((prev) => (prev?.key === key ? null : prev))}
-            onDragEnd={() => {
+            onDragEndCard={() => {
               setDraggingKey(null);
               setDropTarget(null);
             }}
@@ -347,80 +530,9 @@ export function SceneBlockList({
               if (fromKey && dropTarget) void move(fromKey, dropTarget.key, dropTarget.side);
               setDropTarget(null);
             }}
-            className={BLOCK_CARD_CLASS}
-            style={{ borderLeft: `7px solid ${accent.color}` }}
-          >
-          {/* Липкий заголовок — top-4 узгоджено зі scroll-mt-4 вище (той
-              самий 1rem-відступ, куди й так "приземляється" перехід за
-              якорем/scrollIntoView), тож немає видимого "стрибка" між
-              позицією після скролу й позицією прилипання. Прилипає лише в
-              межах цього блоку — sticky виходить за екран разом із рештою
-              картки, щойно вона проскролюється повз. Власний bg, щоб вміст
-              блоку, який ковзає під заголовком, не проступав крізь нього.
-              Z_STICKY_HEADER (не голе z-10) — щоб не опинитись НАД нижньою
-              панеллю дій (Z_ACTION_BAR): обидва — position:sticky без
-              спільного стекінг-контексту між ними, тож порівнюються напряму
-              за z-index, не за DOM-порядком. */}
-          <div
-            className={`sticky top-4 ${Z_STICKY_HEADER} ${BLOCK_HEADER_CLASS} ${
-              selected === key ? "bg-[#FBF3D9]" : "bg-white"
-            }`}
-          >
-            <button
-              type="button"
-              draggable
-              onDragStart={(e: DragEvent) => {
-                e.dataTransfer.setData("text/plain", key);
-                setDraggingKey(key);
-              }}
-              onClick={() => clickHandle(key)}
-              className="flex flex-1 cursor-grab items-center gap-3 text-left active:cursor-grabbing"
-            >
-              <GripVertical size={18} className="shrink-0 text-[#B9B3D6]" aria-hidden="true" />
-              <span
-                className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px]"
-                style={{ background: accent.tint }}
-              >
-                {BlockIcon && <BlockIcon size={18} style={{ color: accent.color }} aria-hidden="true" />}
-              </span>
-              <span className="text-[19px] font-extrabold text-[#1A1747]">{block.label}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleCollapsed(key)}
-              aria-label={collapsedKeys.has(key) ? "Розгорнути блок" : "Згорнути блок"}
-              title={collapsedKeys.has(key) ? "Розгорнути" : "Згорнути"}
-              className={BLOCK_COLLAPSE_BTN_CLASS}
-            >
-              <ChevronDown
-                size={18}
-                className={`transition-transform ${collapsedKeys.has(key) ? "" : "rotate-180"}`}
-              />
-            </button>
-          </div>
-          <div className={collapsedKeys.has(key) ? "hidden" : BLOCK_BODY_CLASS}>
-            {contentByKey[key]}
-            {/* Завжди, не лише для "помітно довгих" блоків — визначити
-                реальну відрендерену висоту тут довелось би виміром DOM
-                (ResizeObserver на кожен блок), а вміст contentByKey —
-                непрозорий ReactNode (DialogueEditor/VocabTable/TaskDragList/
-                довільні content-блоки), тож надійно виміряти складно й не
-                варте цього заради дрібної косметики: кнопка на короткому
-                блоці — не завада, довгий блок без неї — реальна незручність. */}
-            <button
-              type="button"
-              onClick={() => collapseAndScrollToHeader(key)}
-              className={`mt-3 ${TOGGLE_PILL_CLASS}`}
-            >
-              <ChevronUp size={14} aria-hidden="true" />
-              Згорнути
-            </button>
-          </div>
-          </div>
-          {dropTarget?.key === key && dropTarget.side === "after" && (
-            <span className="absolute -bottom-[7px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
-          )}
-        </div>
+            onClickHandle={() => clickHandle(key)}
+            onToggleCollapsed={() => toggleCollapsed(key)}
+          />
         );
       })}
     </div>
