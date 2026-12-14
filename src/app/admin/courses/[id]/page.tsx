@@ -9,6 +9,7 @@ import {
   CloudUpload,
   Film,
   GraduationCap,
+  Save,
   type LucideIcon,
 } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -23,12 +24,12 @@ import {
 } from "../actions";
 import { BackgroundImageField } from "./background-image-field";
 import { FillColorField } from "./fill-color-field";
-import { createScene } from "@/app/admin/scenes/actions";
 import { deleteMaterial } from "@/app/admin/materials/actions";
 import { SaveForm } from "@/components/save-form";
 import { SubmitButton } from "@/components/submit-button";
 import { CoverFocusField } from "./cover-focus-field";
 import { InlineSaveButton } from "./inline-save-button";
+import { SAVE_PILL_CLASS_LG, SAVE_PILL_GRADIENT, SAVE_PILL_SHADOW_LG } from "./save-pill-style";
 import { ConfirmForm } from "@/components/confirm-form";
 import { GoToTestForm } from "./go-to-test-form";
 import { SceneDragList } from "./scene-drag-list";
@@ -117,7 +118,7 @@ export default async function AdminCoursePage({
   const { data: scenes } = isFilm
     ? await supabase
         .from("scenes")
-        .select("id, title, order_index")
+        .select("id, title, order_index, thumbnail_url, thumbnail_focus_x, thumbnail_focus_y")
         .eq("product_id", id)
         .order("order_index")
     : { data: null };
@@ -369,6 +370,9 @@ export default async function AdminCoursePage({
         <SaveForm
           action={updateProductBackground.bind(null, product.id)}
           className="mt-3 flex flex-col gap-3"
+          saveButtonClassName={SAVE_PILL_CLASS_LG}
+          saveButtonInlineStyle={{ background: SAVE_PILL_GRADIENT, boxShadow: SAVE_PILL_SHADOW_LG }}
+          saveIcon={<Save size={20} strokeWidth={2.4} aria-hidden="true" />}
         >
           <div className="cabinet-card flex flex-col gap-3 p-5">
             <CardTitle>Фон сцен курсу</CardTitle>
@@ -403,20 +407,27 @@ export default async function AdminCoursePage({
       )}
 
       {isFilm ? (
-        <section className="mt-6">
-          <div className="flex items-center justify-between">
-            <h2 className={H2_TEXT}>Сцени</h2>
-            <form action={createScene.bind(null, product.id)}>
-              <SubmitButton
-                pendingChildren="Створюю..."
-                className={BUTTON_SECONDARY}
-              >
-                + Нова сцена
-              </SubmitButton>
-            </form>
+        // Задача-редизайн "scenes as a tile grid" — mt-[10px] тут, а НЕ
+        // mt-6 (24px): власна дія кнопка форми вище (SaveForm "Фон сцен
+        // курсу") вже дає mb-6 (24px, її власний нижній бар, save-form.tsx)
+        // — ЦЕЙ form сам display:flex (className="...flex flex-col..."),
+        // тож margin останнього внутрішнього елемента НЕ просочується
+        // через його межу (flex блокує collapse-through), а сам form не
+        // має власного margin-bottom — отже видимий проміжок = 24 (form's
+        // mb-6) + це mt. 24+10=34px, як просить задача ("about 34px").
+        <section className="mt-[10px]">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[28px] font-extrabold text-[#1A1747]">Сцени</h2>
+            <span className="inline-flex items-center rounded-full bg-[#EEEDFB] px-[11px] py-[3px] text-[14px] font-extrabold text-[#2E2A9A]">
+              {scenes?.length ?? 0}
+            </span>
           </div>
+          <div
+            className="mt-[9px] h-[5px] w-[56px] rounded-[3px]"
+            style={{ background: "linear-gradient(90deg, #E8CC7A, #D9B95E)" }}
+          />
 
-          <div className="mt-3">
+          <div className="mt-[18px]">
             <SceneDragList
               key={scenes?.map((s) => s.id).join(",") ?? ""}
               productId={product.id}

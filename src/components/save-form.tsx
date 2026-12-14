@@ -55,6 +55,9 @@ export function SaveForm({
   saveLabel = "Зберегти",
   saveVariant = "button",
   saveButtonStyle = "primary",
+  saveButtonClassName,
+  saveButtonInlineStyle,
+  saveIcon,
   savedLabel = "Збережено ✓",
   sticky = false,
   backLink,
@@ -86,6 +89,16 @@ export function SaveForm({
   // "Зберегти все"). Стосується лише saveVariant === "button" — "link" і так
   // не залитий.
   saveButtonStyle?: "primary" | "secondary";
+  // Задача "course constructor bottom save pill" — повна заміна класу/
+  // inline-style ГОЛОВНОЇ submit-кнопки й опційна іконка зліва, лише для
+  // ОДНОГО конкретного виклику (courses/[id]/page.tsx, "Фон сцен курсу"),
+  // без зміни BUTTON_PRIMARY_LG/BUTTON_SECONDARY_LG глобально (ті й далі
+  // обслуговують усі інші виклики SaveForm на сайті незмінно). За
+  // замовчуванням undefined — саме ТІ САМІ saveButtonStyle/BUTTON_*_LG
+  // класи, що й завжди, нуль змін для будь-якого іншого виклику.
+  saveButtonClassName?: string;
+  saveButtonInlineStyle?: React.CSSProperties;
+  saveIcon?: React.ReactNode;
   savedLabel?: string;
   // За замовчуванням false — вмикати лише для довгих форм (напр. редагування
   // завдання), де інакше довелось би прокручувати аж донизу заради кнопки.
@@ -170,11 +183,15 @@ export function SaveForm({
           type="submit"
           disabled={pending}
           className={
-            saveVariant === "link"
-              ? "self-start text-sm text-brand hover:underline disabled:opacity-50"
-              : `self-start ${saveButtonStyle === "secondary" ? BUTTON_SECONDARY_LG : BUTTON_PRIMARY_LG}`
+            saveButtonClassName
+              ? saveButtonClassName
+              : saveVariant === "link"
+                ? "self-start text-sm text-brand hover:underline disabled:opacity-50"
+                : `self-start ${saveButtonStyle === "secondary" ? BUTTON_SECONDARY_LG : BUTTON_PRIMARY_LG}`
           }
+          style={saveButtonInlineStyle}
         >
+          {saveIcon}
           {pending ? "Зберігаю..." : saveLabel}
         </button>
         {backLink &&

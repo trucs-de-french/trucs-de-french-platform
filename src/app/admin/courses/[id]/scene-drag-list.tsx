@@ -2,20 +2,31 @@
 
 import { useState, type DragEvent } from "react";
 import Link from "next/link";
-import { GripVertical, Copy, Trash2 } from "lucide-react";
-import { deleteScene, duplicateScene, reorderScenes } from "@/app/admin/scenes/actions";
+import { GripVertical, Copy, Trash2, Play, Plus } from "lucide-react";
+import { createScene, deleteScene, duplicateScene, reorderScenes } from "@/app/admin/scenes/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { arrayMove, computeInsertIndex, resolveDropSide, type DropSide } from "@/lib/sortable-list";
+import { coverObjectPosition } from "@/lib/cover-focus";
 
-type Scene = { id: string; title: string };
+type Scene = {
+  id: string;
+  title: string;
+  thumbnail_url?: string | null;
+  thumbnail_focus_x?: number | null;
+  thumbnail_focus_y?: number | null;
+};
+
+const ACTION_PILL_OPEN =
+  "flex h-[38px] flex-1 items-center justify-center rounded-full border border-[#C9C7F0] bg-[#EEEDFB] text-[14px] font-bold text-[#2E2A9A]";
+const ACTION_ICON_BTN_BASE = "flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] border";
 
 // Той самий click-нейтральний drag-патерн, що й TaskDragList/LinkDragList:
-// ручка — джерело drag, увесь <li> — ціль drop. Insert-семантика (не swap) —
-// відпущена сцена стає рівно на місце, куди її кинули, решта зсувається (див.
-// src/lib/sortable-list.ts). На відміну від TaskDragList, стрілки ↑/↓ тут НЕ
-// лишені поряд із drag — свідома відмінність від того патерну (там стрілки —
-// та сама операція, що drag на сусіда; тут drag повністю замінює стрілки, а
-// не доповнює їх).
+// ручка (grip, оверлей на мініатюрі) — джерело drag, уся плитка — ціль
+// drop. Insert-семантика (не swap) — відпущена сцена стає рівно на місце,
+// куди її кинули, решта зсувається (src/lib/sortable-list.ts). Вісь
+// resolveDropSide лишається "vertical" (верх/низ плитки) навіть у сітці —
+// задача не просить 2D-усвідомлене перетягування, лише рестайлінг під
+// плитки з тим самим порядком-масивом.
 //
 // useState(initialScenes) бере пропс лише як початкове значення — той самий
 // компроміс, що в TaskDragList.
@@ -61,13 +72,12 @@ export function SceneDragList({
         </p>
       )}
 
-      <ul className="flex flex-col gap-2">
-        {scenes.map((scene) => (
-          <li key={scene.id} className="relative">
-            {dropTarget?.id === scene.id && dropTarget.side === "before" && (
-              <span className="absolute -top-[5px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
-            )}
+      <div className="grid grid-cols-1 gap-[14px] @[640px]:grid-cols-2">
+        {scenes.map((scene, index) => {
+          const isDragging = draggingId === scene.id;
+          return (
             <div
+              key={scene.id}
               onDragOver={(e: DragEvent) => {
                 e.preventDefault();
                 if (draggingId === null) return;
@@ -85,59 +95,105 @@ export function SceneDragList({
                 if (fromId && dropTarget) void move(fromId, dropTarget.id, dropTarget.side);
                 setDropTarget(null);
               }}
-              className="flex items-center justify-between rounded-md border border-gray-100 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800"
+              className={`relative flex flex-col overflow-hidden rounded-[22px] border-[1.5px] bg-white shadow-[0_2px_8px_rgba(120,100,40,0.08)] ${
+                isDragging ? "border-[#D9B95E] shadow-[0_8px_20px_rgba(0,0,0,0.15)]" : "border-[#E8D9A6]"
+              }`}
             >
-            <div className="flex items-center gap-2">
-              <span
-                draggable
-                onDragStart={(e: DragEvent) => {
-                  e.dataTransfer.setData("text/plain", scene.id);
-                  setDraggingId(scene.id);
-                }}
-                className="cursor-grab select-none text-neutral-400 active:cursor-grabbing dark:text-neutral-500"
-                aria-hidden
-              >
-                <GripVertical size={16} />
-              </span>
-              <Link
-                href={`/admin/courses/${productId}/scenes/${scene.id}`}
-                className="font-medium hover:underline"
-              >
-                {scene.title}
-              </Link>
-            </div>
-            <div className="flex items-center gap-1">
-              <form action={duplicateScene.bind(null, scene.id)}>
-                <SubmitButton
-                  pendingChildren="…"
-                  aria-label="Копіювати сцену"
-                  title="Копіювати"
-                  className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+              {dropTarget?.id === scene.id && dropTarget.side === "before" && (
+                <span className="absolute -top-[8px] left-2 right-2 z-10 h-[3px] rounded-full bg-[#4540C8]" aria-hidden />
+              )}
+
+              <div className="relative h-[96px] shrink-0">
+                {scene.thumbnail_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- довільний зовнішній/R2 URL
+                  <img
+                    src={scene.thumbnail_url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    style={{
+                      objectPosition: coverObjectPosition(scene.thumbnail_focus_x, scene.thumbnail_focus_y),
+                    }}
+                  />
+                ) : (
+                  <div
+                    className="flex h-full w-full items-center justify-center"
+                    style={{ background: "linear-gradient(135deg, #4540C8, #2E2A9A 60%, #D9B95E 130%)" }}
+                  >
+                    <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-white">
+                      <Play size={14} fill="#2A2160" color="#2A2160" aria-hidden="true" />
+                    </span>
+                  </div>
+                )}
+
+                <span
+                  className="absolute left-2 top-2 flex h-[28px] w-[28px] items-center justify-center rounded-full text-[14px] font-extrabold text-[#2A2160] shadow-[0_2px_6px_rgba(0,0,0,0.25)]"
+                  style={{ background: "#F3D98B" }}
                 >
-                  <Copy size={16} />
-                </SubmitButton>
-              </form>
-              <form action={deleteScene.bind(null, scene.id)}>
-                <SubmitButton
-                  pendingChildren="…"
-                  aria-label="Видалити сцену"
-                  title="Видалити"
-                  className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                  {index + 1}
+                </span>
+
+                <span
+                  draggable
+                  onDragStart={(e: DragEvent) => {
+                    e.dataTransfer.setData("text/plain", scene.id);
+                    setDraggingId(scene.id);
+                  }}
+                  className="absolute right-2 top-2 flex cursor-grab select-none items-center justify-center text-white active:cursor-grabbing"
+                  aria-hidden
                 >
-                  <Trash2 size={16} />
-                </SubmitButton>
-              </form>
+                  <GripVertical size={18} />
+                </span>
+              </div>
+
+              <div className="flex flex-1 flex-col px-[14px] pb-[14px] pt-3">
+                <p className="truncate text-[18px] font-extrabold text-[#1A1747]">{scene.title}</p>
+
+                <div className="mt-[10px] flex items-center gap-2">
+                  <Link href={`/admin/courses/${productId}/scenes/${scene.id}`} className={ACTION_PILL_OPEN}>
+                    Відкрити
+                  </Link>
+                  <form action={duplicateScene.bind(null, scene.id)}>
+                    <SubmitButton
+                      pendingChildren="…"
+                      aria-label="Копіювати сцену"
+                      title="Копіювати"
+                      className={`${ACTION_ICON_BTN_BASE} border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A]`}
+                    >
+                      <Copy size={18} />
+                    </SubmitButton>
+                  </form>
+                  <form action={deleteScene.bind(null, scene.id)}>
+                    <SubmitButton
+                      pendingChildren="…"
+                      aria-label="Видалити сцену"
+                      title="Видалити"
+                      className={`${ACTION_ICON_BTN_BASE} border-[#F0C4BC] bg-[#FCECE9] text-[#8F2A1F]`}
+                    >
+                      <Trash2 size={18} />
+                    </SubmitButton>
+                  </form>
+                </div>
+              </div>
+
+              {dropTarget?.id === scene.id && dropTarget.side === "after" && (
+                <span className="absolute -bottom-[8px] left-2 right-2 z-10 h-[3px] rounded-full bg-[#4540C8]" aria-hidden />
+              )}
             </div>
-            </div>
-            {dropTarget?.id === scene.id && dropTarget.side === "after" && (
-              <span className="absolute -bottom-[5px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
-            )}
-          </li>
-        ))}
-      </ul>
-      {scenes.length === 0 && (
-        <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">Сцен ще немає.</p>
-      )}
+          );
+        })}
+
+        <form action={createScene.bind(null, productId)}>
+          <SubmitButton
+            pendingChildren="Створюю..."
+            className="flex min-h-[190px] w-full flex-col items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-[#D9B95E] bg-[rgba(251,243,217,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8]"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E8CC7A]">
+              <Plus size={20} strokeWidth={3} color="#2A2160" aria-hidden="true" />
+            </span>
+            <span className="text-[16px] font-extrabold text-[#8A6A1C]">Нова сцена</span>
+          </SubmitButton>
+        </form>
+      </div>
     </div>
   );
 }

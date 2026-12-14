@@ -2,6 +2,7 @@
 
 import { Save } from "lucide-react";
 import { useSaveFormStatus } from "@/components/save-form";
+import { SAVE_PILL_CLASS_SM, SAVE_PILL_GRADIENT, SAVE_PILL_SHADOW_SM } from "./save-pill-style";
 
 // «Зберегти» всередині картки "Основна інформація" — задача "save
 // button inside the card": той самий сабміт, що головна кнопка внизу
@@ -28,11 +29,8 @@ export function InlineSaveButton() {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex h-[46px] items-center gap-2 rounded-full px-7 text-[16px] font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8] disabled:opacity-50"
-        style={{
-          background: "linear-gradient(180deg, #5A55E0, #4540C8)",
-          boxShadow: "0 5px 14px rgba(69,64,200,0.3), inset 0 1px 0 rgba(255,255,255,0.25)",
-        }}
+        className={SAVE_PILL_CLASS_SM}
+        style={{ background: SAVE_PILL_GRADIENT, boxShadow: SAVE_PILL_SHADOW_SM }}
       >
         <Save size={18} aria-hidden="true" />
         {pending ? "Зберігаю..." : saveLabel}
