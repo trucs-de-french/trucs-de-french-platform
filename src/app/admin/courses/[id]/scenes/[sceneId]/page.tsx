@@ -17,8 +17,6 @@ import {
   SCENE_CARD_TITLE_CLASS,
   GOLD_UNDERLINE_SM_STYLE,
   ADD_BLOCK_PLATE_CLASS,
-  PAGE_EDGE_BLEED_CLASS,
-  PAGE_CONTENT_PAD_CLASS,
 } from "./scene-edit-styles";
 import { PageHeader } from "@/components/cabinet/page-header";
 import {
@@ -595,15 +593,7 @@ export default async function AdminScenePage({
   }
 
   return (
-    <div className={`admin-course-page ${PAGE_EDGE_BLEED_CLASS}`}>
-      {/* Задача-фікс "flush sticky bars" — корінь сторінки впритул до
-          країв .cabinet-panel (PAGE_EDGE_BLEED_CLASS, scene-edit-
-          styles.ts); ЦЯ обгортка повертає звичайному контенту той самий
-          горизонтальний+верхній відступ, що й раніше — ВСЕ, крім
-          SceneStickyActions (той лишається прямим нащадком кореня,
-          щоб дотягнутись до справжнього низу без жодної власної
-          -mx/-mb математики). */}
-      <div className={PAGE_CONTENT_PAD_CLASS}>
+    <div className="admin-course-page">
       <Link href={`/admin/courses/${productId}`} className={BREADCRUMB_LINK}>
         ← До курсу
       </Link>
@@ -729,7 +719,6 @@ export default async function AdminScenePage({
           </span>
           <span className="text-[16px] font-extrabold text-[#8A6A1C]">Додати блок</span>
         </Link>
-      </div>
       </div>
 
       <SceneStickyActions productId={productId} sceneId={sceneId} />

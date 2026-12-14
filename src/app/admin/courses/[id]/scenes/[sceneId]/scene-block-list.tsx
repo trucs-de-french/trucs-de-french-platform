@@ -275,18 +275,22 @@ function SceneBlockCard({
             службовий вузол), useStuckDetection вище спостерігає саме за
             ним. */}
         <div ref={setSentinel} aria-hidden className="h-0 w-full" />
-        {/* Липкий заголовок — top-0 (задача, п.1 "position: sticky; top:
-            0"), прилипає, лише поки ПОТОЧНА картка (прямий предок,
-            overflow-clip, scene-edit-styles.ts) не проскролилась повз —
-            звідси "кожен блок має власний заголовок, що природно
-            замінюється наступним". Поки isDragging — position:static
-            (задача, п.5): інакше драг-прев'ю спотворюється липким
-            позиціюванням. Градієнт/рамка/тінь (BLOCK_HEADER_STUCK_BASE_
-            CLASS + inline-стилі нижче) — лише коли stuck, задача-фікс
-            "flush sticky bars", п.4. */}
+        {/* Липкий заголовок — top: calc(-1 * var(--admin-panel-pt))
+            замість голого top:0 (задача-фікс "flush sticky bars,
+            компенсація в sticky-офсеті" — .cabinet-panel несе власний
+            padding-top, top:0 зупинявся б на ньому, не на справжньому
+            краю скролу; --admin-panel-pt — globals.css, та сама
+            .cabinet-panel, скоуп .admin-course-scroll-lock). Прилипає,
+            лише поки ПОТОЧНА картка (прямий предок, overflow-clip,
+            scene-edit-styles.ts) не проскролилась повз — звідси "кожен
+            блок має власний заголовок, що природно замінюється
+            наступним". Поки isDragging — position:static (задача, п.5):
+            інакше драг-прев'ю спотворюється липким позиціюванням.
+            Градієнт/рамка/тінь (BLOCK_HEADER_STUCK_BASE_CLASS +
+            inline-стилі нижче) — лише коли stuck. */}
         <div
           ref={onHeaderRef}
-          className={`${isDragging ? "static" : `sticky top-0 ${Z_STICKY_HEADER}`} ${BLOCK_HEADER_CLASS} ${
+          className={`${isDragging ? "static" : `sticky top-[calc(-1*var(--admin-panel-pt))] ${Z_STICKY_HEADER}`} ${BLOCK_HEADER_CLASS} ${
             stuck ? BLOCK_HEADER_STUCK_BASE_CLASS : selected ? "bg-[#FBF3D9]" : "bg-white"
           }`}
           style={stuck ? { ...blockHeaderStuckGradientStyle(gradient), ...blockHeaderStuckBorderStyle(accentColor) } : undefined}

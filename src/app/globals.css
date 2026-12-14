@@ -16911,6 +16911,24 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
    редактора): /admin/courses (список) і /cabinet мають ТІ САМІ .admin-
    shell-fixed/.cabinet-frame/.cabinet-panel класи, але без цього класу
    на <html> жодне з правил нижче на них не спрацює. */
+/* Задача-фікс "flush sticky bars, компенсація в sticky-офсеті" —
+   --admin-panel-pt/--admin-panel-pb: реальний vertical padding ЦІЄЇ
+   .cabinet-panel у скоупі курс-конструктора (копія значень базового
+   правила .cabinet-panel вище: padding:16px/padding-bottom:calc(64px +
+   env(safe-area-inset-bottom) + 8px), не окремі довільні числа) —
+   scene-edit-styles.ts (сторінка редагування сцени) читає ці токени у
+   top/bottom липких елементів напряму, calc(-1 * var(...)), замість
+   margin-трюку на предку (той НЕ впливає на обчислення sticky-офсету,
+   лише на звичайний flow-layout). Скоуп — той самий клас на <html>, що й
+   .admin-course-scroll-lock вище (LockDocumentScroll, лише сторінки
+   курс-конструктора): /cabinet і /admin/courses (список) мають ТУ САМУ
+   .cabinet-panel, але без цього класу жодна з цих змінних там не
+   визначається — нуль впливу поза курс-конструктором. */
+.admin-course-scroll-lock .cabinet-panel {
+  --admin-panel-pt: 16px;
+  --admin-panel-pb: calc(64px + env(safe-area-inset-bottom) + 8px);
+}
+
 @media (min-width: 768px) {
   .admin-course-scroll-lock .admin-shell-fixed {
     overflow: clip;
@@ -16923,6 +16941,11 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   }
   .admin-course-scroll-lock .cabinet-panel {
     min-height: 0;
+    /* >=768px .cabinet-panel padding — 26px 28px (той самий рядок, що
+       базове правило .cabinet-panel на цій ширині) — перевизначає пару
+       вище лише тут, той самий принцип, що --cabinet-panel-px. */
+    --admin-panel-pt: 26px;
+    --admin-panel-pb: 26px;
   }
 }
 

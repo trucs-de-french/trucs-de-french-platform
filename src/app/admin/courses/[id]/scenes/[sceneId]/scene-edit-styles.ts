@@ -140,58 +140,52 @@ export const BLOCK_TYPE_ACCENT_UNKNOWN = { color: "#4540C8", tint: "#EEEDFB" };
 export const ADD_BLOCK_PLATE_CLASS =
   "mt-[14px] flex h-[62px] w-full items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-[#D9B95E] bg-[rgba(251,243,217,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8]";
 
-// Задача-фікс "flush sticky bars" — КОРІНЬ проблеми (а не його симптом):
-// .cabinet-panel (спільний кабінет-шелл, globals.css, НЕ чіпаємо) — САМ
-// скрол-контейнер (overflow-y:auto) — несе власний padding (16px усі
-// боки, +окремий більший padding-bottom <768px; 26px/28px >=768px, той
-// самий padding, що читає --cabinet-panel-px). sticky top:0/bottom:0
-// БУДЬ-ЯКОГО нащадка рахується відносно ЦЬОГО padding-box, тож і липкий
-// заголовок блоку (top:0), і нижній бар (bottom:0) зупинялись на
-// 16-72px/26-28px РАНІШЕ за справжній край скролу — звідси "смуга
-// контенту видно над/під баром" із багрепорту.
+// Задача-фікс "flush sticky bars, компенсація в sticky-офсеті" — КОРІНЬ
+// проблеми: .cabinet-panel (спільний кабінет-шелл, globals.css, НЕ
+// чіпаємо) — САМ скрол-контейнер (overflow-y:auto) — несе власний
+// padding (16px усі боки <768px, +окремий більший padding-bottom;
+// 26px/28px >=768px). sticky top:0/bottom:0 БУДЬ-ЯКОГО нащадка
+// рахується відносно ЦЬОГО padding-box, тож і липкий заголовок блоку
+// (top:0), і нижній бар (bottom:0) зупинялись на 16-72px/26px РАНІШЕ за
+// справжній край скролу.
 //
-// Попередня спроба (інакша задача) скасовувала це ЛИШЕ для нижнього
-// бару, окремим -mx/-mb САМЕ на ньому — цього тепер явно замало (та й
-// дублює одну й ту саму математику на кожному sticky-елементі окремо,
-// а верхній заголовок блоку й подавно лишався незачепленим). Корінний
-// фікс — ОДИН раз, на самому корені сторінки: .admin-course-page
-// (PAGE_EDGE_BLEED_CLASS нижче) тягнеться негативним margin рівно на
-// величину padding .cabinet-panel з усіх чотирьох боків — тепер бордер-
-// бокс .admin-course-page сам ЗБІГАЄТЬСЯ зі справжніми краями скрол-
-// контейнера. Звичайний контент (увесь, крім нижнього бару) загортається
-// в PAGE_CONTENT_PAD_CLASS — внутрішню обгортку, що просто ПОВЕРТАЄ той
-// самий горизонтальний+верхній відступ візуально (нижній — навмисно
-// НІ, той запас .cabinet-panel стосувався студентського кабінету, тут
-// не потрібен; власний запас під бар — окремим pb на контенті, нижче).
-// Після цього: sticky top:0 заголовка і sticky bottom:0 бару обидва
-// рахуються відносно ВЖЕ по суті нульового padding — ідеально впритул
-// до країв .cabinet-panel, без жодної локальної -mx/-mb математики на
-// самому барі/заголовку.
+// Дві попередні спроби виправити це margin-трюком на предках
+// (.admin-course-page/самому барі, -mx/-mb) НЕ спрацювали — margin на
+// ПРЕДКОВІ sticky-елемента не впливає на обчислення sticky-офсету (той
+// рахується від padding-box скрол-контейнера геометрично, незалежно від
+// того, як саме предки зсунуті власним margin). Правильний фікс —
+// скомпенсувати ПРЯМО В САМОМУ inset-значенні sticky-елемента:
+// top: calc(-1 * var(--admin-panel-pt)) замість top:0, bottom:
+// calc(-1 * var(--admin-panel-pb)) замість bottom:0. Токени --admin-
+// panel-pt/--admin-panel-pb визначені в globals.css НА ТІЙ САМІЙ
+// .cabinet-panel (скоповано під .admin-course-scroll-lock — лише
+// сторінки курс-конструктора, LockDocumentScroll — /cabinet і
+// /admin/courses (список) цей клас на <html> ніколи не бачать), копія
+// реального padding, не окремі довільні числа.
+//
+// bottom-компенсація — ЛИШЕ >=768px (md:): мобільний padding-bottom
+// .cabinet-panel (calc(64px + safe-area + 8px)) зарезервований під
+// нижній мобільний перемикач студентського кабінету — компенсація на
+// всю цю величину посунула б бар У ТУ Ж зарезервовану зону, можливий
+// наїзд. Безпечніше — лишити мобільний бар на bottom:0 (як і раніше,
+// з 16px/72px — залежно від ширини — запасом над справжнім краєм) і
+// застосувати компенсацію лише там, де вона точно безпечна.
 //
 // Заокруглені кути .cabinet-panel (border-radius:28px, >=768px) і так
 // зрізають усе, що виходить за межі padding-box — .cabinet-panel вже
 // має overflow-y:auto (не visible), а будь-яке non-visible overflow
 // автоматично зрізає вміст по border-radius у сучасних браузерах, тож
-// жодного ДОДАТКОВОГО overflow-clip на .admin-course-page чи його дітях
-// для цього не потрібно (і не можна — спільний .cabinet-panel лишається
-// недоторканим).
-export const PAGE_EDGE_BLEED_CLASS =
-  "-mx-4 -mt-4 -mb-[calc(64px+env(safe-area-inset-bottom)+8px)] md:-mx-7 md:-mt-[26px] md:-mb-[26px]";
-export const PAGE_CONTENT_PAD_CLASS = "px-4 pt-4 md:px-7 md:pt-[26px]";
-
+// жодного ДОДАТКОВОГО overflow-clip на сторінці для цього не потрібно.
+//
 // Закріплена нижня панель — bg ПОВНІСТЮ непрозорий #FFFFFF (контент
-// блоків більше не просвічує крізь bar), верхня рамка 2.5px золота,
-// тінь 0 -8px 16px rgba(26,23,71,.14), БЕЗ backdrop-filter (застереження
-// проти blur на предку <video> — на цій сторінці відеопрев'ю таки є, тож
-// суцільна hex-заливка без blur взагалі, найбезпечніший варіант). Жодних
-// -mx/-mb на самому барі — PAGE_EDGE_BLEED_CLASS вище вже робить корінь
-// сторінки впритул до країв .cabinet-panel, бар — звичайний прямий
-// нащадок кореня (не всередині PAGE_CONTENT_PAD_CLASS-обгортки), тож сам
-// span-иться на всю ширину й torka справжнього низу без жодної
-// додаткової математики. <560px — кнопки переносяться в колонку (висота
-// auto, gap 8px) замість стискання в один тісний рядок.
+// блоків більше не просвічує крізь bar, включно під 2.5px золотою
+// верхньою рамкою), тінь 0 -8px 16px rgba(26,23,71,.14), БЕЗ backdrop-
+// filter (застереження проти blur на предку <video> — на цій сторінці
+// відеопрев'ю таки є, тож суцільна hex-заливка без blur взагалі).
+// <560px — кнопки переносяться в колонку (висота auto, gap 8px) замість
+// стискання в один тісний рядок.
 export const STICKY_BAR_CLASS =
-  "sticky bottom-0 flex h-[78px] items-center gap-3 border-t-[2.5px] border-[#D9B95E] bg-white px-[22px] shadow-[0_-8px_16px_rgba(26,23,71,0.14)] max-[560px]:h-auto max-[560px]:flex-col max-[560px]:items-stretch max-[560px]:gap-2 max-[560px]:py-3";
+  "sticky bottom-0 md:bottom-[calc(-1*var(--admin-panel-pb))] flex h-[78px] items-center gap-3 border-t-[2.5px] border-[#D9B95E] bg-white px-[22px] shadow-[0_-8px_16px_rgba(26,23,71,0.14)] max-[560px]:h-auto max-[560px]:flex-col max-[560px]:items-stretch max-[560px]:gap-2 max-[560px]:py-3";
 
 // "Зберегти все"/"Переглянути як студент" у нижньому барі — той самий
 // градієнт/тінь, що єдина save-пілюля конструктора (SAVE_PILL_CLASS,
