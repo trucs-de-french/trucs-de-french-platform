@@ -8,16 +8,32 @@ import { deleteTaskGroup, attachTaskInline } from "@/app/admin/task-groups/actio
 import { SubmitButton } from "@/components/submit-button";
 import { BUTTON_PRIMARY_SM, BUTTON_SECONDARY_SM } from "@/lib/button-styles";
 import {
-  TASK_TYPE_COLORS,
+  TASK_TYPE_ICON,
   TASK_GROUP_CONTENT_COLORS,
   TASK_GROUP_CONTENT_ICON,
 } from "@/lib/exercises/task-type-meta";
-import { TaskTypeIconBadge } from "@/lib/exercises/task-type-icon-badge";
 import { validateTaskConfig } from "@/lib/exercises/task-validation";
 import { pluralizePoints } from "@/lib/pluralize-points";
+import { pluralizeTasks } from "@/lib/pluralize-tasks";
 import { formatScore } from "@/lib/exercises/format-points";
 import { arrayMove, computeInsertIndex, resolveDropSide, type DropSide } from "@/lib/sortable-list";
 import { useNewTaskHighlight } from "@/lib/use-new-task-highlight";
+import {
+  TASK_ROW_CARD_CLASS,
+  TASK_ROW_TYPE_TILE_CLASS,
+  TASK_ROW_TYPE_PILL_CLASS,
+  TASK_ROW_TITLE_CLASS,
+  TASK_ROW_MOVE_CAPSULE_CLASS,
+  TASK_ROW_MOVE_HALF_CLASS,
+  TASK_ROW_MOVE_DIVIDER_CLASS,
+  TASK_ROW_ICON_BTN_CLASS,
+  TASK_ROW_DELETE_BTN_CLASS,
+  TASK_ROW_EXPAND_BTN_CLASS,
+  TASK_ROW_WARNING_ICON_COLOR,
+  taskRowTypeMeta,
+  SECTION_LABEL_TEXT_CLASS,
+  SECTION_LABEL_LINE_CLASS,
+} from "./scene-edit-styles";
 
 type TaskRow = { id: string; type: string; title: string; config: Record<string, unknown> | null };
 type GroupRow = { id: string; title: string | null; content_type: string; maxPoints: number };
@@ -27,18 +43,6 @@ type GroupRow = { id: string; title: string | null; content_type: string; maxPoi
 // об'єднання): інакше новий блок завжди опинявся в самому низу без спроби
 // перемістити його вище задач.
 type Row = ({ kind: "task" } & TaskRow) | ({ kind: "group" } & GroupRow);
-
-function stripeClassFor(type: string): string {
-  return TASK_TYPE_COLORS[type]?.stripe ?? "";
-}
-
-function badgeClassFor(type: string): string {
-  return TASK_TYPE_COLORS[type]?.badge ?? "text-neutral-500 dark:text-neutral-400";
-}
-
-function shadowClassFor(type: string): string {
-  return TASK_TYPE_COLORS[type]?.shadow ?? "";
-}
 
 // Простий евристичний прев'ю без формату під кожен тип окремо (свідомо
 // узгоджений компроміс) — бере перше непорожнє з типових текстових полів.
@@ -61,7 +65,7 @@ function IncompleteBadge({ type, config }: { type: string; config: Record<string
   if (errors.length === 0) return null;
   return (
     <span title={`Не заповнено: ${errors.map((p) => p.message).join("; ")}`}>
-      <AlertTriangle size={14} className="shrink-0 text-amber-500" />
+      <AlertTriangle size={14} className="shrink-0" style={{ color: TASK_ROW_WARNING_ICON_COLOR }} aria-hidden="true" />
     </span>
   );
 }
@@ -207,6 +211,8 @@ export function TaskDragList({
     }
   }
 
+  const taskCount = rows.filter((r) => r.kind === "task").length;
+
   return (
     <div>
       {error && (
@@ -215,7 +221,18 @@ export function TaskDragList({
         </p>
       )}
 
-      <ul className="flex flex-col gap-2">
+      {/* Задача "Завдання block cards" — gold-капітелі лічильник, той
+          самий структурний принцип (текст + волосяна лінія на решту
+          рядка), що "ЛЕКСИКА" (scene-edit-styles.ts), з новою
+          плюралізацією "завдання/завдань" (pluralize-tasks.ts). */}
+      <div className="mb-2 flex items-center gap-[10px]">
+        <span className={SECTION_LABEL_TEXT_CLASS}>
+          {taskCount} {pluralizeTasks(taskCount)}
+        </span>
+        <span className={SECTION_LABEL_LINE_CLASS} aria-hidden="true" />
+      </div>
+
+      <ul className="flex flex-col gap-[10px]">
         {rows.map((row, i) => {
           // Кинути задачу САМЕ на блок = прикріпити, не позиціювати —
           // усі інші комбінації (задача на задачу, блок на будь-що)
@@ -363,6 +380,8 @@ export function TaskDragList({
 
           const preview = getTaskPreview(row.config);
           const isExpanded = expanded.has(row.id);
+          const typeMeta = taskRowTypeMeta(row.type);
+          const TypeIcon = TASK_TYPE_ICON[row.type];
           return (
             <li key={row.id} className="relative">
             {dropTarget?.id === row.id && dropTarget.side === "before" && (
@@ -370,83 +389,68 @@ export function TaskDragList({
             )}
             <div
               {...dragProps}
-              className={`flex flex-col rounded-md border p-3 transition-shadow ${stripeClassFor(
-                row.type
-              )} border-gray-200 bg-white shadow-sm ${shadowClassFor(row.type)} dark:border-neutral-700 dark:bg-neutral-800 ${
-                highlightedIds.has(row.id) ? "ring-2 ring-brand" : ""
-              }`}
+              className={`${TASK_ROW_CARD_CLASS} ${highlightedIds.has(row.id) ? "ring-2 ring-brand" : ""}`}
+              style={{ borderLeft: `5px solid ${typeMeta.stripe}` }}
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
+              <div className="task-row-header">
+                <div className="task-row-main">
                   {handle}
-                  {preview && (
+                  <span className={TASK_ROW_TYPE_TILE_CLASS} style={{ background: typeMeta.tint }}>
+                    {TypeIcon && <TypeIcon size={17} style={{ color: typeMeta.text }} aria-hidden="true" />}
+                  </span>
+                  <span
+                    className={TASK_ROW_TYPE_PILL_CLASS}
+                    style={{ background: typeMeta.tint, color: typeMeta.text }}
+                    title={row.type}
+                  >
+                    {typeMeta.label}
+                  </span>
+                  <Link
+                    href={`/admin/courses/${productId}/tasks/${row.id}?sceneId=${sceneId}`}
+                    className={`${TASK_ROW_TITLE_CLASS} hover:underline`}
+                  >
+                    {row.title}
+                  </Link>
+                  <IncompleteBadge type={row.type} config={row.config} />
+                </div>
+                <div className="task-row-actions">
+                  <span className={TASK_ROW_MOVE_CAPSULE_CLASS}>
                     <button
                       type="button"
-                      onClick={() => toggleExpanded(row.id)}
-                      aria-expanded={isExpanded}
-                      aria-label={isExpanded ? "Згорнути прев'ю" : "Розгорнути прев'ю"}
-                      className="text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
+                      onClick={() => void moveByIndex(i, i - 1)}
+                      disabled={i === 0}
+                      aria-label="Перемістити вище"
+                      title="Перемістити вище"
+                      className={TASK_ROW_MOVE_HALF_CLASS}
                     >
-                      {isExpanded ? "▾" : "▸"}
+                      <ChevronUp size={15} />
                     </button>
-                  )}
-                  <TaskTypeIconBadge type={row.type} />
-                  <div>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs uppercase ${badgeClassFor(
-                        row.type
-                      )}`}
+                    <span className={TASK_ROW_MOVE_DIVIDER_CLASS} aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => void moveByIndex(i, i + 1)}
+                      disabled={i === rows.length - 1}
+                      aria-label="Перемістити нижче"
+                      title="Перемістити нижче"
+                      className={TASK_ROW_MOVE_HALF_CLASS}
                     >
-                      {row.type}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Link
-                        href={`/admin/courses/${productId}/tasks/${row.id}?sceneId=${sceneId}`}
-                        className="block text-base font-semibold hover:underline"
-                      >
-                        {row.title}
-                      </Link>
-                      <IncompleteBadge type={row.type} config={row.config} />
-                    </span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center justify-end gap-1">
-                  <button
-                    type="button"
-                    onClick={() => void moveByIndex(i, i - 1)}
-                    disabled={i === 0}
-                    aria-label="Перемістити вище"
-                    title="Перемістити вище"
-                    className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                  >
-                    <ChevronUp size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void moveByIndex(i, i + 1)}
-                    disabled={i === rows.length - 1}
-                    aria-label="Перемістити нижче"
-                    title="Перемістити нижче"
-                    className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                  >
-                    <ChevronDown size={16} />
-                  </button>
+                      <ChevronDown size={15} />
+                    </button>
+                  </span>
                   <Link
                     href={`/admin/courses/${productId}/tasks/${row.id}/copy`}
                     aria-label="Копіювати задачу"
                     title="Копіювати"
-                    className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+                    className={TASK_ROW_ICON_BTN_CLASS}
                   >
-                    <Copy size={16} />
+                    <Copy size={15} />
                   </Link>
                   {resetDoneIds.has(row.id) ? (
-                    <span className="px-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-                      Прогрес скинуто
-                    </span>
+                    <span className="px-1.5 text-xs font-medium text-[#1F8F72]">Прогрес скинуто</span>
                   ) : resetOpenId === row.id ? (
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                        Скинути Ваш прогрес у цьому завданні? Бали, підказки та помилки буде видалено.
+                      <span className="text-xs text-neutral-500">
+                        Скинути ваш прогрес у цьому завданні? Бали, підказки та помилки буде видалено.
                       </span>
                       <button
                         type="button"
@@ -469,10 +473,10 @@ export function TaskDragList({
                       type="button"
                       onClick={() => setResetOpenId(row.id)}
                       aria-label="Скинути мій прогрес"
-                      title="Видаляє лише Ваш власний прогрес з цього завдання"
-                      className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+                      title="Видаляє лише ваш власний прогрес з цього завдання"
+                      className={TASK_ROW_ICON_BTN_CLASS}
                     >
-                      <RotateCcw size={16} />
+                      <RotateCcw size={15} />
                     </button>
                   )}
                   <form action={deleteTask.bind(null, row.id)}>
@@ -480,15 +484,27 @@ export function TaskDragList({
                       pendingChildren="…"
                       aria-label="Видалити задачу"
                       title="Видалити"
-                      className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                      className={TASK_ROW_DELETE_BTN_CLASS}
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={15} />
                     </SubmitButton>
                   </form>
+                  {preview && (
+                    <button
+                      type="button"
+                      onClick={() => toggleExpanded(row.id)}
+                      aria-expanded={isExpanded}
+                      aria-label={isExpanded ? "Згорнути прев'ю" : "Розгорнути прев'ю"}
+                      title={isExpanded ? "Згорнути прев'ю" : "Розгорнути прев'ю"}
+                      className={TASK_ROW_EXPAND_BTN_CLASS}
+                    >
+                      <ChevronDown size={18} className={`transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                    </button>
+                  )}
                 </div>
               </div>
               {isExpanded && preview && (
-                <p className="mt-2 border-t pt-2 text-sm text-neutral-600 dark:text-neutral-400">
+                <p className="mt-2 border-t border-[#EDE6CE] pt-2 text-sm text-neutral-600">
                   {preview}
                 </p>
               )}

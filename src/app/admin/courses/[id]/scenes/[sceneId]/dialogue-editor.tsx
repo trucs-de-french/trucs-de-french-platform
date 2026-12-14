@@ -44,7 +44,7 @@ import {
   IMPORT_PANEL_CLASS,
   SECTION_LABEL_TEXT_CLASS,
   SECTION_LABEL_LINE_CLASS,
-  IMPORT_PILL_CLASS,
+  INDIGO_CHIP_CLASS,
   IMPORT_NOTICE_CLASS,
   TOGGLE_TRACK_CLASS,
   TOGGLE_KNOB_CLASS,
@@ -591,7 +591,7 @@ export function DialogueEditor() {
             onClick={() => fileInputRef.current?.click()}
             disabled={parsing}
             title="Завантажити fr .srt"
-            className={IMPORT_PILL_CLASS}
+            className={INDIGO_CHIP_CLASS}
           >
             <Upload size={15} />
             {parsing ? "Розпізнаю..." : "fr .srt"}
@@ -608,7 +608,7 @@ export function DialogueEditor() {
             onClick={() => translationFileInputRef.current?.click()}
             disabled={translationParsing}
             title="Завантажити переклад srt"
-            className={IMPORT_PILL_CLASS}
+            className={INDIGO_CHIP_CLASS}
           >
             <Languages size={15} />
             {translationParsing ? "Зіставляю..." : "Переклад .srt"}
@@ -617,7 +617,7 @@ export function DialogueEditor() {
             type="button"
             onClick={() => setShowPasteBox((v) => !v)}
             title="Скрипт Google Диск"
-            className={IMPORT_PILL_CLASS}
+            className={INDIGO_CHIP_CLASS}
           >
             <Clipboard size={15} />
             Google Диск
@@ -628,7 +628,7 @@ export function DialogueEditor() {
               onClick={handleImportFromVideoSubtitles}
               disabled={videoImporting || !videoSubs.subFr.trim()}
               title="Імпорт із субтитрів відео"
-              className={IMPORT_PILL_CLASS}
+              className={INDIGO_CHIP_CLASS}
             >
               <Captions size={15} />
               {videoImporting ? "Імпортую..." : "Із субтитрів відео"}

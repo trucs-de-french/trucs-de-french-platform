@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trash2, Film, Plus } from "lucide-react";
+import { Trash2, Film, Plus, Coins, BookOpen } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -17,7 +17,9 @@ import {
   SCENE_CARD_TITLE_CLASS,
   GOLD_UNDERLINE_SM_STYLE,
   ADD_BLOCK_PLATE_CLASS,
+  INDIGO_CHIP_CLASS,
 } from "./scene-edit-styles";
+import { savePillClass } from "../../save-pill-style";
 import { PageHeader } from "@/components/cabinet/page-header";
 import {
   updateSceneContentBlock,
@@ -361,36 +363,46 @@ export default async function AdminScenePage({
 
   const taskContent = (
     <div key="task">
-      <div className="flex items-center justify-end gap-2">
+      {/* Задача "Завдання block cards" — тулбар: 3 indigo-чипи зліва (кожен
+          і далі незалежно умовний, як і раніше), головна пілюля «Нове
+          завдання» праворуч (margin-left:auto), compact-розмір save-
+          пілюлі (savePillClass, save-pill-style.ts). */}
+      <div className="flex flex-wrap items-center gap-2">
         {gradableTaskCount > 0 && (
           <ConfirmForm
             action={distributeSceneTaskPoints.bind(null, productId, sceneId)}
             message={`Перезаписати бали для ВСІХ ${gradableTaskCount} ${pluralizeExercisesAccusative(gradableTaskCount)} з автоперевіркою в сцені (сума — рівно 100, пропорційно складності типу)? Поточні бали буде замінено.`}
           >
-            <SubmitButton pendingChildren="Розподіляю..." className={BUTTON_SECONDARY}>
+            <SubmitButton pendingChildren="Розподіляю..." className={`inline-flex items-center gap-1.5 ${INDIGO_CHIP_CLASS}`}>
+              <Coins size={15} aria-hidden="true" />
               Розподілити 100 балів
             </SubmitButton>
           </ConfirmForm>
         )}
         <Link
           href={`/admin/courses/${productId}/task-groups/new?sceneId=${sceneId}`}
-          className={BUTTON_SECONDARY}
+          className={`inline-flex items-center gap-1.5 ${INDIGO_CHIP_CLASS}`}
         >
-          + Блок
+          <Plus size={15} aria-hidden="true" />
+          Блок
         </Link>
         {hasSceneVocab && (
           <Link
             href={`/admin/courses/${productId}/scenes/${sceneId}/tasks/bulk-from-vocab?anchor=${blockDomId("task")}`}
-            className={BUTTON_SECONDARY}
+            title="Створити вправи зі словника"
+            aria-label="Створити вправи зі словника"
+            className={`inline-flex items-center gap-1.5 ${INDIGO_CHIP_CLASS}`}
           >
-            Створити вправи зі словника
+            <BookOpen size={15} aria-hidden="true" />
+            Вправи зі словника
           </Link>
         )}
         <Link
           href={`/admin/courses/${productId}/tasks/new?sceneId=${sceneId}&anchor=${blockDomId("task")}`}
-          className={BUTTON_SECONDARY}
+          className={`ml-auto ${savePillClass("compact")}`}
         >
-          + Нове завдання
+          <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
+          Нове завдання
         </Link>
       </div>
 

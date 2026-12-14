@@ -471,10 +471,14 @@ export const IMPORT_PANEL_CLASS =
 export const SECTION_LABEL_TEXT_CLASS = "shrink-0 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#B8923A]";
 export const SECTION_LABEL_LINE_CLASS = "h-[0.5px] flex-1 bg-[rgba(184,146,58,0.5)]";
 
-// Пілюлі імпорту — 4 компактні кнопки в рядку, що переноситься (flex-
-// wrap); disabled — 50% opacity, та сама вже наявна логіка/умова
-// вимкнення, лише вигляд.
-export const IMPORT_PILL_CLASS =
+// Компактна indigo-пілюля — спочатку для 4 кнопок імпорту скрипта
+// (disabled — 50% opacity, та сама вже наявна логіка/умова вимкнення,
+// лише вигляд), задача "Завдання block cards" перевикористовує ЦЕЙ
+// САМИЙ вигляд для чипів тулбару блоку "Завдання" ("Розподілити 100
+// балів"/«Блок»/«Вправи зі словника») — та сама специфікація
+// (36px/radius999/border #D7D4F0/bg #EEEDFB/text #2E2A8F bold13), тож
+// спільна назва/одна константа, не дублікат.
+export const INDIGO_CHIP_CLASS =
   "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D7D4F0] bg-[#EEEDFB] px-3 text-[13px] font-bold text-[#2E2A8F] hover:bg-[#e4e2f9] disabled:cursor-not-allowed disabled:opacity-50";
 
 // Підказка "спочатку завантажте FR субтитри" — font-heading (Nunito,
@@ -495,3 +499,90 @@ export const TOGGLE_TRACK_OFF_COLOR = "#C9C6E3";
 export const TOGGLE_LABEL_CLASS = "text-[14px] font-semibold text-[#1A1747]";
 
 export const SPEAKER_DEFAULT_LABEL_CLASS = "shrink-0 text-[13px] text-[#6B6A85]";
+
+// ============================================================================
+// Задача "Завдання block cards" — тулбар і рядки списку задач блоку
+// "Завдання" (task-drag-list.tsx "task"-рядки, тулбар у page.tsx).
+// Перевикористовує INDIGO_CHIP_CLASS (тулбар-чипи), savePillClass
+// (save-pill-style.ts, вже має "compact"-розмір — «Нове завдання»),
+// SECTION_LABEL_TEXT_CLASS/SECTION_LABEL_LINE_CLASS (підпис-лічильник)
+// — жодного дубля.
+// ============================================================================
+
+export const TASK_ROW_CARD_CLASS =
+  "task-row overflow-clip flex flex-col rounded-[16px] border border-[#E8D9A6] bg-white p-[10px_14px_10px_20px]";
+
+export const TASK_ROW_TYPE_TILE_CLASS = "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px]";
+export const TASK_ROW_TYPE_PILL_CLASS =
+  "inline-flex h-[26px] shrink-0 items-center rounded-full px-[10px] text-[12px] font-bold";
+export const TASK_ROW_TITLE_CLASS = "min-w-0 flex-1 truncate font-heading text-[15px] font-bold text-[#1C1A5E]";
+
+// Групована капсула вгору/вниз — одна рамка-контур, дві половини
+// (28x30), розділені волосяною лінією; disabled-половина — 35% opacity
+// (не весь елемент: сусідня половина лишається повноцінно клікабельною).
+export const TASK_ROW_MOVE_CAPSULE_CLASS =
+  "flex shrink-0 items-center overflow-hidden rounded-[9px] border border-[#D7D4F0] bg-[#EEEDFB]";
+export const TASK_ROW_MOVE_HALF_CLASS =
+  "flex h-[30px] w-[28px] items-center justify-center text-[#2E2A8F] hover:bg-[#e4e2f9] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent";
+export const TASK_ROW_MOVE_DIVIDER_CLASS = "h-[18px] w-px shrink-0 bg-[#D7D4F0]";
+
+const TASK_ROW_ICON_BTN_BASE = "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] border";
+export const TASK_ROW_ICON_BTN_CLASS = `${TASK_ROW_ICON_BTN_BASE} border-[#D7D4F0] bg-[#EEEDFB] text-[#2E2A8F] hover:bg-[#e4e2f9]`;
+export const TASK_ROW_DELETE_BTN_CLASS = `${TASK_ROW_ICON_BTN_BASE} border-[#F0CFC7] bg-[#FBEAE6] text-[#9A3A25] hover:bg-[#f7ddd6]`;
+export const TASK_ROW_EXPAND_BTN_CLASS =
+  "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#EEEDFB] text-[#2E2A8F] hover:bg-[#e4e2f9]";
+
+export const TASK_ROW_WARNING_ICON_COLOR = "#C98A12";
+
+// Назва/кольори (смуга зліва/тінт плитки/текст пілюлі) за ТИПОМ вправи —
+// задача дає 5 явних пар, решта типів (усі ключі TASK_TYPE_LABELS,
+// task-type-meta.ts) — короткі українські назви й кольори, що НЕ
+// повторюють ці 5 (кожен тип — своя унікальна трійка). Окремо від
+// TASK_TYPE_COLORS/TASK_TYPE_LABELS (task-type-meta.ts) — той домен:
+// Tailwind-класи за НАЗВОЮ кольору (bg-blue-100 тощо) для іншого вжитку
+// (бейдж вибору типу в конструкторі), не буквальні hex — відтворювати
+// тут ту саму мапу довелось би або дублювати літерали, або городити
+// складну Tailwind-колір-назва -> hex конвертацію, тож нова, окрема
+// мапа, явно для цього рядка-картки.
+type TaskRowTypeMeta = { label: string; stripe: string; tint: string; text: string };
+export const TASK_ROW_TYPE_META: Record<string, TaskRowTypeMeta> = {
+  multiple_choice: { label: "Вибір відповіді", stripe: "#5B5BEA", tint: "#E8E8FD", text: "#3B3BB8" },
+  reorder: { label: "Порядок", stripe: "#A855F7", tint: "#F3E8FD", text: "#7A2DB5" },
+  matching: { label: "Зіставлення", stripe: "#3AA39A", tint: "#DDF3F0", text: "#1F6F68" },
+  table_fill: { label: "Таблиця", stripe: "#E5517A", tint: "#FDE6EC", text: "#A32A4D" },
+  link: { label: "Посилання", stripe: "#4A9477", tint: "#E3F4EA", text: "#1E6B45" },
+
+  fill_blank: { label: "Пропуск", stripe: "#3B82F6", tint: "#E3EEFD", text: "#1D4FA3" },
+  letter_gaps: { label: "Літери", stripe: "#0EA5E9", tint: "#E0F4FD", text: "#0A5E82" },
+  letter_rearrangement: { label: "Анаграма", stripe: "#06B6D4", tint: "#DEF7FA", text: "#0A6B7A" },
+  word_choice: { label: "Форма слова", stripe: "#F2994A", tint: "#FDEEDD", text: "#9A4E12" },
+  word_search: { label: "Філворд", stripe: "#E3A008", tint: "#FCF0D1", text: "#7A5704" },
+  crossword: { label: "Кросворд", stripe: "#B8860B", tint: "#F5E6C8", text: "#5E4208" },
+  true_false: { label: "Vrai / Faux", stripe: "#84CC16", tint: "#EFFAD4", text: "#4D6B0A" },
+  drag_drop: { label: "Перетягніть", stripe: "#10B981", tint: "#DCFCE9", text: "#0A6B47" },
+  sort_columns: { label: "Колонки", stripe: "#22A55A", tint: "#DDF4E6", text: "#146B37" },
+  flip_cards: { label: "Картки", stripe: "#D946EF", tint: "#FBE5FC", text: "#8A1E99" },
+  callout: { label: "Примітка", stripe: "#64748B", tint: "#E7EBF0", text: "#334155" },
+  phonetics: { label: "Фонетика", stripe: "#F43F7E", tint: "#FDE3EC", text: "#9B1D49" },
+  image_match: { label: "Картинки", stripe: "#9333EA", tint: "#F0E3FC", text: "#5B1A99" },
+  checkbox_grid: { label: "Таблиця вибору", stripe: "#5469D4", tint: "#E6E9FB", text: "#2E3B8F" },
+  chronological_order: { label: "Хронологія", stripe: "#A16207", tint: "#F3E6CC", text: "#563405" },
+  game: { label: "Гра", stripe: "#6366F1", tint: "#E7E8FD", text: "#33358F" },
+  karaoke: { label: "Караоке", stripe: "#EC4899", tint: "#FCE4F0", text: "#97215E" },
+  open_answer: { label: "Відкрита відповідь", stripe: "#3B5BDB", tint: "#E5E9FC", text: "#22328A" },
+  essay_check: { label: "Есе", stripe: "#7048E8", tint: "#EAE4FC", text: "#432A99" },
+  listening: { label: "Аудіювання", stripe: "#0891B2", tint: "#D7F1F7", text: "#055166" },
+  error_correction: { label: "Виправлення помилок", stripe: "#D2691E", tint: "#F6E3D1", text: "#74380F" },
+  vocab_quiz: { label: "Вікторина", stripe: "#E08E45", tint: "#FBEBD9", text: "#7A4612" },
+  embed: { label: "Вбудований контент", stripe: "#52606D", tint: "#E3E7EA", text: "#2B3238" },
+  ai_examiner: { label: "ШІ-екзаменатор", stripe: "#6D28D9", tint: "#EAE0FC", text: "#431887" },
+};
+export const TASK_ROW_TYPE_META_UNKNOWN: TaskRowTypeMeta = {
+  label: "Інше",
+  stripe: "#8A8AA3",
+  tint: "#ECECF2",
+  text: "#4A4A63",
+};
+export function taskRowTypeMeta(type: string): TaskRowTypeMeta {
+  return TASK_ROW_TYPE_META[type] ?? TASK_ROW_TYPE_META_UNKNOWN;
+}

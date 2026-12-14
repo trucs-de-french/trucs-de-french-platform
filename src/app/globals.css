@@ -17754,6 +17754,57 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   }
 }
 
+/* Картка одного рядка списку задач блоку "Завдання" (task-drag-
+   list.tsx) — той самий принцип container query, що .vocab-card/
+   .link-card вище (container-name "task-row", власна ширина рядка).
+   Дефолт (>=640px контейнера) — одна лінія: ліва група (ручка/плитка
+   типу/пілюля типу/назва, гнучка, min-width:0 для truncate) + права
+   група дій (margin-left:auto, фіксована). <640px — права група
+   отримує flex-basis:100% (падає на власний рядок, вирівняна праворуч,
+   margin-left:0 — auto на всю ширину контейнера дав би зайвий відступ
+   зліва на власному рядку) і назва більше НЕ обрізається в один рядок
+   (line-clamp:2 замість truncate — задача, "the title may use two
+   lines"). */
+.admin-course-page .task-row {
+  container-type: inline-size;
+  container-name: task-row;
+}
+.admin-course-page .task-row-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.admin-course-page .task-row-main {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+}
+.admin-course-page .task-row-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+@container task-row (max-width: 639px) {
+  .admin-course-page .task-row-actions {
+    flex: 1 0 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+  .admin-course-page .task-row-title {
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: normal;
+    text-overflow: unset;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
 /* Кольорові пілюлі "Метадані фільму" (film-metadata-fields.tsx) — та
    сама логіка категорій, що студентська сторінка фільму (FilmAboutBlock,
    film-about-block.tsx): --c/--t/--b/--l на класі категорії, пілюля сама
