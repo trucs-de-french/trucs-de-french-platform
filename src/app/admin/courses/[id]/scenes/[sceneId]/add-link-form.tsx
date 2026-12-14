@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import type { ActionState } from "@/lib/action-state";
 import { FileUpload } from "@/components/file-upload";
-import { INPUT_BORDER } from "@/lib/input-styles";
 import { BUTTON_SECONDARY } from "@/lib/button-styles";
+import { GOLD_INPUT_CLASS } from "../../gold-field-styles";
 
 const LINK_STYLE = "self-start text-sm text-brand hover:underline disabled:opacity-50";
 
@@ -76,7 +76,7 @@ export function AddLinkForm({
           value={platform}
           onChange={(e) => setPlatform(e.target.value)}
           aria-label="Платформа"
-          className={`${INPUT_BORDER} h-10 px-2 text-sm`}
+          className={`${GOLD_INPUT_CLASS} w-fit`}
         >
           <option value="quizlet">Quizlet</option>
           <option value="wordwall">Wordwall</option>
@@ -87,15 +87,15 @@ export function AddLinkForm({
             placeholder="URL"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            className={`${INPUT_BORDER} h-10 px-2 text-sm`}
+            className={GOLD_INPUT_CLASS}
           />
-          <FileUpload key={formKey} kind="html" variant="icon" onUploaded={setUrl} />
+          <FileUpload key={formKey} kind="html" variant="icon-tinted" onUploaded={setUrl} />
         </div>
         <input
           placeholder="Мітка"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          className={`${INPUT_BORDER} h-10 px-2 text-sm`}
+          className={GOLD_INPUT_CLASS}
         />
       </div>
       <div className="flex flex-wrap items-center gap-3">

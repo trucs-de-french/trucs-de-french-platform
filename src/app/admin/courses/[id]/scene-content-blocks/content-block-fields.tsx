@@ -6,6 +6,7 @@ import { FileOrLinkField } from "@/components/file-or-link-field";
 import { FileUpload } from "@/components/file-upload";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, GOLD_INPUT_CLASS } from "../gold-field-styles";
 
 export type ContentBlockInitial = {
   title?: string | null;
@@ -21,9 +22,25 @@ export type ContentBlockInitial = {
 // (див. коментар у 0036_scene_content_blocks.sql), яким випадково збігається
 // форма полів; той самий принцип навмисної дуплікації для полів-редакторів,
 // що вже задокументований у material-article-fields.tsx.
-export function ContentBlockFields({ initialBlock }: { initialBlock?: ContentBlockInitial }) {
+//
+// goldLabels — опційний варіант "approved design" (сторінка сцени,
+// admin/courses/[id]/scenes/[sceneId]/**): той самий компонент, лише
+// золоті капітелі-лейбли/рамка інпуту замість LABEL_TEXT/INPUT_BORDER. За
+// замовчуванням false — єдиний інший викликач, scene-content-blocks/new/
+// page.tsx (створення нового блоку, ІНША сторінка, поза скоупом цієї
+// задачі), його не передає, лишається без жодної зміни вигляду.
+export function ContentBlockFields({
+  initialBlock,
+  goldLabels = false,
+}: {
+  initialBlock?: ContentBlockInitial;
+  goldLabels?: boolean;
+}) {
   const [contentType, setContentType] = useState(initialBlock?.content_type ?? "text");
   const [provider, setProvider] = useState(initialBlock?.media_provider ?? "youtube");
+  const labelCls = goldLabels ? FIELD_LABEL_CLASS : LABEL_TEXT;
+  const inputCls = goldLabels ? GOLD_INPUT_CLASS : INPUT_BORDER;
+  const uploadVariant = goldLabels ? "icon-tinted" : "icon";
   const mediaUrlRef = useRef<HTMLInputElement>(null);
   const videoFileUrlRef = useRef<HTMLInputElement>(null);
   const subsFrUrlRef = useRef<HTMLInputElement>(null);
@@ -34,22 +51,22 @@ export function ContentBlockFields({ initialBlock }: { initialBlock?: ContentBlo
   return (
     <>
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Назва блоку (для адмінки, студент не бачить)</label>
+        <label className={labelCls}>Назва блоку (для адмінки, студент не бачить)</label>
         <input
           name="title"
           defaultValue={initialBlock?.title ?? ""}
           placeholder="напр. Додаткове відео — вимова"
-          className={`${INPUT_BORDER} px-3 py-2 text-base font-medium`}
+          className={`${inputCls} px-3 py-2 text-base font-medium`}
         />
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Тип контенту</label>
+        <label className={labelCls}>Тип контенту</label>
         <select
           name="content_type"
           value={contentType}
           onChange={(e) => setContentType(e.target.value)}
-          className={`${INPUT_BORDER} w-fit px-2 py-2 text-sm`}
+          className={`${inputCls} w-fit px-2 py-2 text-sm`}
         >
           <option value="text">Текст</option>
           <option value="audio">Аудіо</option>
@@ -69,7 +86,7 @@ export function ContentBlockFields({ initialBlock }: { initialBlock?: ContentBlo
 
       {contentType === "audio" && (
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Аудіо</label>
+          <label className={labelCls}>Аудіо</label>
           <FileOrLinkField
             kind="audio"
             mode="name"
@@ -83,17 +100,17 @@ export function ContentBlockFields({ initialBlock }: { initialBlock?: ContentBlo
 
       {contentType === "embed" && (
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>URL для вбудовування (iframe src)</label>
+          <label className={labelCls}>URL для вбудовування (iframe src)</label>
           <div className="flex items-center gap-1">
             <input
               ref={mediaUrlRef}
               name="media_url"
               defaultValue={initialBlock?.media_url ?? ""}
-              className={`${INPUT_BORDER} flex-1 px-3 py-2 text-sm`}
+              className={`${inputCls} flex-1 px-3 py-2 text-sm`}
             />
             <FileUpload
               kind="html"
-              variant="icon"
+              variant={uploadVariant}
               onUploaded={(url) => {
                 if (mediaUrlRef.current) mediaUrlRef.current.value = url;
               }}
@@ -104,12 +121,12 @@ export function ContentBlockFields({ initialBlock }: { initialBlock?: ContentBlo
 
       {(contentType === "video" || contentType === "audio") && (
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Платформа</label>
+          <label className={labelCls}>Платформа</label>
           <select
             name="media_provider"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
-            className={`${INPUT_BORDER} w-fit px-2 py-2 text-sm`}
+            className={`${inputCls} w-fit px-2 py-2 text-sm`}
           >
             <option value="youtube">YouTube</option>
             <option value="gdrive">Google Drive</option>
@@ -120,12 +137,12 @@ export function ContentBlockFields({ initialBlock }: { initialBlock?: ContentBlo
 
       {contentType === "video" && provider !== "file" && (
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>URL відео</label>
+          <label className={labelCls}>URL відео</label>
           <input
             ref={mediaUrlRef}
             name="media_url"
             defaultValue={initialBlock?.media_provider !== "file" ? initialBlock?.media_url ?? "" : ""}
-            className={`${INPUT_BORDER} px-3 py-2 text-sm`}
+            className={`${inputCls} px-3 py-2 text-sm`}
           />
         </div>
       )}
@@ -140,18 +157,18 @@ export function ContentBlockFields({ initialBlock }: { initialBlock?: ContentBlo
       {contentType === "video" && provider === "file" && (
         <div className="flex flex-col gap-3 rounded-md border border-dashed border-gray-300 p-3 dark:border-neutral-700">
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>URL відео (mp4) або завантаження файлу</label>
+            <label className={labelCls}>URL відео (mp4) або завантаження файлу</label>
             <div className="flex items-center gap-1">
               <input
                 ref={videoFileUrlRef}
                 name="media_url"
                 defaultValue={initialBlock?.media_provider === "file" ? initialBlock?.media_url ?? "" : ""}
                 placeholder="https://..."
-                className={`${INPUT_BORDER} flex-1 px-3 py-2 text-sm`}
+                className={`${inputCls} flex-1 px-3 py-2 text-sm`}
               />
               <FileUpload
                 kind="media"
-                variant="icon"
+                variant={uploadVariant}
                 name="media_video_file_url"
                 onUploaded={(url) => {
                   if (videoFileUrlRef.current) videoFileUrlRef.current.value = url;
@@ -164,18 +181,18 @@ export function ContentBlockFields({ initialBlock }: { initialBlock?: ContentBlo
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Субтитри FR (.vtt)</label>
+            <label className={labelCls}>Субтитри FR (.vtt)</label>
             <div className="flex items-center gap-1">
               <input
                 ref={subsFrUrlRef}
                 name="subtitles_fr_url"
                 defaultValue={initialSubFr}
                 placeholder="https://... .vtt"
-                className={`${INPUT_BORDER} flex-1 px-3 py-2 text-sm`}
+                className={`${inputCls} flex-1 px-3 py-2 text-sm`}
               />
               <FileUpload
                 kind="subtitle"
-                variant="icon"
+                variant={uploadVariant}
                 name="subtitles_fr_file_url"
                 onUploaded={(url) => {
                   if (subsFrUrlRef.current) subsFrUrlRef.current.value = url;
@@ -185,18 +202,18 @@ export function ContentBlockFields({ initialBlock }: { initialBlock?: ContentBlo
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Субтитри UA (.vtt)</label>
+            <label className={labelCls}>Субтитри UA (.vtt)</label>
             <div className="flex items-center gap-1">
               <input
                 ref={subsUkUrlRef}
                 name="subtitles_uk_url"
                 defaultValue={initialSubUk}
                 placeholder="https://... .vtt"
-                className={`${INPUT_BORDER} flex-1 px-3 py-2 text-sm`}
+                className={`${inputCls} flex-1 px-3 py-2 text-sm`}
               />
               <FileUpload
                 kind="subtitle"
-                variant="icon"
+                variant={uploadVariant}
                 name="subtitles_uk_file_url"
                 onUploaded={(url) => {
                   if (subsUkUrlRef.current) subsUkUrlRef.current.value = url;

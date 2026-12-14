@@ -43,11 +43,53 @@ export function CoverFocusField({
   initialFocusX,
   initialFocusY,
   courseTitle,
+  urlFieldName = "cover_image_url",
+  uploadFieldName = "cover_image_file_url",
+  focusXFieldName = "cover_focus_x",
+  focusYFieldName = "cover_focus_y",
+  previewMaxWidthPx = 420,
+  showLibraryPreview = true,
+  emptyText = "Обкладинку ще не додано",
+  hintText,
+  allowRemove = false,
+  // Курс НІКОЛИ не скидав точку фокусу при зміні картинки (поведінка до
+  // цієї задачі) — новий урл/завантаження просто лишає стару точку, доки
+  // хтось явно не натисне "Центрувати". Сцена (стара SceneThumbnailField,
+  // задача "approved design" п.2 "Keep ALL behavior unchanged") явно
+  // скидала фокус на кожну зміну url/"Прибрати" — тож лише увімкнено тут.
+  resetFocusOnChange = false,
+  // Колонка — numeric(5,2) для обкладинки курсу (products.cover_focus_x/y,
+  // той самий drag-патерн нижче, точність 0.1), АЛЕ smallint для
+  // мініатюри сцени (scenes.thumbnail_focus_x/y, 0075) — ціле число 0-100,
+  // Number.isInteger перевіряється на сервері (updateSceneThumbnail,
+  // admin/scenes/actions.ts). roundTo=1 (дефолт, курс) лишає старий
+  // формат; сцена (задача "approved design", п.2: "only wire the UI", без
+  // зміни серверної дії/схеми) передає roundTo=0 — той самий drag-UI,
+  // просто округлення до цілого замість 0.1, щоб значення й надалі
+  // проходило Number.isInteger на сервері.
+  roundTo = 1,
 }: {
   initialCoverUrl: string | null;
   initialFocusX: number;
   initialFocusY: number;
-  courseTitle: string;
+  courseTitle?: string;
+  urlFieldName?: string;
+  // Курс тримає ДВА окремих поля (typed URL і щойно завантажений файл,
+  // сервер (resolveCoverImageUrl) сам обирає пріоритет) — сцена має лише
+  // ОДНЕ поле thumbnail_url (один resolve, без окремого "file" поля):
+  // uploadFieldName=null -> FileUpload пише напряму в urlFieldName (той
+  // самий onUploaded, що вже changeUrl/typed-інпут), другий hidden-інпут
+  // просто не рендериться.
+  uploadFieldName?: string | null;
+  focusXFieldName?: string;
+  focusYFieldName?: string;
+  previewMaxWidthPx?: number;
+  showLibraryPreview?: boolean;
+  emptyText?: string;
+  hintText?: string;
+  allowRemove?: boolean;
+  roundTo?: 0 | 1;
+  resetFocusOnChange?: boolean;
 }) {
   const [urlValue, setUrlValue] = useState(initialCoverUrl ?? "");
   // showUrlInput — та сама логіка за замовчуванням, що useFileOrLink
@@ -58,6 +100,36 @@ export function CoverFocusField({
   const [focus, setFocus] = useState({ x: initialFocusX, y: initialFocusY });
   const boxRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
+
+  function round(n: number): number {
+    return roundTo === 0 ? Math.round(n) : round1(n);
+  }
+
+  function resetFocusIfNeeded() {
+    if (resetFocusOnChange) setFocus({ x: 50, y: 50 });
+  }
+
+  function changeTypedUrl(nextUrl: string) {
+    setUrlValue(nextUrl);
+    resetFocusIfNeeded();
+  }
+
+  function changeUploaded(nextUrl: string) {
+    // uploadFieldName=null -> одне поле на і типований, і завантажений
+    // url (сцена): пишемо в urlValue напряму, другого hidden-інпуту нема.
+    if (uploadFieldName === null) {
+      setUrlValue(nextUrl);
+    } else {
+      setUploadedUrl(nextUrl);
+    }
+    resetFocusIfNeeded();
+  }
+
+  function removeImage() {
+    setUrlValue("");
+    setUploadedUrl("");
+    resetFocusIfNeeded();
+  }
 
   // Та сама пріоритетність, що resolveCoverImageUrl на сервері
   // (actions.ts): щойно завантажений файл перебиває текстовий URL.
@@ -70,7 +142,7 @@ export function CoverFocusField({
     const rect = box.getBoundingClientRect();
     const x = clampPercent(((e.clientX - rect.left) / rect.width) * 100);
     const y = clampPercent(((e.clientY - rect.top) / rect.height) * 100);
-    setFocus({ x: round1(x), y: round1(y) });
+    setFocus({ x: round(x), y: round(y) });
   }
 
   function handlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
@@ -99,7 +171,8 @@ export function CoverFocusField({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="relative aspect-video w-full max-w-[420px] touch-none overflow-hidden rounded-lg cursor-crosshair"
+            className="relative aspect-video w-full touch-none overflow-hidden rounded-lg cursor-crosshair"
+            style={{ maxWidth: previewMaxWidthPx }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- довільний зовнішній/R2 URL, next/image тут не підійде (той самий принцип, що ImageOrPlaceholder) */}
             <img src={previewSrc} alt="" className="block h-full w-full object-cover" />
@@ -110,12 +183,15 @@ export function CoverFocusField({
             />
           </div>
         ) : (
-          <div className="flex aspect-video w-full max-w-[420px] items-center justify-center rounded-lg border border-dashed border-[#C9A24A] bg-[#FBF9F1] px-4 text-center text-sm text-[#6B6890]">
-            Обкладинку ще не додано
+          <div
+            className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-[#C9A24A] bg-[#FBF9F1] px-4 text-center text-sm text-[#6B6890]"
+            style={{ maxWidth: previewMaxWidthPx }}
+          >
+            {emptyText}
           </div>
         )}
 
-        {hasCover && (
+        {hasCover && showLibraryPreview && (
           <div className="flex flex-col gap-1">
             <p className="text-[12px] font-bold text-[#6B6890]">Так буде в бібліотеці</p>
             <div className="w-[150px] overflow-hidden rounded-lg border border-[#E6D3A0]">
@@ -149,11 +225,11 @@ export function CoverFocusField({
         </button>
         <FileUpload
           kind="image"
-          name="cover_image_file_url"
+          name={uploadFieldName ?? undefined}
           variant="pill"
           label="Завантажити інше"
           compactStatus
-          onUploaded={(url) => setUploadedUrl(url)}
+          onUploaded={changeUploaded}
         />
         {hasCover && (
           <button type="button" onClick={() => setFocus({ x: 50, y: 50 })} className={PILL_GOLD}>
@@ -161,20 +237,39 @@ export function CoverFocusField({
             Центрувати
           </button>
         )}
+        {allowRemove && hasCover && (
+          <button
+            type="button"
+            onClick={removeImage}
+            className="text-xs text-neutral-500 hover:underline"
+          >
+            Прибрати
+          </button>
+        )}
       </div>
 
       {showUrlInput && (
         <input
-          name="cover_image_url"
+          name={urlFieldName}
           value={urlValue}
-          onChange={(e) => setUrlValue(e.target.value)}
+          onChange={(e) => changeTypedUrl(e.target.value)}
           placeholder="URL картинки"
           className={`${INPUT_BORDER} px-3 py-2`}
         />
       )}
+      {!showUrlInput && (
+        // uploadFieldName=null (сцена) — ОДНЕ поле (urlFieldName) несе і
+        // типований, і завантажений url, тож значення мусить піти у
+        // FormData навіть коли текстовий інпут приховано ("Посилання" ще
+        // не натиснуто) — звичайний текстовий інпут вище сам пише в
+        // FormData лише поки змонтований.
+        uploadFieldName === null && <input type="hidden" name={urlFieldName} value={urlValue} readOnly />
+      )}
 
-      <input type="hidden" name="cover_focus_x" value={focus.x} readOnly />
-      <input type="hidden" name="cover_focus_y" value={focus.y} readOnly />
+      {hintText && <p className="text-[12.5px] text-[#6B6890]">{hintText}</p>}
+
+      <input type="hidden" name={focusXFieldName} value={focus.x} readOnly />
+      <input type="hidden" name={focusYFieldName} value={focus.y} readOnly />
     </div>
   );
 }

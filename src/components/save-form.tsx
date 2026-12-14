@@ -71,6 +71,7 @@ export function SaveForm({
   backLink,
   previewLink,
   validateBeforeSubmit,
+  hideActionBar = false,
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   children: React.ReactNode;
@@ -117,6 +118,16 @@ export function SaveForm({
   // рендериться з серверного page.tsx, а функції неможливо передати через
   // межу Server -> Client Component.
   previewLink?: { productId: string; href: string };
+  // Задача "merge the two top cards into one" (сторінка сцени) — коли ЦЯ
+  // форма лише одна з кількох, об'єднаних під ОДНУ зовнішню кнопку
+  // (SceneBasicInfoSave: scene-title-form + scene-thumbnail-form), її
+  // власний нижній бар (кнопка/saved/error) був би другою видимою кнопкою
+  // поряд із зовнішньою — приховує САМЕ цей бар, контекст (pending/
+  // showSaved/error для useSaveFormStatus) і сам сабміт через
+  // requestSubmit()/подію "saveform:done" лишаються працювати як і раніше.
+  // За замовчуванням false — жоден інший виклик SaveForm на сайті його не
+  // передає, нуль змін для решти форм.
+  hideActionBar?: boolean;
 }) {
   const [state, setState] = useState<ActionState>(null);
   const [pending, startTransition] = useTransition();
@@ -160,10 +171,15 @@ export function SaveForm({
         setTimeout(() => setShowSaved(false), 1500);
       }
       // Подія на самій формі — зовнішнім кнопкам, що тригернули requestSubmit()
-      // (напр. глобальне "Зберегти все" на сторінці сцени), більше нема як
-      // дізнатись, коли САМЕ ця форма завершила свій запит: requestSubmit()
-      // лише синхронно диспетчерить "submit", уся async-робота тут, усередині.
-      formEl.dispatchEvent(new CustomEvent("saveform:done", { detail: { ok: result?.ok ?? false } }));
+      // (напр. глобальне "Зберегти все"/SceneBasicInfoSave на сторінці сцени),
+      // більше нема як дізнатись, коли САМЕ ця форма завершила свій запит:
+      // requestSubmit() лише синхронно диспетчерить "submit", уся async-робота
+      // тут, усередині. error у detail — щоб той самий зовнішній виклик міг
+      // показати РЕАЛЬНИЙ текст помилки (напр. SceneBasicInfoSave, коли
+      // власний action-bar форми приховано через hideActionBar).
+      formEl.dispatchEvent(
+        new CustomEvent("saveform:done", { detail: { ok: result?.ok ?? false, error: result?.error } })
+      );
     });
   }
 
@@ -176,6 +192,7 @@ export function SaveForm({
       >
         {children}
       </SaveFormStatusContext.Provider>
+      {!hideActionBar && (
       <div
         className={`mt-4 mb-6 flex items-center gap-3 ${
           sticky
@@ -224,6 +241,7 @@ export function SaveForm({
           <span className="text-sm text-red-600 dark:text-red-400">{state.error}</span>
         )}
       </div>
+      )}
     </form>
   );
 }

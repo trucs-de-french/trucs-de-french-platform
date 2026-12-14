@@ -2,8 +2,7 @@
 
 import { useRef, useState } from "react";
 import { FileUpload } from "@/components/file-upload";
-import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, GOLD_INPUT_CLASS } from "../../gold-field-styles";
 import { useVideoSubtitlesUrls } from "./video-subtitles-state";
 
 // Той самий блок "Файл / пряме посилання (mp4)", що вже в
@@ -46,22 +45,22 @@ export function SceneVideoFields({
       <div className="flex gap-4">
         {provider !== "file" && (
           <div className="flex flex-1 flex-col gap-1">
-            <label className={LABEL_TEXT}>URL відео</label>
+            <label className={FIELD_LABEL_CLASS}>URL відео</label>
             <input
               ref={mediaUrlRef}
               name="video_url"
               defaultValue={initialProvider !== "file" ? initialUrl : ""}
-              className={`${INPUT_BORDER} px-3 py-2`}
+              className={GOLD_INPUT_CLASS}
             />
           </div>
         )}
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Джерело</label>
+          <label className={FIELD_LABEL_CLASS}>Джерело</label>
           <select
             name="video_provider"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
-            className={`${INPUT_BORDER} px-3 py-2`}
+            className={`${GOLD_INPUT_CLASS} w-fit`}
           >
             <option value="youtube">YouTube</option>
             <option value="gdrive">Google Drive</option>
@@ -75,18 +74,18 @@ export function SceneVideoFields({
       {provider === "file" && (
         <div className="flex flex-col gap-3 rounded-md border border-dashed border-gray-300 p-3 dark:border-neutral-700">
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>URL відео (mp4) або завантаження файлу</label>
+            <label className={FIELD_LABEL_CLASS}>URL відео (mp4) або завантаження файлу</label>
             <div className="flex items-center gap-1">
               <input
                 ref={videoFileUrlRef}
                 name="video_url"
                 defaultValue={initialProvider === "file" ? initialUrl : ""}
                 placeholder="https://..."
-                className={`${INPUT_BORDER} flex-1 px-3 py-2 text-sm`}
+                className={`${GOLD_INPUT_CLASS} flex-1`}
               />
               <FileUpload
                 kind="media"
-                variant="icon"
+                variant="icon-tinted"
                 name="video_file_url"
                 onUploaded={(url) => {
                   if (videoFileUrlRef.current) videoFileUrlRef.current.value = url;
@@ -99,18 +98,18 @@ export function SceneVideoFields({
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Субтитри FR (.vtt)</label>
+            <label className={FIELD_LABEL_CLASS}>Субтитри FR (.vtt)</label>
             <div className="flex items-center gap-1">
               <input
                 name="subtitles_fr_url"
                 value={subFr}
                 onChange={(e) => setSubFr(e.target.value)}
                 placeholder="https://... .vtt"
-                className={`${INPUT_BORDER} flex-1 px-3 py-2 text-sm`}
+                className={`${GOLD_INPUT_CLASS} flex-1`}
               />
               <FileUpload
                 kind="subtitle"
-                variant="icon"
+                variant="icon-tinted"
                 name="subtitles_fr_file_url"
                 onUploaded={(url) => setSubFr(url)}
               />
@@ -118,18 +117,18 @@ export function SceneVideoFields({
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Субтитри UA (.vtt)</label>
+            <label className={FIELD_LABEL_CLASS}>Субтитри UA (.vtt)</label>
             <div className="flex items-center gap-1">
               <input
                 name="subtitles_uk_url"
                 value={subUk}
                 onChange={(e) => setSubUk(e.target.value)}
                 placeholder="https://... .vtt"
-                className={`${INPUT_BORDER} flex-1 px-3 py-2 text-sm`}
+                className={`${GOLD_INPUT_CLASS} flex-1`}
               />
               <FileUpload
                 kind="subtitle"
-                variant="icon"
+                variant="icon-tinted"
                 name="subtitles_uk_file_url"
                 onUploaded={(url) => setSubUk(url)}
               />

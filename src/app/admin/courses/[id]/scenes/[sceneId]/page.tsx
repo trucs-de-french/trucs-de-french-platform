@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trash2 } from "lucide-react";
+import { Trash2, Film, Plus } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -9,7 +9,16 @@ import {
   updateSceneDialogue,
   addLink,
 } from "@/app/admin/scenes/actions";
-import { SceneThumbnailField } from "./scene-thumbnail-field";
+import { CoverFocusField } from "../../cover-focus-field";
+import { SceneBasicInfoSave } from "./scene-basic-info-save";
+import { FIELD_LABEL_CLASS, GOLD_INPUT_CLASS } from "../../gold-field-styles";
+import {
+  SCENE_CARD_CLASS,
+  SCENE_CARD_TITLE_CLASS,
+  GOLD_UNDERLINE_SM_STYLE,
+  ADD_BLOCK_PLATE_CLASS,
+} from "./scene-edit-styles";
+import { PageHeader } from "@/components/cabinet/page-header";
 import {
   updateSceneContentBlock,
   updateScriptContentBlock,
@@ -39,7 +48,7 @@ import { ContentBlockFields } from "../../scene-content-blocks/content-block-fie
 import { SceneVideoFields } from "./scene-video-fields";
 import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { ADMIN_PAGE_TITLE, BREADCRUMB_LINK, LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { BREADCRUMB_LINK, HINT_TEXT } from "@/lib/typography-styles";
 import { pluralizePoints } from "@/lib/pluralize-points";
 import { formatScore } from "@/lib/exercises/format-points";
 import { pluralizeExercisesAccusative } from "@/lib/pluralize-exercises";
@@ -67,14 +76,17 @@ export default async function AdminScenePage({
   const { error, newTasks, warning } = await searchParams;
   const supabase = await createClient();
 
-  const { data: scene, error: sceneError } = await supabase
-    .from("scenes")
-    .select(
-      "id, title, short_title, thumbnail_url, thumbnail_focus_x, thumbnail_focus_y, video_url, video_provider, subtitles, dialogue"
-    )
-    .eq("id", sceneId)
-    .eq("product_id", productId)
-    .single();
+  const [{ data: scene, error: sceneError }, { data: product }] = await Promise.all([
+    supabase
+      .from("scenes")
+      .select(
+        "id, title, short_title, order_index, thumbnail_url, thumbnail_focus_x, thumbnail_focus_y, video_url, video_provider, subtitles, dialogue"
+      )
+      .eq("id", sceneId)
+      .eq("product_id", productId)
+      .single(),
+    supabase.from("products").select("title").eq("id", productId).single(),
+  ]);
 
   // notFound() — ЛИШЕ коли запису справді нема (0 рядків, без помилки).
   // Раніше error тут узагалі не читався — .single() повертає error і на
@@ -285,8 +297,8 @@ export default async function AdminScenePage({
       key="video"
       id="scene-video-form"
       action={updateSceneVideo.bind(null, sceneId)}
-      className="flex flex-col gap-4"
-      saveButtonStyle="secondary"
+      className="flex flex-col"
+      saveVariant="pill"
     >
       <SceneVideoFields
         initialUrl={scene.video_url ?? ""}
@@ -302,8 +314,8 @@ export default async function AdminScenePage({
       id="scene-script-form"
       action={updateSceneDialogue.bind(null, sceneId)}
       saveLabel="Зберегти скрипт і вокабуляр"
-      className="flex flex-col gap-2"
-      saveButtonStyle="secondary"
+      className="flex flex-col"
+      saveVariant="pill"
     >
       <DialogueEditor />
     </SaveForm>
@@ -423,8 +435,8 @@ export default async function AdminScenePage({
       editor = (
         <SaveForm
           action={updateScriptContentBlock.bind(null, productId, sceneId, block.refId)}
-          className="flex flex-col gap-2"
-          saveButtonStyle="secondary"
+          className="flex flex-col"
+          saveVariant="pill"
         >
           {/* Незалежний dialogue цього конкретного додаткового блоку — своя
               окрема ізоляція, НЕ спільна з "Вокабуляром" (той агрегує лише
@@ -451,10 +463,12 @@ export default async function AdminScenePage({
       editor = (
         <SaveForm
           action={updateSceneContentBlock.bind(null, productId, sceneId, block.refId)}
-          className="flex flex-col gap-4"
-          saveButtonStyle="secondary"
+          className="flex flex-col"
+          saveVariant="pill"
         >
-          <ContentBlockFields initialBlock={content} />
+          <div className="flex flex-col gap-4">
+            <ContentBlockFields initialBlock={content} goldLabels />
+          </div>
         </SaveForm>
       );
     }
@@ -579,11 +593,26 @@ export default async function AdminScenePage({
   }
 
   return (
-    <div>
+    <div className="admin-course-page">
       <Link href={`/admin/courses/${productId}`} className={BREADCRUMB_LINK}>
         ← До курсу
       </Link>
-      <h1 className={`mt-2 ${ADMIN_PAGE_TITLE}`}>Редагування сцени</h1>
+      {/* Задача "approved design" — h1 + золота риска: РІВНО той самий
+          PageHeader/.cabinet-page-title, що вже сторінка курсу
+          (page.tsx, <PageHeader title={product.title} />) — reuse, не
+          нова CSS. Пілюлі (тип "Сцена N" + назва курсу) — окремим рядком
+          ПІД рискою (та сама структура, що page.tsx: PageHeader без
+          titleBadge, тоді окремий mt-4 ряд пілюль нижче). */}
+      <PageHeader title="Редагування сцени" />
+      <div className="mt-4 flex flex-wrap items-center gap-[10px]">
+        <span className="inline-flex h-8 items-center gap-[7px] rounded-full bg-[linear-gradient(90deg,#E8CC7A,#D9B95E)] py-1.5 pl-[11px] pr-3.5 text-[13px] font-extrabold uppercase tracking-[0.1em] text-[#2A2160]">
+          <Film size={16} strokeWidth={2.2} aria-hidden="true" />
+          Сцена {scene.order_index + 1}
+        </span>
+        <span className="inline-flex h-8 items-center gap-2 rounded-full bg-[#EEEDFB] px-3.5 py-1.5 text-[13.5px] font-extrabold text-[#2E2A9A]">
+          {product?.title ?? ""}
+        </span>
+      </div>
 
       {error && (
         <p className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
@@ -591,54 +620,75 @@ export default async function AdminScenePage({
         </p>
       )}
 
-      <SaveForm
-        id="scene-title-form"
-        action={updateSceneTitle.bind(null, sceneId)}
-        saveLabel="Зберегти назву"
-        saveButtonStyle="secondary"
-        className="mt-4 flex flex-col gap-1 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
-      >
-        <label className={LABEL_TEXT}>Назва сцени</label>
-        <input
-          name="title"
-          defaultValue={scene.title}
-          required
-          className={`${INPUT_BORDER} px-3 py-2`}
-        />
-        <label className={`mt-3 ${LABEL_TEXT}`}>Коротка назва (для плиток, до 14 символів)</label>
-        <input
-          name="short_title"
-          defaultValue={scene.short_title ?? ""}
-          maxLength={14}
-          className={`${INPUT_BORDER} px-3 py-2`}
-        />
-        <p className={HINT_TEXT}>
-          Показується на головній у плитці «Час повторити». Якщо порожньо, буде повна назва.
-        </p>
-      </SaveForm>
+      {/* Задача "merge the two top cards into one" — "Назва сцени"/
+          "Коротка назва" і "Картинка сцени" тепер ОДНА картка "Основна
+          інформація". updateSceneTitle/updateSceneThumbnail лишаються
+          ДВОМА окремими формами/діями (жодних змін серверної логіки, та
+          сама умова з коментаря нижче — "saving one must never wipe the
+          other"), обидві hideActionBar (власний нижній бар прихований) —
+          ОДНА видима кнопка (SceneBasicInfoSave) сабмітить обидві й показує
+          спільний стан. "Зберегти все" (SceneStickyActions) тепер теж
+          покриває scene-thumbnail-form (додано туди), тож ця кнопка — не
+          єдиний спосіб зберегти картинку. */}
+      <div className={`mt-4 ${SCENE_CARD_CLASS}`}>
+        <h2 className={SCENE_CARD_TITLE_CLASS}>Основна інформація</h2>
+        <div className="mt-[9px] h-[4px] w-[44px] rounded-full" style={GOLD_UNDERLINE_SM_STYLE} />
 
-      {/* Окрема форма/дія від назви вище — updateSceneThumbnail
-          (admin/scenes/actions.ts) звертається лише до thumbnail_url,
-          збереження назви/короткої назви її не торкається, і навпаки
-          (задача, п. "saving one must never wipe the other"). */}
-      <SaveForm
-        id="scene-thumbnail-form"
-        action={updateSceneThumbnail.bind(null, sceneId)}
-        saveLabel="Зберегти картинку"
-        saveButtonStyle="secondary"
-        className="mt-4 flex flex-col gap-1 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
-      >
-        <SceneThumbnailField
-          name="thumbnail_url"
-          defaultValue={scene.thumbnail_url ?? ""}
-          focusXName="thumbnail_focus_x"
-          focusYName="thumbnail_focus_y"
-          defaultFocusX={scene.thumbnail_focus_x ?? null}
-          defaultFocusY={scene.thumbnail_focus_y ?? null}
-        />
-      </SaveForm>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <SaveForm
+            id="scene-title-form"
+            action={updateSceneTitle.bind(null, sceneId)}
+            className="flex flex-col"
+            hideActionBar
+          >
+            <label className={FIELD_LABEL_CLASS}>Назва сцени</label>
+            <input name="title" defaultValue={scene.title} required className={GOLD_INPUT_CLASS} />
+            <label className={FIELD_LABEL_CLASS}>Коротка назва (для плиток, до 14 символів)</label>
+            <input
+              name="short_title"
+              defaultValue={scene.short_title ?? ""}
+              maxLength={14}
+              className={GOLD_INPUT_CLASS}
+            />
+            <p className={HINT_TEXT}>
+              Показується на головній у плитці «Час повторити». Якщо порожньо, буде повна назва.
+            </p>
+          </SaveForm>
 
-      <div className="mt-6">
+          {/* Окрема форма/дія від назви вище — updateSceneThumbnail
+              (admin/scenes/actions.ts) звертається лише до thumbnail_url,
+              збереження назви/короткої назви її не торкається, і навпаки
+              (задача, п. "saving one must never wipe the other"). */}
+          <SaveForm
+            id="scene-thumbnail-form"
+            action={updateSceneThumbnail.bind(null, sceneId)}
+            className="flex flex-col"
+            hideActionBar
+          >
+            <label className={FIELD_LABEL_CLASS}>Картинка сцени</label>
+            <CoverFocusField
+              initialCoverUrl={scene.thumbnail_url ?? null}
+              initialFocusX={scene.thumbnail_focus_x ?? 50}
+              initialFocusY={scene.thumbnail_focus_y ?? 50}
+              urlFieldName="thumbnail_url"
+              uploadFieldName={null}
+              focusXFieldName="thumbnail_focus_x"
+              focusYFieldName="thumbnail_focus_y"
+              previewMaxWidthPx={200}
+              showLibraryPreview={false}
+              emptyText="Картинку ще не додано"
+              hintText="16:9, приблизно 640×360. Якщо порожньо, у списку сцен буде показано номер сцени."
+              allowRemove
+              roundTo={0}
+              resetFocusOnChange
+            />
+          </SaveForm>
+        </div>
+
+        <SceneBasicInfoSave />
+      </div>
+
+      <section className="mt-[30px]">
         <DialogueStateProvider initialDialogue={scene.dialogue ?? []}>
           <VideoSubtitlesProvider
             initialSubFr={scene.subtitles?.find((s: { lang: string; url: string }) => s.lang === "fr")?.url ?? ""}
@@ -652,17 +702,20 @@ export default async function AdminScenePage({
             />
           </VideoSubtitlesProvider>
         </DialogueStateProvider>
-      </div>
+      </section>
 
       {/* pb-20 — щоб останній блок і ця кнопка мали куди прокрутитись ПОВНІСТЮ
           над нижньою закріпленою панеллю дій (SceneStickyActions), а не
           опинялись під нею в момент, коли сторінка добігає кінця. */}
-      <div className="mt-2 pb-20">
+      <div className="pb-20">
         <Link
           href={`/admin/courses/${productId}/scene-content-blocks/new?sceneId=${sceneId}`}
-          className={BUTTON_SECONDARY}
+          className={ADD_BLOCK_PLATE_CLASS}
         >
-          + Додати блок
+          <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#E8CC7A]">
+            <Plus size={16} strokeWidth={3} color="#2A2160" aria-hidden="true" />
+          </span>
+          <span className="text-[16px] font-extrabold text-[#8A6A1C]">Додати блок</span>
         </Link>
       </div>
 

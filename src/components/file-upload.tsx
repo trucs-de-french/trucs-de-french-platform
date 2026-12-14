@@ -107,9 +107,14 @@ export function FileUpload({
   // задача "cover thumbnail with a focus point": іконка+підпис в одному
   // рядку, власний готовий вигляд пілюлі (bg #EEEDFB/border #C9C7F0/text
   // #2E2A9A) — поки лише для обкладинки курсу, жоден наявний викличний
-  // сайт на це не переходить. За замовчуванням "button" — усі наявні
-  // виклики лишаються без змін.
-  variant?: "button" | "icon" | "pill";
+  // сайт на це не переходить. "icon-tinted" — задача "the scene edit
+  // page, approved design" (курс-конструктор, admin/courses/[id]/scenes/
+  // [sceneId]/**): той самий icon-only розмір/роль, що "icon", лише
+  // 40px/radius 12px/indigo-тінт (bg #EEEDFB/border #C9C7F0/text #2E2A9A)
+  // замість прозорого ICON_BUTTON — опційний варіант, "icon" лишається
+  // дефолтним прозорим виглядом для решти сайту без жодної зміни. За
+  // замовчуванням "button" — усі наявні виклики лишаються без змін.
+  variant?: "button" | "icon" | "icon-tinted" | "pill";
   // Підпис для variant="pill" (замінює LABEL_BY_KIND, той лишається
   // емодзі-підписом для variant="button", незмінним).
   label?: string;
@@ -279,24 +284,28 @@ export function FileUpload({
       />
       <label
         htmlFor={inputId}
-        title={variant === "icon" ? LABEL_BY_KIND[kind] : undefined}
-        aria-label={variant === "icon" ? LABEL_BY_KIND[kind] : undefined}
+        title={variant === "icon" || variant === "icon-tinted" ? LABEL_BY_KIND[kind] : undefined}
+        aria-label={variant === "icon" || variant === "icon-tinted" ? LABEL_BY_KIND[kind] : undefined}
         className={
           variant === "icon"
             ? `${ICON_BUTTON} ${
                 status === "uploading" || status === "hashing" ? "pointer-events-none opacity-35" : "cursor-pointer"
               }`
-            : variant === "pill"
-              ? `inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C9C7F0] bg-[#EEEDFB] px-3.5 text-[13.5px] font-bold text-[#2E2A9A] ${
-                  status === "uploading" || status === "hashing" ? "pointer-events-none opacity-50" : "cursor-pointer"
+            : variant === "icon-tinted"
+              ? `flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9] ${
+                  status === "uploading" || status === "hashing" ? "pointer-events-none opacity-35" : "cursor-pointer"
                 }`
-              : `w-fit rounded-md bg-neutral-100 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 ${
-                  status === "uploading" || status === "hashing" ? "pointer-events-none opacity-50" : "cursor-pointer"
-                }`
+              : variant === "pill"
+                ? `inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C9C7F0] bg-[#EEEDFB] px-3.5 text-[13.5px] font-bold text-[#2E2A9A] ${
+                    status === "uploading" || status === "hashing" ? "pointer-events-none opacity-50" : "cursor-pointer"
+                  }`
+                : `w-fit rounded-md bg-neutral-100 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 ${
+                    status === "uploading" || status === "hashing" ? "pointer-events-none opacity-50" : "cursor-pointer"
+                  }`
         }
       >
-        {variant === "icon" ? (
-          <UploadIcon size={20} />
+        {variant === "icon" || variant === "icon-tinted" ? (
+          <UploadIcon size={variant === "icon-tinted" ? 18 : 20} />
         ) : variant === "pill" ? (
           <>
             <UploadIcon size={16} aria-hidden="true" />

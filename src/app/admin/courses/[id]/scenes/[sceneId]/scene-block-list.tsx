@@ -22,11 +22,20 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { reorderSceneBlocks } from "@/app/admin/scenes/actions";
-import { SCENE_CONTENT_BLOCK_ICON, SCENE_CONTENT_BLOCK_COLORS } from "@/lib/exercises/task-type-meta";
+import { SCENE_CONTENT_BLOCK_ICON } from "@/lib/exercises/task-type-meta";
 import { blockDomId } from "@/lib/block-dom-id";
 import { arrayMove, computeInsertIndex, resolveDropSide, type DropSide } from "@/lib/sortable-list";
-import { BUTTON_SECONDARY_SM } from "@/lib/button-styles";
 import { Z_STICKY_HEADER } from "@/lib/z-layers";
+import {
+  BLOCK_CARD_CLASS,
+  BLOCK_HEADER_CLASS,
+  BLOCK_BODY_CLASS,
+  BLOCK_COLLAPSE_BTN_CLASS,
+  BLOCK_TYPE_ACCENT,
+  BLOCK_TYPE_ACCENT_UNKNOWN,
+  TOGGLE_PILL_CLASS,
+  GOLD_UNDERLINE_SM_STYLE,
+} from "./scene-edit-styles";
 
 // refId — null для 4 фіксованих типів (video/script/link/task, рівно один
 // на сцену); для type === "content" — id самого scene_content_blocks-рядка,
@@ -124,47 +133,22 @@ function useCollapsedKeys(storageKey: string, defaultKeys: () => Set<string>) {
   return [collapsedKeys, setCollapsedKeys] as const;
 }
 
-// Колір за типом БЛОКУ сцени (video/script/link/task) — інший, паралельний
-// домен, ніж CATEGORY_COLORS у task-type-meta.ts (там кольори за
-// категорією ТИПУ ВПРАВИ, тут — за фіксованим набором із 4 блоків самої
-// сцени). Не варто ані розширювати task-type-meta.ts, ані виносити цю мапу
-// в окремий спільний файл — єдиний споживач саме цей компонент.
-//
-// border — колір верхньої лінії картки (border-t-4); iconColor — той самий
-// колір на іконці типу блоку. Картка лишається білою/нейтральною (без
-// кольорового відтінку фону) — кольорові лише лінія й іконка. iconColor без
-// dark-варіанту — той самий принцип, що iconText у TASK_TYPE_COLORS
-// (task-type-meta.ts): кольорова іконка на нейтральному фоні картки не
-// потребує окремого відтінку для темної теми.
-const BLOCK_COLORS: Record<string, { icon: LucideIcon; border: string; iconColor: string }> = {
-  video: {
-    icon: Video,
-    border: "border-t-violet-500",
-    iconColor: "text-violet-500",
-  },
-  script: {
-    icon: MessageSquare,
-    border: "border-t-teal-500",
-    iconColor: "text-teal-500",
-  },
+// Іконка за типом БЛОКУ сцени (video/script/link/task/vocab) — інший,
+// паралельний домен, ніж CATEGORY_COLORS у task-type-meta.ts (там за
+// категорією ТИПУ ВПРАВИ, тут — за фіксованим набором із 5 блоків самої
+// сцени). Колір тепер — BLOCK_TYPE_ACCENT (scene-edit-styles.ts, задача
+// "approved design", п.4 "keep the existing mapping from block type to
+// color, just recolor to these values"), не тут: цей об'єкт лишається
+// лише для іконки-глифа.
+const BLOCK_ICON: Record<string, LucideIcon> = {
+  video: Video,
+  script: MessageSquare,
   // Link2, не PlayCircle — блок веде на зовнішні тренажери (Quizlet/
   // Wordwall), той самий глиф, що вже для типу вправи "link" у
   // task-type-meta.ts.
-  link: {
-    icon: Link2,
-    border: "border-t-green-500",
-    iconColor: "text-green-500",
-  },
-  task: {
-    icon: ListChecks,
-    border: "border-t-amber-500",
-    iconColor: "text-amber-500",
-  },
-  vocab: {
-    icon: BookOpen,
-    border: "border-t-rose-500",
-    iconColor: "text-rose-500",
-  },
+  link: Link2,
+  task: ListChecks,
+  vocab: BookOpen,
 };
 
 // Той самий click+drag insert-патерн, що й у студентському SortableTileRow —
@@ -303,40 +287,36 @@ export function SceneBlockList({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {error && (
         <p className="rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
           {error}
         </p>
       )}
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={collapseAll}
-          className="text-sm text-neutral-500 hover:underline dark:text-neutral-400"
-        >
-          Згорнути всі
-        </button>
-        <button
-          type="button"
-          onClick={expandAll}
-          className="text-sm text-neutral-500 hover:underline dark:text-neutral-400"
-        >
-          Розгорнути всі
-        </button>
+      {/* Задача "approved design", п.4 — заголовок секції + золота риска
+          (та сама структура, що "Сцени" на page.tsx), пілюлі-тоглі
+          "Згорнути всі"/"Розгорнути всі" праворуч в одному ряду з ним. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[28px] font-extrabold text-[#1A1747]">Блоки сцени</h2>
+          <div className="mt-[9px] h-[5px] w-[56px] rounded-[3px]" style={GOLD_UNDERLINE_SM_STYLE} />
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={collapseAll} className={TOGGLE_PILL_CLASS}>
+            Згорнути всі
+          </button>
+          <button type="button" onClick={expandAll} className={TOGGLE_PILL_CLASS}>
+            Розгорнути всі
+          </button>
+        </div>
       </div>
       {blocks.map((block, index) => {
         const key = blockKey(block, index);
         const isContent = block.type === "content";
         const BlockIcon = isContent
           ? SCENE_CONTENT_BLOCK_ICON[block.contentType ?? ""]
-          : BLOCK_COLORS[block.type]?.icon;
-        const border = isContent
-          ? SCENE_CONTENT_BLOCK_COLORS[block.contentType ?? ""]?.border
-          : BLOCK_COLORS[block.type]?.border;
-        const iconColor = isContent
-          ? SCENE_CONTENT_BLOCK_COLORS[block.contentType ?? ""]?.iconColor
-          : BLOCK_COLORS[block.type]?.iconColor;
+          : BLOCK_ICON[block.type];
+        const accent = isContent ? BLOCK_TYPE_ACCENT_UNKNOWN : BLOCK_TYPE_ACCENT[block.type] ?? BLOCK_TYPE_ACCENT_UNKNOWN;
         return (
         <div
           key={key}
@@ -367,21 +347,24 @@ export function SceneBlockList({
               if (fromKey && dropTarget) void move(fromKey, dropTarget.key, dropTarget.side);
               setDropTarget(null);
             }}
-            className={`rounded-lg border border-t-4 bg-white p-4 shadow-sm dark:bg-neutral-800 border-gray-100 dark:border-neutral-700 ${border ?? ""}`}
+            className={BLOCK_CARD_CLASS}
+            style={{ borderLeft: `7px solid ${accent.color}` }}
           >
           {/* Липкий заголовок — top-4 узгоджено зі scroll-mt-4 вище (той
               самий 1rem-відступ, куди й так "приземляється" перехід за
               якорем/scrollIntoView), тож немає видимого "стрибка" між
               позицією після скролу й позицією прилипання. Прилипає лише в
               межах цього блоку — sticky виходить за екран разом із рештою
-              картки, щойно вона проскролюється повз. Власний bg + тінь, щоб
-              вміст блоку, який ковзає під заголовком, не проступав крізь
-              нього. Z_STICKY_HEADER (не голе z-10) — щоб не опинитись НАД
-              нижньою панеллю дій (Z_ACTION_BAR): обидва — position:sticky
-              без спільного стекінг-контексту між ними, тож порівнюються
-              напряму за z-index, не за DOM-порядком. */}
+              картки, щойно вона проскролюється повз. Власний bg, щоб вміст
+              блоку, який ковзає під заголовком, не проступав крізь нього.
+              Z_STICKY_HEADER (не голе z-10) — щоб не опинитись НАД нижньою
+              панеллю дій (Z_ACTION_BAR): обидва — position:sticky без
+              спільного стекінг-контексту між ними, тож порівнюються напряму
+              за z-index, не за DOM-порядком. */}
           <div
-            className={`sticky top-4 ${Z_STICKY_HEADER} -mx-4 -mt-4 mb-3 flex items-center gap-2 rounded-t-lg bg-white px-4 pb-3 pt-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:bg-neutral-800`}
+            className={`sticky top-4 ${Z_STICKY_HEADER} ${BLOCK_HEADER_CLASS} ${
+              selected === key ? "bg-[#FBF3D9]" : "bg-white"
+            }`}
           >
             <button
               type="button"
@@ -391,38 +374,31 @@ export function SceneBlockList({
                 setDraggingKey(key);
               }}
               onClick={() => clickHandle(key)}
-              className={`flex flex-1 cursor-grab items-center gap-2 rounded-lg border px-3 py-1.5 text-left text-sm font-semibold shadow-sm shadow-cyan-100/50 active:cursor-grabbing dark:shadow-none ${
-                selected === key
-                  ? "border-brand bg-brand/5 dark:border-brand dark:bg-neutral-800"
-                  : "border-gray-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
-              }`}
+              className="flex flex-1 cursor-grab items-center gap-3 text-left active:cursor-grabbing"
             >
-              <span className="mr-1.5 inline-flex align-text-bottom" aria-hidden>
-                <GripVertical size={14} />
+              <GripVertical size={18} className="shrink-0 text-[#B9B3D6]" aria-hidden="true" />
+              <span
+                className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px]"
+                style={{ background: accent.tint }}
+              >
+                {BlockIcon && <BlockIcon size={18} style={{ color: accent.color }} aria-hidden="true" />}
               </span>
-              {BlockIcon && (
-                <BlockIcon
-                  size={14}
-                  className={`mr-1.5 shrink-0 ${iconColor ?? "text-neutral-400 dark:text-neutral-500"}`}
-                  aria-hidden
-                />
-              )}
-              {block.label}
+              <span className="text-[19px] font-extrabold text-[#1A1747]">{block.label}</span>
             </button>
             <button
               type="button"
               onClick={() => toggleCollapsed(key)}
               aria-label={collapsedKeys.has(key) ? "Розгорнути блок" : "Згорнути блок"}
               title={collapsedKeys.has(key) ? "Розгорнути" : "Згорнути"}
-              className="shrink-0 rounded p-1.5 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
+              className={BLOCK_COLLAPSE_BTN_CLASS}
             >
               <ChevronDown
-                size={16}
+                size={18}
                 className={`transition-transform ${collapsedKeys.has(key) ? "" : "rotate-180"}`}
               />
             </button>
           </div>
-          <div className={collapsedKeys.has(key) ? "hidden" : ""}>
+          <div className={collapsedKeys.has(key) ? "hidden" : BLOCK_BODY_CLASS}>
             {contentByKey[key]}
             {/* Завжди, не лише для "помітно довгих" блоків — визначити
                 реальну відрендерену висоту тут довелось би виміром DOM
@@ -434,9 +410,9 @@ export function SceneBlockList({
             <button
               type="button"
               onClick={() => collapseAndScrollToHeader(key)}
-              className={`mt-3 inline-flex items-center gap-1.5 ${BUTTON_SECONDARY_SM}`}
+              className={`mt-3 ${TOGGLE_PILL_CLASS}`}
             >
-              <ChevronUp size={14} />
+              <ChevronUp size={14} aria-hidden="true" />
               Згорнути
             </button>
           </div>
