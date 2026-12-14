@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminSidebarProfile } from "@/lib/admin/admin-profile";
 import { getAdminSidebarCourses } from "@/lib/admin/admin-sidebar-data";
 import { CourseSidebar } from "./course-sidebar";
+import { LockDocumentScroll } from "./lock-document-scroll";
 
 // Задача "course pages use the same cabinet shell as the student platform,
 // scope ONLY /admin/courses/[id]/…" — курс-редактор (і лише він) отримує
@@ -54,6 +55,7 @@ export default async function CourseLayout({
 
   return (
     <div className="cabinet admin-shell-fixed admin-light-scope">
+      <LockDocumentScroll />
       <div className="cabinet-frame">
         <CourseSidebar
           fullName={sidebarProfile.fullName}

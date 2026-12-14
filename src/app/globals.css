@@ -16860,6 +16860,30 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   }
 }
 
+/* Задача-баг "завантаження обкладинки скролить усю сторінку" — .admin-
+   shell-fixed (position:fixed;inset:0) вище МАВ БИ сам по собі гарантувати,
+   що документ (html) ніколи не скролиться (position:fixed виймає цей
+   елемент із потоку, 0 внеску у висоту предка), незалежно від того,
+   скільки нового вмісту зявляється всередині (прев'ю обкладинки з точкою
+   фокусу, cover-focus-field.tsx, що саме й провокує цей баг — 16:9-бокс +
+   картка-прев'ю + кнопка "Центрувати" змінюють розмір .cabinet-panel
+   лише ВСЕРЕДИНІ фіксованого шару). Цей клас — безумовний страхувальний
+   запобіжник поверх того layout'а (LockDocumentScroll, courses/[id]/
+   layout.tsx, монтується лише на сторінках курс-редактора, знімається на
+   демонтажі): навіть якби сам .admin-shell-fixed з якоїсь причини (різні
+   рушії/версії dvh-підтримки, стрибок висоти в момент перерахунку) не
+   втримав документ, явний overflow:hidden на <html> унеможливлює
+   document-скрол напряму, незалежно від причини. Скоуп — ЛИШЕ цей клас
+   (додається/знімається лише цим одним компонентом): /admin/courses
+   (список, AdminShell) і /cabinet рендерять ТІ САМІ .cabinet/.cabinet-
+   frame/.cabinet-panel класи, але НІКОЛИ не монтують LockDocumentScroll,
+   тож цей клас на <html> там просто ніколи не зявляється — жодної зміни
+   для них. */
+.admin-course-scroll-lock,
+.admin-course-scroll-lock body {
+  overflow: hidden;
+}
+
 /* Профільна пілюля AdminSidebar (CabinetSidebarProfile, roleTag="ADMIN")
    — та сама пілюля, що в кабінеті, лише +8px margin-bottom понад її
    власні 12px (разом 20px до першого пункту навігації — .admin-
@@ -17879,6 +17903,11 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
      верху/праворуч/низу панелі. */
   .cabinet-frame {
     flex-direction: row;
+    /* 100vh — фолбек для браузерів без підтримки dvh (невалиде значення
+       ігнорується, лишається попередня декларація, замість height:auto,
+       що зробило б кадр content-sized і зняло б межу overflow:hidden
+       нижче); 100dvh — коли підтримується, перебиває попередній рядок. */
+    height: 100vh;
     height: 100dvh;
     overflow: hidden;
     background: linear-gradient(180deg, var(--cabinet-frame-from), var(--cabinet-frame-to));
