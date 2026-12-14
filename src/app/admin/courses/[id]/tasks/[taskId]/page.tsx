@@ -149,7 +149,7 @@ export default async function EditTaskPage({
           : null;
 
   return (
-    <div>
+    <div className="admin-course-page">
       <Link href={backHref} className={BREADCRUMB_LINK}>
         {backLabel}
       </Link>
@@ -165,7 +165,8 @@ export default async function EditTaskPage({
         className="mt-4 flex flex-col rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
         sticky
         saveVariant="pill"
-        backLink={{ href: backHref, label: backLabel }}
+        actionBarVariant="flush"
+        backLink={{ href: backHref, label: backLabel.replace(/^←\s*/, "") }}
         previewLink={studentHref ? { productId, href: studentHref } : undefined}
         validateBeforeSubmit="task-config"
       >

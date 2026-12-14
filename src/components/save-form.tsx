@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useTransition } from "react";
 import Link from "next/link";
-import { Save } from "lucide-react";
+import { ArrowLeft, Eye, Save } from "lucide-react";
 import type { ActionState } from "@/lib/action-state";
 import { useStudentPreview } from "@/lib/use-student-preview";
 import { BUTTON_PRIMARY_LG, BUTTON_SECONDARY_LG, BUTTON_PREVIEW } from "@/lib/button-styles";
@@ -72,6 +72,7 @@ export function SaveForm({
   previewLink,
   validateBeforeSubmit,
   hideActionBar = false,
+  actionBarVariant = "default",
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   children: React.ReactNode;
@@ -128,6 +129,16 @@ export function SaveForm({
   // За замовчуванням false — жоден інший виклик SaveForm на сайті його не
   // передає, нуль змін для решти форм.
   hideActionBar?: boolean;
+  // Задача "Task editor sticky bar" — "flush" замінює стандартний нижній
+  // бар (mt-4 mb-6 sticky bottom-0 ...) на той самий flush-sticky шар, що
+  // сторінка сцени (STICKY_BAR_CLASS/--admin-panel-pb-компенсація,
+  // scene-edit-styles.ts): контурні пілюлі Назад/Переглянути (замість
+  // BREADCRUMB_LINK/BUTTON_PREVIEW), текст "Зберегти" циклується
+  // pending/saved усередині самої кнопки (без окремого <span>), container
+  // query згортає Назад/Переглянути в іконки-пілюлі <640px контейнера
+  // (.task-sticky-bar, globals.css). За замовчуванням "default" — жоден
+  // інший виклик SaveForm його не передає, нуль змін для решти форм.
+  actionBarVariant?: "default" | "flush";
 }) {
   const [state, setState] = useState<ActionState>(null);
   const [pending, startTransition] = useTransition();
@@ -184,15 +195,71 @@ export function SaveForm({
   }
 
   const disabled = dirty || pending;
+  const isFlush = actionBarVariant === "flush";
 
   return (
-    <form id={id} onSubmit={handleSubmit} onChange={() => setDirty(true)} className={className}>
+    <form
+      id={id}
+      onSubmit={handleSubmit}
+      onChange={() => setDirty(true)}
+      className={className}
+      style={isFlush ? { paddingBottom: 0 } : undefined}
+    >
       <SaveFormStatusContext.Provider
         value={{ pending, showSaved, error: state?.error ?? null, saveLabel, savedLabel }}
       >
-        {children}
+        {isFlush ? <div className="pb-[94px]">{children}</div> : children}
       </SaveFormStatusContext.Provider>
-      {!hideActionBar && (
+      {!hideActionBar && (isFlush ? (
+        <>
+          {state?.error && (
+            <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
+              {state.error}
+            </p>
+          )}
+          <div className={`task-sticky-bar ${Z_ACTION_BAR}`}>
+            <button type="submit" disabled={pending} className={SAVE_PILL_CLASS}>
+              <Save size={18} strokeWidth={2.4} aria-hidden="true" />
+              {pending ? "Зберігаю..." : showSaved ? savedLabel : saveLabel}
+            </button>
+            {backLink &&
+              (disabled ? (
+                <span
+                  className="task-sticky-outline-pill"
+                  aria-disabled="true"
+                  aria-label={backLink.label}
+                  title={backLink.label}
+                >
+                  <ArrowLeft size={17} strokeWidth={2.4} aria-hidden="true" />
+                  <span className="task-sticky-pill-label">{backLink.label}</span>
+                </span>
+              ) : (
+                <Link
+                  href={backLink.href}
+                  className="task-sticky-outline-pill"
+                  aria-label={backLink.label}
+                  title={backLink.label}
+                >
+                  <ArrowLeft size={17} strokeWidth={2.4} aria-hidden="true" />
+                  <span className="task-sticky-pill-label">{backLink.label}</span>
+                </Link>
+              ))}
+            {previewLink && (
+              <button
+                type="button"
+                onClick={handlePreviewClick}
+                disabled={disabled || previewPending}
+                className="task-sticky-outline-pill"
+                aria-label="Переглянути в режимі учня"
+                title="Переглянути в режимі учня"
+              >
+                <Eye size={17} strokeWidth={2.4} aria-hidden="true" />
+                <span className="task-sticky-pill-label">Переглянути в режимі учня</span>
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
       <div
         className={`mt-4 mb-6 flex items-center gap-3 ${
           sticky
@@ -241,7 +308,7 @@ export function SaveForm({
           <span className="text-sm text-red-600 dark:text-red-400">{state.error}</span>
         )}
       </div>
-      )}
+      ))}
     </form>
   );
 }

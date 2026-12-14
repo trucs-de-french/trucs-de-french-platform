@@ -17848,6 +17848,80 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   }
 }
 
+/* Задача "Task editor sticky bar" — нижній закріплений бар сторінки
+   редагування задачі (SaveForm actionBarVariant="flush", save-form.tsx)
+   — Зберегти/Назад/Переглянути в режимі учня. Той самий flush-sticky
+   механізм, що вже .cabinet-panel-бар сцени (scene-edit-styles.ts
+   STICKY_BAR_CLASS): bottom:0 <768px (мобільний нижній перемикач
+   кабінету резервує свій простір у padding-bottom .cabinet-panel там,
+   компенсація посунула б бар у ту саму зону), bottom:calc(-1 *
+   var(--admin-panel-pb)) >=768px (токен визначено в globals.css на
+   .admin-course-scroll-lock .cabinet-panel — та сама панель, лише інше
+   значення) — щоб бар стояв впритул до справжнього низу панелі, без
+   білої смуги під ним. container query (не viewport-медіа, той самий
+   принцип, що .task-row/.add-existing-row вище) згортає Назад/
+   Переглянути в режимі учня до іконки-пілюлі <640px ШИРИНИ КОНТЕЙНЕРА
+   бару — ховає підпис (.task-sticky-pill-label), не сам бар. */
+.admin-course-page .task-sticky-bar {
+  container-type: inline-size;
+  container-name: task-sticky-bar;
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 78px;
+  padding: 0 18px;
+  border-top: 2.5px solid #d9b95e;
+  background: #ffffff;
+  box-shadow: 0 -8px 16px rgba(26, 23, 71, 0.14);
+}
+@media (min-width: 768px) {
+  .admin-course-page .task-sticky-bar {
+    bottom: calc(-1 * var(--admin-panel-pb));
+  }
+}
+.admin-course-page .task-sticky-outline-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid #3e3bb5;
+  background: #ffffff;
+  color: #2e2a8f;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.admin-course-page a.task-sticky-outline-pill:hover,
+.admin-course-page button.task-sticky-outline-pill:not(:disabled):hover {
+  background: #eeedfb;
+}
+.admin-course-page .task-sticky-outline-pill:disabled,
+.admin-course-page .task-sticky-outline-pill[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.5;
+}
+@container task-sticky-bar (max-width: 639px) {
+  .admin-course-page .task-sticky-bar {
+    height: 70px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .admin-course-page .task-sticky-outline-pill {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .admin-course-page .task-sticky-pill-label {
+    display: none;
+  }
+}
+
 /* Кольорові пілюлі "Метадані фільму" (film-metadata-fields.tsx) — та
    сама логіка категорій, що студентська сторінка фільму (FilmAboutBlock,
    film-about-block.tsx): --c/--t/--b/--l на класі категорії, пілюля сама
