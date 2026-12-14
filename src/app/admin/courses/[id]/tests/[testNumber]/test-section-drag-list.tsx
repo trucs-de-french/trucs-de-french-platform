@@ -16,6 +16,7 @@ import { pluralizePoints } from "@/lib/pluralize-points";
 import { formatScore } from "@/lib/exercises/format-points";
 import { arrayMove, computeInsertIndex, resolveDropSide, type DropSide } from "@/lib/sortable-list";
 import { validateTaskConfig } from "@/lib/exercises/task-validation";
+import { htmlToPlainText } from "@/lib/html-text";
 
 type TaskRow = { id: string; type: string; title: string; config: Record<string, unknown> | null };
 type GroupRow = { id: string; title: string | null; content_type: string; maxPoints: number };
@@ -50,15 +51,21 @@ function shadowClassFor(type: string): string {
 const PREVIEW_FIELDS = ["instructions", "question", "template", "content", "prompt"] as const;
 const PREVIEW_MAX_LENGTH = 150;
 
+// instructions/question/template/content/prompt можуть містити HTML
+// (TipTap, InstructionsRichTextField) — тут лише короткий ПЛЕЙН-текстовий
+// підпис рядка, не редактор, тож htmlToPlainText (html-text.ts), а не сирий
+// рядок: інакше в прев'ю потрапляють теги як текст (напр. `<p><strong>…`).
 function getTaskPreview(config: Record<string, unknown> | null): string | null {
   if (!config) return null;
   for (const field of PREVIEW_FIELDS) {
     const value = config[field];
-    if (typeof value === "string" && value.trim()) {
-      const trimmed = value.trim();
-      return trimmed.length > PREVIEW_MAX_LENGTH
-        ? `${trimmed.slice(0, PREVIEW_MAX_LENGTH)}…`
-        : trimmed;
+    if (typeof value === "string") {
+      const plain = htmlToPlainText(value);
+      if (plain) {
+        return plain.length > PREVIEW_MAX_LENGTH
+          ? `${plain.slice(0, PREVIEW_MAX_LENGTH)}…`
+          : plain;
+      }
     }
   }
   return null;

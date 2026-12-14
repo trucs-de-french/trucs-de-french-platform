@@ -28,7 +28,6 @@ import {
   TASK_ROW_MOVE_DIVIDER_CLASS,
   TASK_ROW_ICON_BTN_CLASS,
   TASK_ROW_DELETE_BTN_CLASS,
-  TASK_ROW_EXPAND_BTN_CLASS,
   TASK_ROW_WARNING_ICON_COLOR,
   taskRowTypeMeta,
   SECTION_LABEL_TEXT_CLASS,
@@ -44,17 +43,6 @@ type GroupRow = { id: string; title: string | null; content_type: string; maxPoi
 // перемістити його вище задач.
 type Row = ({ kind: "task" } & TaskRow) | ({ kind: "group" } & GroupRow);
 
-// Простий евристичний прев'ю без формату під кожен тип окремо (свідомо
-// узгоджений компроміс) — бере перше непорожнє з типових текстових полів.
-// Для типів, чий основний контент лежить у масивах (matching.pairs,
-// table_fill.rows тощо), прев'ю не покаже нічого змістовного, окрім хіба
-// instructions, якщо вчитель його заповнив — це прийнятне обмеження, а не
-// баг. Блоки (kind: "group") прев'ю взагалі не мають — короткий
-// badge+назва вже достатньо інформативні, без окремого summarizer-а для
-// content_text/media_url.
-const PREVIEW_FIELDS = ["instructions", "question", "template", "content", "prompt"] as const;
-const PREVIEW_MAX_LENGTH = 150;
-
 // Список проблем повноти вправи (task-validation.ts) — та сама функція,
 // що жива панель у конструкторі (task-config-fields.tsx), тут лише формує
 // підказку до іконки-попередження, нічого не блокує.
@@ -68,20 +56,6 @@ function IncompleteBadge({ type, config }: { type: string; config: Record<string
       <AlertTriangle size={14} className="shrink-0" style={{ color: TASK_ROW_WARNING_ICON_COLOR }} aria-hidden="true" />
     </span>
   );
-}
-
-function getTaskPreview(config: Record<string, unknown> | null): string | null {
-  if (!config) return null;
-  for (const field of PREVIEW_FIELDS) {
-    const value = config[field];
-    if (typeof value === "string" && value.trim()) {
-      const trimmed = value.trim();
-      return trimmed.length > PREVIEW_MAX_LENGTH
-        ? `${trimmed.slice(0, PREVIEW_MAX_LENGTH)}…`
-        : trimmed;
-    }
-  }
-  return null;
 }
 
 // Той самий click-нейтральний drag-патерн, що й у SceneBlockList: ручка
@@ -135,7 +109,6 @@ export function TaskDragList({
   // самому onDrop, не в onDragOver/onDragEnter.
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   // "Скинути мій прогрес" (actions.ts: resetMyTaskProgress) — інлайн-
   // підтвердження на одному рядку задачі за раз (resetOpenId), окремий
   // pending лише на час самого запиту, resetDoneIds — які вже скинуто в
@@ -157,15 +130,6 @@ export function TaskDragList({
     } else {
       setError(result.error ?? "Не вдалося скинути прогрес");
     }
-  }
-
-  function toggleExpanded(id: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   }
 
   async function moveByIndex(fromIndex: number, toIndex: number) {
@@ -378,8 +342,6 @@ export function TaskDragList({
             );
           }
 
-          const preview = getTaskPreview(row.config);
-          const isExpanded = expanded.has(row.id);
           const typeMeta = taskRowTypeMeta(row.type);
           const TypeIcon = TASK_TYPE_ICON[row.type];
           return (
@@ -489,25 +451,8 @@ export function TaskDragList({
                       <Trash2 size={15} />
                     </SubmitButton>
                   </form>
-                  {preview && (
-                    <button
-                      type="button"
-                      onClick={() => toggleExpanded(row.id)}
-                      aria-expanded={isExpanded}
-                      aria-label={isExpanded ? "Згорнути прев'ю" : "Розгорнути прев'ю"}
-                      title={isExpanded ? "Згорнути прев'ю" : "Розгорнути прев'ю"}
-                      className={TASK_ROW_EXPAND_BTN_CLASS}
-                    >
-                      <ChevronDown size={18} className={`transition-transform ${isExpanded ? "rotate-180" : ""}`} />
-                    </button>
-                  )}
                 </div>
               </div>
-              {isExpanded && preview && (
-                <p className="mt-2 border-t border-[#EDE6CE] pt-2 text-sm text-neutral-600">
-                  {preview}
-                </p>
-              )}
             </div>
             {dropTarget?.id === row.id && dropTarget.side === "after" && (
               <span className="absolute -bottom-[5px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />

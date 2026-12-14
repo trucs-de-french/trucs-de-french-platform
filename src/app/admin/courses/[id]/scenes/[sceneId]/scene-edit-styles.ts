@@ -529,8 +529,6 @@ export const TASK_ROW_MOVE_DIVIDER_CLASS = "h-[18px] w-px shrink-0 bg-[#D7D4F0]"
 const TASK_ROW_ICON_BTN_BASE = "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] border";
 export const TASK_ROW_ICON_BTN_CLASS = `${TASK_ROW_ICON_BTN_BASE} border-[#D7D4F0] bg-[#EEEDFB] text-[#2E2A8F] hover:bg-[#e4e2f9]`;
 export const TASK_ROW_DELETE_BTN_CLASS = `${TASK_ROW_ICON_BTN_BASE} border-[#F0CFC7] bg-[#FBEAE6] text-[#9A3A25] hover:bg-[#f7ddd6]`;
-export const TASK_ROW_EXPAND_BTN_CLASS =
-  "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#EEEDFB] text-[#2E2A8F] hover:bg-[#e4e2f9]";
 
 export const TASK_ROW_WARNING_ICON_COLOR = "#C98A12";
 
