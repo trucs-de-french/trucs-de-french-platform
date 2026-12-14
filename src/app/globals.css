@@ -17032,12 +17032,22 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
    явного width — .group-block вище розтягує її на всю ширину (align-
    items:stretch), МІНУС власний margin-right (на відміну від
    width:100%, що ламало це й спричиняло горизонтальний скрол, див.
-   коментар вище). */
+   коментар вище).
+
+   Задача-фікс "between category plates and the previous block ≤10px" —
+   .group-block і <ul> (обидва display:flex) ПОВНІСТЮ стримують margin
+   своїх дітей усередині себе (flex не дає margin "просочитись" через
+   власну межу колапсом, на відміну від звичайного block-потоку), а сам
+   .group-block не має власного margin — тож ЄДИНЕ, що визначає видимий
+   проміжок між попереднім блоком (рядком/сценовою панеллю) і НАСТУПНОЮ
+   плашкою категорії — margin-top САМЕ цього заголовка. 12px→10px.
+   margin-bottom (6px, до першого рядка курсу під плашкою) не чіпався —
+   задача дозволяє "not more than 8px" тут, 6px уже в межах. */
 .course-sidebar-tree .group-header {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 12px 14px 6px 0;
+  margin: 10px 14px 6px 0;
   padding: 9px 14px;
   border: 0;
   border-radius: 14px;
@@ -17078,18 +17088,23 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   color: #2a2160;
 }
 
-/* Рядок курсу (фільм/DELF) — 44px, біла назва, статус-крап праворуч від
-   шеврона. Шеврон лишається зліва, лише притлумлений (задача "the expand
-   chevron stays on the left as now but slightly dimmed"). margin-right:
-   14px — звичайний (не negative) інсет відносно вже розширеного
-   .course-sidebar-tree (той сам скасував 12px padding рейки собі, не
-   кожному рядку окремо); активний рядок нижче перебиває це на 0. */
+/* Рядок курсу (фільм/DELF) — 40px (задача-фікс "tighten the rail further",
+   було 44px — лише min-height, шрифт/іконки не чіпались), біла назва,
+   статус-крап праворуч від шеврона. Шеврон лишається зліва, лише
+   притлумлений (задача "the expand chevron stays on the left as now but
+   slightly dimmed"). margin-right: 14px — звичайний (не negative) інсет
+   відносно вже розширеного .course-sidebar-tree (той сам скасував 12px
+   правого padding рейки собі, не кожному рядку окремо); активний рядок
+   нижче перебиває це на 0. Жодного margin-top/-bottom тут немає — звичайні
+   рядки й так впритул (0px між ними, задача "margin between ordinary rows
+   2px → 0px": тут УЖЕ 0, жодного правила, що додавало б 2px, у файлі
+   немає — перевірено grep-ом по всьому .course-sidebar-tree). */
 .course-sidebar-tree .course-row {
   position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: 40px;
   margin-right: 14px;
   padding-left: 10px;
 }
@@ -17169,18 +17184,19 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
    14px — текст не торкається самого краю, фон/fillet-и все одно сягають
    його (padding не змінює межу боксу).
 
-   Задача-фікс "gaps around the plate are too large (~66px), reduce
-   fillets 24→16px, visible gap = fillet + 4px = 20px" — fillet
-   (::before/::after нижче) тепер 16px (замість 24px), margin-top тут —
-   РІВНО 20px (fillet 16px + 4px видимого запасу, не більше): видимий
-   проміжок між рядком вище і плашкою = fillet покриває 16 із цих 20px,
-   лишається рівно 4px голого фону. Жодної ІНШОЇ margin/padding між
-   рядками немає (звичайний .course-row вище margin-top/-bottom не
-   задає, <li> теж — margin не накопичується з кількох джерел), тож ця
-   margin-top — єдине, що визначає видимий проміжок зверху. */
+   Задача-фікс "still too loose, tighten further" — fillet (::before/
+   ::after нижче) тепер 12px (замість 16px), margin-top тут — РІВНО 12px
+   (та сама величина, що fillet, БЕЗ жодного додаткового запасу цього
+   разу — задача прямо просить "exactly 12px, the fillet height, with no
+   extra margin"): видимий проміжок між рядком вище і плашкою = РІВНО
+   висота fillet-а, 0px голого фону понад нього. Жодної ІНШОЇ margin/
+   padding між рядками немає (звичайний .course-row вище margin-top/
+   -bottom не задає, <li> теж), тож ця margin-top — єдине, що визначає
+   видимий проміжок зверху. min-height 44px (було 48px, та сама задача
+   "tighten further"). */
 .course-sidebar-tree .course-row--active {
-  margin: 20px 0 0 0;
-  min-height: 48px;
+  margin: 12px 0 0 0;
+  min-height: 44px;
   padding-right: 14px;
   border-radius: 24px 0 0 24px;
   background: var(--cabinet-panel-bg);
@@ -17194,29 +17210,29 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   content: "";
   position: absolute;
   right: 0;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   pointer-events: none;
 }
 .course-sidebar-tree .course-row--active::before {
-  top: -16px;
-  background: radial-gradient(circle at 0 0, transparent 15.5px, var(--cabinet-panel-bg) 16px);
+  top: -12px;
+  background: radial-gradient(circle at 0 0, transparent 11.5px, var(--cabinet-panel-bg) 12px);
 }
 .course-sidebar-tree .course-row--active::after {
-  bottom: -16px;
-  background: radial-gradient(circle at 0 100%, transparent 15.5px, var(--cabinet-panel-bg) 16px);
+  bottom: -12px;
+  background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--cabinet-panel-bg) 12px);
 }
 
 /* Сцени відкритого фільму — темна врізана панель (не вертикальна лінія,
    задача "remove the old vertical line"). margin-top тут — та сама
-   формула, що .course-row--active вище: fillet (16px, знизу активного
-   рядка) + 4px видимого запасу = 20px, щоб видимий проміжок між плашкою
-   й цією панеллю теж був рівно 20px (а не більший, як раніше з 26px). */
+   формула, що .course-row--active вище: РІВНО 12px (fillet знизу
+   активного рядка, без жодного додаткового запасу), щоб видимий
+   проміжок між плашкою й цією панеллю теж був рівно 12px. */
 .course-sidebar-tree .scene-panel {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 20px 14px 6px 12px;
+  margin: 12px 14px 6px 12px;
   padding: 6px;
   border-radius: 14px;
   background: rgba(14, 12, 70, 0.32);

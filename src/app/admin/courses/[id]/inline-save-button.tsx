@@ -11,11 +11,20 @@ import { useSaveFormStatus } from "@/components/save-form";
 // error/підписи читаються з SaveFormStatusContext (save-form.tsx), не
 // дублюються — той самий стан, що й головна кнопка внизу, тож
 // "Збережено"/помилка тут завжди синхронні з нею.
+//
+// Задача-фікс "bring the button closer to the cover controls" — БЕЗ
+// власного margin-top тут: картка (page.tsx, .cabinet-card flex
+// flex-col gap-3) уже дає РІВНО 12px між КОЖНОЮ парою полів (Назва→
+// Ціна→Обкладинка→ця кнопка) через свій flex-gap — власний margin-top
+// на цій обгортці лише додавався б ПОВЕРХ тих 12px (було mt-5=20px,
+// разом із gap-3 — 32px видимого проміжку, а не задані 20px), а не
+// визначав фінальний зазор сам по собі. Прибравши його, кнопка отримує
+// ТІ САМІ 12px, що й решта рядків картки — не більше.
 export function InlineSaveButton() {
   const { pending, showSaved, error, saveLabel, savedLabel } = useSaveFormStatus();
 
   return (
-    <div className="mt-5 flex items-center gap-3">
+    <div className="flex items-center gap-3">
       <button
         type="submit"
         disabled={pending}
