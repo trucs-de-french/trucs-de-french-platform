@@ -146,29 +146,63 @@ const LINE_SIDE_BTN_BASE = "flex h-9 w-9 shrink-0 items-center justify-center ro
 export const LINE_CHEVRON_BTN_CLASS = `${LINE_SIDE_BTN_BASE} border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9]`;
 export const LINE_DELETE_BTN_CLASS = `${LINE_SIDE_BTN_BASE} border-[#F0C4BC] bg-[#FCECE9] text-[#8F2A1F] hover:bg-[#f9ddd7]`;
 
-// Панель вокабуляру під реплікою — відступ зліва 28px (вирівнює її під
-// текстом репліки, не під ручкою/спікером зліва від нього).
-export const VOCAB_PANEL_CLASS = "ml-[28px] mt-[10px] rounded-[14px] border border-[#DAD8F5] bg-[#F6F5FD] p-[10px_10px_12px]";
+// Панель вокабуляру під реплікою — задача-фікс "all controls in one line"
+// (п. "Panel spacing"): відступ зліва 28px (вирівнює її під текстом
+// репліки, не під ручкою/спікером зліва від нього), mt 8px (було 10),
+// padding 8/8/10 (було 10/10/12). Крім того — сам контейнер-запит
+// (container-type/-name, .vocab-row нижче й у globals.css реагує саме на
+// ШИРИНУ цієї панелі, не всієї сторінки: панель може бути вужчою за
+// сторінку всередині картки блоку).
+export const VOCAB_PANEL_CLASS =
+  "vocab-panel ml-[28px] mt-[8px] rounded-[14px] border border-[#DAD8F5] bg-[#F6F5FD] p-[8px_8px_10px]";
 
 // Заголовок "Лексика" — gold-капітелі, РІВНО той самий стиль, що
 // FIELD_LABEL_CLASS (gold-field-styles.ts, ".field-label", 12px/800/
 // uppercase/.14em/#8A6A1C + волосяна лінія rgba(201,162,74,.6)) — реекспорт
 // тут лише для зручності імпорту разом з рештою стилів цього блоку, саме
-// визначення лишається ОДНЕ (gold-field-styles.ts).
+// визначення лишається ОДНЕ (gold-field-styles.ts). Викликач додає свій
+// власний !mt-0 !mb-[6px] поверх (задача, п. "the title margin-bottom
+// 6px") — .field-label сам по собі має margin:18px 0 7px, не той відступ,
+// що тут потрібен, і !important б'є звичайну специфічність правила.
 export { FIELD_LABEL_CLASS as VOCAB_TITLE_CLASS } from "../../gold-field-styles";
 
-export const VOCAB_INPUT_CLASS =
-  "h-[38px] rounded-[11px] border border-[#E5E2EE] bg-white px-2 text-[14px] focus:outline-none focus:border-[#C9A24A]";
+const FOCUS_RING = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4540C8]";
 
-export const TAKE_SELECTION_PILL_CLASS =
-  "inline-flex h-[34px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#C9C7F0] bg-white px-3 text-[12.5px] font-bold text-[#2E2A9A] hover:bg-[#f7f7fb] disabled:cursor-not-allowed disabled:opacity-50";
+// Задача-фікс "compact sizes": 36px (було 38), radius 10 (було 11),
+// padding 10px (було 8=px-2).
+export const VOCAB_INPUT_CLASS = `h-[36px] rounded-[10px] border border-[#E5E2EE] bg-white px-[10px] text-[14px] focus:outline-none focus:border-[#C9A24A] ${FOCUS_RING}`;
 
-// Іконки "link/image" (link і image tools у п.2) рендеряться через
+// Задача-фікс "compact sizes": height 30 (було 34), padding 0 10px
+// (було px-3=12px), font 12px (було 12.5), weight 700 (font-bold,
+// без зміни — 700 і є те саме, що вже було).
+export const TAKE_SELECTION_PILL_CLASS = `inline-flex h-[30px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#C9C7F0] bg-white px-[10px] text-[12px] font-bold text-[#2E2A9A] hover:bg-[#f7f7fb] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
+
+// Іконки "link/image" (link і image tools) рендеряться через
 // useFileOrLink({ tone: "tinted" }, file-or-link-field.tsx) — та сама
-// стилізація, уже готова там (TINTED_ICON_BTN_CLASS, той самий домен); тут
-// лишається тільки кнопка видалення цього рядка.
-export const VOCAB_DELETE_BTN_CLASS =
-  "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[12px] border border-[#F0C4BC] bg-[#FCECE9] text-[#8F2A1F] hover:bg-[#f9ddd7]";
+// стилізація, уже готова там (TINTED_ICON_BTN_CLASS, той самий домен,
+// теж звужена до 30x30/radius10 цією задачею); тут лишається тільки
+// кнопка видалення цього рядка. Задача-фікс "compact sizes": 30x30
+// (було 34x34), radius 10 (було 12), іконка 15px (було 16, керується
+// самим викликачем).
+export const VOCAB_DELETE_BTN_CLASS = `flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] border border-[#F0C4BC] bg-[#FCECE9] text-[#8F2A1F] hover:bg-[#f9ddd7] ${FOCUS_RING}`;
+
+// Назви grid-area для рядка вокабуляру (реальна сітка/container query —
+// globals.css, .admin-course-page .vocab-row/.vocab-area-*/
+// .vocab-actions-wrap, задача прямо дозволяє CSS тут, коли Tailwind-класи
+// самі по собі не покривають @container+grid-template-areas+
+// display:contents) — рядок-клас і назви областей зібрані тут одним
+// місцем, щоб не дублювати голі рядкові літерали в vocab-item-row.tsx.
+export const VOCAB_ROW_CLASS = "vocab-row";
+export const VOCAB_ACTIONS_WRAP_CLASS = "vocab-actions-wrap";
+export const VOCAB_AREA = {
+  word: "vocab-area-word",
+  arrow: "vocab-area-arrow",
+  translation: "vocab-area-translation",
+  category: "vocab-area-category",
+  example: "vocab-area-example",
+  take: "vocab-area-take",
+  icons: "vocab-area-icons",
+} as const;
 
 export const ADD_VOCAB_PILL_CLASS =
   "inline-flex h-8 items-center gap-1.5 self-start rounded-full border-[1.5px] border-dashed border-[#D9B95E] bg-[rgba(251,243,217,0.5)] py-0 pl-[10px] pr-[14px] text-[13px] font-extrabold text-[#8A6A1C]";

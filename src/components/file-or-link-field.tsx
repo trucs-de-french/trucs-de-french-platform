@@ -9,11 +9,12 @@ import { ICON_BUTTON, ICON_BUTTON_ACTIVE } from "@/lib/button-styles";
 
 // tone — опційний, за замовчуванням "default" (ICON_BUTTON, прозорий,
 // indigo лише при hover/ICON_BUTTON_ACTIVE) — усі наявні виклики лишаються
-// без змін. "tinted" — задача "approved mockup" (сторінка сцени,
-// vocab-item-row.tsx): завжди залита indigo-тінь плитка 34x34/radius12
-// (#EEEDFB/border #C9C7F0/text #2E2A9A), не лише активний стан — літеральні
-// hex тут (не імпорт зі scene-edit-styles.ts), щоб цей спільний компонент і
-// надалі не залежав від route-специфічного модуля.
+// без змін. "tinted" — задача "approved mockup"/задача-фікс "compact
+// sizes" (сторінка сцени, vocab-item-row.tsx, єдиний споживач): завжди
+// залита indigo-тінь плитка 30x30/radius10 (#EEEDFB/border #C9C7F0/text
+// #2E2A9A), не лише активний стан — літеральні hex тут (не імпорт зі
+// scene-edit-styles.ts), щоб цей спільний компонент і надалі не залежав
+// від route-специфічного модуля.
 type FileOrLinkTone = "default" | "tinted";
 
 type FileOrLinkFieldProps =
@@ -49,7 +50,7 @@ type FileOrLinkFieldProps =
     };
 
 const TINTED_ICON_BTN_CLASS =
-  "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[12px] border border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9]";
+  "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] border border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4540C8]";
 
 // Примітив: дві icon-only кнопки (Link2 — тоглить видимість поля прямого
 // URL; Paperclip/FileUpload — відкриває завантаження файлу) окремо від
@@ -71,7 +72,7 @@ export function useFileOrLink(props: FileOrLinkFieldProps): { icons: ReactNode; 
   const tone = props.tone ?? "default";
   const linkBtnClassName =
     tone === "tinted" ? TINTED_ICON_BTN_CLASS : `${ICON_BUTTON} ${hasValue ? ICON_BUTTON_ACTIVE : ""}`;
-  const uploadVariant = tone === "tinted" ? "icon-tinted" : "icon";
+  const uploadVariant = tone === "tinted" ? "icon-tinted-sm" : "icon";
 
   const icons = (
     <div className="flex items-center gap-1">
@@ -82,7 +83,7 @@ export function useFileOrLink(props: FileOrLinkFieldProps): { icons: ReactNode; 
         title={showUrl ? "Сховати посилання" : "Вставити посилання"}
         className={linkBtnClassName}
       >
-        <Link2 size={tone === "tinted" ? 18 : 20} />
+        <Link2 size={tone === "tinted" ? 15 : 20} />
       </button>
       {props.mode === "controlled" ? (
         <FileUpload kind={props.kind} variant={uploadVariant} onUploaded={props.onChange} />

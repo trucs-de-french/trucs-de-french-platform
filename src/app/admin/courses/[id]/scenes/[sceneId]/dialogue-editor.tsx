@@ -524,8 +524,13 @@ export function DialogueEditor() {
           )}
 
           <div className={VOCAB_PANEL_CLASS}>
-            <p className={VOCAB_TITLE_CLASS}>{t("admin.scriptVocabTitle")}</p>
-            <div className="mt-2 flex flex-col gap-1.5">
+            {/* !mt-0 !mb-[6px] — задача-фікс "Panel spacing: the title
+                margin-bottom 6px": .field-label сам має margin:18px 0 7px
+                (глобальний клас, спільний з карткою курсу) — !important
+                перебиває звичайну специфічність цього правила лише для
+                цього місця виклику, саме визначення лишається незмінним. */}
+            <p className={`${VOCAB_TITLE_CLASS} !mt-0 !mb-[6px]`}>{t("admin.scriptVocabTitle")}</p>
+            <div className="flex flex-col gap-1.5">
               {line.vocab.map((v, vi) => (
                 <div key={v.id ?? vi} className="flex flex-col gap-1">
                   <VocabItemRow

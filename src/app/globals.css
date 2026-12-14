@@ -17561,6 +17561,92 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   background: rgba(201, 162, 74, 0.6);
 }
 
+/* Рядок вокабуляру (vocab-item-row.tsx, панель "Лексика" під реплікою
+   скрипту) — задача-фікс "all controls of a row sit in ONE line on
+   desktop (container width about 880px and more)": container query на
+   самій панелі слова (не на .cabinet-panel — та міряє ширину ВСІЄЇ
+   сторінки кабінету, тут потрібна ширина саме цієї вузької панелі,
+   вона може бути меншою за сторінку всередині картки блоку "Скрипт").
+
+   Дефолт (вузько, контейнер нижче порогу) — звичайний flex-wrap рядок:
+   поля переносяться самі, коли не влазять (min-width нижче), а група
+   "Взяти виділене" + 3 іконки — ОКРЕМИЙ flex-елемент із flex-basis:
+   100% (DOM-порядок — останній елемент рядка, тож завжди падає на
+   власний новий рядок), усередині вирівняна праворуч, не чіпаючи
+   вирівнювання самих полів зліва (justify-content на всьому рядку
+   вирівняв би ОБИДВА рядки, не лише другий).
+
+   >=880px контейнера — один рядок, 7 позиційних колонок. Названі
+   області (grid-area), не DOM-порядок: "example"/"Взяти виділене"
+   умовно не рендеряться (без перекладу репліки) — решта колонок не
+   мають зсуватись через це. display:contents на .vocab-actions-wrap
+   "розгортає" двох її дітей (кнопку й групу іконок) напряму в
+   grid-батька, кожен ЗІ СВОЄЮ названою областю. */
+.admin-course-page .vocab-panel {
+  container-type: inline-size;
+  container-name: vocab-panel;
+}
+.admin-course-page .vocab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 6px;
+  margin-bottom: 6px;
+}
+.admin-course-page .vocab-row > .vocab-area-word,
+.admin-course-page .vocab-row > .vocab-area-translation,
+.admin-course-page .vocab-row > .vocab-area-example {
+  min-width: 100px;
+}
+.admin-course-page .vocab-actions-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 0 100%;
+  justify-content: flex-end;
+}
+@container vocab-panel (min-width: 880px) {
+  .admin-course-page .vocab-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 1.1fr) 14px minmax(110px, 1.1fr) 124px minmax(100px, 1fr) auto auto;
+    grid-template-areas: "word arrow translation category example take icons";
+    column-gap: 6px;
+    row-gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .admin-course-page .vocab-row > .vocab-area-word,
+  .admin-course-page .vocab-row > .vocab-area-translation,
+  .admin-course-page .vocab-row > .vocab-area-example {
+    min-width: 0;
+  }
+  .admin-course-page .vocab-area-word {
+    grid-area: word;
+  }
+  .admin-course-page .vocab-area-arrow {
+    grid-area: arrow;
+  }
+  .admin-course-page .vocab-area-translation {
+    grid-area: translation;
+  }
+  .admin-course-page .vocab-area-category {
+    grid-area: category;
+  }
+  .admin-course-page .vocab-area-example {
+    grid-area: example;
+  }
+  .admin-course-page .vocab-area-take {
+    grid-area: take;
+  }
+  .admin-course-page .vocab-area-icons {
+    grid-area: icons;
+  }
+  .admin-course-page .vocab-actions-wrap {
+    display: contents;
+  }
+}
+
 /* Кольорові пілюлі "Метадані фільму" (film-metadata-fields.tsx) — та
    сама логіка категорій, що студентська сторінка фільму (FilmAboutBlock,
    film-about-block.tsx): --c/--t/--b/--l на класі категорії, пілюля сама
