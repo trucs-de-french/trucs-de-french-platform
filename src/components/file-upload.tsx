@@ -247,7 +247,19 @@ export function FileUpload({
   const UploadIcon = ICON_BY_KIND[kind];
 
   return (
-    <div className="flex flex-col gap-1">
+    // relative — задача-баг "cover upload scrolls the shell root":
+    // .sr-only (нижче) — position:absolute БЕЗ top/left, тож без
+    // позиціонованого предка браузер рахує його "статичну позицію"
+    // відносно НАЙБЛИЖЧОГО positioned-предка в усьому дереві, а не тут —
+    // на courses/[id] це .admin-shell-fixed (position:fixed, єдиний
+    // такий предок аж до кореня), тож невидимий 1×1px інпут розтягував
+    // scrollable-overflow САМЕ кореня на всю (нерозгорнуту) висоту
+    // сторінки; focus() на ньому (нативна поведінка після вибору файлу)
+    // скролив цей корінь, тягнучи за собою ввесь shell. relative тут —
+    // чисто поведінкове (без offset, нуль візуальних змін для будь-якого
+    // іншого виклику FileUpload) — робить ЦЮ обгортку containing block,
+    // інпут більше не "бачить" жодного предка далі.
+    <div className="relative flex flex-col gap-1">
       {/* sr-only, не hidden — приховано лише візуально, лишається доступним
           з клавіатури/скрінрідера. <label htmlFor> відкриває системний
           діалог вибору файлу без жодного JS — стандартна HTML-поведінка,

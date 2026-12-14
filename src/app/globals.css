@@ -16884,6 +16884,64 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   overflow: hidden;
 }
 
+/* Задача-фікс-2 "той самий баг, виміряно по DOM" — html-замок вище НЕ
+   адресує справжню причину: власник виміряв window.scrollY=0 (документ
+   не скролиться), а скролиться САМ .admin-shell-fixed (fixed-корінь) —
+   його scrollHeight (3995px на вузькому вьюпорті) відповідає ПОВНІЙ,
+   нерозгорнутій висоті всієї сторінки курсу, а не висоті видимого кадру.
+   Причина: прихований <input type="file"> (file-upload.tsx, sr-only —
+   position:absolute БЕЗ top/left) не мав жодного position:relative
+   предка аж до самого .admin-shell-fixed (єдиний positioned предок у
+   всьому ланцюгу) — його containing block "перестрибував" через
+   .cabinet-frame/.cabinet-panel, тож його (невидима, 1×1px) "статична
+   позиція" рахувалась відносно ПОВНІСТЮ розгорнутого (нескрольованого)
+   потоку документа й розтягувала scrollable-overflow САМЕ .admin-shell-
+   fixed на всю висоту сторінки — focus() на цьому інпуті (нативна
+   поведінка браузера, що повертає фокус після вибору файлу) викликав
+   scrollIntoView на найближчий такий контейнер, зсуваючи корінь. Фікс
+   самого інпута — file-upload.tsx (position:relative на обгортці,
+   additive для всіх викликів). Нижче — ДОДАТКОВО те, що прямо попросила
+   задача: >=768px робить .admin-shell-fixed/.cabinet-frame жорстко
+   прив'язаними до висоти одне одного (height:100%, не 100dvh — root і
+   так має точну висоту вьюпорта через inset:0), overflow:clip (не
+   hidden) — clip не можна проскролити програмно (focus/scrollIntoView),
+   на відміну від hidden, тож навіть залишковий фантомний overflow більше
+   нічого не зсуне. Скоуп — ЛИШЕ .admin-course-scroll-lock (той самий
+   клас, що вище, монтує лише LockDocumentScroll на сторінках курс-
+   редактора): /admin/courses (список) і /cabinet мають ТІ САМІ .admin-
+   shell-fixed/.cabinet-frame/.cabinet-panel класи, але без цього класу
+   на <html> жодне з правил нижче на них не спрацює. */
+@media (min-width: 768px) {
+  .admin-course-scroll-lock .admin-shell-fixed {
+    overflow: clip;
+  }
+  .admin-course-scroll-lock .cabinet-frame {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .admin-course-scroll-lock .cabinet-panel {
+    min-height: 0;
+  }
+}
+
+/* <768px: корінь (.admin-shell-fixed) і далі сам скролиться (навмисно,
+   .cabinet-frame там лише min-height:100vh, без жорсткого кліпу) — але
+   .cabinet (базовий клас, той самий, що й /cabinet) лишає --cabinet-
+   page-bg прозорим у світлій темі, тож голий скрол корення показував би
+   плоский лавандовий фон сторінки (:root --background) у проміжку, поки
+   фантомний overflow з фіксу вище не прибраний повністю на всіх уже
+   відкритих вкладках/кешованих збірках. Той самий градієнт, що малює
+   .cabinet-frame (--cabinet-frame-from/-to) — просто на САМОМУ корені,
+   під усім вмістом, щоб під час будь-якого скролу корення (чи лишку
+   overflow) завжди було видно indigo, а не лаванду/білий. */
+@media (max-width: 767px) {
+  .admin-course-scroll-lock .admin-shell-fixed {
+    background: linear-gradient(180deg, var(--cabinet-frame-from), var(--cabinet-frame-to));
+  }
+}
+
 /* Профільна пілюля AdminSidebar (CabinetSidebarProfile, roleTag="ADMIN")
    — та сама пілюля, що в кабінеті, лише +8px margin-bottom понад її
    власні 12px (разом 20px до першого пункту навігації — .admin-
