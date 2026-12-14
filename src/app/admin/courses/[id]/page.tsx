@@ -9,7 +9,6 @@ import {
   CloudUpload,
   Film,
   GraduationCap,
-  Save,
   type LucideIcon,
 } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -29,7 +28,6 @@ import { SaveForm } from "@/components/save-form";
 import { SubmitButton } from "@/components/submit-button";
 import { CoverFocusField } from "./cover-focus-field";
 import { InlineSaveButton } from "./inline-save-button";
-import { SAVE_PILL_CLASS_LG, SAVE_PILL_GRADIENT, SAVE_PILL_SHADOW_LG } from "./save-pill-style";
 import { ConfirmForm } from "@/components/confirm-form";
 import { GoToTestForm } from "./go-to-test-form";
 import { SceneDragList } from "./scene-drag-list";
@@ -272,7 +270,19 @@ export default async function AdminCoursePage({
         </p>
       )}
 
-      <SaveForm action={updateProduct.bind(null, product.id)} className="mt-4 flex flex-col gap-3">
+      {/* Задача-фікс "unify the three different save buttons" — <form>
+          (саме SaveForm.className, не внутрішній wrapper) лишається
+          flex flex-col, АЛЕ БЕЗ gap тут: з gap-3 на самому <form>
+          внутрішній action-bar SaveForm (mt-4 mb-6, save-form.tsx) теж
+          потрапляв у цей gap як другий flex-дочірній елемент — 12px
+          (gap) + 16px (його власний mt-4) = 28px над кнопкою замість
+          16px. gap-3 переїхав на НОВИЙ внутрішній wrapper нижче (картка/
+          LevelUiLangFields/FilmMetadataFields) — form і далі flex (блокує
+          collapse-through для mb-6 action-bar, як і раніше), просто без
+          ВЛАСНОГО gap, тож дочірніх елементів (wrapper, action-bar) рівно
+          2, і дистанція між ними — ЛИШЕ mt-4 action-bar-а, 16px. */}
+      <SaveForm action={updateProduct.bind(null, product.id)} className="mt-4 flex flex-col" saveVariant="pill">
+        <div className="flex flex-col gap-3">
         {/* Задача "merge cards" — "Ціна та обкладинка" злита в "Основна
             інформація" (обидві й так були в ОДНІЙ SaveForm/updateProduct —
             один save-хендлер, без окремого dirty-стану/кнопки, тож злиття
@@ -358,6 +368,7 @@ export default async function AdminCoursePage({
             initialSynopsisEn={product.synopsis_en ?? null}
           />
         )}
+        </div>
       </SaveForm>
 
       {/* Фон сцен курсу — лише для фільмів (сцени, і отже студентська
@@ -365,14 +376,24 @@ export default async function AdminCoursePage({
           DELF-курси показують задачі тестів, не сцени). Окрема SaveForm
           від основної вище (actions.ts, updateProductBackground) — та сама
           причина поділу, що вже для title/video/dialogue сцени: власна
-          валідація й збереження, незалежні одна від одної. */}
+          валідація й збереження, незалежні одна від одної.
+
+          Задача-фікс "unify the three different save buttons" — БЕЗ
+          gap/margin-top на самому <form> тут (було "mt-3 flex flex-col
+          gap-3" — gap-3 додавав 12px над кнопкою ПОВЕРХ її власного mt-4,
+          mt-3 додавав ще 12px над попередньою формою ПОВЕРХ її власного
+          contained mb-6=24px, разом 24+12=36px замість 24): лишається
+          лише "flex flex-col" (блокує collapse-through для mb-6
+          попереднього/цього action-bar, як і раніше), один-єдиний
+          дочірній елемент (картка) + action-bar SaveForm — рівно mt-4=
+          16px між ними; margin-top форми відносно попередньої (0, не
+          задано) + попередньої contained mb-6=24px = 24px total, як
+          просить задача. */}
       {isFilm && (
         <SaveForm
           action={updateProductBackground.bind(null, product.id)}
-          className="mt-3 flex flex-col gap-3"
-          saveButtonClassName={SAVE_PILL_CLASS_LG}
-          saveButtonInlineStyle={{ background: SAVE_PILL_GRADIENT, boxShadow: SAVE_PILL_SHADOW_LG }}
-          saveIcon={<Save size={20} strokeWidth={2.4} aria-hidden="true" />}
+          className="flex flex-col"
+          saveVariant="pill"
         >
           <div className="cabinet-card flex flex-col gap-3 p-5">
             <CardTitle>Фон сцен курсу</CardTitle>

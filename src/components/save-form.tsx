@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useTransition } from "react";
 import Link from "next/link";
+import { Save } from "lucide-react";
 import type { ActionState } from "@/lib/action-state";
 import { useStudentPreview } from "@/lib/use-student-preview";
 import { BUTTON_PRIMARY_LG, BUTTON_SECONDARY_LG, BUTTON_PREVIEW } from "@/lib/button-styles";
@@ -10,6 +11,16 @@ import { Z_ACTION_BAR } from "@/lib/z-layers";
 import { confirmMessageForTaskConfig } from "@/lib/exercises/task-validation";
 import { buildTaskConfig } from "@/lib/exercises/task-config-builder";
 import { matchingLimitsBlockMessage } from "@/lib/exercises/matching-limits";
+// Задача "unify the three different save buttons" (курс-конструктор,
+// admin/courses/[id]/**) — ЄДИНЕ джерело стилю для saveVariant="pill"
+// нижче, той самий клас, що inline-save-button.tsx імпортує напряму.
+// Шлях під конкретний route-сегмент (не під /lib) — так попросила задача
+// ("use the single shared style source that already exists... so there
+// is exactly one definition"), а не переносити його. saveVariant="pill"
+// — ОПЦІЙНЕ значення (за замовчуванням "button", як і раніше) — жоден
+// інший виклик SaveForm поза /admin/courses/[id]/** його не передає, тож
+// цей імпорт лише ДОДАЄ вибір, не чіпає вигляд жодної іншої сторінки.
+import { SAVE_PILL_CLASS } from "@/app/admin/courses/[id]/save-pill-style";
 
 // Задача "save button inside the card" (курс-редактор) — дозволяє
 // ДОДАТКОВІЙ кнопці десь усередині children (напр. InlineSaveButton,
@@ -55,9 +66,6 @@ export function SaveForm({
   saveLabel = "Зберегти",
   saveVariant = "button",
   saveButtonStyle = "primary",
-  saveButtonClassName,
-  saveButtonInlineStyle,
-  saveIcon,
   savedLabel = "Збережено ✓",
   sticky = false,
   backLink,
@@ -83,22 +91,18 @@ export function SaveForm({
   saveLabel?: string;
   // "link" — для швидких компактних форм (напр. додавання посилання сцени),
   // де важка залита кнопка виглядає непропорційно поруч із рядком полів.
-  saveVariant?: "button" | "link";
+  // "pill" — задача "unify the three different save buttons" (курс-
+  // конструктор, admin/courses/[id]/**): ЄДИНИЙ indigo-градієнт-пілюля-
+  // стиль (SAVE_PILL_CLASS, save-pill-style.ts) + іконка Save зліва,
+  // замість BUTTON_PRIMARY_LG/BUTTON_SECONDARY_LG нижче. Жоден виклик
+  // SaveForm поза тим route не передає "pill" — для решти сайту
+  // saveVariant і далі лише "button"|"link", нуль змін.
+  saveVariant?: "button" | "link" | "pill";
   // "secondary" — коли ЦЯ кнопка вже не головна дія на сторінці (напр.
   // окремі "Зберегти" в блоках сцени, тепер другорядні поряд із закріпленою
-  // "Зберегти все"). Стосується лише saveVariant === "button" — "link" і так
-  // не залитий.
+  // "Зберегти все"). Стосується лише saveVariant === "button" — "link"/
+  // "pill" і так не залиті цим перемикачем.
   saveButtonStyle?: "primary" | "secondary";
-  // Задача "course constructor bottom save pill" — повна заміна класу/
-  // inline-style ГОЛОВНОЇ submit-кнопки й опційна іконка зліва, лише для
-  // ОДНОГО конкретного виклику (courses/[id]/page.tsx, "Фон сцен курсу"),
-  // без зміни BUTTON_PRIMARY_LG/BUTTON_SECONDARY_LG глобально (ті й далі
-  // обслуговують усі інші виклики SaveForm на сайті незмінно). За
-  // замовчуванням undefined — саме ТІ САМІ saveButtonStyle/BUTTON_*_LG
-  // класи, що й завжди, нуль змін для будь-якого іншого виклику.
-  saveButtonClassName?: string;
-  saveButtonInlineStyle?: React.CSSProperties;
-  saveIcon?: React.ReactNode;
   savedLabel?: string;
   // За замовчуванням false — вмикати лише для довгих форм (напр. редагування
   // завдання), де інакше довелось би прокручувати аж донизу заради кнопки.
@@ -183,15 +187,14 @@ export function SaveForm({
           type="submit"
           disabled={pending}
           className={
-            saveButtonClassName
-              ? saveButtonClassName
+            saveVariant === "pill"
+              ? SAVE_PILL_CLASS
               : saveVariant === "link"
                 ? "self-start text-sm text-brand hover:underline disabled:opacity-50"
                 : `self-start ${saveButtonStyle === "secondary" ? BUTTON_SECONDARY_LG : BUTTON_PRIMARY_LG}`
           }
-          style={saveButtonInlineStyle}
         >
-          {saveIcon}
+          {saveVariant === "pill" && <Save size={18} strokeWidth={2.4} aria-hidden="true" />}
           {pending ? "Зберігаю..." : saveLabel}
         </button>
         {backLink &&

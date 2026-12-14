@@ -157,10 +157,17 @@ export default async function EditTaskGroupPage({
         )}
       </div>
 
+      {/* Задача-фікс "unify the three different save buttons" — без
+          gap-4 на самому <form> (той самий принцип, що page.tsx/
+          materials/[materialId]/page.tsx): лише один дочірній елемент
+          (TaskGroupFields) + action-bar SaveForm — gap-4 тут лише додавав
+          16px ПОВЕРХ власного mt-4 action-bar-а, нічого не розділяючи
+          (єдиний "реальний" дочірній елемент і так один). */}
       <SaveForm
         action={updateTaskGroup.bind(null, productId, group.id)}
-        className="mt-4 flex flex-col gap-4 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
+        className="mt-4 flex flex-col rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
         sticky
+        saveVariant="pill"
         backLink={{ href: backHref, label: backLabel }}
         previewLink={studentHref ? { productId, href: studentHref } : undefined}
       >

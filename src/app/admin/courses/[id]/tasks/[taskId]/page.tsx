@@ -155,10 +155,16 @@ export default async function EditTaskPage({
       </Link>
       <h1 className={`mt-2 ${ADMIN_PAGE_TITLE}`}>Редагування завдання</h1>
 
+      {/* Задача-фікс "unify the three different save buttons" — без
+          gap-4 на самому <form> (той самий принцип, що інші SaveForm у
+          цьому під-дереві): єдиний дочірній елемент (TaskConfigFields)
+          + action-bar SaveForm, gap-4 лише додавав зайве поверх mt-4
+          action-bar-а. */}
       <SaveForm
         action={updateTask.bind(null, productId, task.id)}
-        className="mt-4 flex flex-col gap-4 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
+        className="mt-4 flex flex-col rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
         sticky
+        saveVariant="pill"
         backLink={{ href: backHref, label: backLabel }}
         previewLink={studentHref ? { productId, href: studentHref } : undefined}
         validateBeforeSubmit="task-config"

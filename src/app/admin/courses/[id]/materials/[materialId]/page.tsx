@@ -99,11 +99,18 @@ export default async function EditMaterialPage({
       </Link>
       <h1 className={`mt-2 ${ADMIN_PAGE_TITLE}`}>Редагування матеріалу</h1>
 
+      {/* Задача-фікс "unify the three different save buttons" — gap-4
+          переїхав на внутрішній wrapper, сам <form> лишається flex
+          flex-col БЕЗ власного gap (той самий принцип, що page.tsx):
+          action-bar SaveForm (mt-4 mb-6) інакше теж потрапляв у цей gap
+          як другий flex-дочірній елемент поверх власного mt-4. */}
       <SaveForm
         action={updateMaterial.bind(null, material.id)}
-        className="mt-4 flex flex-col gap-4 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
+        className="mt-4 flex flex-col rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
         sticky
+        saveVariant="pill"
       >
+        <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <label className={LABEL_TEXT}>Назва</label>
           <input
@@ -140,6 +147,7 @@ export default async function EditMaterialPage({
         </div>
 
         <MaterialArticleFields initialContent={material.content} initialStyle={material.style} />
+        </div>
       </SaveForm>
 
       {material.category === "general_tip" && (

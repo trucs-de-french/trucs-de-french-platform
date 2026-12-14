@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Save } from "lucide-react";
 import { useStudentPreview } from "@/lib/use-student-preview";
-import { BUTTON_PRIMARY_LG, BUTTON_PREVIEW } from "@/lib/button-styles";
+import { BUTTON_PREVIEW } from "@/lib/button-styles";
 import { Z_ACTION_BAR } from "@/lib/z-layers";
+// Задача "unify the three different save buttons" — та сама пілюля,
+// що SaveForm saveVariant="pill" (page.tsx), замінює BUTTON_PRIMARY_LG
+// (старий "плаский прямокутник") для ГОЛОВНОЇ дії цієї сторінки.
+import { SAVE_PILL_CLASS } from "../../save-pill-style";
 
 // Форми Назва/Відео/Скрипт мають реальний "чернетковий" стан (текстові
 // поля, що можна редагувати й забути зберегти) — саме їх охоплює "Зберегти
@@ -66,12 +71,8 @@ export function SceneStickyActions({
     <div
       className={`sticky bottom-0 ${Z_ACTION_BAR} -mx-6 mt-6 flex items-center gap-3 border-t border-gray-200 bg-white px-6 py-3 shadow-[0_-1px_3px_rgba(0,0,0,0.1)] dark:border-neutral-800 dark:bg-neutral-950`}
     >
-      <button
-        type="button"
-        onClick={handleSaveAll}
-        disabled={saving}
-        className={`transition-colors ${BUTTON_PRIMARY_LG}`}
-      >
+      <button type="button" onClick={handleSaveAll} disabled={saving} className={SAVE_PILL_CLASS}>
+        <Save size={18} strokeWidth={2.4} aria-hidden="true" />
         {saving ? "Зберігаю..." : showSaved ? "Збережено ✓" : "Зберегти все"}
       </button>
       <button
