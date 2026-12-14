@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { createContext, useContext, useState, useTransition } from "react";
 import Link from "next/link";
 import type { ActionState } from "@/lib/action-state";
 import { useStudentPreview } from "@/lib/use-student-preview";
@@ -10,6 +10,34 @@ import { Z_ACTION_BAR } from "@/lib/z-layers";
 import { confirmMessageForTaskConfig } from "@/lib/exercises/task-validation";
 import { buildTaskConfig } from "@/lib/exercises/task-config-builder";
 import { matchingLimitsBlockMessage } from "@/lib/exercises/matching-limits";
+
+// Задача "save button inside the card" (курс-редактор) — дозволяє
+// ДОДАТКОВІЙ кнопці десь усередині children (напр. InlineSaveButton,
+// admin/courses/[id]/**) читати pending/showSaved/error/підписи ТІЄЇ Ж
+// форми, не дублюючи стан: ця кнопка — звичайний type=submit усередині
+// того самого <form> (нижче), сабміт і так іде через той самий
+// onSubmit/handleSubmit — контекст лише для СИНХРОННОГО відображення
+// (задизейблити під час сабміту, показати те саме "Збережено"/помилку).
+// Дефолт (поза Provider) — нейтральний: будь-який майбутній виклик
+// useSaveFormStatus() поза SaveForm просто бачить "нічого не відбувається",
+// а не падає.
+type SaveFormStatus = {
+  pending: boolean;
+  showSaved: boolean;
+  error: string | null;
+  saveLabel: string;
+  savedLabel: string;
+};
+const SaveFormStatusContext = createContext<SaveFormStatus>({
+  pending: false,
+  showSaved: false,
+  error: null,
+  saveLabel: "Зберегти",
+  savedLabel: "Збережено ✓",
+});
+export function useSaveFormStatus(): SaveFormStatus {
+  return useContext(SaveFormStatusContext);
+}
 
 // Навмисно onSubmit + прямий виклик дії, а НЕ <form action={formAction}>
 // (useActionState) — React 19 скидає ВСІ поля форми нативним form.reset()
@@ -126,7 +154,11 @@ export function SaveForm({
 
   return (
     <form id={id} onSubmit={handleSubmit} onChange={() => setDirty(true)} className={className}>
-      {children}
+      <SaveFormStatusContext.Provider
+        value={{ pending, showSaved, error: state?.error ?? null, saveLabel, savedLabel }}
+      >
+        {children}
+      </SaveFormStatusContext.Provider>
       <div
         className={`mt-4 mb-6 flex items-center gap-3 ${
           sticky

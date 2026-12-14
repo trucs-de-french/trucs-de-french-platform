@@ -28,6 +28,7 @@ import { deleteMaterial } from "@/app/admin/materials/actions";
 import { SaveForm } from "@/components/save-form";
 import { SubmitButton } from "@/components/submit-button";
 import { CoverFocusField } from "./cover-focus-field";
+import { InlineSaveButton } from "./inline-save-button";
 import { ConfirmForm } from "@/components/confirm-form";
 import { GoToTestForm } from "./go-to-test-form";
 import { SceneDragList } from "./scene-drag-list";
@@ -329,6 +330,7 @@ export default async function AdminCoursePage({
               courseTitle={product.title}
             />
           </div>
+          <InlineSaveButton />
         </div>
 
         <LevelUiLangFields
