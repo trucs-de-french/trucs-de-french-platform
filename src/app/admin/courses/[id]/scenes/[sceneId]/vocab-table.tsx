@@ -26,17 +26,15 @@ export function VocabTable() {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       {rows.map(({ line, lineIndex, vocabIndex, v }) => (
-        <div
+        <VocabItemRow
           key={v.id ?? `${lineIndex}-${vocabIndex}`}
-          className="flex flex-col gap-1 rounded-md border border-gray-100 p-2 dark:border-neutral-700"
-        >
-          <p className={`${HINT_TEXT} truncate`}>
-            {line.speaker || "—"}: {line.text}
-          </p>
-          <VocabItemRow lineIndex={lineIndex} vocabIndex={vocabIndex} />
-        </div>
+          lineIndex={lineIndex}
+          vocabIndex={vocabIndex}
+          variant="card"
+          sourceLine={`${line.speaker || "—"}: ${line.text}`}
+        />
       ))}
     </div>
   );

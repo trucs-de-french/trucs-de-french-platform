@@ -17670,6 +17670,48 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   }
 }
 
+/* Картка слова лексики "variant A" (vocab-item-row.tsx, variant="card" —
+   ЛИШЕ блок "Вокабуляр", vocab-table.tsx) — container query (не viewport-
+   медіа-запит, задача прямо просить саме це): контейнер-запит на самій
+   картці (.vocab-card, container-name "vocab-card"), не на всій панелі
+   чи сторінці — ширина ОДНІЄЇ картки вирішує, чи влазить рядок 1 цілком.
+   Дефолт (>=720px контейнера) — рядок 1 одним рядком: fields-група
+   (FR/стрілка/UA) зліва, actions-група (пілюля категорії + 3 іконки)
+   праворуч, обидві звичайні flex-елементи одного flex-wrap рядка.
+   <720px — actions-група отримує flex-basis:100% (той самий прийом, що
+   .vocab-actions-wrap вище) — вона єдина, не fields-група, тож падає на
+   власний другий рядок, вирівняна праворуч усередині себе, не чіпаючи
+   fields-групу зліва на першому рядку. */
+.admin-course-page .vocab-card {
+  container-type: inline-size;
+  container-name: vocab-card;
+}
+.admin-course-page .vocab-card-row1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.admin-course-page .vocab-card-row1-fields {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+}
+.admin-course-page .vocab-card-row1-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+@container vocab-card (max-width: 719px) {
+  .admin-course-page .vocab-card-row1-actions {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+}
+
 /* Кольорові пілюлі "Метадані фільму" (film-metadata-fields.tsx) — та
    сама логіка категорій, що студентська сторінка фільму (FilmAboutBlock,
    film-about-block.tsx): --c/--t/--b/--l на класі категорії, пілюля сама

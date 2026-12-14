@@ -333,3 +333,63 @@ export const CATEGORY_PILL_UNKNOWN: CategoryPillStyle = CATEGORY_PILL_INDIGO;
 export function categoryPillStyle(value: string): CategoryPillStyle {
   return CATEGORY_PILL_STYLE[value] ?? CATEGORY_PILL_UNKNOWN;
 }
+
+// ============================================================================
+// Задача "variant A" — картка одного слова лексики, ЛИШЕ у блоці
+// "Вокабуляр" (VocabTable, через VocabItemRow variant="card"); компактний
+// однорядковий вигляд Script-блоку (variant="compact", дефолт) лишається
+// повністю без змін — той самий VOCAB_ROW_CLASS/VOCAB_INPUT_CLASS/
+// VOCAB_AREA/TAKE_SELECTION_PILL_CLASS/VOCAB_DELETE_BTN_CLASS вище.
+// ============================================================================
+
+// container-type: inline-size — ім'я контейнера "vocab-card" (globals.css,
+// .admin-course-page .vocab-card-row1-actions нижче реагує саме на ЦЕЙ
+// контейнер, не на всю сторінку/панель "Лексика") — задача явно просить
+// container query, не viewport-медіа-запит, бо ширина самої картки
+// слова, а не сторінки, визначає, чи влазить рядок 1 цілком.
+export const VOCAB_CARD_CLASS = "vocab-card overflow-clip rounded-[16px] border border-[#E8D9A6] bg-white p-[12px_14px_12px_18px]";
+
+// Задача: "inputs height 38px, radius 12px, hairline border #DDD9EE..."
+// — border-width лишається 1px (той самий --border-hairline:1px
+// токен, що вже в globals.css, немає retina-переозначення 0.5px, тож
+// немає сенсу тягнути var() заради того самого числа).
+export const VOCAB_CARD_INPUT_CLASS =
+  "h-[38px] min-w-0 rounded-[12px] border border-[#DDD9EE] bg-white px-[10px] text-[14px] focus:outline-none focus:border-[#C9A24A]";
+
+// Пілюля категорії картки — 30px (компактний рядок Script — 28px,
+// VOCAB_AREA.category вище, лишається незмінним).
+export const VOCAB_CARD_CATEGORY_CLASS =
+  "h-[30px] w-[124px] shrink-0 overflow-hidden text-ellipsis whitespace-nowrap rounded-full border px-2 text-center text-[12px] font-extrabold focus:outline-none";
+
+const VOCAB_CARD_TAG_BASE =
+  "inline-flex shrink-0 items-center rounded-[6px] px-[6px] py-[2px] text-[10px] font-extrabold uppercase tracking-[0.08em]";
+// "ПРИКЛАД" — gold-капітелі tag перед полем "Форма(и) в перекладі"
+// (VOCAB_AREA.example у компактному рядку; та сама назва поля, той самий
+// value/onChange, лише завжди видиме в картці — задача, рядок 2 без
+// умови "only if", на відміну від рядка 3).
+export const VOCAB_CARD_EXAMPLE_TAG_CLASS = `${VOCAB_CARD_TAG_BASE} bg-[#FAF1D6] text-[#B8923A]`;
+// "РЕПЛІКА" — indigo-тінт tag перед рядком джерела (спікер: текст
+// репліки) — задача, рядок 3, УМОВНИЙ ("only if the item has a source
+// line").
+export const VOCAB_CARD_SOURCE_TAG_CLASS = `${VOCAB_CARD_TAG_BASE} bg-[#EEEDFB] text-[#2E2A8F]`;
+
+// 5px лівий кольоровий штрих картки — задача дає НОВІ, окремі hex для
+// трьох категорій (Locutions/Phrases utiles/Adjectifs), відмінні від
+// кольору їхньої ж пілюлі (CATEGORY_PILL_STYLE вище); решта категорій
+// (nom/verbe/adverbe/prepositions_conjonctions/idiome) — "reuse the
+// color map that already colors the category pills" буквально: той
+// самий categoryPillStyle(value).color, що й пілюля, жодної дублюючої
+// мапи кольорів. Порожнє/невідоме значення — окремий gold fallback
+// #B8923A (НЕ CATEGORY_PILL_UNKNOWN indigo — задача прямо дає інший hex
+// для цього випадку).
+const VOCAB_CARD_STRIPE_OVERRIDE: Record<string, string> = {
+  locutions: "#B07BCB",
+  phrase: "#4FAE80",
+  adjectif: "#E0875A",
+};
+const VOCAB_CARD_STRIPE_FALLBACK = "#B8923A";
+export function vocabCardStripeColor(value: string): string {
+  if (VOCAB_CARD_STRIPE_OVERRIDE[value]) return VOCAB_CARD_STRIPE_OVERRIDE[value];
+  if (value in CATEGORY_PILL_STYLE) return categoryPillStyle(value).color;
+  return VOCAB_CARD_STRIPE_FALLBACK;
+}

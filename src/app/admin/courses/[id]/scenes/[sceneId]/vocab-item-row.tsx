@@ -12,7 +12,13 @@ import {
   VOCAB_ROW_CLASS,
   VOCAB_ACTIONS_WRAP_CLASS,
   VOCAB_AREA,
+  VOCAB_CARD_CLASS,
+  VOCAB_CARD_INPUT_CLASS,
+  VOCAB_CARD_CATEGORY_CLASS,
+  VOCAB_CARD_EXAMPLE_TAG_CLASS,
+  VOCAB_CARD_SOURCE_TAG_CLASS,
   categoryPillStyle,
+  vocabCardStripeColor,
 } from "./scene-edit-styles";
 
 const FOCUS_RING =
@@ -23,20 +29,37 @@ const FOCUS_RING =
 // (плоска таблиця "Вокабуляр"), обидва й так читають/пишуть той самий
 // lines-стан через useDialogueState(). Без власного зовнішнього
 // border/padding-обгортки — кожен викликач додає свою (у dialogue-editor.tsx
-// це прозора рамка навколо одного vocab-запису репліки, у vocab-table.tsx —
-// видима рамка + рядок контексту "спікер: текст" над полями).
+// це прозора рамка навколо одного vocab-запису репліки).
+//
+// variant — "compact" (дефолт, Script-блок, dialogue-editor.tsx): РІВНО
+// той самий однорядковий вигляд, що був завжди, без жодної зміни.
+// "card" — задача "variant A" (ЛИШЕ "Вокабуляр", vocab-table.tsx): та
+// сама форма/значення/обробники, інша розмітка/стилі.
 //
 // onTakeTranslationSelection — опційний: доступний лише там, де поруч є
 // textarea перекладу репліки, з якої можна прочитати виділення
-// (dialogue-editor.tsx). У плоскій таблиці такої textarea немає — кнопка
-// просто не рендериться.
+// (dialogue-editor.tsx, завжди variant="compact"). У variant="card"
+// такої textarea немає — кнопка просто не рендериться, той самий
+// принцип, що раніше для плоскої таблиці.
+//
+// sourceLine — опційний контекстний рядок "спікер: текст репліки" —
+// раніше vocab-table.tsx малювала його САМА, окремим <p> НАД
+// VocabItemRow (задача "Remove the current large grey serif source line
+// above the fields" прямо просить прибрати той рядок і перенести його
+// ВСЕРЕДИНУ картки, рядок 3, variant="card" лише). У variant="compact"
+// цей проп не передається (dialogue-editor.tsx й так показує репліку
+// цілою твариною окремо, контекст і без цього очевидний).
 export function VocabItemRow({
   lineIndex,
   vocabIndex,
+  variant = "compact",
+  sourceLine,
   onTakeTranslationSelection,
 }: {
   lineIndex: number;
   vocabIndex: number;
+  variant?: "compact" | "card";
+  sourceLine?: string;
   onTakeTranslationSelection?: () => void;
 }) {
   const { lines, updateVocab, removeVocab } = useDialogueState();
@@ -50,7 +73,92 @@ export function VocabItemRow({
     placeholder: "Посилання на картинку",
     tone: "tinted",
   });
-  const categoryTone = categoryPillStyle(normalizePartOfSpeech(v.partOfSpeech) ?? "");
+  const normalizedPos = normalizePartOfSpeech(v.partOfSpeech) ?? "";
+  const categoryTone = categoryPillStyle(normalizedPos);
+
+  function updateExample(value: string) {
+    const forms = value.split(",").map((f) => f.trim());
+    updateVocab(lineIndex, vocabIndex, "translatedForms", forms);
+    updateVocab(lineIndex, vocabIndex, "translatedForm", forms.find((f) => f.length > 0) ?? "");
+  }
+  const exampleValue = (
+    v.translatedForms && v.translatedForms.length > 0 ? v.translatedForms : v.translatedForm ? [v.translatedForm] : []
+  ).join(", ");
+
+  if (variant === "card") {
+    return (
+      <div className={VOCAB_CARD_CLASS} style={{ borderLeft: `5px solid ${vocabCardStripeColor(normalizedPos)}` }}>
+        <div className="vocab-card-row1">
+          <div className="vocab-card-row1-fields">
+            <input
+              placeholder="Слово/фраза"
+              value={v.word}
+              onChange={(e) => updateVocab(lineIndex, vocabIndex, "word", e.target.value)}
+              className={`${VOCAB_CARD_INPUT_CLASS} flex-1 font-content`}
+            />
+            <ArrowRight size={14} className="shrink-0 text-[#B9B3D6]" aria-hidden="true" />
+            <input
+              placeholder="Переклад"
+              value={v.translation}
+              onChange={(e) => updateVocab(lineIndex, vocabIndex, "translation", e.target.value)}
+              className={`${VOCAB_CARD_INPUT_CLASS} flex-[1.2] font-content`}
+            />
+          </div>
+          <div className="vocab-card-row1-actions">
+            <select
+              value={normalizedPos}
+              onChange={(e) => updateVocab(lineIndex, vocabIndex, "partOfSpeech", e.target.value)}
+              title="Частина мови"
+              style={{ background: categoryTone.bg, borderColor: categoryTone.border, color: categoryTone.color }}
+              className={`${VOCAB_CARD_CATEGORY_CLASS} ${FOCUS_RING}`}
+            >
+              <option value="">—</option>
+              {PART_OF_SPEECH_ORDER.map((pos) => (
+                <option key={pos} value={pos}>
+                  {PART_OF_SPEECH_LABELS_FR[pos]}
+                </option>
+              ))}
+            </select>
+            <div className="flex items-center gap-1">
+              {icons}
+              <button
+                type="button"
+                onClick={() => removeVocab(lineIndex, vocabIndex)}
+                aria-label="Видалити слово"
+                title="Видалити"
+                className={VOCAB_DELETE_BTN_CLASS}
+              >
+                <Trash2 size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-2 flex items-center gap-2">
+          <span className={VOCAB_CARD_EXAMPLE_TAG_CLASS}>Приклад</span>
+          <input
+            placeholder="Форма(и) в перекладі, через кому"
+            title="Кілька форм того самого слова (напр. для скрипту й субтитрів) — через кому"
+            value={exampleValue}
+            onChange={(e) => updateExample(e.target.value)}
+            className={`${VOCAB_CARD_INPUT_CLASS} flex-1`}
+          />
+        </div>
+
+        {sourceLine && (
+          <div className="mt-2 flex min-w-0 items-center gap-2">
+            <span className={VOCAB_CARD_SOURCE_TAG_CLASS}>Репліка</span>
+            <p className="min-w-0 flex-1 truncate text-[12px] italic text-[#8A8AA3]">{sourceLine}</p>
+          </div>
+        )}
+
+        <div className="mt-2 flex items-start gap-1">
+          {input}
+          <ImageOrPlaceholder src={v.image_url} alt="Прев'ю" className="h-12 w-12 shrink-0 rounded object-cover" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
