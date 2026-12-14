@@ -302,11 +302,11 @@ export const VOCAB_AREA = {
   icons: "vocab-area-icons",
 } as const;
 
+// Задача "Скрипт bottom section" — текст змінився з "+ слово в лексику"
+// на "слово в лексику" (іконка плюс сама вже є дитиною кнопки поруч,
+// текст із власним "+" дублював її — задача, п.4 "double plus").
 export const ADD_VOCAB_PILL_CLASS =
   "inline-flex h-8 items-center gap-1.5 self-start rounded-full border-[1.5px] border-dashed border-[#D9B95E] bg-[rgba(251,243,217,0.5)] py-0 pl-[10px] pr-[14px] text-[13px] font-extrabold text-[#8A6A1C]";
-
-export const ADD_LINE_PLATE_CLASS =
-  "flex h-[52px] w-full items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-[#D9B95E] bg-[rgba(251,243,217,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8]";
 
 // Детермінована палітра категорій (VocabItem.partOfSpeech,
 // vocab-categories.ts) для кольорової пілюлі select — задача, п.2 дає
@@ -435,11 +435,63 @@ export const LINK_OPEN_BTN_CLASS = `${LINK_ICON_BTN_BASE} border-[#D7D4F0] bg-[#
 // числа — наближено під типову ширину ручки+відступу+пілюлі сервісу.
 export const LINK_ROW2_INDENT_CLASS = "ml-[26px]";
 
-// "Додати посилання" — та сама золота пунктирна мова, що ADD_LINE_PLATE_
-// CLASS/ADD_BLOCK_PLATE_CLASS/ADD_VOCAB_PILL_CLASS, але задача дає СВОЇ,
-// інші точні числа (46/14/1.5/#D8BC6A/#FFFCF2/#8A6A12) для цього
-// конкретного місця — новий константний рядок, не перевикористання
-// одного з наявних (ті мають власні вже зафіксовані розміри для СВОЇХ
-// місць виклику).
-export const ADD_LINK_PLATE_CLASS =
+// Пунктирна золота плитка "+ Додати..." — задача "Практика block cards"
+// увела її для «Додати посилання» (46/14/1.5/#D8BC6A/#FFFCF2/#8A6A12);
+// задача "Скрипт bottom section" прямо просить перевикористати ЦЕЙ САМИЙ
+// вигляд для «+ Репліка» ("reuse the dashed gold style already used
+// for... if a shared one exists") замість колишнього окремого ADD_LINE_
+// PLATE_CLASS (52px/radius18/border2 #D9B95E, видалено — єдиним
+// споживачем був саме "+ Репліка") — тож спільна назва/одна константа
+// для обох місць виклику, не дублікат. ADD_BLOCK_PLATE_CLASS/ADD_VOCAB_
+// PILL_CLASS — інші, РАНІШЕ зафіксовані розміри для СВОЇХ окремих місць
+// виклику (62/32px), лишаються без змін,
+// нічого спільного з цим рядком.
+export const DASHED_GOLD_TILE_CLASS =
   "flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-[#D8BC6A] bg-[#FFFCF2] text-[14px] font-bold text-[#8A6A12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8]";
+
+// ============================================================================
+// Задача "Скрипт bottom section" — панель імпорту/параметрів під списком
+// реплік (dialogue-editor.tsx). Inputs перевикористовують VOCAB_CARD_
+// INPUT_CLASS (38px/radius12/hairline #DDD9EE/14px — та сама
+// специфікація, що й "Мовець за замовчуванням" тут просить, жодного
+// дубля).
+// ============================================================================
+
+export const IMPORT_PANEL_CLASS =
+  "overflow-clip flex flex-col gap-3 rounded-[16px] border border-[#E8D9A6] bg-[#FFFCF2] p-[14px_16px]";
+
+// Gold-капітелі підпис секції + волосяна лінія, що заповнює решту рядка
+// — той самий СТРУКТУРНИЙ принцип, що .field-label (gold-field-
+// styles.ts)/VOCAB_TITLE_CLASS, але з власними літеральними числами
+// (задача дає інші: 11px/.12em/#B8923A, не 12px/.14em/#8A6A1C) — тому
+// НЕ той самий клас (не можна безпечно перебити кольір псевдоелемента
+// ::after спільного .field-label без !important-боротьби за
+// специфічність); тут — звичайний flex-рядок (текст + flex-1 лінія),
+// жодного нового глобального CSS-класу.
+export const SECTION_LABEL_TEXT_CLASS = "shrink-0 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#B8923A]";
+export const SECTION_LABEL_LINE_CLASS = "h-[0.5px] flex-1 bg-[rgba(184,146,58,0.5)]";
+
+// Пілюлі імпорту — 4 компактні кнопки в рядку, що переноситься (flex-
+// wrap); disabled — 50% opacity, та сама вже наявна логіка/умова
+// вимкнення, лише вигляд.
+export const IMPORT_PILL_CLASS =
+  "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D7D4F0] bg-[#EEEDFB] px-3 text-[13px] font-bold text-[#2E2A8F] hover:bg-[#e4e2f9] disabled:cursor-not-allowed disabled:opacity-50";
+
+// Підказка "спочатку завантажте FR субтитри" — font-heading (Nunito,
+// sans) ЯВНО: без цього класу текст успадкував би font-body (Lora,
+// серифний) від предка, задача прямо просить sans.
+export const IMPORT_NOTICE_CLASS =
+  "flex items-center gap-2 rounded-[10px] bg-[#FAF1D6] p-[8px_12px] font-heading text-[13px] text-[#7A5E10]";
+
+// Перемикач "Об'єднувати рядки в речення" — трек 42x24, індиго/нейтраль
+// (inline style, залежить від React-стану, не статичний Tailwind-клас),
+// гурток 18px білий; focus-visible — через peer (прихований чекбокс
+// ПЕРЕД треком у DOM, .peer на ньому, peer-focus-visible: на треку).
+export const TOGGLE_TRACK_CLASS =
+  "relative inline-flex h-6 w-[42px] shrink-0 rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#4540C8]";
+export const TOGGLE_KNOB_CLASS = "absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform";
+export const TOGGLE_TRACK_ON_COLOR = "#3E3BB5";
+export const TOGGLE_TRACK_OFF_COLOR = "#C9C6E3";
+export const TOGGLE_LABEL_CLASS = "text-[14px] font-semibold text-[#1A1747]";
+
+export const SPEAKER_DEFAULT_LABEL_CLASS = "shrink-0 text-[13px] text-[#6B6A85]";

@@ -11,6 +11,7 @@ import {
   Languages,
   Captions,
   Plus,
+  Info,
 } from "lucide-react";
 import { parseScriptFile, parseTranslationFile } from "@/lib/script-import/actions";
 import { parsePastedTranscript, type ParsedLine, type TranslationCue } from "@/lib/script-import/parse";
@@ -39,7 +40,19 @@ import {
   VOCAB_PANEL_CLASS,
   VOCAB_TITLE_CLASS,
   ADD_VOCAB_PILL_CLASS,
-  ADD_LINE_PLATE_CLASS,
+  DASHED_GOLD_TILE_CLASS,
+  IMPORT_PANEL_CLASS,
+  SECTION_LABEL_TEXT_CLASS,
+  SECTION_LABEL_LINE_CLASS,
+  IMPORT_PILL_CLASS,
+  IMPORT_NOTICE_CLASS,
+  TOGGLE_TRACK_CLASS,
+  TOGGLE_KNOB_CLASS,
+  TOGGLE_TRACK_ON_COLOR,
+  TOGGLE_TRACK_OFF_COLOR,
+  TOGGLE_LABEL_CLASS,
+  SPEAKER_DEFAULT_LABEL_CLASS,
+  VOCAB_CARD_INPUT_CLASS,
 } from "./scene-edit-styles";
 
 // Той самий принцип зіставлення, що apostrophe/case-insensitive матчер
@@ -541,7 +554,8 @@ export function DialogueEditor() {
                 </div>
               ))}
               <button type="button" onClick={() => addVocab(i)} className={`mt-1 ${ADD_VOCAB_PILL_CLASS}`}>
-                <Plus size={14} strokeWidth={3} aria-hidden="true" />+ слово в лексику
+                <Plus size={14} strokeWidth={3} aria-hidden="true" />
+                слово в лексику
               </button>
             </div>
           </div>
@@ -553,93 +567,117 @@ export function DialogueEditor() {
         ))}
       </div>
 
-      <button type="button" onClick={addLine} className={ADD_LINE_PLATE_CLASS}>
-        <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#E8CC7A]">
-          <Plus size={14} strokeWidth={3} color="#2A2160" aria-hidden="true" />
-        </span>
-        <span className="text-[15px] font-extrabold text-[#8A6A1C]">+ Репліка</span>
+      <button type="button" onClick={addLine} className={DASHED_GOLD_TILE_CLASS}>
+        <Plus size={16} strokeWidth={3} aria-hidden="true" />
+        Репліка
       </button>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".srt,.vtt,.txt"
-          onChange={handleFileSelected}
-          className="hidden"
-        />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={parsing}
-          className={`inline-flex items-center gap-1.5 self-start ${BUTTON_SECONDARY}`}
-        >
-          <Upload size={14} />
-          {parsing ? "Розпізнаю..." : "Завантажити fr .srt"}
-        </button>
-        <input
-          ref={translationFileInputRef}
-          type="file"
-          accept=".srt,.vtt"
-          onChange={handleTranslationFileSelected}
-          className="hidden"
-        />
-        <button
-          type="button"
-          onClick={() => translationFileInputRef.current?.click()}
-          disabled={translationParsing}
-          className={`inline-flex items-center gap-1.5 self-start ${BUTTON_SECONDARY}`}
-        >
-          <Languages size={14} />
-          {translationParsing ? "Зіставляю..." : "Завантажити переклад srt"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowPasteBox((v) => !v)}
-          className={`inline-flex items-center gap-1.5 self-start ${BUTTON_SECONDARY}`}
-        >
-          <Clipboard size={14} />
-          Скрипт Google Диск
-        </button>
-        {videoSubs && (
+      <div className={IMPORT_PANEL_CLASS}>
+        <div className="flex items-center gap-[10px]">
+          <span className={SECTION_LABEL_TEXT_CLASS}>Імпорт скрипта</span>
+          <span className={SECTION_LABEL_LINE_CLASS} aria-hidden="true" />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".srt,.vtt,.txt"
+            onChange={handleFileSelected}
+            className="hidden"
+          />
           <button
             type="button"
-            onClick={handleImportFromVideoSubtitles}
-            disabled={videoImporting || !videoSubs.subFr.trim()}
-            title={!videoSubs.subFr.trim() ? "Спочатку завантажте FR субтитри у блоці Відео" : undefined}
-            className={`inline-flex items-center gap-1.5 self-start ${BUTTON_SECONDARY} disabled:cursor-not-allowed disabled:opacity-50`}
+            onClick={() => fileInputRef.current?.click()}
+            disabled={parsing}
+            title="Завантажити fr .srt"
+            className={IMPORT_PILL_CLASS}
           >
-            <Captions size={14} />
-            {videoImporting ? "Імпортую..." : "Імпорт із субтитрів відео"}
+            <Upload size={15} />
+            {parsing ? "Розпізнаю..." : "fr .srt"}
           </button>
+          <input
+            ref={translationFileInputRef}
+            type="file"
+            accept=".srt,.vtt"
+            onChange={handleTranslationFileSelected}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => translationFileInputRef.current?.click()}
+            disabled={translationParsing}
+            title="Завантажити переклад srt"
+            className={IMPORT_PILL_CLASS}
+          >
+            <Languages size={15} />
+            {translationParsing ? "Зіставляю..." : "Переклад .srt"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPasteBox((v) => !v)}
+            title="Скрипт Google Диск"
+            className={IMPORT_PILL_CLASS}
+          >
+            <Clipboard size={15} />
+            Google Диск
+          </button>
+          {videoSubs && (
+            <button
+              type="button"
+              onClick={handleImportFromVideoSubtitles}
+              disabled={videoImporting || !videoSubs.subFr.trim()}
+              title="Імпорт із субтитрів відео"
+              className={IMPORT_PILL_CLASS}
+            >
+              <Captions size={15} />
+              {videoImporting ? "Імпортую..." : "Із субтитрів відео"}
+            </button>
+          )}
+        </div>
+        {videoSubs && !videoSubs.subFr.trim() && (
+          <p className={IMPORT_NOTICE_CLASS}>
+            <Info size={15} className="shrink-0" aria-hidden="true" />
+            Спочатку завантажте FR субтитри в блоці «Відео», щоб імпортувати скрипт.
+          </p>
+        )}
+
+        {videoSubs && (
+          <>
+            <div className="flex items-center gap-[10px]">
+              <span className={SECTION_LABEL_TEXT_CLASS}>Параметри</span>
+              <span className={SECTION_LABEL_LINE_CLASS} aria-hidden="true" />
+            </div>
+            <div className="flex flex-wrap items-center gap-[22px]">
+              <label className="inline-flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={mergeSentences}
+                  onChange={(e) => setMergeSentences(e.target.checked)}
+                  className="peer sr-only"
+                />
+                <span className={TOGGLE_TRACK_CLASS} style={{ background: mergeSentences ? TOGGLE_TRACK_ON_COLOR : TOGGLE_TRACK_OFF_COLOR }}>
+                  <span
+                    className={TOGGLE_KNOB_CLASS}
+                    style={{ transform: mergeSentences ? "translateX(21px)" : "translateX(3px)" }}
+                  />
+                </span>
+                <span className={TOGGLE_LABEL_CLASS}>Об&apos;єднувати рядки в речення</span>
+              </label>
+              <div className="flex min-w-[220px] flex-1 items-center gap-2">
+                <label className={SPEAKER_DEFAULT_LABEL_CLASS}>Мовець за замовчуванням</label>
+                <input
+                  value={defaultSpeaker}
+                  onChange={(e) => setDefaultSpeaker(e.target.value.slice(0, 60))}
+                  placeholder="напр. Марі"
+                  maxLength={60}
+                  className={`${VOCAB_CARD_INPUT_CLASS} w-full max-w-[200px]`}
+                />
+              </div>
+            </div>
+          </>
         )}
       </div>
-      {videoSubs && !videoSubs.subFr.trim() && (
-        <p className={HINT_TEXT}>Спочатку завантажте FR субтитри у блоці Відео, щоб імпортувати скрипт.</p>
-      )}
-
-      {videoSubs && (
-        <div className="flex flex-wrap items-center gap-4 rounded-md bg-neutral-50 p-2 dark:bg-neutral-800/50">
-          <label className="flex items-center gap-1.5 text-sm">
-            <input
-              type="checkbox"
-              checked={mergeSentences}
-              onChange={(e) => setMergeSentences(e.target.checked)}
-            />
-            Об&apos;єднувати рядки в речення
-          </label>
-          <div className="flex items-center gap-1.5">
-            <label className={HINT_TEXT}>Мовець за замовчуванням</label>
-            <input
-              value={defaultSpeaker}
-              onChange={(e) => setDefaultSpeaker(e.target.value.slice(0, 60))}
-              placeholder="напр. Марі"
-              maxLength={60}
-              className={`${INPUT_BORDER} h-8 w-40 px-2 text-sm`}
-            />
-          </div>
-        </div>
-      )}
 
       {showPasteBox && (
         <div className="flex flex-col gap-2 rounded-md border border-gray-100 p-3 dark:border-neutral-700">

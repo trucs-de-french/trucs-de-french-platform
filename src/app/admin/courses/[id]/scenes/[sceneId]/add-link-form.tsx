@@ -6,7 +6,7 @@ import type { ActionState } from "@/lib/action-state";
 import { FileUpload } from "@/components/file-upload";
 import { BUTTON_SECONDARY } from "@/lib/button-styles";
 import { GOLD_INPUT_CLASS } from "../../gold-field-styles";
-import { ADD_LINK_PLATE_CLASS, LINK_CARD_CLASS, LINK_BLOCK_STRIPE_COLOR } from "./scene-edit-styles";
+import { DASHED_GOLD_TILE_CLASS, LINK_CARD_CLASS, LINK_BLOCK_STRIPE_COLOR } from "./scene-edit-styles";
 
 const LINK_STYLE = "self-start text-sm text-brand hover:underline disabled:opacity-50";
 
@@ -65,7 +65,7 @@ export function AddLinkForm({
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className={ADD_LINK_PLATE_CLASS}>
+      <button type="button" onClick={() => setOpen(true)} className={DASHED_GOLD_TILE_CLASS}>
         <Plus size={16} strokeWidth={3} aria-hidden="true" />
         Додати посилання
       </button>
