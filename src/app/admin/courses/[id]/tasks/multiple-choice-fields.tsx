@@ -31,6 +31,7 @@ function MultipleChoiceOptionRow({
   const { icons, input } = useFileOrLink({
     kind: "image",
     mode: "controlled",
+    tone: "tinted",
     value: option.imageUrl ?? "",
     onChange: onUpdateImageUrl,
     placeholder: "URL картинки (опційно)",

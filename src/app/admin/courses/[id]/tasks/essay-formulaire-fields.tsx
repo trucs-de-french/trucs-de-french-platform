@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { EssayFormulaireConfig, EssayFormulaireField } from "@/lib/exercises/types";
@@ -62,7 +62,7 @@ export function EssayFormulaireFields({
               onClick={() => removeField(f.id)}
               aria-label="Видалити пункт"
               title="Видалити"
-              className={ICON_BUTTON_DANGER}
+              className={ICON_BTN_DANGER_CLASS}
             >
               <Trash2 size={20} />
             </button>

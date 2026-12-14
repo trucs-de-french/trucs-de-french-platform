@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import type { LetterGapsConfig, LetterGapsWord } from "@/lib/exercises/types";
@@ -74,6 +74,7 @@ function LetterGapsWordRow({
   const image = useFileOrLink({
     kind: "image",
     mode: "controlled",
+    tone: "tinted",
     value: wordItem.imageUrl ?? "",
     onChange: onUpdateImageUrl,
     placeholder: "Картинка (URL, необов'язково)",
@@ -82,6 +83,7 @@ function LetterGapsWordRow({
   const audio = useFileOrLink({
     kind: "audio",
     mode: "controlled",
+    tone: "tinted",
     value: wordItem.audioUrl ?? "",
     onChange: onUpdateAudioUrl,
     placeholder: "Аудіо (URL, необов'язково)",
@@ -110,7 +112,7 @@ function LetterGapsWordRow({
           onClick={onRemove}
           aria-label="Видалити слово"
           title="Видалити"
-          className={ICON_BUTTON_DANGER}
+          className={ICON_BTN_DANGER_CLASS}
         >
           <Trash2 size={20} />
         </button>

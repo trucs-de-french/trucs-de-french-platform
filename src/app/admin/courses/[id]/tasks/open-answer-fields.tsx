@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import type { OpenAnswerConfig, OpenAnswerQuestion } from "@/lib/exercises/types";
@@ -38,6 +38,7 @@ function OpenAnswerQuestionRow({
   const image = useFileOrLink({
     kind: "image",
     mode: "controlled",
+    tone: "tinted",
     value: q.imageUrl ?? "",
     onChange: (url) => onUpdateField("imageUrl", url),
     placeholder: "Картинка (URL, необов'язково)",
@@ -46,6 +47,7 @@ function OpenAnswerQuestionRow({
   const audio = useFileOrLink({
     kind: "audio",
     mode: "controlled",
+    tone: "tinted",
     value: q.audioUrl ?? "",
     onChange: (url) => onUpdateField("audioUrl", url),
     placeholder: "Аудіо (URL, необов'язково)",
@@ -75,7 +77,7 @@ function OpenAnswerQuestionRow({
           onClick={onRemove}
           aria-label="Видалити питання"
           title="Видалити питання"
-          className={ICON_BUTTON_DANGER}
+          className={ICON_BTN_DANGER_CLASS}
         >
           <Trash2 size={20} />
         </button>
@@ -121,7 +123,7 @@ function OpenAnswerQuestionRow({
               onClick={() => onRemoveAnswer(i)}
               aria-label="Видалити варіант"
               title="Видалити"
-              className={ICON_BUTTON_DANGER}
+              className={ICON_BTN_DANGER_CLASS}
             >
               <Trash2 size={20} />
             </button>

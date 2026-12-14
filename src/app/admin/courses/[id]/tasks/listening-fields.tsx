@@ -32,6 +32,7 @@ function ListeningOptionRow({
   const { icons, input } = useFileOrLink({
     kind: "image",
     mode: "controlled",
+    tone: "tinted",
     value: option.imageUrl ?? "",
     onChange: onUpdateImageUrl,
     placeholder: "URL картинки (опційно)",
@@ -104,6 +105,7 @@ export const ListeningFields = forwardRef<
   const audio = useFileOrLink({
     kind: "audio",
     mode: "controlled",
+    tone: "tinted",
     value: audioUrl,
     onChange: setAudioUrl,
     placeholder: "Аудіо або відео (пряме посилання на mp3 або YouTube)",

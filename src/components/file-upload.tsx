@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Paperclip, Image as ImageIcon, Volume2 } from "lucide-react";
 import { ICON_BUTTON } from "@/lib/button-styles";
+import { ICON_BTN_CLASS } from "@/app/admin/courses/[id]/icon-button-style";
 
 type UploadKind = "audio" | "image" | "html" | "media" | "subtitle";
 
@@ -310,7 +311,7 @@ export function FileUpload({
                   status === "uploading" || status === "hashing" ? "pointer-events-none opacity-35" : "cursor-pointer"
                 }`
               : variant === "icon-tinted-sm"
-                ? `flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] border border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4540C8] ${
+                ? `${ICON_BTN_CLASS} ${
                     status === "uploading" || status === "hashing" ? "pointer-events-none opacity-35" : "cursor-pointer"
                   }`
                 : variant === "pill"
@@ -323,7 +324,10 @@ export function FileUpload({
         }
       >
         {variant === "icon" || variant === "icon-tinted" || variant === "icon-tinted-sm" ? (
-          <UploadIcon size={variant === "icon-tinted" ? 18 : variant === "icon-tinted-sm" ? 15 : 20} />
+          <UploadIcon
+            size={variant === "icon-tinted" ? 18 : variant === "icon-tinted-sm" ? 16 : 20}
+            strokeWidth={variant === "icon-tinted-sm" ? 2.2 : undefined}
+          />
         ) : variant === "pill" ? (
           <>
             <UploadIcon size={16} aria-hidden="true" />

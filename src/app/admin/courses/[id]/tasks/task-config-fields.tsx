@@ -941,6 +941,7 @@ export function TaskConfigFields({
             uploadName="task_image_file_url"
             defaultValue={initialImageUrl ?? ""}
             placeholder="показується над завданням, якщо заповнено"
+            tone="tinted"
           />
         </div>
         <div className="flex flex-1 flex-col gap-1">
@@ -954,6 +955,7 @@ export function TaskConfigFields({
             uploadName="task_audio_file_url"
             defaultValue={initialAudioUrl ?? ""}
             placeholder="показується над завданням, якщо заповнено"
+            tone="tinted"
           />
         </div>
       </div>

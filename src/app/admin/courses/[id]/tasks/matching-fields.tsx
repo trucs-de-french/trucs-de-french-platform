@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import type { MatchingConfig, MatchingPair } from "@/lib/exercises/types";
@@ -176,7 +176,7 @@ export const MatchingFields = forwardRef<
               onClick={() => removePair(i)}
               aria-label="Видалити пару"
               title="Видалити"
-              className={`mt-0.5 ${ICON_BUTTON_DANGER}`}
+              className={`mt-0.5 ${ICON_BTN_DANGER_CLASS}`}
             >
               <Trash2 size={20} />
             </button>

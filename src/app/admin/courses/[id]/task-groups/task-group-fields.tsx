@@ -133,6 +133,7 @@ export function TaskGroupFields({
             uploadName="media_audio_file_url"
             defaultValue={initialGroup?.media_url ?? ""}
             placeholder="URL аудіо"
+            tone="tinted"
           />
         </div>
       )}

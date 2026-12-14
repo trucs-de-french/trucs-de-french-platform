@@ -16,6 +16,13 @@ import { INPUT_BORDER } from "@/lib/input-styles";
 import { ADMIN_PAGE_TITLE, H2_TEXT, BREADCRUMB_LINK, LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
 import { TASK_GROUP_CONTENT_COLORS, TASK_GROUP_CONTENT_ICON } from "@/lib/exercises/task-type-meta";
 import { validateTaskConfig } from "@/lib/exercises/task-validation";
+import {
+  ICON_BTN_CLASS,
+  ICON_BTN_DANGER_CLASS,
+  MOVE_CAPSULE_CLASS,
+  MOVE_HALF_CLASS,
+  MOVE_DIVIDER_CLASS,
+} from "../../icon-button-style";
 
 // Той самий попередження-бейдж, що на сторінці сцени/DELF/блоку —
 // task-validation.ts, нічого не блокує, лише підказка при наведенні.
@@ -205,34 +212,37 @@ export default async function EditMaterialPage({
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <form action={moveTaskGroup.bind(null, row.id, "up")}>
-                      <SubmitButton
-                        disabled={i === 0}
-                        aria-label="Перемістити вище"
-                        title="Перемістити вище"
-                        className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                      >
-                        <ChevronUp size={16} />
-                      </SubmitButton>
-                    </form>
-                    <form action={moveTaskGroup.bind(null, row.id, "down")}>
-                      <SubmitButton
-                        disabled={i === rows.length - 1}
-                        aria-label="Перемістити нижче"
-                        title="Перемістити нижче"
-                        className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                      >
-                        <ChevronDown size={16} />
-                      </SubmitButton>
-                    </form>
+                    <span className={MOVE_CAPSULE_CLASS}>
+                      <form action={moveTaskGroup.bind(null, row.id, "up")}>
+                        <SubmitButton
+                          disabled={i === 0}
+                          aria-label="Перемістити вище"
+                          title="Перемістити вище"
+                          className={MOVE_HALF_CLASS}
+                        >
+                          <ChevronUp size={15} strokeWidth={2.2} />
+                        </SubmitButton>
+                      </form>
+                      <span className={MOVE_DIVIDER_CLASS} aria-hidden="true" />
+                      <form action={moveTaskGroup.bind(null, row.id, "down")}>
+                        <SubmitButton
+                          disabled={i === rows.length - 1}
+                          aria-label="Перемістити нижче"
+                          title="Перемістити нижче"
+                          className={MOVE_HALF_CLASS}
+                        >
+                          <ChevronDown size={15} strokeWidth={2.2} />
+                        </SubmitButton>
+                      </form>
+                    </span>
                     <form action={deleteTaskGroup.bind(null, row.id)}>
                       <SubmitButton
                         pendingChildren="…"
                         aria-label="Видалити блок"
                         title="Видалити"
-                        className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                        className={ICON_BTN_DANGER_CLASS}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} strokeWidth={2.2} />
                       </SubmitButton>
                     </form>
                   </div>
@@ -259,42 +269,45 @@ export default async function EditMaterialPage({
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <form action={moveTask.bind(null, row.id, "up")}>
-                      <SubmitButton
-                        disabled={i === 0}
-                        aria-label="Перемістити вище"
-                        title="Перемістити вище"
-                        className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                      >
-                        <ChevronUp size={16} />
-                      </SubmitButton>
-                    </form>
-                    <form action={moveTask.bind(null, row.id, "down")}>
-                      <SubmitButton
-                        disabled={i === rows.length - 1}
-                        aria-label="Перемістити нижче"
-                        title="Перемістити нижче"
-                        className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                      >
-                        <ChevronDown size={16} />
-                      </SubmitButton>
-                    </form>
+                    <span className={MOVE_CAPSULE_CLASS}>
+                      <form action={moveTask.bind(null, row.id, "up")}>
+                        <SubmitButton
+                          disabled={i === 0}
+                          aria-label="Перемістити вище"
+                          title="Перемістити вище"
+                          className={MOVE_HALF_CLASS}
+                        >
+                          <ChevronUp size={15} strokeWidth={2.2} />
+                        </SubmitButton>
+                      </form>
+                      <span className={MOVE_DIVIDER_CLASS} aria-hidden="true" />
+                      <form action={moveTask.bind(null, row.id, "down")}>
+                        <SubmitButton
+                          disabled={i === rows.length - 1}
+                          aria-label="Перемістити нижче"
+                          title="Перемістити нижче"
+                          className={MOVE_HALF_CLASS}
+                        >
+                          <ChevronDown size={15} strokeWidth={2.2} />
+                        </SubmitButton>
+                      </form>
+                    </span>
                     <Link
                       href={`/admin/courses/${productId}/tasks/${row.id}/copy`}
                       aria-label="Копіювати задачу"
                       title="Копіювати"
-                      className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+                      className={ICON_BTN_CLASS}
                     >
-                      <Copy size={16} />
+                      <Copy size={16} strokeWidth={2.2} />
                     </Link>
                     <form action={deleteTask.bind(null, row.id)}>
                       <SubmitButton
                         pendingChildren="…"
                         aria-label="Видалити задачу"
                         title="Видалити"
-                        className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                        className={ICON_BTN_DANGER_CLASS}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} strokeWidth={2.2} />
                       </SubmitButton>
                     </form>
                   </div>

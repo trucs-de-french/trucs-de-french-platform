@@ -121,8 +121,11 @@ export const OPEN_BADGE_CLASS =
 // "Зберегти" блоку), великий порожній запас знизу більше не потрібен.
 export const BLOCK_BODY_CLASS = "border-t-[0.5px] border-[#EDE6CE] p-[2px_18px_18px]";
 
-export const BLOCK_COLLAPSE_BTN_CLASS =
-  "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9]";
+// Задача "unified icon-only button style" — тепер той самий 34px
+// розгорнути/згорнути-контрол, що й спільний EXPAND_BTN_CLASS
+// (../icon-button-style.ts); назва-реекспорт лишається незмінною для
+// наявних імпортерів (scene-block-list.tsx).
+export { EXPAND_BTN_CLASS as BLOCK_COLLAPSE_BTN_CLASS } from "../../icon-button-style";
 
 // Колір за типом блоку (ліва смуга 7px + плитка іконки, тінтована) —
 // задача "keep the existing mapping from block type to color, just
@@ -240,9 +243,14 @@ const LANG_TAG_BASE =
 export const LANG_TAG_FR_CLASS = `${LANG_TAG_BASE} bg-[#EEEDFB] text-[#2E2A9A]`;
 export const LANG_TAG_UA_CLASS = `${LANG_TAG_BASE} bg-[#FBF3D9] text-[#6B4A00]`;
 
-const LINE_SIDE_BTN_BASE = "flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border";
-export const LINE_CHEVRON_BTN_CLASS = `${LINE_SIDE_BTN_BASE} border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9]`;
-export const LINE_DELETE_BTN_CLASS = `${LINE_SIDE_BTN_BASE} border-[#F0C4BC] bg-[#FCECE9] text-[#8F2A1F] hover:bg-[#f9ddd7]`;
+// Задача "unified icon-only button style" — були 36x36/radius12 власної
+// палітри, тепер той самий спільний 30x30 набір, що решта конструктора
+// (../../icon-button-style.ts); назви-реекспорти лишаються для
+// dialogue-editor.tsx.
+export {
+  ICON_BTN_CLASS as LINE_CHEVRON_BTN_CLASS,
+  ICON_BTN_DANGER_CLASS as LINE_DELETE_BTN_CLASS,
+} from "../../icon-button-style";
 
 // Панель вокабуляру під реплікою — задача-фікс "all controls in one line"
 // (п. "Panel spacing"): відступ зліва 28px (вирівнює її під текстом
@@ -277,12 +285,10 @@ export const TAKE_SELECTION_PILL_CLASS = `inline-flex h-[30px] shrink-0 items-ce
 
 // Іконки "link/image" (link і image tools) рендеряться через
 // useFileOrLink({ tone: "tinted" }, file-or-link-field.tsx) — та сама
-// стилізація, уже готова там (TINTED_ICON_BTN_CLASS, той самий домен,
-// теж звужена до 30x30/radius10 цією задачею); тут лишається тільки
-// кнопка видалення цього рядка. Задача-фікс "compact sizes": 30x30
-// (було 34x34), radius 10 (було 12), іконка 15px (було 16, керується
-// самим викликачем).
-export const VOCAB_DELETE_BTN_CLASS = `flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] border border-[#F0C4BC] bg-[#FCECE9] text-[#8F2A1F] hover:bg-[#f9ddd7] ${FOCUS_RING}`;
+// стилізація, уже готова там; тут лишається тільки кнопка видалення
+// цього рядка. Задача "unified icon-only button style" — тепер той
+// самий спільний ICON_BTN_DANGER_CLASS (../../icon-button-style.ts).
+export { ICON_BTN_DANGER_CLASS as VOCAB_DELETE_BTN_CLASS } from "../../icon-button-style";
 
 // Назви grid-area для рядка вокабуляру (реальна сітка/container query —
 // globals.css, .admin-course-page .vocab-row/.vocab-area-*/
@@ -426,9 +432,13 @@ export const LINK_SERVICE_PILL_CLASS =
 
 export const LINK_TITLE_INPUT_CLASS = "flex-1 min-w-0";
 
-const LINK_ICON_BTN_BASE = "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] border";
-export const LINK_DELETE_BTN_CLASS = `${LINK_ICON_BTN_BASE} border-[#F0CFC7] bg-[#FBEAE6] text-[#9A3A25] hover:bg-[#f7ddd6]`;
-export const LINK_OPEN_BTN_CLASS = `${LINK_ICON_BTN_BASE} border-[#D7D4F0] bg-[#EEEDFB] text-[#2E2A8F] hover:bg-[#e4e2f9]`;
+// Задача "unified icon-only button style" — ті самі спільні класи, що
+// рядки задач (../../icon-button-style.ts), реекспортовані під наявними
+// назвами (link-drag-list.tsx не потребує власної правки).
+export {
+  ICON_BTN_DANGER_CLASS as LINK_DELETE_BTN_CLASS,
+  ICON_BTN_CLASS as LINK_OPEN_BTN_CLASS,
+} from "../../icon-button-style";
 
 // Рядок 2 — відступ під заголовок рядка 1 (повз ручку+пілюлю сервісу);
 // задача каже лише "indented to align under the title", не дає точного
@@ -517,18 +527,18 @@ export const TASK_ROW_TYPE_PILL_CLASS =
   "inline-flex h-[26px] shrink-0 items-center rounded-full px-[10px] text-[12px] font-bold";
 export const TASK_ROW_TITLE_CLASS = "min-w-0 flex-1 truncate font-heading text-[15px] font-bold text-[#1C1A5E]";
 
-// Групована капсула вгору/вниз — одна рамка-контур, дві половини
-// (28x30), розділені волосяною лінією; disabled-половина — 35% opacity
-// (не весь елемент: сусідня половина лишається повноцінно клікабельною).
-export const TASK_ROW_MOVE_CAPSULE_CLASS =
-  "flex shrink-0 items-center overflow-hidden rounded-[9px] border border-[#D7D4F0] bg-[#EEEDFB]";
-export const TASK_ROW_MOVE_HALF_CLASS =
-  "flex h-[30px] w-[28px] items-center justify-center text-[#2E2A8F] hover:bg-[#e4e2f9] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent";
-export const TASK_ROW_MOVE_DIVIDER_CLASS = "h-[18px] w-px shrink-0 bg-[#D7D4F0]";
-
-const TASK_ROW_ICON_BTN_BASE = "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] border";
-export const TASK_ROW_ICON_BTN_CLASS = `${TASK_ROW_ICON_BTN_BASE} border-[#D7D4F0] bg-[#EEEDFB] text-[#2E2A8F] hover:bg-[#e4e2f9]`;
-export const TASK_ROW_DELETE_BTN_CLASS = `${TASK_ROW_ICON_BTN_BASE} border-[#F0CFC7] bg-[#FBEAE6] text-[#9A3A25] hover:bg-[#f7ddd6]`;
+// Задача "unified icon-only button style" — move-капсула/icon-кнопки
+// переїхали в спільний ../icon-button-style.ts (один набір констант для
+// всього конструктора, не лише рядків задач); тут лишаються ТІ САМІ
+// назви-реекспорти — жоден наявний імпортер (task-drag-list.tsx,
+// group-member-drag-list.tsx) не потребує власної правки.
+export {
+  MOVE_CAPSULE_CLASS as TASK_ROW_MOVE_CAPSULE_CLASS,
+  MOVE_HALF_CLASS as TASK_ROW_MOVE_HALF_CLASS,
+  MOVE_DIVIDER_CLASS as TASK_ROW_MOVE_DIVIDER_CLASS,
+  ICON_BTN_CLASS as TASK_ROW_ICON_BTN_CLASS,
+  ICON_BTN_DANGER_CLASS as TASK_ROW_DELETE_BTN_CLASS,
+} from "../../icon-button-style";
 
 export const TASK_ROW_WARNING_ICON_COLOR = "#C98A12";
 

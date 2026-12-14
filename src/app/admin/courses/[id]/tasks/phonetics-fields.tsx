@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { forwardRef, useImperativeHandle, useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { PhoneticsConfig, PhoneticsItem } from "@/lib/exercises/types";
@@ -71,6 +71,7 @@ function PhoneticsItemRow({
   const image = useFileOrLink({
     kind: "image",
     mode: "controlled",
+    tone: "tinted",
     value: item.imageUrl ?? "",
     onChange: onUpdateImage,
     placeholder: "Картинка (URL, необов'язково)",
@@ -149,7 +150,7 @@ function PhoneticsItemRow({
           onClick={onRemove}
           aria-label="Видалити репліку"
           title="Видалити"
-          className={ICON_BUTTON_DANGER}
+          className={ICON_BTN_DANGER_CLASS}
         >
           <Trash2 size={20} />
         </button>

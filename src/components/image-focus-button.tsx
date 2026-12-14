@@ -7,6 +7,7 @@ import { parseImageFocus, withImageFocus } from "@/lib/image-focus";
 import { HINT_TEXT } from "@/lib/typography-styles";
 import { Z_MODAL } from "@/lib/z-layers";
 import { ICON_BUTTON, ICON_BUTTON_ACTIVE } from "@/lib/button-styles";
+import { ICON_BTN_CLASS, ICON_BTN_ACTIVE_CLASS } from "@/app/admin/courses/[id]/icon-button-style";
 
 const PREVIEW_MAX = 240;
 const EXAMPLE_SIZE = 64;
@@ -30,10 +31,27 @@ function clamp(value: number, min: number, max: number): number {
 // контейнер завжди рівно по розміру відрендереної картинки (max-h/max-w
 // без явних height/width), тому відсоток кліку від rect контейнера — це
 // завжди відсоток від самої картинки.
-export function ImageFocusButton({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function ImageFocusButton({
+  value,
+  onChange,
+  tone = "default",
+  disabled = false,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  // Задача "unified icon-only button style" — "tinted" (увесь курс-
+  // конструктор): спільний ICON_BTN_CLASS/ICON_BTN_ACTIVE_CLASS, активний
+  // стан = попап зараз відкритий (open), не "фокус уже заданий" —
+  // "default" (єдиний виклик без tone, крізь useFileOrLink) лишається
+  // РІВНО тим самим, що й був: завжди ICON_BUTTON_ACTIVE.
+  tone?: "default" | "tinted";
+  disabled?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const { x, y } = parseImageFocus(value);
   const hasFocus = x !== 50 || y !== 50;
+  const triggerClassName =
+    tone === "tinted" ? (open ? ICON_BTN_ACTIVE_CLASS : ICON_BTN_CLASS) : `${ICON_BUTTON} ${ICON_BUTTON_ACTIVE}`;
 
   function handlePick(e: MouseEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -47,11 +65,12 @@ export function ImageFocusButton({ value, onChange }: { value: string; onChange:
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        disabled={disabled}
         aria-label="Точка фокусу картинки"
         title="Точка фокусу картинки"
-        className={`${ICON_BUTTON} ${ICON_BUTTON_ACTIVE}`}
+        className={triggerClassName}
       >
-        <Crosshair size={20} />
+        <Crosshair size={tone === "tinted" ? 16 : 20} strokeWidth={tone === "tinted" ? 2.2 : undefined} />
       </button>
 
       {open && (

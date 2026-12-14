@@ -513,7 +513,7 @@ export function DialogueEditor() {
                 title="Час/посилання на відео"
                 className={LINE_CHEVRON_BTN_CLASS}
               >
-                {expandedLines.has(i) ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                {expandedLines.has(i) ? <ChevronUp size={16} strokeWidth={2.2} /> : <ChevronDown size={16} strokeWidth={2.2} />}
               </button>
               <button
                 type="button"
@@ -522,7 +522,7 @@ export function DialogueEditor() {
                 title="Видалити"
                 className={LINE_DELETE_BTN_CLASS}
               >
-                <Trash2 size={16} />
+                <Trash2 size={16} strokeWidth={2.2} />
               </button>
             </div>
           </div>
@@ -744,9 +744,9 @@ export function DialogueEditor() {
                   onClick={() => removePreviewLine(i)}
                   aria-label="Видалити рядок"
                   title="Видалити"
-                  className="mt-1.5 rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                  className={`mt-0.5 ${LINE_DELETE_BTN_CLASS}`}
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={16} strokeWidth={2.2} />
                 </button>
               </div>
               <OptionalFieldsPanel

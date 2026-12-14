@@ -328,30 +328,37 @@ export function GroupMemberDragList({
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => void moveByIndex(i, i - 1)}
-                  disabled={i === 0}
-                  className="rounded border px-2 py-1 text-xs disabled:opacity-30 dark:hover:bg-neutral-800"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void moveByIndex(i, i + 1)}
-                  disabled={i === members.length - 1}
-                  className="rounded border px-2 py-1 text-xs disabled:opacity-30 dark:hover:bg-neutral-800"
-                >
-                  ↓
-                </button>
+                <span className={TASK_ROW_MOVE_CAPSULE_CLASS}>
+                  <button
+                    type="button"
+                    onClick={() => void moveByIndex(i, i - 1)}
+                    disabled={i === 0}
+                    aria-label="Перемістити вище"
+                    title="Перемістити вище"
+                    className={TASK_ROW_MOVE_HALF_CLASS}
+                  >
+                    <ChevronUp size={15} strokeWidth={2.2} />
+                  </button>
+                  <span className={TASK_ROW_MOVE_DIVIDER_CLASS} aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={() => void moveByIndex(i, i + 1)}
+                    disabled={i === members.length - 1}
+                    aria-label="Перемістити нижче"
+                    title="Перемістити нижче"
+                    className={TASK_ROW_MOVE_HALF_CLASS}
+                  >
+                    <ChevronDown size={15} strokeWidth={2.2} />
+                  </button>
+                </span>
                 <button
                   type="button"
                   onClick={() => void copy(task.id)}
                   aria-label="Копіювати задачу"
                   title="Копіювати"
-                  className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+                  className={TASK_ROW_ICON_BTN_CLASS}
                 >
-                  <Copy size={16} />
+                  <Copy size={16} strokeWidth={2.2} />
                 </button>
                 <form action={detachTask.bind(null, task.id)}>
                   <SubmitButton
@@ -366,9 +373,9 @@ export function GroupMemberDragList({
                     pendingChildren="…"
                     aria-label="Видалити задачу"
                     title="Видалити"
-                    className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                    className={TASK_ROW_DELETE_BTN_CLASS}
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={16} strokeWidth={2.2} />
                   </SubmitButton>
                 </form>
               </div>

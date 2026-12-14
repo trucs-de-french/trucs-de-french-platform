@@ -302,34 +302,37 @@ export function TaskDragList({
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => void moveByIndex(i, i - 1)}
-                      disabled={i === 0}
-                      aria-label="Перемістити вище"
-                      title="Перемістити вище"
-                      className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                    >
-                      <ChevronUp size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void moveByIndex(i, i + 1)}
-                      disabled={i === rows.length - 1}
-                      aria-label="Перемістити нижче"
-                      title="Перемістити нижче"
-                      className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                    >
-                      <ChevronDown size={16} />
-                    </button>
+                    <span className={TASK_ROW_MOVE_CAPSULE_CLASS}>
+                      <button
+                        type="button"
+                        onClick={() => void moveByIndex(i, i - 1)}
+                        disabled={i === 0}
+                        aria-label="Перемістити вище"
+                        title="Перемістити вище"
+                        className={TASK_ROW_MOVE_HALF_CLASS}
+                      >
+                        <ChevronUp size={15} strokeWidth={2.2} />
+                      </button>
+                      <span className={TASK_ROW_MOVE_DIVIDER_CLASS} aria-hidden="true" />
+                      <button
+                        type="button"
+                        onClick={() => void moveByIndex(i, i + 1)}
+                        disabled={i === rows.length - 1}
+                        aria-label="Перемістити нижче"
+                        title="Перемістити нижче"
+                        className={TASK_ROW_MOVE_HALF_CLASS}
+                      >
+                        <ChevronDown size={15} strokeWidth={2.2} />
+                      </button>
+                    </span>
                     <form action={deleteTaskGroup.bind(null, row.id)}>
                       <SubmitButton
                         pendingChildren="…"
                         aria-label="Видалити блок"
                         title="Видалити"
-                        className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                        className={TASK_ROW_DELETE_BTN_CLASS}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} strokeWidth={2.2} />
                       </SubmitButton>
                     </form>
                   </div>

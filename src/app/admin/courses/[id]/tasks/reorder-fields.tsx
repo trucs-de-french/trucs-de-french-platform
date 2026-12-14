@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import type { ReorderConfig, ReorderSequence } from "@/lib/exercises/types";
@@ -61,6 +61,7 @@ function ReorderSequenceBlock({
   const image = useFileOrLink({
     kind: "image",
     mode: "controlled",
+    tone: "tinted",
     value: seq.imageUrl ?? "",
     onChange: onUpdateImageUrl,
     placeholder: "Картинка (URL, необов'язково)",
@@ -69,6 +70,7 @@ function ReorderSequenceBlock({
   const audio = useFileOrLink({
     kind: "audio",
     mode: "controlled",
+    tone: "tinted",
     value: seq.audioUrl ?? "",
     onChange: onUpdateAudioUrl,
     placeholder: "Аудіо (URL, необов'язково)",
@@ -102,7 +104,7 @@ function ReorderSequenceBlock({
             onClick={onRemoveSequence}
             aria-label="Видалити послідовність"
             title="Видалити послідовність"
-            className={ICON_BUTTON_DANGER}
+            className={ICON_BTN_DANGER_CLASS}
           >
             <Trash2 size={20} />
           </button>
@@ -179,7 +181,7 @@ function ReorderSequenceBlock({
               onClick={() => onRemoveItem(i)}
               aria-label="Видалити елемент"
               title="Видалити"
-              className={ICON_BUTTON_DANGER}
+              className={ICON_BTN_DANGER_CLASS}
             >
               <Trash2 size={20} />
             </button>

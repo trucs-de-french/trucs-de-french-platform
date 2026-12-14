@@ -11,7 +11,8 @@ import { useYoutubePlayer } from "@/lib/youtube-player";
 import { extractYoutubeId } from "@/lib/video";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
-import { BUTTON_SECONDARY_SM, ICON_BUTTON, ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { BUTTON_SECONDARY_SM } from "@/lib/button-styles";
+import { ICON_BTN_CLASS, ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { ConstructorBlock, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 type EditableLine = KaraokeLine & { id: string; timeText: string; endTimeText: string };
@@ -829,7 +830,7 @@ export const KaraokeFields = forwardRef<
                 disabled={!videoId || !player.isReady}
                 aria-label="Відтворити цей рядок від початку до кінця"
                 title="Відтворити цей рядок від початку до кінця"
-                className={ICON_BUTTON}
+                className={ICON_BTN_CLASS}
               >
                 <Play size={20} />
               </button>
@@ -847,7 +848,7 @@ export const KaraokeFields = forwardRef<
                 onClick={() => removeLine(line.id)}
                 aria-label="Видалити рядок"
                 title="Видалити"
-                className={ICON_BUTTON_DANGER}
+                className={ICON_BTN_DANGER_CLASS}
               >
                 <Trash2 size={20} />
               </button>

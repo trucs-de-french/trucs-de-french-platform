@@ -2,7 +2,7 @@
 
 import { useState, type DragEvent } from "react";
 import Link from "next/link";
-import { GripVertical, Copy, Trash2, ChevronUp, ChevronDown, AlertTriangle } from "lucide-react";
+import { GripVertical, Copy, Trash2, ChevronUp, ChevronDown, ChevronRight, AlertTriangle } from "lucide-react";
 import { deleteTask, reorderTestRows } from "@/app/admin/tasks/actions";
 import { deleteTaskGroup, attachTaskInline } from "@/app/admin/task-groups/actions";
 import { SubmitButton } from "@/components/submit-button";
@@ -17,6 +17,13 @@ import { formatScore } from "@/lib/exercises/format-points";
 import { arrayMove, computeInsertIndex, resolveDropSide, type DropSide } from "@/lib/sortable-list";
 import { validateTaskConfig } from "@/lib/exercises/task-validation";
 import { htmlToPlainText } from "@/lib/html-text";
+import {
+  ICON_BTN_CLASS,
+  ICON_BTN_DANGER_CLASS,
+  MOVE_CAPSULE_CLASS,
+  MOVE_HALF_CLASS,
+  MOVE_DIVIDER_CLASS,
+} from "../../icon-button-style";
 
 type TaskRow = { id: string; type: string; title: string; config: Record<string, unknown> | null };
 type GroupRow = { id: string; title: string | null; content_type: string; maxPoints: number };
@@ -253,34 +260,37 @@ export function TestSectionDragList({
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => void moveByIndex(i, i - 1)}
-                      disabled={i === 0}
-                      aria-label="Перемістити вище"
-                      title="Перемістити вище"
-                      className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                    >
-                      <ChevronUp size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void moveByIndex(i, i + 1)}
-                      disabled={i === rows.length - 1}
-                      aria-label="Перемістити нижче"
-                      title="Перемістити нижче"
-                      className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                    >
-                      <ChevronDown size={16} />
-                    </button>
+                    <span className={MOVE_CAPSULE_CLASS}>
+                      <button
+                        type="button"
+                        onClick={() => void moveByIndex(i, i - 1)}
+                        disabled={i === 0}
+                        aria-label="Перемістити вище"
+                        title="Перемістити вище"
+                        className={MOVE_HALF_CLASS}
+                      >
+                        <ChevronUp size={15} strokeWidth={2.2} />
+                      </button>
+                      <span className={MOVE_DIVIDER_CLASS} aria-hidden="true" />
+                      <button
+                        type="button"
+                        onClick={() => void moveByIndex(i, i + 1)}
+                        disabled={i === rows.length - 1}
+                        aria-label="Перемістити нижче"
+                        title="Перемістити нижче"
+                        className={MOVE_HALF_CLASS}
+                      >
+                        <ChevronDown size={15} strokeWidth={2.2} />
+                      </button>
+                    </span>
                     <form action={deleteTaskGroup.bind(null, row.id)}>
                       <SubmitButton
                         pendingChildren="…"
                         aria-label="Видалити блок"
                         title="Видалити"
-                        className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                        className={ICON_BTN_DANGER_CLASS}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} strokeWidth={2.2} />
                       </SubmitButton>
                     </form>
                   </div>
@@ -315,9 +325,10 @@ export function TestSectionDragList({
                       onClick={() => toggleExpanded(row.id)}
                       aria-expanded={isExpanded}
                       aria-label={isExpanded ? "Згорнути прев'ю" : "Розгорнути прев'ю"}
-                      className="text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
+                      title={isExpanded ? "Згорнути прев'ю" : "Розгорнути прев'ю"}
+                      className="flex shrink-0 items-center justify-center text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
                     >
-                      {isExpanded ? "▾" : "▸"}
+                      {isExpanded ? <ChevronDown size={16} strokeWidth={2.2} /> : <ChevronRight size={16} strokeWidth={2.2} />}
                     </button>
                   )}
                   <TaskTypeIconBadge type={row.type} />
@@ -341,42 +352,45 @@ export function TestSectionDragList({
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => void moveByIndex(i, i - 1)}
-                    disabled={i === 0}
-                    aria-label="Перемістити вище"
-                    title="Перемістити вище"
-                    className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                  >
-                    <ChevronUp size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void moveByIndex(i, i + 1)}
-                    disabled={i === rows.length - 1}
-                    aria-label="Перемістити нижче"
-                    title="Перемістити нижче"
-                    className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 disabled:opacity-30 dark:text-neutral-500 dark:hover:text-neutral-200"
-                  >
-                    <ChevronDown size={16} />
-                  </button>
+                  <span className={MOVE_CAPSULE_CLASS}>
+                    <button
+                      type="button"
+                      onClick={() => void moveByIndex(i, i - 1)}
+                      disabled={i === 0}
+                      aria-label="Перемістити вище"
+                      title="Перемістити вище"
+                      className={MOVE_HALF_CLASS}
+                    >
+                      <ChevronUp size={15} strokeWidth={2.2} />
+                    </button>
+                    <span className={MOVE_DIVIDER_CLASS} aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => void moveByIndex(i, i + 1)}
+                      disabled={i === rows.length - 1}
+                      aria-label="Перемістити нижче"
+                      title="Перемістити нижче"
+                      className={MOVE_HALF_CLASS}
+                    >
+                      <ChevronDown size={15} strokeWidth={2.2} />
+                    </button>
+                  </span>
                   <Link
                     href={`/admin/courses/${productId}/tasks/${row.id}/copy`}
                     aria-label="Копіювати задачу"
                     title="Копіювати"
-                    className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+                    className={ICON_BTN_CLASS}
                   >
-                    <Copy size={16} />
+                    <Copy size={16} strokeWidth={2.2} />
                   </Link>
                   <form action={deleteTask.bind(null, row.id)}>
                     <SubmitButton
                       pendingChildren="…"
                       aria-label="Видалити задачу"
                       title="Видалити"
-                      className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                      className={ICON_BTN_DANGER_CLASS}
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={16} strokeWidth={2.2} />
                     </SubmitButton>
                   </form>
                 </div>

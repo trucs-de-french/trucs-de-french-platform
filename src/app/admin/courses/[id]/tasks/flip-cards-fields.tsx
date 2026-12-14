@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import type { FlipCardsConfig, FlipCard } from "@/lib/exercises/types";
@@ -38,6 +38,7 @@ function FlipCardRow({
   const image = useFileOrLink({
     kind: "image",
     mode: "controlled",
+    tone: "tinted",
     value: card.image_url ?? "",
     onChange: (url) => onUpdate("image_url", url),
     placeholder: "Картинка (URL, необов'язково)",
@@ -46,6 +47,7 @@ function FlipCardRow({
   const audio = useFileOrLink({
     kind: "audio",
     mode: "controlled",
+    tone: "tinted",
     value: card.audio_url ?? "",
     onChange: (url) => onUpdate("audio_url", url),
     placeholder: "Аудіо (URL, необов'язково)",
@@ -74,7 +76,7 @@ function FlipCardRow({
           onClick={onRemove}
           aria-label="Видалити картку"
           title="Видалити"
-          className={ICON_BUTTON_DANGER}
+          className={ICON_BTN_DANGER_CLASS}
         >
           <Trash2 size={20} />
         </button>

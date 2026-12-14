@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import type { DragDropConfig, DragDropSentence } from "@/lib/exercises/types";
@@ -180,7 +180,7 @@ export const DragDropFields = forwardRef<
               onClick={() => removeSentence(s.id)}
               aria-label="Видалити речення"
               title="Видалити"
-              className={`mt-1.5 ${ICON_BUTTON_DANGER}`}
+              className={`mt-1.5 ${ICON_BTN_DANGER_CLASS}`}
             >
               <Trash2 size={20} />
             </button>
@@ -213,7 +213,7 @@ export const DragDropFields = forwardRef<
               onClick={() => removeWord(i)}
               aria-label="Видалити слово"
               title="Видалити"
-              className={ICON_BUTTON_DANGER}
+              className={ICON_BTN_DANGER_CLASS}
             >
               <Trash2 size={20} />
             </button>

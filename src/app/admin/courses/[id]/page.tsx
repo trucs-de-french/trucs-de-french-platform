@@ -38,6 +38,7 @@ import { CardTitle } from "@/components/cabinet/card-title";
 import { H2_TEXT, HINT_TEXT } from "@/lib/typography-styles";
 import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
+import { ICON_BTN_CLASS, ICON_BTN_DANGER_CLASS } from "./icon-button-style";
 
 // Статус-пілюля заголовка курсу — ті самі три стани, що крап-індикатор
 // курсу в дереві рейки (course-sidebar.tsx): опубліковано/чернетка/архів,
@@ -554,18 +555,18 @@ export default async function AdminCoursePage({
                       href={`/admin/courses/${product.id}/materials/${m.id}/copy`}
                       aria-label="Копіювати матеріал"
                       title="Копіювати"
-                      className="rounded p-1.5 text-neutral-400 hover:text-neutral-700 dark:text-neutral-500 dark:hover:text-neutral-200"
+                      className={ICON_BTN_CLASS}
                     >
-                      <Copy size={16} />
+                      <Copy size={16} strokeWidth={2.2} />
                     </Link>
                     <form action={deleteMaterial.bind(null, m.id, product.id)}>
                       <SubmitButton
                         pendingChildren="…"
                         aria-label="Видалити матеріал"
                         title="Видалити"
-                        className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+                        className={ICON_BTN_DANGER_CLASS}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} strokeWidth={2.2} />
                       </SubmitButton>
                     </form>
                   </div>

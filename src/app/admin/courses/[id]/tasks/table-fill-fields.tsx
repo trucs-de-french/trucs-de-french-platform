@@ -1,6 +1,6 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import type { TableFillConfig, TableFillRow } from "@/lib/exercises/types";
@@ -242,7 +242,7 @@ export const TableFillFields = forwardRef<
             onClick={() => removeRow(row.id)}
             aria-label="Видалити рядок"
             title="Видалити"
-            className={`self-start ${ICON_BUTTON_DANGER}`}
+            className={`self-start ${ICON_BTN_DANGER_CLASS}`}
           >
             <Trash2 size={20} />
           </button>

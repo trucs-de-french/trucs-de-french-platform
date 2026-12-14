@@ -27,7 +27,8 @@ import {
 } from "@/lib/exercises/block-editing";
 import { type DistributeMode } from "@/lib/exercises/build-blocks-config";
 import { hasAnyCategory, countCategories } from "@/lib/exercises/optimize-split";
-import { BUTTON_SECONDARY_SM, BUTTON_DANGER_SM, ICON_BUTTON } from "@/lib/button-styles";
+import { BUTTON_SECONDARY_SM, BUTTON_DANGER_SM } from "@/lib/button-styles";
+import { MOVE_CAPSULE_CLASS, MOVE_HALF_CLASS, MOVE_DIVIDER_CLASS } from "../icon-button-style";
 import { CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
@@ -268,28 +269,29 @@ export function BlocksEditor<TWord extends { word: string; category?: string }, 
                 Блок {i + 1} · {wordsInBlock.length} {wordsInBlock.length === 1 ? "слово" : "слів"}
                 {block.grid ? ` · ${gridLabel(block.grid)}` : ""}
               </p>
-              <div className="flex items-center gap-1">
+              <span className={MOVE_CAPSULE_CLASS}>
                 <button
                   type="button"
                   onClick={() => onChange(moveBlock(state, blockId, "up"))}
                   disabled={i === 0}
                   aria-label="Перемістити блок вище"
                   title="Перемістити блок вище"
-                  className={ICON_BUTTON}
+                  className={MOVE_HALF_CLASS}
                 >
-                  <ChevronUp size={20} />
+                  <ChevronUp size={15} strokeWidth={2.2} />
                 </button>
+                <span className={MOVE_DIVIDER_CLASS} aria-hidden="true" />
                 <button
                   type="button"
                   onClick={() => onChange(moveBlock(state, blockId, "down"))}
                   disabled={i === state.blockOrder.length - 1}
                   aria-label="Перемістити блок нижче"
                   title="Перемістити блок нижче"
-                  className={ICON_BUTTON}
+                  className={MOVE_HALF_CLASS}
                 >
-                  <ChevronDown size={20} />
+                  <ChevronDown size={15} strokeWidth={2.2} />
                 </button>
-              </div>
+              </span>
             </div>
 
             <div className="mt-2 flex flex-wrap items-start gap-2">
