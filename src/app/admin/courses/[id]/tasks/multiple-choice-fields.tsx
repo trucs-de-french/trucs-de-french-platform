@@ -1,8 +1,7 @@
 "use client";
 
-import { ICON_BUTTON_DANGER } from "@/lib/button-styles";
 import { forwardRef, useImperativeHandle, useState, type ReactNode } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, Check, Plus } from "lucide-react";
 import type { MultipleChoiceConfig, MultipleChoiceItem, MultipleChoiceOption } from "@/lib/exercises/types";
 import { InstructionsRichTextField } from "./instructions-rich-text-field";
 import { HintLegendField } from "./hint-legend-field";
@@ -10,8 +9,24 @@ import type { TypeSwitchHandle } from "./type-switch-handle";
 import { useFileOrLink } from "@/components/file-or-link-field";
 import { ImageOrPlaceholder } from "@/components/image-or-placeholder";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { LABEL_TEXT } from "@/lib/typography-styles";
 import { ConstructorBlock, ConstructorInnerPanel, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
+import { FIELD_LABEL_CLASS } from "../gold-field-styles";
+import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
+import {
+  OPTION_CARD_CLASS,
+  OPTION_CARD_CORRECT_CLASS,
+  OPTION_TOGGLE_OFF_CLASS,
+  OPTION_TOGGLE_ON_CLASS,
+  CORRECT_PILL_CLASS,
+  OPTION_TEXT_INPUT_CLASS,
+  IMAGE_TAG_CLASS,
+  IMAGE_PREVIEW_CLASS,
+  OPTION_ADD_TILE_CLASS,
+  POINTS_LABEL_CLASS,
+  POINTS_INPUT_CLASS,
+} from "./option-row-style";
 
 // Окремий компонент (не інлайн у .map()) — useFileOrLink це хук, викликати
 // його всередині callback .map() було б порушенням правил хуків.
@@ -34,49 +49,58 @@ function MultipleChoiceOptionRow({
     tone: "tinted",
     value: option.imageUrl ?? "",
     onChange: onUpdateImageUrl,
-    placeholder: "URL картинки (опційно)",
+    placeholder: "URL картинки",
     allowFocus: true,
+    focusAlwaysVisible: true,
   });
+  // Друга лінія (тег "Картинка" + URL + прев'ю) — лише коли картинка вже є
+  // АБО поле URL зараз відкрите (useFileOrLink сам вирішує showUrl, тут
+  // лише читаємо результат: input !== null означає "поле відкрите").
+  const showImageRow = Boolean(option.imageUrl) || input !== null;
 
   return (
     <div
-      className={`flex flex-col gap-1 rounded-md p-1 ${
-        option.correct ? "bg-emerald-50 dark:bg-emerald-950/20" : ""
-      }`}
+      className={option.correct ? OPTION_CARD_CORRECT_CLASS : OPTION_CARD_CLASS}
+      style={option.correct ? { borderLeftWidth: 4, borderLeftColor: "#4FAE80" } : undefined}
     >
-      <div className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={option.correct}
-          onChange={onToggleCorrect}
-          title="Правильний варіант"
-        />
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex shrink-0 cursor-pointer items-center">
+          <input
+            type="checkbox"
+            checked={option.correct}
+            onChange={onToggleCorrect}
+            title="Правильний варіант"
+            className="peer sr-only"
+          />
+          <span className={option.correct ? OPTION_TOGGLE_ON_CLASS : OPTION_TOGGLE_OFF_CLASS} aria-hidden="true">
+            {option.correct && <Check size={14} strokeWidth={3} />}
+          </span>
+        </label>
         <input
           value={option.text}
           onChange={(e) => onUpdateText(e.target.value)}
           placeholder="Текст варіанту"
-          className={`${INPUT_BORDER} flex-1 px-2 py-2 text-base font-medium font-content`}
+          className={`${OPTION_TEXT_INPUT_CLASS} font-content`}
         />
+        {option.correct && <span className={CORRECT_PILL_CLASS}>Правильна</span>}
         {icons}
         <button
           type="button"
           onClick={onRemove}
           aria-label="Видалити варіант"
           title="Видалити"
-          className={ICON_BUTTON_DANGER}
+          className={ICON_BTN_DANGER_CLASS}
         >
-          <Trash2 size={20} />
+          <Trash2 size={16} strokeWidth={2.2} />
         </button>
       </div>
-      <div className="flex items-start gap-1 pl-6">
-        {input}
-        <ImageOrPlaceholder
-          src={option.imageUrl}
-          alt="Прев'ю"
-          className="h-12 w-12 shrink-0 rounded object-cover"
-          useFocus
-        />
-      </div>
+      {showImageRow && (
+        <div className="flex items-center gap-2 pl-8">
+          <span className={IMAGE_TAG_CLASS}>Картинка</span>
+          <div className="min-w-0 flex-1 [&>input]:w-full [&>input]:min-w-0">{input}</div>
+          <ImageOrPlaceholder src={option.imageUrl} alt="Прев'ю" className={IMAGE_PREVIEW_CLASS} />
+        </div>
+      )}
     </div>
   );
 }
@@ -276,12 +300,10 @@ export const MultipleChoiceFields = forwardRef<
       <div className="flex flex-col gap-3">
         {items.map((item, ii) => (
           <div key={item.id} className={`${CONSTRUCTOR_ITEM_CARD} p-2`}>
-            <div className="flex items-center justify-between">
-              <span className={HINT_TEXT}>
-                Речення {ii + 1}
-              </span>
-              <div className="flex items-center gap-2">
-                <span className={HINT_TEXT}>Бали</span>
+            <div className="flex items-center gap-3">
+              <div className={`flex-1 ${FIELD_LABEL_CLASS}`}>Речення {ii + 1}</div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className={POINTS_LABEL_CLASS}>Бали</span>
                 <input
                   type="number"
                   min={0}
@@ -289,16 +311,16 @@ export const MultipleChoiceFields = forwardRef<
                   value={item.points ?? 1}
                   onChange={(e) => updatePoints(item.id, Number(e.target.value))}
                   title="Бали за це речення"
-                  className={`${INPUT_BORDER} w-16 px-2 py-2 text-sm`}
+                  className={POINTS_INPUT_CLASS}
                 />
                 <button
                   type="button"
                   onClick={() => removeItem(item.id)}
                   aria-label="Видалити речення"
                   title="Видалити речення"
-                  className={ICON_BUTTON_DANGER}
+                  className={ICON_BTN_DANGER_CLASS}
                 >
-                  <Trash2 size={20} />
+                  <Trash2 size={16} strokeWidth={2.2} />
                 </button>
               </div>
             </div>
@@ -314,9 +336,12 @@ export const MultipleChoiceFields = forwardRef<
               className={`${INPUT_BORDER} mt-2 w-full px-2 py-1 text-base font-medium font-content`}
             />
             <div className="mt-2 flex flex-col gap-1">
-              <label className={LABEL_TEXT}>
-                Підказка (необов&apos;язково) — лампочка покаже цей текст студенту біля питання
-              </label>
+              <div className={FIELD_LABEL_CLASS}>
+                Підказка
+                <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>
+                  необов&apos;язково, лампочка покаже текст біля питання
+                </span>
+              </div>
               <input
                 value={item.hint ?? ""}
                 onChange={(e) => updateHint(item.id, e.target.value)}
@@ -324,10 +349,11 @@ export const MultipleChoiceFields = forwardRef<
                 className={`${INPUT_BORDER} px-2 py-2 text-sm`}
               />
             </div>
-            <div className="mt-2 flex flex-col gap-1 pl-2">
-              <label className={LABEL_TEXT}>
-                Варіанти (позначте правильні)
-              </label>
+            <div className="mt-2 flex flex-col gap-2">
+              <div className={FIELD_LABEL_CLASS}>
+                Варіанти
+                <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>позначте правильні</span>
+              </div>
               {item.options.map((o) => (
                 <MultipleChoiceOptionRow
                   key={o.id}
@@ -338,12 +364,9 @@ export const MultipleChoiceFields = forwardRef<
                   onRemove={() => removeOption(item.id, o.id)}
                 />
               ))}
-              <button
-                type="button"
-                onClick={() => addOption(item.id)}
-                className="self-start text-xs text-blue-700 hover:underline dark:text-blue-400"
-              >
-                + варіант
+              <button type="button" onClick={() => addOption(item.id)} className={OPTION_ADD_TILE_CLASS}>
+                <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
+                Варіант
               </button>
             </div>
           </div>
