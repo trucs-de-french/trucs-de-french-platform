@@ -26,10 +26,20 @@ import { SCENE_CONTENT_BLOCK_ICON } from "@/lib/exercises/task-type-meta";
 import { blockDomId } from "@/lib/block-dom-id";
 import { arrayMove, computeInsertIndex, resolveDropSide, type DropSide } from "@/lib/sortable-list";
 import { Z_STICKY_HEADER } from "@/lib/z-layers";
+import { useT } from "@/lib/i18n/context";
 import {
   BLOCK_CARD_CLASS,
   BLOCK_HEADER_CLASS,
-  BLOCK_HEADER_STUCK_CLASS,
+  BLOCK_HEADER_STUCK_BASE_CLASS,
+  blockHeaderStuckBorderStyle,
+  BLOCK_TYPE_STUCK_GRADIENT,
+  BLOCK_TYPE_STUCK_GRADIENT_UNKNOWN,
+  blockHeaderStuckGradientStyle,
+  BLOCK_ICON_TILE_STUCK_CLASS,
+  STUCK_COLLAPSE_PILL_CLASS,
+  BLOCK_OPEN_BADGE_STYLE,
+  BLOCK_OPEN_BADGE_STYLE_UNKNOWN,
+  OPEN_BADGE_CLASS,
   BLOCK_BODY_CLASS,
   BLOCK_COLLAPSE_BTN_CLASS,
   BLOCK_TYPE_ACCENT,
@@ -194,6 +204,7 @@ function useStuckDetection(disabled: boolean): [boolean, (el: HTMLDivElement | n
 
 function SceneBlockCard({
   domId,
+  blockType,
   label,
   BlockIcon,
   accentColor,
@@ -215,6 +226,7 @@ function SceneBlockCard({
   onToggleCollapsed,
 }: {
   domId: string;
+  blockType: string;
   label: string;
   BlockIcon: LucideIcon | undefined;
   accentColor: string;
@@ -235,7 +247,15 @@ function SceneBlockCard({
   onClickHandle: () => void;
   onToggleCollapsed: () => void;
 }) {
-  const [stuck, setSentinel] = useStuckDetection(isDragging);
+  const { t } = useT();
+  const [stuckRaw, setSentinel] = useStuckDetection(isDragging);
+  // "Стик" візуально має сенс лише для РОЗГОРНУТОГО блоку (задача,
+  // саме формулювання "header of an expanded block sticks") — згорнутий
+  // блок і так увесь — цей заголовок, "прилипання" до самого себе
+  // виглядало б як мерехтіння кольору під час звичайного скролу повз.
+  const stuck = stuckRaw && !collapsed;
+  const gradient = BLOCK_TYPE_STUCK_GRADIENT[blockType] ?? BLOCK_TYPE_STUCK_GRADIENT_UNKNOWN;
+  const openBadge = BLOCK_OPEN_BADGE_STYLE[blockType] ?? BLOCK_OPEN_BADGE_STYLE_UNKNOWN;
 
   return (
     <div ref={onBlockRef} id={domId} className="relative scroll-mt-4">
@@ -261,13 +281,15 @@ function SceneBlockCard({
             звідси "кожен блок має власний заголовок, що природно
             замінюється наступним". Поки isDragging — position:static
             (задача, п.5): інакше драг-прев'ю спотворюється липким
-            позиціюванням. border-b/shadow (BLOCK_HEADER_STUCK_CLASS) —
-            лише коли stuck, задача, п.2. */}
+            позиціюванням. Градієнт/рамка/тінь (BLOCK_HEADER_STUCK_BASE_
+            CLASS + inline-стилі нижче) — лише коли stuck, задача-фікс
+            "flush sticky bars", п.4. */}
         <div
           ref={onHeaderRef}
           className={`${isDragging ? "static" : `sticky top-0 ${Z_STICKY_HEADER}`} ${BLOCK_HEADER_CLASS} ${
-            selected ? "bg-[#FBF3D9]" : "bg-white"
-          } ${stuck ? BLOCK_HEADER_STUCK_CLASS : ""}`}
+            stuck ? BLOCK_HEADER_STUCK_BASE_CLASS : selected ? "bg-[#FBF3D9]" : "bg-white"
+          }`}
+          style={stuck ? { ...blockHeaderStuckGradientStyle(gradient), ...blockHeaderStuckBorderStyle(accentColor) } : undefined}
         >
           <button
             type="button"
@@ -278,23 +300,49 @@ function SceneBlockCard({
           >
             <GripVertical size={18} className="shrink-0 text-[#B9B3D6]" aria-hidden="true" />
             <span
-              className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px]"
-              style={{ background: accentTint }}
+              className={stuck ? BLOCK_ICON_TILE_STUCK_CLASS : "flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px]"}
+              style={{ background: stuck ? accentColor : accentTint }}
             >
-              {BlockIcon && <BlockIcon size={18} style={{ color: accentColor }} aria-hidden="true" />}
+              {BlockIcon && (
+                <BlockIcon size={stuck ? 20 : 18} style={{ color: stuck ? "#FFFFFF" : accentColor }} aria-hidden="true" />
+              )}
             </span>
-            <span className="text-[19px] font-extrabold text-[#1A1747]">{label}</span>
+            <span className={stuck ? "text-[21px] font-extrabold text-[#1A1747]" : "text-[19px] font-extrabold text-[#1A1747]"}>
+              {label}
+            </span>
+            {stuck && (
+              <span
+                className={OPEN_BADGE_CLASS}
+                style={{ color: openBadge.color, borderColor: openBadge.border }}
+              >
+                {t("admin.sceneBlockOpenBadge")}
+              </span>
+            )}
           </button>
-          <button
-            type="button"
-            onClick={onToggleCollapsed}
-            aria-label={collapsed ? "Розгорнути блок" : "Згорнути блок"}
-            aria-expanded={!collapsed}
-            title={collapsed ? "Розгорнути" : "Згорнути"}
-            className={BLOCK_COLLAPSE_BTN_CLASS}
-          >
-            <ChevronDown size={18} className={`transition-transform ${collapsed ? "" : "rotate-180"}`} />
-          </button>
+          {stuck ? (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-label="Згорнути блок"
+              aria-expanded={true}
+              title="Згорнути"
+              className={STUCK_COLLAPSE_PILL_CLASS}
+            >
+              <ChevronUp size={16} strokeWidth={2.8} aria-hidden="true" />
+              {t("button.collapse")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-label={collapsed ? "Розгорнути блок" : "Згорнути блок"}
+              aria-expanded={!collapsed}
+              title={collapsed ? "Розгорнути" : "Згорнути"}
+              className={BLOCK_COLLAPSE_BTN_CLASS}
+            >
+              <ChevronDown size={18} className={`transition-transform ${collapsed ? "" : "rotate-180"}`} />
+            </button>
+          )}
         </div>
         <div className={collapsed ? "hidden" : BLOCK_BODY_CLASS}>
           {bodyContent}
@@ -493,6 +541,7 @@ export function SceneBlockList({
           <SceneBlockCard
             key={key}
             domId={blockDomId(key)}
+            blockType={isContent ? "content" : block.type}
             label={block.label}
             BlockIcon={BlockIcon}
             accentColor={accent.color}

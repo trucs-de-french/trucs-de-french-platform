@@ -110,6 +110,7 @@ export const en: Record<MessageKey, string> = {
   "vocab.trainingNoPoints": "Training: points aren't counted",
 
   "admin.scriptVocabTitle": "Vocabulary",
+  "admin.sceneBlockOpenBadge": "Block open",
 
   "flip.allQuestionsDone": "All questions completed",
   "flip.shufflingEllipsis": "Shuffling…",

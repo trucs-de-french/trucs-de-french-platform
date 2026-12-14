@@ -113,6 +113,7 @@ export const uk = {
   "vocab.trainingNoPoints": "Тренування: бали не нараховуються",
 
   "admin.scriptVocabTitle": "Лексика",
+  "admin.sceneBlockOpenBadge": "Блок відкрито",
 
   "flip.allQuestionsDone": "Усі питання пройдено",
   "flip.shufflingEllipsis": "Крутимо...",

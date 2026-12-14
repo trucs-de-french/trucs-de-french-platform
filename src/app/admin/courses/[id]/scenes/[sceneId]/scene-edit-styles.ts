@@ -49,15 +49,69 @@ export const BLOCK_CARD_CLASS =
 // bg — викликач додає bg-white/bg-[#FBF3D9] (обраний для click-реордер
 // стан) сам, поверх цього рядка — лишається ОДИН клас фону в класлісті
 // завжди (ніколи обидва одночасно), тож немає конфлікту порядку
-// генерованих Tailwind-правил.
-export const BLOCK_HEADER_CLASS = "flex min-h-[60px] items-center gap-3 p-[12px_16px_12px_12px]";
+// генерованих Tailwind-правил. transition — задача-фікс "flush sticky
+// bars", п.4 "Transitions: only box-shadow and background, 120ms" —
+// background (не background-color): stuck-фон — градієнт (BLOCK_TYPE_
+// STUCK_GRADIENT нижче), а не суцільний колір.
+export const BLOCK_HEADER_CLASS =
+  "flex min-h-[60px] items-center gap-3 p-[12px_16px_12px_12px] transition-[background,box-shadow] duration-[120ms] ease-out";
 
-// Задача "sticky block header", п.2 — волосяна лінія знизу + м'яка тінь
-// ЛИШЕ поки заголовок дійсно прилип (детектиться IntersectionObserver на
-// 1px сентинелі, scene-block-list.tsx, не скрол-листенер). Фон (#FFFFFF)
-// лишається завжди непрозорим, незалежно від stuck — BLOCK_HEADER_CLASS
-// вище вже й так bg-white постійно, це лише border/shadow-додаток.
-export const BLOCK_HEADER_STUCK_CLASS = "border-b-[0.5px] border-[#EDE6CE] shadow-[0_4px_10px_rgba(120,100,40,0.10)]";
+// Задача-фікс "flush sticky bars", п.4 — поки заголовок дійсно прилип
+// (детектиться IntersectionObserver на 1px сентинелі, scene-block-
+// list.tsx, не скрол-листенер): висота 72px (замість 60), градієнт
+// тінту блоку (BLOCK_TYPE_STUCK_GRADIENT), нижня рамка 2.5px в
+// основному кольорі блоку (той самий accent.color, що й 7px ліва
+// смуга), тінь 0 8px 16px rgba(26,23,71,.16) — зовсім інший, темніший
+// набір проти звичайного стану, тому й замінює (а не додає до)
+// BLOCK_HEADER_STUCK_CLASS попередньої задачі.
+export const BLOCK_HEADER_STUCK_BASE_CLASS = "min-h-[72px] shadow-[0_8px_16px_rgba(26,23,71,0.16)]";
+export function blockHeaderStuckBorderStyle(accentColor: string): { borderBottom: string } {
+  return { borderBottom: `2.5px solid ${accentColor}` };
+}
+
+// Градієнт тінту заголовка, лише у stuck-стані — задача дає точні
+// пари "сильний -> світлий" для кожного з 5 типів блоку; довільні
+// content-блоки (BLOCK_TYPE_ACCENT_UNKNOWN, indigo) отримують аналогічну
+// indigo-пару, задача про них явно не каже, тож вивели за тим самим
+// принципом (світліша/ще світліша версія indigo-тінту #EEEDFB).
+export const BLOCK_TYPE_STUCK_GRADIENT: Record<string, { from: string; to: string }> = {
+  video: { from: "#E9E2FB", to: "#F6F3FD" },
+  script: { from: "#DDF3EF", to: "#F2FBF9" },
+  vocab: { from: "#FCE3DA", to: "#FEF4F0" },
+  link: { from: "#D6F0E6", to: "#F0FAF6" },
+  task: { from: "#FBE7C4", to: "#FEF6E6" },
+};
+export const BLOCK_TYPE_STUCK_GRADIENT_UNKNOWN = { from: "#E3E1FA", to: "#F6F5FD" };
+export function blockHeaderStuckGradientStyle(g: { from: string; to: string }): { background: string } {
+  return { background: `linear-gradient(180deg, ${g.from}, ${g.to})` };
+}
+
+// Плитка-іконка у stuck-стані — залита основним кольором блоку, іконка
+// біла, 42px/radius13 (звичайний стан лишається 38px/radius12/тінтований
+// фон, нижче в JSX).
+export const BLOCK_ICON_TILE_STUCK_CLASS = "flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[13px]";
+
+// Пілюля "Згорнути" — замінює круглий шеврон ЛИШЕ у stuck-стані (той
+// самий onToggleCollapsed-обробник, просто інший вигляд/підпис).
+export const STUCK_COLLAPSE_PILL_CLASS =
+  "inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-[#2E2A9A] bg-white pl-3 pr-4 text-[14.5px] font-extrabold text-[#2E2A9A] hover:bg-[#f7f7fb]";
+
+// Пілюля "Блок відкрито" (i18n-ключ admin.sceneBlockOpenBadge) — bg
+// завжди білий, колір/рамка — темніший/світліший відтінок кольору
+// БЛОКУ (не тотожний accent.color/tint — ті розраховані для тла/іконки,
+// тут потрібен контраст тексту НА БІЛОМУ, тож окрема детермінована
+// палітра за тим самим 5-типовим розподілом).
+type OpenBadgeStyle = { color: string; border: string };
+export const BLOCK_OPEN_BADGE_STYLE: Record<string, OpenBadgeStyle> = {
+  video: { color: "#5A3FA0", border: "#D9D2F5" },
+  script: { color: "#1F7A70", border: "#C9ECE4" },
+  vocab: { color: "#A3432A", border: "#F5D2C4" },
+  link: { color: "#156B55", border: "#C3E8DA" },
+  task: { color: "#A66E12", border: "#F5DFB0" },
+};
+export const BLOCK_OPEN_BADGE_STYLE_UNKNOWN: OpenBadgeStyle = { color: "#2E2A9A", border: "#C9C7F0" };
+export const OPEN_BADGE_CLASS =
+  "inline-flex items-center rounded-full border bg-white p-[2px_10px] text-[12.5px] font-bold";
 
 export const BLOCK_BODY_CLASS = "border-t-[0.5px] border-[#EDE6CE] p-[2px_18px_20px]";
 
@@ -86,47 +140,72 @@ export const BLOCK_TYPE_ACCENT_UNKNOWN = { color: "#4540C8", tint: "#EEEDFB" };
 export const ADD_BLOCK_PLATE_CLASS =
   "mt-[14px] flex h-[62px] w-full items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-[#D9B95E] bg-[rgba(251,243,217,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8]";
 
-// Закріплена нижня панель — задача-фікс "white empty strip + translucent
-// bar": bg ПОВНІСТЮ непрозорий #F8F3E3 (контент блоків більше не
-// просвічує крізь bar), hairline зверху, БЕЗ backdrop-filter (застереження
+// Задача-фікс "flush sticky bars" — КОРІНЬ проблеми (а не його симптом):
+// .cabinet-panel (спільний кабінет-шелл, globals.css, НЕ чіпаємо) — САМ
+// скрол-контейнер (overflow-y:auto) — несе власний padding (16px усі
+// боки, +окремий більший padding-bottom <768px; 26px/28px >=768px, той
+// самий padding, що читає --cabinet-panel-px). sticky top:0/bottom:0
+// БУДЬ-ЯКОГО нащадка рахується відносно ЦЬОГО padding-box, тож і липкий
+// заголовок блоку (top:0), і нижній бар (bottom:0) зупинялись на
+// 16-72px/26-28px РАНІШЕ за справжній край скролу — звідси "смуга
+// контенту видно над/під баром" із багрепорту.
+//
+// Попередня спроба (інакша задача) скасовувала це ЛИШЕ для нижнього
+// бару, окремим -mx/-mb САМЕ на ньому — цього тепер явно замало (та й
+// дублює одну й ту саму математику на кожному sticky-елементі окремо,
+// а верхній заголовок блоку й подавно лишався незачепленим). Корінний
+// фікс — ОДИН раз, на самому корені сторінки: .admin-course-page
+// (PAGE_EDGE_BLEED_CLASS нижче) тягнеться негативним margin рівно на
+// величину padding .cabinet-panel з усіх чотирьох боків — тепер бордер-
+// бокс .admin-course-page сам ЗБІГАЄТЬСЯ зі справжніми краями скрол-
+// контейнера. Звичайний контент (увесь, крім нижнього бару) загортається
+// в PAGE_CONTENT_PAD_CLASS — внутрішню обгортку, що просто ПОВЕРТАЄ той
+// самий горизонтальний+верхній відступ візуально (нижній — навмисно
+// НІ, той запас .cabinet-panel стосувався студентського кабінету, тут
+// не потрібен; власний запас під бар — окремим pb на контенті, нижче).
+// Після цього: sticky top:0 заголовка і sticky bottom:0 бару обидва
+// рахуються відносно ВЖЕ по суті нульового padding — ідеально впритул
+// до країв .cabinet-panel, без жодної локальної -mx/-mb математики на
+// самому барі/заголовку.
+//
+// Заокруглені кути .cabinet-panel (border-radius:28px, >=768px) і так
+// зрізають усе, що виходить за межі padding-box — .cabinet-panel вже
+// має overflow-y:auto (не visible), а будь-яке non-visible overflow
+// автоматично зрізає вміст по border-radius у сучасних браузерах, тож
+// жодного ДОДАТКОВОГО overflow-clip на .admin-course-page чи його дітях
+// для цього не потрібно (і не можна — спільний .cabinet-panel лишається
+// недоторканим).
+export const PAGE_EDGE_BLEED_CLASS =
+  "-mx-4 -mt-4 -mb-[calc(64px+env(safe-area-inset-bottom)+8px)] md:-mx-7 md:-mt-[26px] md:-mb-[26px]";
+export const PAGE_CONTENT_PAD_CLASS = "px-4 pt-4 md:px-7 md:pt-[26px]";
+
+// Закріплена нижня панель — bg ПОВНІСТЮ непрозорий #FFFFFF (контент
+// блоків більше не просвічує крізь bar), верхня рамка 2.5px золота,
+// тінь 0 -8px 16px rgba(26,23,71,.14), БЕЗ backdrop-filter (застереження
 // проти blur на предку <video> — на цій сторінці відеопрев'ю таки є, тож
-// суцільна hex-заливка без blur взагалі, найбезпечніший варіант).
-//
-// -mx-4 md:-mx-7 — скасовує ГОРИЗОНТАЛЬНИЙ padding САМЕ .cabinet-panel
-// (globals.css: 16px <768px / 28px >=768px, --cabinet-panel-px), не
-// довільне число: сторінка сцени рендериться БЕЗ власного mx-auto/max-w
-// (на відміну від курс-сторінки), тож .admin-course-page впритул до
-// padding-box .cabinet-panel — ці -mx мусять рівно дорівнювати тому
-// padding, інакше бар або не доходить до краю картки, або вилазить за її
-// заокруглений кут (задача явно це застерігає).
-//
-// -mb-[...] md:-mb-[26px] — та сама логіка для НИЖНЬОГО padding: ось
-// звідки береться "біла порожня смуга" з багрепорту — .cabinet-panel сама
-// скролиться (overflow-y:auto) і має власний запас padding-bottom
-// (calc(64px + safe-area + 8px) <768px, 26px від padding:26px 28px
-// >=768px, та сама властивість, не окремий токен) — sticky bottom:0
-// рахується відносно ЦЬОГО padding-box, тож бар зупинявся на 64-72px/26px
-// ВИЩЕ за справжній низ скролу, і решта запасу (фон .cabinet-panel)
-// лишалась видимою під ним. Негативний margin-bottom ТІЄЇ Ж величини тягне
-// нижній край бару (а margin і офсет sticky складаються за специфікацією)
-// рівно до справжнього краю скрол-контейнера — без зміни самого
-// .cabinet-panel (спільний для всього /cabinet і /admin/courses, лишається
-// незмінним).
-//
-// md:rounded-b-[28px] — той самий радіус, що .cabinet-panel на >=768px
-// (border-radius:28px картки-панелі) — без цього прямі кути бару
-// "випирали" б за заокруглений низ картки, щойно він впритул до її
-// справжнього краю (задача явно застерігає "must not stick out of the
-// card corners"); <768px .cabinet-panel без заокруглення, тож нічого
-// додавати не треба.
+// суцільна hex-заливка без blur взагалі, найбезпечніший варіант). Жодних
+// -mx/-mb на самому барі — PAGE_EDGE_BLEED_CLASS вище вже робить корінь
+// сторінки впритул до країв .cabinet-panel, бар — звичайний прямий
+// нащадок кореня (не всередині PAGE_CONTENT_PAD_CLASS-обгортки), тож сам
+// span-иться на всю ширину й torka справжнього низу без жодної
+// додаткової математики. <560px — кнопки переносяться в колонку (висота
+// auto, gap 8px) замість стискання в один тісний рядок.
 export const STICKY_BAR_CLASS =
-  "sticky bottom-0 -mx-4 md:-mx-7 -mb-[calc(64px+env(safe-area-inset-bottom)+8px)] md:-mb-[26px] md:rounded-b-[28px] flex items-center gap-3 border-t-[0.5px] border-[#D9CFA6] bg-[#F8F3E3] px-[22px] py-3";
+  "sticky bottom-0 flex h-[78px] items-center gap-3 border-t-[2.5px] border-[#D9B95E] bg-white px-[22px] shadow-[0_-8px_16px_rgba(26,23,71,0.14)] max-[560px]:h-auto max-[560px]:flex-col max-[560px]:items-stretch max-[560px]:gap-2 max-[560px]:py-3";
+
+// "Зберегти все"/"Переглянути як студент" у нижньому барі — той самий
+// градієнт/тінь, що єдина save-пілюля конструктора (SAVE_PILL_CLASS,
+// save-pill-style.ts), лише 48px замість 46 — НЕ змінюємо сам спільний
+// SAVE_PILL_CLASS (використовується в усьому /admin/courses/[id]/**),
+// окремий варіант САМЕ для цього бару.
+export const STICKY_SAVE_PILL_CLASS =
+  "inline-flex h-[48px] items-center gap-2 rounded-full bg-[linear-gradient(180deg,#5A55E0,#4540C8)] px-[30px] text-[16.5px] font-extrabold text-white shadow-[0_5px_14px_rgba(69,64,200,0.3),inset_0_1px_0_rgba(255,255,255,0.25)] hover:bg-[linear-gradient(180deg,#6560F0,#4F49D6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8] disabled:cursor-default disabled:opacity-60 max-[560px]:w-full max-[560px]:justify-center";
 
 // "Переглянути як студент" — contour indigo пілюля (замінює BUTTON_PREVIEW
 // cyan лише ТУТ: SceneStickyActions використовується виключно цією
-// сторінкою, задача п.6 дає явний hex під indigo-акцент, не cyan).
+// сторінкою). 48px — та сама висота, що STICKY_SAVE_PILL_CLASS вище.
 export const PREVIEW_PILL_CLASS =
-  "inline-flex h-[46px] items-center gap-2 rounded-full border-[1.5px] border-[#4540C8] bg-[#EEEDFB] px-[22px] text-[15.5px] font-extrabold text-[#2E2A9A] hover:bg-[#e4e2f9] disabled:cursor-default disabled:opacity-60";
+  "inline-flex h-[48px] items-center gap-2 rounded-full border-[1.5px] border-[#4540C8] bg-[#EEEDFB] px-[22px] text-[15.5px] font-extrabold text-[#2E2A9A] hover:bg-[#e4e2f9] disabled:cursor-default disabled:opacity-60 max-[560px]:w-full max-[560px]:justify-center";
 
 // ============================================================================
 // Задача "approved mockup" — внутрішній вигляд блоку "Скрипт" (DialogueEditor)

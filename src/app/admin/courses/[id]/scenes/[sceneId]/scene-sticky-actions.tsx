@@ -4,12 +4,12 @@ import { useState } from "react";
 import { Eye, Save } from "lucide-react";
 import { useStudentPreview } from "@/lib/use-student-preview";
 import { Z_ACTION_BAR } from "@/lib/z-layers";
-// Задача "unify the three different save buttons" — та сама пілюля,
-// що SaveForm saveVariant="pill" (page.tsx), замінює BUTTON_PRIMARY_LG
-// (старий "плаский прямокутник") для ГОЛОВНОЇ дії цієї сторінки.
-import { SAVE_PILL_CLASS } from "../../save-pill-style";
 import { waitForFormSubmit } from "../../multi-form-submit";
-import { PREVIEW_PILL_CLASS, STICKY_BAR_CLASS } from "./scene-edit-styles";
+// Задача-фікс "flush sticky bars" — STICKY_SAVE_PILL_CLASS: той самий
+// градієнт/тінь, що єдина SAVE_PILL_CLASS (save-pill-style.ts), лише
+// 48px замість 46 — окремий варіант САМЕ для цього бару, не зміна
+// спільного SAVE_PILL_CLASS (той лишається 46px для решти конструктора).
+import { PREVIEW_PILL_CLASS, STICKY_BAR_CLASS, STICKY_SAVE_PILL_CLASS } from "./scene-edit-styles";
 
 // Форми Назва/Картинка/Відео/Скрипт мають реальний "чернетковий" стан
 // (поля, що можна редагувати й забути зберегти) — саме їх охоплює
@@ -66,7 +66,7 @@ export function SceneStickyActions({
 
   return (
     <div className={`${STICKY_BAR_CLASS} ${Z_ACTION_BAR}`}>
-      <button type="button" onClick={handleSaveAll} disabled={saving} className={SAVE_PILL_CLASS}>
+      <button type="button" onClick={handleSaveAll} disabled={saving} className={STICKY_SAVE_PILL_CLASS}>
         <Save size={18} strokeWidth={2.4} aria-hidden="true" />
         {saving ? "Зберігаю..." : showSaved ? "Збережено ✓" : "Зберегти все"}
       </button>
