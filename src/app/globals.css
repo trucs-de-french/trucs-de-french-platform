@@ -17906,6 +17906,19 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   cursor: default;
   opacity: 0.5;
 }
+/* Задача "Move Видалити завдання into the sticky bar" — той самий контур-
+   пілюля шаблон, лише приглушена теракотова, не індигова, і не чистий
+   червоний: border/текст/hover нижче перекривають базові значення вище
+   (та сама специфічність, порядок у файлі вирішує), розмір/радіус/шрифт/
+   collapse-поведінка (@container нижче) лишаються спільними з базовим
+   класом. */
+.admin-course-page .task-sticky-outline-pill--danger {
+  border-color: #e7b9ad;
+  color: #9a3a25;
+}
+.admin-course-page button.task-sticky-outline-pill--danger:not(:disabled):hover {
+  background: #fbeae6;
+}
 @container task-sticky-bar (max-width: 639px) {
   .admin-course-page .task-sticky-bar {
     height: 70px;

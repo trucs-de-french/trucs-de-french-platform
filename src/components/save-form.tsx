@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useContext, useState, useTransition } from "react";
+import { createContext, useContext, useId, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, Eye, Save } from "lucide-react";
+import { ArrowLeft, Eye, Save, Trash2 } from "lucide-react";
+import { SubmitButton } from "./submit-button";
 import type { ActionState } from "@/lib/action-state";
 import { useStudentPreview } from "@/lib/use-student-preview";
 import { BUTTON_PRIMARY_LG, BUTTON_SECONDARY_LG, BUTTON_PREVIEW } from "@/lib/button-styles";
@@ -73,6 +74,9 @@ export function SaveForm({
   validateBeforeSubmit,
   hideActionBar = false,
   actionBarVariant = "default",
+  deleteAction,
+  deleteLabel = "Видалити завдання",
+  deleteConfirmMessage = "Видалити завдання? Дію не можна скасувати.",
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   children: React.ReactNode;
@@ -139,6 +143,19 @@ export function SaveForm({
   // (.task-sticky-bar, globals.css). За замовчуванням "default" — жоден
   // інший виклик SaveForm його не передає, нуль змін для решти форм.
   actionBarVariant?: "default" | "flush";
+  // Задача "Move Видалити завдання into the sticky bar" — ЛИШЕ коли
+  // actionBarVariant="flush": окрема <form action={deleteAction}> рядком
+  // у тому самому .task-sticky-bar, margin-left:auto від Переглянути —
+  // СУСІДНЯ з формою полів (не вкладена в неї, форми не можуть
+  // вкладатись одна в одну), валідний HTML, той самий механізм, що
+  // Save-кнопка (form={formId} ззовні). window.confirm перед сабмітом —
+  // той самий принцип, що вже ConfirmForm (confirm-form.tsx), інлайн
+  // тут, щоб не тягнути ще один клієнтський компонент заради одного
+  // onSubmit. undefined — кнопку взагалі не рендеримо (жоден інший
+  // виклик SaveForm її не передає).
+  deleteAction?: React.ComponentProps<"form">["action"];
+  deleteLabel?: string;
+  deleteConfirmMessage?: string;
 }) {
   const [state, setState] = useState<ActionState>(null);
   const [pending, startTransition] = useTransition();
@@ -196,6 +213,100 @@ export function SaveForm({
 
   const disabled = dirty || pending;
   const isFlush = actionBarVariant === "flush";
+  // useId() лише як запасний варіант — коли викликач уже передав id= (напр.
+  // для зовнішнього requestSubmit(), SceneStickyActions тощо), саме ВІН
+  // лишається id форми, щоб не зламати той наявний сценарій.
+  const generatedId = useId();
+  const formId = id ?? generatedId;
+
+  if (isFlush) {
+    return (
+      <>
+        <form
+          id={formId}
+          onSubmit={handleSubmit}
+          onChange={() => setDirty(true)}
+          className={className}
+          style={{ paddingBottom: 0 }}
+        >
+          <SaveFormStatusContext.Provider
+            value={{ pending, showSaved, error: state?.error ?? null, saveLabel, savedLabel }}
+          >
+            <div className="pb-6">{children}</div>
+          </SaveFormStatusContext.Provider>
+        </form>
+        {!hideActionBar && (
+          <>
+            {state?.error && (
+              <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
+                {state.error}
+              </p>
+            )}
+            <div className={`task-sticky-bar ${Z_ACTION_BAR}`}>
+              <button type="submit" form={formId} disabled={pending} className={SAVE_PILL_CLASS}>
+                <Save size={18} strokeWidth={2.4} aria-hidden="true" />
+                {pending ? "Зберігаю..." : showSaved ? savedLabel : saveLabel}
+              </button>
+              {backLink &&
+                (disabled ? (
+                  <span
+                    className="task-sticky-outline-pill"
+                    aria-disabled="true"
+                    aria-label={backLink.label}
+                    title={backLink.label}
+                  >
+                    <ArrowLeft size={17} strokeWidth={2.4} aria-hidden="true" />
+                    <span className="task-sticky-pill-label">{backLink.label}</span>
+                  </span>
+                ) : (
+                  <Link
+                    href={backLink.href}
+                    className="task-sticky-outline-pill"
+                    aria-label={backLink.label}
+                    title={backLink.label}
+                  >
+                    <ArrowLeft size={17} strokeWidth={2.4} aria-hidden="true" />
+                    <span className="task-sticky-pill-label">{backLink.label}</span>
+                  </Link>
+                ))}
+              {previewLink && (
+                <button
+                  type="button"
+                  onClick={handlePreviewClick}
+                  disabled={disabled || previewPending}
+                  className="task-sticky-outline-pill"
+                  aria-label="Переглянути в режимі учня"
+                  title="Переглянути в режимі учня"
+                >
+                  <Eye size={17} strokeWidth={2.4} aria-hidden="true" />
+                  <span className="task-sticky-pill-label">Переглянути в режимі учня</span>
+                </button>
+              )}
+              {deleteAction && (
+                <form
+                  action={deleteAction}
+                  className="ml-auto"
+                  onSubmit={(e) => {
+                    if (!window.confirm(deleteConfirmMessage)) e.preventDefault();
+                  }}
+                >
+                  <SubmitButton
+                    pendingChildren="Видаляю..."
+                    aria-label={deleteLabel}
+                    title={deleteLabel}
+                    className="task-sticky-outline-pill task-sticky-outline-pill--danger"
+                  >
+                    <Trash2 size={17} strokeWidth={2.2} aria-hidden="true" />
+                    <span className="task-sticky-pill-label">{deleteLabel}</span>
+                  </SubmitButton>
+                </form>
+              )}
+            </div>
+          </>
+        )}
+      </>
+    );
+  }
 
   return (
     <form
@@ -203,63 +314,13 @@ export function SaveForm({
       onSubmit={handleSubmit}
       onChange={() => setDirty(true)}
       className={className}
-      style={isFlush ? { paddingBottom: 0 } : undefined}
     >
       <SaveFormStatusContext.Provider
         value={{ pending, showSaved, error: state?.error ?? null, saveLabel, savedLabel }}
       >
-        {isFlush ? <div className="pb-[94px]">{children}</div> : children}
+        {children}
       </SaveFormStatusContext.Provider>
-      {!hideActionBar && (isFlush ? (
-        <>
-          {state?.error && (
-            <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
-              {state.error}
-            </p>
-          )}
-          <div className={`task-sticky-bar ${Z_ACTION_BAR}`}>
-            <button type="submit" disabled={pending} className={SAVE_PILL_CLASS}>
-              <Save size={18} strokeWidth={2.4} aria-hidden="true" />
-              {pending ? "Зберігаю..." : showSaved ? savedLabel : saveLabel}
-            </button>
-            {backLink &&
-              (disabled ? (
-                <span
-                  className="task-sticky-outline-pill"
-                  aria-disabled="true"
-                  aria-label={backLink.label}
-                  title={backLink.label}
-                >
-                  <ArrowLeft size={17} strokeWidth={2.4} aria-hidden="true" />
-                  <span className="task-sticky-pill-label">{backLink.label}</span>
-                </span>
-              ) : (
-                <Link
-                  href={backLink.href}
-                  className="task-sticky-outline-pill"
-                  aria-label={backLink.label}
-                  title={backLink.label}
-                >
-                  <ArrowLeft size={17} strokeWidth={2.4} aria-hidden="true" />
-                  <span className="task-sticky-pill-label">{backLink.label}</span>
-                </Link>
-              ))}
-            {previewLink && (
-              <button
-                type="button"
-                onClick={handlePreviewClick}
-                disabled={disabled || previewPending}
-                className="task-sticky-outline-pill"
-                aria-label="Переглянути в режимі учня"
-                title="Переглянути в режимі учня"
-              >
-                <Eye size={17} strokeWidth={2.4} aria-hidden="true" />
-                <span className="task-sticky-pill-label">Переглянути в режимі учня</span>
-              </button>
-            )}
-          </div>
-        </>
-      ) : (
+      {!hideActionBar && (
       <div
         className={`mt-4 mb-6 flex items-center gap-3 ${
           sticky
@@ -308,7 +369,7 @@ export function SaveForm({
           <span className="text-sm text-red-600 dark:text-red-400">{state.error}</span>
         )}
       </div>
-      ))}
+      )}
     </form>
   );
 }

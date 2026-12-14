@@ -1,14 +1,11 @@
 import Link from "next/link";
-import { Trash2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { updateTask, deleteTask } from "@/app/admin/tasks/actions";
 import { SaveForm } from "@/components/save-form";
-import { SubmitButton } from "@/components/submit-button";
 import { TaskConfigFields } from "../task-config-fields";
 import { collectSceneVocab, type VocabItem } from "@/lib/vocab";
 import { blockDomId } from "@/lib/block-dom-id";
-import { BUTTON_DANGER } from "@/lib/button-styles";
 import { ADMIN_PAGE_TITLE, BREADCRUMB_LINK } from "@/lib/typography-styles";
 
 type TaskDetail = {
@@ -169,6 +166,7 @@ export default async function EditTaskPage({
         backLink={{ href: backHref, label: backLabel.replace(/^←\s*/, "") }}
         previewLink={studentHref ? { productId, href: studentHref } : undefined}
         validateBeforeSubmit="task-config"
+        deleteAction={deleteTask.bind(null, task.id)}
       >
         <TaskConfigFields
           initialTitle={task.title}
@@ -186,16 +184,6 @@ export default async function EditTaskPage({
           initialPointsVisible={task.points_visible}
         />
       </SaveForm>
-
-      <form action={deleteTask.bind(null, task.id)} className="mt-3">
-        <SubmitButton
-          pendingChildren="Видаляю..."
-          className={`inline-flex items-center gap-1.5 ${BUTTON_DANGER}`}
-        >
-          <Trash2 size={16} />
-          Видалити завдання
-        </SubmitButton>
-      </form>
     </div>
   );
 }
