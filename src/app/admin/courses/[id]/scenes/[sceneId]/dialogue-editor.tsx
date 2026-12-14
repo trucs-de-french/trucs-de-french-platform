@@ -1,7 +1,17 @@
 "use client";
 
 import { useRef, useState, type DragEvent } from "react";
-import { GripVertical, Trash2, ChevronDown, ChevronUp, Upload, Clipboard, Languages, Captions } from "lucide-react";
+import {
+  GripVertical,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  Upload,
+  Clipboard,
+  Languages,
+  Captions,
+  Plus,
+} from "lucide-react";
 import { parseScriptFile, parseTranslationFile } from "@/lib/script-import/actions";
 import { parsePastedTranscript, type ParsedLine, type TranslationCue } from "@/lib/script-import/parse";
 import { matchTranslations, type TranslationMatch } from "@/lib/script-import/match-translations";
@@ -12,10 +22,25 @@ import { INPUT_BORDER } from "@/lib/input-styles";
 import { HINT_TEXT } from "@/lib/typography-styles";
 import { getTranslatedForms } from "@/lib/vocab";
 import { normalizeWordForMatch } from "@/lib/vocab-match";
+import { useT } from "@/lib/i18n/context";
 import { useDialogueState, type Line } from "./dialogue-state";
 import { useVideoSubtitlesUrls } from "./video-subtitles-state";
 import { VocabItemRow } from "./vocab-item-row";
 import { arrayMove, computeInsertIndex, resolveDropSide, type DropSide } from "@/lib/sortable-list";
+import {
+  SCRIPT_WRAPPER_CLASS,
+  LINE_CARD_CLASS,
+  SPEAKER_FIELD_CLASS,
+  LINE_TEXTAREA_CLASS,
+  LANG_TAG_FR_CLASS,
+  LANG_TAG_UA_CLASS,
+  LINE_CHEVRON_BTN_CLASS,
+  LINE_DELETE_BTN_CLASS,
+  VOCAB_PANEL_CLASS,
+  VOCAB_TITLE_CLASS,
+  ADD_VOCAB_PILL_CLASS,
+  ADD_LINE_PLATE_CLASS,
+} from "./scene-edit-styles";
 
 // Той самий принцип зіставлення, що apostrophe/case-insensitive матчер
 // вокабуляру (vocab-match.ts) — тут застосований до ЦІЛОЇ репліки: за цим
@@ -103,6 +128,7 @@ function OptionalFieldsPanel({
 }
 
 export function DialogueEditor() {
+  const { t } = useT();
   const { lines, setLines, updateVocab } = useDialogueState();
   const videoSubs = useVideoSubtitlesUrls();
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
@@ -389,10 +415,11 @@ export function DialogueEditor() {
   }));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`flex flex-col gap-4 ${SCRIPT_WRAPPER_CLASS}`}>
       <input type="hidden" name="dialogue" value={JSON.stringify(dialogueToSave)} readOnly />
 
-      {lines.map((line, i) => (
+      <div className="flex flex-col">
+        {lines.map((line, i) => (
         <div key={i} className="relative">
           {dropTarget?.index === i && dropTarget.side === "before" && (
             <span className="absolute -top-[5px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
@@ -417,7 +444,7 @@ export function DialogueEditor() {
               }
               setDropTarget(null);
             }}
-            className="rounded-md border border-gray-100 p-3 dark:border-neutral-700"
+            className={LINE_CARD_CLASS}
           >
           <div className="flex items-start gap-2">
             <span
@@ -426,7 +453,7 @@ export function DialogueEditor() {
                 e.dataTransfer.setData("text/plain", String(i));
                 setDraggingIndex(i);
               }}
-              className="mt-1.5 cursor-grab select-none text-neutral-400 active:cursor-grabbing dark:text-neutral-500"
+              className="mt-[10px] shrink-0 cursor-grab select-none text-[#B9B3D6] active:cursor-grabbing"
               aria-hidden
             >
               <GripVertical size={16} />
@@ -435,48 +462,56 @@ export function DialogueEditor() {
               placeholder="Спікер"
               value={line.speaker}
               onChange={(e) => updateLine(i, "speaker", e.target.value)}
-              className={`${INPUT_BORDER} h-10 w-32 bg-slate-50 px-2 text-sm dark:bg-neutral-800/50`}
+              className={SPEAKER_FIELD_CLASS}
             />
-            <div className="flex flex-1 flex-col gap-1">
-              <textarea
-                ref={(el) => {
-                  textRefs.current[i] = el;
-                }}
-                placeholder="Текст репліки"
-                value={line.text}
-                onChange={(e) => updateLine(i, "text", e.target.value)}
-                rows={1}
-                className={`${INPUT_BORDER} h-10 px-2 text-sm font-content`}
-              />
-              <textarea
-                ref={(el) => {
-                  translationRefs.current[i] = el;
-                }}
-                placeholder="Переклад (українською)"
-                value={line.translationUk ?? ""}
-                onChange={(e) => updateLine(i, "translationUk", e.target.value)}
-                rows={1}
-                className={`${INPUT_BORDER} h-10 px-2 text-sm font-content`}
-              />
+            <div className="flex flex-1 flex-col gap-[6px]">
+              <div className="relative">
+                <span className={LANG_TAG_FR_CLASS}>FR</span>
+                <textarea
+                  ref={(el) => {
+                    textRefs.current[i] = el;
+                  }}
+                  placeholder="Текст репліки"
+                  value={line.text}
+                  onChange={(e) => updateLine(i, "text", e.target.value)}
+                  rows={1}
+                  className={`${LINE_TEXTAREA_CLASS} font-content`}
+                />
+              </div>
+              <div className="relative">
+                <span className={LANG_TAG_UA_CLASS}>UA</span>
+                <textarea
+                  ref={(el) => {
+                    translationRefs.current[i] = el;
+                  }}
+                  placeholder="Переклад (українською)"
+                  value={line.translationUk ?? ""}
+                  onChange={(e) => updateLine(i, "translationUk", e.target.value)}
+                  rows={1}
+                  className={`${LINE_TEXTAREA_CLASS} font-content`}
+                />
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => toggleExpanded(i)}
-              aria-label={expandedLines.has(i) ? "Згорнути час/посилання" : "Час/посилання на відео"}
-              title="Час/посилання на відео"
-              className="mt-1.5 rounded p-1.5 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
-            >
-              {expandedLines.has(i) ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </button>
-            <button
-              type="button"
-              onClick={() => removeLine(i)}
-              aria-label="Видалити репліку"
-              title="Видалити"
-              className="mt-1.5 rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
-            >
-              <Trash2 size={16} />
-            </button>
+            <div className="flex shrink-0 flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => toggleExpanded(i)}
+                aria-label={expandedLines.has(i) ? "Згорнути час/посилання" : "Час/посилання на відео"}
+                title="Час/посилання на відео"
+                className={LINE_CHEVRON_BTN_CLASS}
+              >
+                {expandedLines.has(i) ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              </button>
+              <button
+                type="button"
+                onClick={() => removeLine(i)}
+                aria-label="Видалити репліку"
+                title="Видалити"
+                className={LINE_DELETE_BTN_CLASS}
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
           </div>
 
           {expandedLines.has(i) && (
@@ -488,35 +523,39 @@ export function DialogueEditor() {
             </div>
           )}
 
-          <div className="mt-2 flex flex-col gap-1 pl-2">
-            {line.vocab.map((v, vi) => (
-              <div key={v.id ?? vi} className="flex flex-col gap-1 rounded-md border border-transparent p-1">
-                <VocabItemRow
-                  lineIndex={i}
-                  vocabIndex={vi}
-                  onTakeTranslationSelection={() => takeTranslationSelection(i, vi)}
-                />
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => addVocab(i)}
-              className="mt-1 self-start text-xs text-blue-700 hover:underline dark:text-blue-400"
-            >
-              + слово в лексику
-            </button>
+          <div className={VOCAB_PANEL_CLASS}>
+            <p className={VOCAB_TITLE_CLASS}>{t("admin.scriptVocabTitle")}</p>
+            <div className="mt-2 flex flex-col gap-1.5">
+              {line.vocab.map((v, vi) => (
+                <div key={v.id ?? vi} className="flex flex-col gap-1">
+                  <VocabItemRow
+                    lineIndex={i}
+                    vocabIndex={vi}
+                    onTakeTranslationSelection={() => takeTranslationSelection(i, vi)}
+                  />
+                </div>
+              ))}
+              <button type="button" onClick={() => addVocab(i)} className={`mt-1 ${ADD_VOCAB_PILL_CLASS}`}>
+                <Plus size={14} strokeWidth={3} aria-hidden="true" />+ слово в лексику
+              </button>
+            </div>
           </div>
           </div>
           {dropTarget?.index === i && dropTarget.side === "after" && (
             <span className="absolute -bottom-[5px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
           )}
         </div>
-      ))}
+        ))}
+      </div>
+
+      <button type="button" onClick={addLine} className={ADD_LINE_PLATE_CLASS}>
+        <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#E8CC7A]">
+          <Plus size={14} strokeWidth={3} color="#2A2160" aria-hidden="true" />
+        </span>
+        <span className="text-[15px] font-extrabold text-[#8A6A1C]">+ Репліка</span>
+      </button>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={addLine} className={`self-start ${BUTTON_SECONDARY}`}>
-          + Репліка
-        </button>
         <input
           ref={fileInputRef}
           type="file"

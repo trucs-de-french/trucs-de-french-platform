@@ -109,6 +109,8 @@ export const en: Record<MessageKey, string> = {
   "vocab.correctCountOfTotal": "Correct answers: {correct} of {total}",
   "vocab.trainingNoPoints": "Training: points aren't counted",
 
+  "admin.scriptVocabTitle": "Vocabulary",
+
   "flip.allQuestionsDone": "All questions completed",
   "flip.shufflingEllipsis": "Shuffling…",
   "flip.randomPick": "Random pick",

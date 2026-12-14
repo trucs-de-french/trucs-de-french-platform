@@ -704,10 +704,14 @@ export default async function AdminScenePage({
         </DialogueStateProvider>
       </section>
 
-      {/* pb-20 — щоб останній блок і ця кнопка мали куди прокрутитись ПОВНІСТЮ
-          над нижньою закріпленою панеллю дій (SceneStickyActions), а не
-          опинялись під нею в момент, коли сторінка добігає кінця. */}
-      <div className="pb-20">
+      {/* pb-[92px] — тепер, коли бар (STICKY_BAR_CLASS) сам стоїть ВПРИТУЛ
+          до справжнього низу .cabinet-panel (а не ~64-72px/26px вище,
+          задача-фікс "empty strip"), саме цей запас — єдине, що оберігає
+          останній блок/цю кнопку від того, щоб опинитись ПІД баром: висота
+          бару (py-3=12+12=24, кнопка 46px, hairline 0.5) ≈ 70.5px, з
+          запасом. Запас — на контенті, НЕ на самому барі (задача явно
+          розділяє ці два місця). */}
+      <div className="pb-[92px]">
         <Link
           href={`/admin/courses/${productId}/scene-content-blocks/new?sceneId=${sceneId}`}
           className={ADD_BLOCK_PLATE_CLASS}

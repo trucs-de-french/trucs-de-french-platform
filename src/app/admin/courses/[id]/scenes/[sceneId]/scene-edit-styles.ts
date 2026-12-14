@@ -67,16 +67,137 @@ export const BLOCK_TYPE_ACCENT_UNKNOWN = { color: "#4540C8", tint: "#EEEDFB" };
 export const ADD_BLOCK_PLATE_CLASS =
   "mt-[14px] flex h-[62px] w-full items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-[#D9B95E] bg-[rgba(251,243,217,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8]";
 
-// Закріплена нижня панель — bg кремовий-прозорий (не чистий білий, задача
-// п.6), hairline зверху, БЕЗ backdrop-filter (задача прямо застерігає
+// Закріплена нижня панель — задача-фікс "white empty strip + translucent
+// bar": bg ПОВНІСТЮ непрозорий #F8F3E3 (контент блоків більше не
+// просвічує крізь bar), hairline зверху, БЕЗ backdrop-filter (застереження
 // проти blur на предку <video> — на цій сторінці відеопрев'ю таки є, тож
-// лишаємо панель суцільною rgba-заливкою без blur взагалі, найбезпечніший
-// варіант).
+// суцільна hex-заливка без blur взагалі, найбезпечніший варіант).
+//
+// -mx-4 md:-mx-7 — скасовує ГОРИЗОНТАЛЬНИЙ padding САМЕ .cabinet-panel
+// (globals.css: 16px <768px / 28px >=768px, --cabinet-panel-px), не
+// довільне число: сторінка сцени рендериться БЕЗ власного mx-auto/max-w
+// (на відміну від курс-сторінки), тож .admin-course-page впритул до
+// padding-box .cabinet-panel — ці -mx мусять рівно дорівнювати тому
+// padding, інакше бар або не доходить до краю картки, або вилазить за її
+// заокруглений кут (задача явно це застерігає).
+//
+// -mb-[...] md:-mb-[26px] — та сама логіка для НИЖНЬОГО padding: ось
+// звідки береться "біла порожня смуга" з багрепорту — .cabinet-panel сама
+// скролиться (overflow-y:auto) і має власний запас padding-bottom
+// (calc(64px + safe-area + 8px) <768px, 26px від padding:26px 28px
+// >=768px, та сама властивість, не окремий токен) — sticky bottom:0
+// рахується відносно ЦЬОГО padding-box, тож бар зупинявся на 64-72px/26px
+// ВИЩЕ за справжній низ скролу, і решта запасу (фон .cabinet-panel)
+// лишалась видимою під ним. Негативний margin-bottom ТІЄЇ Ж величини тягне
+// нижній край бару (а margin і офсет sticky складаються за специфікацією)
+// рівно до справжнього краю скрол-контейнера — без зміни самого
+// .cabinet-panel (спільний для всього /cabinet і /admin/courses, лишається
+// незмінним).
+//
+// md:rounded-b-[28px] — той самий радіус, що .cabinet-panel на >=768px
+// (border-radius:28px картки-панелі) — без цього прямі кути бару
+// "випирали" б за заокруглений низ картки, щойно він впритул до її
+// справжнього краю (задача явно застерігає "must not stick out of the
+// card corners"); <768px .cabinet-panel без заокруглення, тож нічого
+// додавати не треба.
 export const STICKY_BAR_CLASS =
-  "sticky bottom-0 -mx-6 flex items-center gap-3 border-t-[0.5px] border-[#D9CFA6] bg-[rgba(248,243,227,0.94)] px-[26px] py-[14px]";
+  "sticky bottom-0 -mx-4 md:-mx-7 -mb-[calc(64px+env(safe-area-inset-bottom)+8px)] md:-mb-[26px] md:rounded-b-[28px] flex items-center gap-3 border-t-[0.5px] border-[#D9CFA6] bg-[#F8F3E3] px-[22px] py-3";
 
 // "Переглянути як студент" — contour indigo пілюля (замінює BUTTON_PREVIEW
 // cyan лише ТУТ: SceneStickyActions використовується виключно цією
 // сторінкою, задача п.6 дає явний hex під indigo-акцент, не cyan).
 export const PREVIEW_PILL_CLASS =
   "inline-flex h-[46px] items-center gap-2 rounded-full border-[1.5px] border-[#4540C8] bg-[#EEEDFB] px-[22px] text-[15.5px] font-extrabold text-[#2E2A9A] hover:bg-[#e4e2f9] disabled:cursor-default disabled:opacity-60";
+
+// ============================================================================
+// Задача "approved mockup" — внутрішній вигляд блоку "Скрипт" (DialogueEditor)
+// і рядка вокабуляру (VocabItemRow, спільний з "Вокабуляр"/VocabTable —
+// Part 3: автоматично підхоплюється там, без власних правок).
+// ============================================================================
+
+// Обгортка розгорнутого тіла блоку "Скрипт" — кремова панель, ВСЕРЕДИНІ
+// вже наявного BLOCK_BODY_CLASS картки (scene-block-list.tsx): власний
+// rounded/padding замість bleed-до-країв картки (той самий компонент
+// рендериться і в content-блоках "Скрипт" (page.tsx), і в головному блоці
+// "Скрипт" — зміна тут підхоплюється обома місцями автоматично).
+export const SCRIPT_WRAPPER_CLASS = "rounded-[14px] bg-[#FDFBF4] p-[12px_16px_18px]";
+
+// Картка одної репліки — задача, п.2: "margin-bottom 12px" керується тут,
+// а не flex-gap предка (кожна картка сама відповідає за відступ ВІД
+// НАСТУПНОЇ, без подвійного рахунку з контейнером).
+export const LINE_CARD_CLASS = "mb-3 rounded-[18px] border border-[#EDE6CE] bg-white p-[12px_12px_12px_8px]";
+
+export const SPEAKER_FIELD_CLASS =
+  "h-10 w-[120px] shrink-0 rounded-[12px] border border-[#E5E2EE] bg-[#EEEDFB] px-2 text-[14.5px] font-extrabold text-[#2E2A9A] focus:outline-none focus:border-[#C9A24A]";
+
+// Дві текстові області репліки (FR/UA) — спільний базовий клас; кожна
+// огорнута у відносно-позиційований <div> з піктограмою мови (LANG_TAG_*
+// нижче), pl-[44px] лишає їй місце зліва, щоб текст ніколи не наїжджав на
+// тег (задача явно це застерігає).
+export const LINE_TEXTAREA_CLASS =
+  "w-full resize-y rounded-[12px] border border-[#E5E2EE] bg-white py-2 pl-[44px] pr-2 text-[14.5px] leading-[1.35] focus:outline-none focus:border-[#C9A24A]";
+
+const LANG_TAG_BASE =
+  "pointer-events-none absolute left-[10px] top-[9px] rounded-[6px] px-[6px] py-[2px] text-[11px] font-extrabold tracking-[0.08em]";
+export const LANG_TAG_FR_CLASS = `${LANG_TAG_BASE} bg-[#EEEDFB] text-[#2E2A9A]`;
+export const LANG_TAG_UA_CLASS = `${LANG_TAG_BASE} bg-[#FBF3D9] text-[#6B4A00]`;
+
+const LINE_SIDE_BTN_BASE = "flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] border";
+export const LINE_CHEVRON_BTN_CLASS = `${LINE_SIDE_BTN_BASE} border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9]`;
+export const LINE_DELETE_BTN_CLASS = `${LINE_SIDE_BTN_BASE} border-[#F0C4BC] bg-[#FCECE9] text-[#8F2A1F] hover:bg-[#f9ddd7]`;
+
+// Панель вокабуляру під реплікою — відступ зліва 28px (вирівнює її під
+// текстом репліки, не під ручкою/спікером зліва від нього).
+export const VOCAB_PANEL_CLASS = "ml-[28px] mt-[10px] rounded-[14px] border border-[#DAD8F5] bg-[#F6F5FD] p-[10px_10px_12px]";
+
+// Заголовок "Лексика" — gold-капітелі, РІВНО той самий стиль, що
+// FIELD_LABEL_CLASS (gold-field-styles.ts, ".field-label", 12px/800/
+// uppercase/.14em/#8A6A1C + волосяна лінія rgba(201,162,74,.6)) — реекспорт
+// тут лише для зручності імпорту разом з рештою стилів цього блоку, саме
+// визначення лишається ОДНЕ (gold-field-styles.ts).
+export { FIELD_LABEL_CLASS as VOCAB_TITLE_CLASS } from "../../gold-field-styles";
+
+export const VOCAB_INPUT_CLASS =
+  "h-[38px] rounded-[11px] border border-[#E5E2EE] bg-white px-2 text-[14px] focus:outline-none focus:border-[#C9A24A]";
+
+export const TAKE_SELECTION_PILL_CLASS =
+  "inline-flex h-[34px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#C9C7F0] bg-white px-3 text-[12.5px] font-bold text-[#2E2A9A] hover:bg-[#f7f7fb] disabled:cursor-not-allowed disabled:opacity-50";
+
+// Іконки "link/image" (link і image tools у п.2) рендеряться через
+// useFileOrLink({ tone: "tinted" }, file-or-link-field.tsx) — та сама
+// стилізація, уже готова там (TINTED_ICON_BTN_CLASS, той самий домен); тут
+// лишається тільки кнопка видалення цього рядка.
+export const VOCAB_DELETE_BTN_CLASS =
+  "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[12px] border border-[#F0C4BC] bg-[#FCECE9] text-[#8F2A1F] hover:bg-[#f9ddd7]";
+
+export const ADD_VOCAB_PILL_CLASS =
+  "inline-flex h-8 items-center gap-1.5 self-start rounded-full border-[1.5px] border-dashed border-[#D9B95E] bg-[rgba(251,243,217,0.5)] py-0 pl-[10px] pr-[14px] text-[13px] font-extrabold text-[#8A6A1C]";
+
+export const ADD_LINE_PLATE_CLASS =
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-[#D9B95E] bg-[rgba(251,243,217,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8]";
+
+// Детермінована палітра категорій (VocabItem.partOfSpeech,
+// vocab-categories.ts) для кольорової пілюлі select — задача, п.2 дає
+// конкретні hex для "Locutions"/"Phrases utiles" (= locutions/phrase у
+// PartOfSpeech), решта категорій циклічно через три інші пари; порожнє/
+// невідоме значення — indigo. Окремо від PART_OF_SPEECH_COLORS
+// (vocab-categories.ts, той домен — Tailwind-крапка для легенди/PDF-rgb,
+// інший формат і інший споживач, студентська сторінка/PDF — не чіпаємо).
+type CategoryPillStyle = { bg: string; border: string; color: string };
+const CATEGORY_PILL_INDIGO: CategoryPillStyle = { bg: "#EEEDFB", border: "#C9C7F0", color: "#2E2A9A" };
+const CATEGORY_PILL_GOLD: CategoryPillStyle = { bg: "#FBF3D9", border: "#EAD9A6", color: "#6B4A00" };
+const CATEGORY_PILL_TERRACOTTA: CategoryPillStyle = { bg: "#FCEBE4", border: "#F0C9BB", color: "#8A3A20" };
+export const CATEGORY_PILL_STYLE: Record<string, CategoryPillStyle> = {
+  locutions: { bg: "#F4E6F6", border: "#DDBFE2", color: "#6B2A7A" },
+  phrase: { bg: "#E3F5EE", border: "#BFE3D6", color: "#0F5B47" },
+  nom: CATEGORY_PILL_INDIGO,
+  verbe: CATEGORY_PILL_GOLD,
+  adjectif: CATEGORY_PILL_TERRACOTTA,
+  adverbe: CATEGORY_PILL_INDIGO,
+  prepositions_conjonctions: CATEGORY_PILL_GOLD,
+  idiome: CATEGORY_PILL_TERRACOTTA,
+};
+export const CATEGORY_PILL_UNKNOWN: CategoryPillStyle = CATEGORY_PILL_INDIGO;
+export function categoryPillStyle(value: string): CategoryPillStyle {
+  return CATEGORY_PILL_STYLE[value] ?? CATEGORY_PILL_UNKNOWN;
+}

@@ -3,9 +3,14 @@
 import { ArrowRight, Trash2 } from "lucide-react";
 import { useFileOrLink } from "@/components/file-or-link-field";
 import { ImageOrPlaceholder } from "@/components/image-or-placeholder";
-import { INPUT_BORDER } from "@/lib/input-styles";
 import { PART_OF_SPEECH_ORDER, PART_OF_SPEECH_LABELS_FR, normalizePartOfSpeech } from "@/lib/vocab-categories";
 import { useDialogueState } from "./dialogue-state";
+import {
+  VOCAB_INPUT_CLASS,
+  TAKE_SELECTION_PILL_CLASS,
+  VOCAB_DELETE_BTN_CLASS,
+  categoryPillStyle,
+} from "./scene-edit-styles";
 
 // Спільні поля одного VocabItem — раніше буквально задубльовані в
 // dialogue-editor.tsx (підредактор словника при репліці) і vocab-table.tsx
@@ -37,23 +42,33 @@ export function VocabItemRow({
     value: v.image_url ?? "",
     onChange: (url) => updateVocab(lineIndex, vocabIndex, "image_url", url),
     placeholder: "Посилання на картинку",
+    tone: "tinted",
   });
+  const categoryTone = categoryPillStyle(normalizePartOfSpeech(v.partOfSpeech) ?? "");
 
   return (
     <>
+      {/* flex-wrap + min-w-[100px] на word/translation (замість shrink-0) —
+          задача, п.2 "below 900px... let the actions wrap under the inputs
+          instead of squeezing the inputs under 100px": природна поведінка
+          flex-wrap — вузький контейнер спершу тисне на fixed-width
+          елементи (без min-width вони стискались би й нижче 100px), лише
+          ПОТІМ переносить останні елементи рядка (форми перекладу/"Взяти
+          виділене"/іконки/видалити) на новий рядок, коли й мінімальна
+          ширина вже не влазить. Жодного container-query не потрібно. */}
       <div className="flex flex-wrap items-center gap-2">
         <input
           placeholder="Слово/фраза"
           value={v.word}
           onChange={(e) => updateVocab(lineIndex, vocabIndex, "word", e.target.value)}
-          className={`${INPUT_BORDER} w-40 px-2 py-2 text-sm font-content`}
+          className={`${VOCAB_INPUT_CLASS} w-40 min-w-[100px] font-content`}
         />
-        <ArrowRight size={16} className="shrink-0 text-neutral-400 dark:text-neutral-500" />
+        <ArrowRight size={14} className="shrink-0 text-[#B9B3D6]" aria-hidden="true" />
         <input
           placeholder="Переклад"
           value={v.translation}
           onChange={(e) => updateVocab(lineIndex, vocabIndex, "translation", e.target.value)}
-          className={`${INPUT_BORDER} w-48 px-2 py-2 text-sm font-content`}
+          className={`${VOCAB_INPUT_CLASS} w-48 min-w-[100px] font-content`}
         />
         <select
           // normalizePartOfSpeech — легасі "adverbe_locution" (ще не
@@ -64,7 +79,12 @@ export function VocabItemRow({
           value={normalizePartOfSpeech(v.partOfSpeech) ?? ""}
           onChange={(e) => updateVocab(lineIndex, vocabIndex, "partOfSpeech", e.target.value)}
           title="Частина мови"
-          className={`${INPUT_BORDER} w-28 px-1 py-2 text-xs`}
+          // Пілюля-select — задача, п.2 "a colored pill, keep it a real
+          // select with the same options": кольори inline-style (вони
+          // залежать від поточного значення, Tailwind-клас тут не підійде),
+          // решта — звичайні arbitrary-утиліти.
+          style={{ background: categoryTone.bg, borderColor: categoryTone.border, color: categoryTone.color }}
+          className="h-[30px] shrink-0 rounded-full border px-2 text-center text-[12.5px] font-extrabold focus:outline-none"
         >
           <option value="">—</option>
           {PART_OF_SPEECH_ORDER.map((pos) => (
@@ -92,14 +112,10 @@ export function VocabItemRow({
                 updateVocab(lineIndex, vocabIndex, "translatedForms", forms);
                 updateVocab(lineIndex, vocabIndex, "translatedForm", forms.find((f) => f.length > 0) ?? "");
               }}
-              className={`${INPUT_BORDER} w-40 px-2 py-2 text-xs text-neutral-600 dark:text-neutral-400`}
+              className={`${VOCAB_INPUT_CLASS} w-40 min-w-[100px] text-[13px]`}
             />
             {onTakeTranslationSelection && (
-              <button
-                type="button"
-                onClick={onTakeTranslationSelection}
-                className="shrink-0 whitespace-nowrap text-xs text-blue-700 hover:underline dark:text-blue-400"
-              >
+              <button type="button" onClick={onTakeTranslationSelection} className={TAKE_SELECTION_PILL_CLASS}>
                 Взяти виділене
               </button>
             )}
@@ -111,7 +127,7 @@ export function VocabItemRow({
           onClick={() => removeVocab(lineIndex, vocabIndex)}
           aria-label="Видалити слово"
           title="Видалити"
-          className="rounded p-1.5 text-neutral-400 hover:text-red-600 dark:text-neutral-500 dark:hover:text-red-400"
+          className={VOCAB_DELETE_BTN_CLASS}
         >
           <Trash2 size={16} />
         </button>

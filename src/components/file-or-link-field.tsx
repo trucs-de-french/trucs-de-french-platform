@@ -7,6 +7,15 @@ import { ImageFocusButton } from "./image-focus-button";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { ICON_BUTTON, ICON_BUTTON_ACTIVE } from "@/lib/button-styles";
 
+// tone — опційний, за замовчуванням "default" (ICON_BUTTON, прозорий,
+// indigo лише при hover/ICON_BUTTON_ACTIVE) — усі наявні виклики лишаються
+// без змін. "tinted" — задача "approved mockup" (сторінка сцени,
+// vocab-item-row.tsx): завжди залита indigo-тінь плитка 34x34/radius12
+// (#EEEDFB/border #C9C7F0/text #2E2A9A), не лише активний стан — літеральні
+// hex тут (не імпорт зі scene-edit-styles.ts), щоб цей спільний компонент і
+// надалі не залежав від route-специфічного модуля.
+type FileOrLinkTone = "default" | "tinted";
+
 type FileOrLinkFieldProps =
   | {
       kind: "image" | "audio";
@@ -23,6 +32,7 @@ type FileOrLinkFieldProps =
       // показується цілком (TaskMedia, статті) — не вмикати, фокус нема чим
       // застосувати.
       allowFocus?: boolean;
+      tone?: FileOrLinkTone;
     }
   | {
       kind: "image" | "audio";
@@ -35,7 +45,11 @@ type FileOrLinkFieldProps =
       urlName: string;
       uploadName: string;
       defaultValue?: string;
+      tone?: FileOrLinkTone;
     };
+
+const TINTED_ICON_BTN_CLASS =
+  "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[12px] border border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9]";
 
 // Примітив: дві icon-only кнопки (Link2 — тоглить видимість поля прямого
 // URL; Paperclip/FileUpload — відкриває завантаження файлу) окремо від
@@ -54,6 +68,10 @@ export function useFileOrLink(props: FileOrLinkFieldProps): { icons: ReactNode; 
   // mode="name" (неконтрольоване поле) лишається початковим значенням при
   // монтуванні — той самий компроміс, що вже showUrl вище.
   const hasValue = props.mode === "controlled" ? Boolean(props.value) : Boolean(initialValue);
+  const tone = props.tone ?? "default";
+  const linkBtnClassName =
+    tone === "tinted" ? TINTED_ICON_BTN_CLASS : `${ICON_BUTTON} ${hasValue ? ICON_BUTTON_ACTIVE : ""}`;
+  const uploadVariant = tone === "tinted" ? "icon-tinted" : "icon";
 
   const icons = (
     <div className="flex items-center gap-1">
@@ -62,14 +80,14 @@ export function useFileOrLink(props: FileOrLinkFieldProps): { icons: ReactNode; 
         onClick={() => setShowUrl((v) => !v)}
         aria-label={showUrl ? "Сховати поле посилання" : "Вставити посилання"}
         title={showUrl ? "Сховати посилання" : "Вставити посилання"}
-        className={`${ICON_BUTTON} ${hasValue ? ICON_BUTTON_ACTIVE : ""}`}
+        className={linkBtnClassName}
       >
-        <Link2 size={20} />
+        <Link2 size={tone === "tinted" ? 18 : 20} />
       </button>
       {props.mode === "controlled" ? (
-        <FileUpload kind={props.kind} variant="icon" onUploaded={props.onChange} />
+        <FileUpload kind={props.kind} variant={uploadVariant} onUploaded={props.onChange} />
       ) : (
-        <FileUpload kind={props.kind} variant="icon" name={props.uploadName} />
+        <FileUpload kind={props.kind} variant={uploadVariant} name={props.uploadName} />
       )}
       {props.mode === "controlled" && props.kind === "image" && props.allowFocus && props.value && (
         <ImageFocusButton value={props.value} onChange={props.onChange} />

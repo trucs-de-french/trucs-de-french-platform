@@ -112,6 +112,8 @@ export const uk = {
   "vocab.correctCountOfTotal": "Правильних відповідей: {correct} з {total}",
   "vocab.trainingNoPoints": "Тренування: бали не нараховуються",
 
+  "admin.scriptVocabTitle": "Лексика",
+
   "flip.allQuestionsDone": "Усі питання пройдено",
   "flip.shufflingEllipsis": "Крутимо...",
   "flip.randomPick": "Випадковий вибір",
