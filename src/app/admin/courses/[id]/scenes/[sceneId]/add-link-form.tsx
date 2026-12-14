@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Plus } from "lucide-react";
 import type { ActionState } from "@/lib/action-state";
 import { FileUpload } from "@/components/file-upload";
 import { BUTTON_SECONDARY } from "@/lib/button-styles";
 import { GOLD_INPUT_CLASS } from "../../gold-field-styles";
+import { ADD_LINK_PLATE_CLASS, LINK_CARD_CLASS, LINK_BLOCK_STRIPE_COLOR } from "./scene-edit-styles";
 
 const LINK_STYLE = "self-start text-sm text-brand hover:underline disabled:opacity-50";
 
@@ -63,13 +65,15 @@ export function AddLinkForm({
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className={LINK_STYLE}>
-        + Додати посилання
+      <button type="button" onClick={() => setOpen(true)} className={ADD_LINK_PLATE_CLASS}>
+        <Plus size={16} strokeWidth={3} aria-hidden="true" />
+        Додати посилання
       </button>
     );
   }
 
   return (
+    <div className={LINK_CARD_CLASS} style={{ borderLeft: `5px solid ${LINK_BLOCK_STRIPE_COLOR}` }}>
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <select
@@ -121,6 +125,7 @@ export function AddLinkForm({
           Скасувати
         </button>
       </div>
+    </div>
     </div>
   );
 }

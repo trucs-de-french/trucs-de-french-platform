@@ -393,3 +393,53 @@ export function vocabCardStripeColor(value: string): string {
   if (value in CATEGORY_PILL_STYLE) return categoryPillStyle(value).color;
   return VOCAB_CARD_STRIPE_FALLBACK;
 }
+
+// ============================================================================
+// Задача "Практика block cards" — картка одного посилання (link-drag-
+// list.tsx) + інлайн-форма додавання (add-link-form.tsx), "match the
+// style of... variant A": перевикористовує VOCAB_CARD_INPUT_CLASS
+// (inputs height 38/radius 12/hairline #DDD9EE/14px — та сама
+// специфікація, жодного дубля) і VOCAB_CARD_EXAMPLE_TAG_CLASS (gold-
+// капітелі тег «ПРИКЛАД»/«ПОСИЛАННЯ» — той самий 10px/800/.08em/
+// #B8923A/#FAF1D6/radius6, лише інший текст-дитина в місці виклику).
+// ============================================================================
+
+// 5px лівий штрих — ОДИН колір блоку "Практика" (на відміну від
+// вокабуляру тут немає категорій на запис), container-type на самій
+// картці (не на списку) — задача явно просить container query, не
+// viewport-медіа-запит, @container нижче (globals.css) реагує саме на
+// ширину ОДНІЄЇ картки.
+export const LINK_BLOCK_STRIPE_COLOR = "#4A9477";
+export const LINK_CARD_CLASS =
+  "link-card overflow-clip rounded-[16px] border border-[#E8D9A6] bg-white p-[12px_14px_12px_20px]";
+
+export const LINK_DRAG_HANDLE_CLASS = "shrink-0 cursor-grab select-none text-[#B9B6DD] active:cursor-grabbing";
+
+// Пілюля сервісу (Quizlet/Wordwall/назва з resolveSceneLinkMeta) — задача
+// дає конкретний hex-набір, відмінний від CATEGORY_PILL_STYLE/BLOCK_
+// TYPE_ACCENT (інший домен — сервіс посилання, не частина мови/тип
+// блоку), тож тут НОВА, єдина для всіх сервісів пілюля (не словник за
+// значенням, самé посилання завжди зелене — задача не просить різних
+// кольорів за сервісом).
+export const LINK_SERVICE_PILL_CLASS =
+  "inline-flex h-[30px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#BFE3CE] bg-[#E3F4EA] px-3 text-[13px] font-bold text-[#1E6B45]";
+
+export const LINK_TITLE_INPUT_CLASS = "flex-1 min-w-0";
+
+const LINK_ICON_BTN_BASE = "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[10px] border";
+export const LINK_DELETE_BTN_CLASS = `${LINK_ICON_BTN_BASE} border-[#F0CFC7] bg-[#FBEAE6] text-[#9A3A25] hover:bg-[#f7ddd6]`;
+export const LINK_OPEN_BTN_CLASS = `${LINK_ICON_BTN_BASE} border-[#D7D4F0] bg-[#EEEDFB] text-[#2E2A8F] hover:bg-[#e4e2f9]`;
+
+// Рядок 2 — відступ під заголовок рядка 1 (повз ручку+пілюлю сервісу);
+// задача каже лише "indented to align under the title", не дає точного
+// числа — наближено під типову ширину ручки+відступу+пілюлі сервісу.
+export const LINK_ROW2_INDENT_CLASS = "ml-[26px]";
+
+// "Додати посилання" — та сама золота пунктирна мова, що ADD_LINE_PLATE_
+// CLASS/ADD_BLOCK_PLATE_CLASS/ADD_VOCAB_PILL_CLASS, але задача дає СВОЇ,
+// інші точні числа (46/14/1.5/#D8BC6A/#FFFCF2/#8A6A12) для цього
+// конкретного місця — новий константний рядок, не перевикористання
+// одного з наявних (ті мають власні вже зафіксовані розміри для СВОЇХ
+// місць виклику).
+export const ADD_LINK_PLATE_CLASS =
+  "flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-dashed border-[#D8BC6A] bg-[#FFFCF2] text-[14px] font-bold text-[#8A6A12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8]";
