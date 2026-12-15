@@ -17731,94 +17731,44 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   }
 }
 
-/* Картка одного посилання блоку "Практика" (link-drag-list.tsx) — задача-
-   фікс "link cards two-row grid": раніше рядок 1 (ручка/пілюля сервісу/
-   назва/видалити) і рядок 2 (тег «Посилання»/URL/відкрити/«Зберегти»)
-   були двома сусідніми <div>, що мали стояти одне під одним за
-   замовчуванням (обидва — звичайний block-контекст) — але голий
-   нескопований .link-card{display:flex} (студентська LinkCard, вище в
-   цьому файлі) мав ТУ Ж САМУ буквальну назву класу й ніщо в адмінській
-   картці не перевизначало display, тож рядок 1 і рядок 2 ставали двома
-   flex-елементами ОДНОГО рядка замість двох окремих рядків. Новий клас
-   "link-row-card" (LINK_CARD_GRID_CLASS, scene-edit-styles.ts) — явний
-   display:grid, 4 колонки, однакові в КОЖНІЙ картці (сітка, не flex:
-   flex розтягує колонку під вміст, через що пілюля сервісу різної
-   довжини "Quizlet"/"Wordwall" зсувала б другий рядок на різну величину
-   в різних картках — сітка цього не робить, ширина колонки лишається
-   фіксованою незалежно від вмісту):
-     20px (ручка) | 128px (мітка: пілюля сервісу / тег "Посилання") |
-     1fr (гнучка: назва / URL) | auto (дії: видалити / відкрити+зберегти).
-   container query (container-name "link-card", та сама власна ширина
-   картки, що раніше) — <640px рядок 2 розпадається на дві повні лінії:
-   тег+URL (span колонки 3-4, тег лишається у своїй колонці 2) і дії
-   (span колонки 2-4, вирівняні праворуч) — той самий підсумковий вигляд,
-   що раніше давали .link-card-row2-url/-actions flex-basis:100%, тепер
-   через явний grid-column замість flex-basis. */
+/* Картка одного посилання блоку "Практика" (link-drag-list.tsx) + інлайн-
+   форма додавання (add-link-form.tsx) — той самий принцип container
+   query, що .vocab-card вище (container-name "link-card", власна ширина
+   картки, не списку/сторінки). Дефолт (>=640px контейнера) — рядок 2
+   одним рядком: тег+URL зліва (гнучкий), кнопка "відкрити"+«Зберегти»
+   праворуч. <640px — ОБИДВІ групи отримують flex-basis:100% (на відміну
+   від vocab-card, де лише ОДНА група падає на новий рядок: тут задача
+   прямо просить URL на своєму повному рядку, а дії — на наступному,
+   тобто дві окремі лінії, не одна). */
 .admin-course-page .link-card {
   container-type: inline-size;
   container-name: link-card;
 }
-.admin-course-page .link-row-card {
-  display: grid;
-  grid-template-columns: 20px 128px 1fr auto;
-  column-gap: 10px;
-  row-gap: 8px;
-  align-items: center;
-}
-.admin-course-page .link-row-drag {
-  grid-column: 1;
-  grid-row: 1;
-}
-.admin-course-page .link-row-pill {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: start;
-  min-width: 0;
-  max-width: 100%;
-  overflow: clip;
-}
-.admin-course-page .link-row-pill-text {
-  overflow: hidden;
-  min-width: 0;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.admin-course-page .link-row-title {
-  grid-column: 3;
-  grid-row: 1;
-  min-width: 0;
-}
-.admin-course-page .link-row-delete {
-  grid-column: 4;
-  grid-row: 1;
-  justify-self: end;
-}
-.admin-course-page .link-row-tag {
-  grid-column: 2;
-  grid-row: 2;
-  justify-self: start;
-}
-.admin-course-page .link-row-url {
-  grid-column: 3;
-  grid-row: 2;
-  min-width: 0;
-}
-.admin-course-page .link-row-actions {
+.admin-course-page .link-card-row2 {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  grid-column: 4;
-  grid-row: 2;
-  justify-self: end;
+}
+.admin-course-page .link-card-row2-url {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+}
+.admin-course-page .link-card-row2-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
 }
 @container link-card (max-width: 639px) {
-  .admin-course-page .link-row-url {
-    grid-column: 3 / -1;
+  .admin-course-page .link-card-row2-url {
+    flex: 1 0 100%;
   }
-  .admin-course-page .link-row-actions {
-    grid-column: 2 / -1;
-    grid-row: 3;
-    justify-self: stretch;
+  .admin-course-page .link-card-row2-actions {
+    flex: 1 0 100%;
     justify-content: flex-end;
   }
 }
