@@ -291,7 +291,6 @@ export function CoverFocusField({
           name={uploadFieldName ?? undefined}
           variant="pill"
           label="Завантажити інше"
-          compactStatus
           onUploaded={changeUploaded}
         />
         {hasCover && (

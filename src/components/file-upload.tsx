@@ -3,7 +3,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Paperclip, Image as ImageIcon, Volume2 } from "lucide-react";
 import { ICON_BUTTON } from "@/lib/button-styles";
-import { ICON_BTN_CLASS } from "@/app/admin/courses/[id]/icon-button-style";
+import { ICON_BTN_BASE } from "@/app/admin/courses/[id]/icon-button-style";
+import {
+  uploadPillVisual,
+  ICON_PHASE_COLOR,
+  UPLOAD_PILL_IDLE_CLASS,
+  UPLOAD_PILL_SUCCESS_REVERT_MS,
+  UPLOAD_UPLOADING_LABEL,
+  UPLOAD_ERROR_LABEL,
+  type UploadPillPhase,
+} from "@/lib/upload-pill-style";
 
 type UploadKind = "audio" | "image" | "html" | "media" | "subtitle";
 
@@ -64,20 +73,19 @@ async function sha256Hex(file: File): Promise<string> {
     .join("");
 }
 
-// Завантаження НАПРЯМУ з браузера в Cloudflare R2 (не через наш
-// сервер/Server Action) — обходить і ліміт розміру тіла Server Actions
-// (1MB за замовчуванням), і буфер proxy-шару Next.js 16 (src/proxy.ts,
-// 10MB), і жорсткий ліміт payload serverless-функції Netlify (~6MB) —
-// жоден з них не застосовується, бо байти файлу йдуть напряму на
-// *.r2.cloudflarestorage.com, а не на наш домен.
-//
-// На відміну від Supabase (де браузер сам генерує підписаний URL через
-// сесію), R2/S3 presigned URL можна згенерувати лише на сервері — секретний
-// ключ ніяк не можна віддати браузеру. Тому тут два кроки замість одного:
-// 1) POST /api/r2-upload-url (ім'я файлу + MIME-тип + kind) — повертає
-//    підписаний URL; 2) PUT напряму на *.r2.cloudflarestorage.com з
-//    байтами файлу. Лише крок 2 несе вагу файлу.
-//
+// variant="button" — єдиний варіант БЕЗ кольорової "пілюлі" курс-
+// конструктора (indigo/#EEEDFB): чистий текстовий лейбл на нейтральному
+// фоні з власними dark:-класами (ICON_BUTTON-подібний старіший вигляд,
+// не "approved design" пілюля). Задача "upload pills" прямо описує КОЛЬОРИ
+// лише для пілюлі/іконок (indigo/зелений/теплий) — цей варіант лишається
+// на своїй наявній нейтральній/зеленій/червоній Tailwind-палітрі замість
+// нових літеральних hex, щоб не вигадувати для нього кольори, яких задача
+// не дає; стан (uploading/success/error) і ЙОГО все одно відображає —
+// лише своїми власними, вже наявними відтінками.
+function isPillFamily(variant: string): boolean {
+  return variant !== "button";
+}
+
 // Два режими виводу результату — не через два окремі компоненти, а через
 // два опційні пропи:
 // - `name` — прихований <input>, для полів, які сервер читає напряму з
@@ -93,7 +101,6 @@ export function FileUpload({
   onUploaded,
   variant = "button",
   label,
-  compactStatus = false,
 }: {
   kind: UploadKind;
   name?: string;
@@ -106,12 +113,10 @@ export function FileUpload({
   // одному рядку поруч з іншим полем (напр. URL картинки словника) — той
   // самий icon-only рецепт, що вже Copy/Trash2 по платформі. "pill" —
   // задача "cover thumbnail with a focus point": іконка+підпис в одному
-  // рядку, власний готовий вигляд пілюлі (bg #EEEDFB/border #C9C7F0/text
-  // #2E2A9A) — поки лише для обкладинки курсу, жоден наявний викличний
-  // сайт на це не переходить. "icon-tinted" — задача "the scene edit
-  // page, approved design" (курс-конструктор, admin/courses/[id]/scenes/
-  // [sceneId]/**): той самий icon-only розмір/роль, що "icon", лише
-  // 40px/radius 12px/indigo-тінт (bg #EEEDFB/border #C9C7F0/text #2E2A9A)
+  // рядку, власний готовий вигляд пілюлі — "Завантажити інше". "icon-
+  // tinted" — задача "the scene edit page, approved design" (курс-
+  // конструктор, admin/courses/[id]/scenes/[sceneId]/**): той самий
+  // icon-only розмір/роль, що "icon", лише 40px/radius 12px/indigo-тінт
   // замість прозорого ICON_BUTTON — опційний варіант, "icon" лишається
   // дефолтним прозорим виглядом для решти сайту без жодної зміни.
   // "icon-tinted-sm" — задача-фікс "vocab row, all controls in one
@@ -125,32 +130,37 @@ export function FileUpload({
   // Підпис для variant="pill" (замінює LABEL_BY_KIND, той лишається
   // емодзі-підписом для variant="button", незмінним).
   label?: string;
-  // Задача "cover thumbnail" — коротший статус "✓ Завантажено" (без
-  // імені файлу в тексті, лише в title) і БЕЗ окремого рядка dedup-
-  // нотатки (сама дедуп-логіка не змінюється, лише її видиме
-  // повідомлення сюди не виводиться). За замовчуванням false — усі
-  // наявні виклики лишаються з повним текстом, що й був.
-  compactStatus?: boolean;
 }) {
   const [status, setStatus] = useState<"idle" | "hashing" | "uploading" | "done" | "error">("idle");
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [uploadedUrl, setUploadedUrl] = useState("");
   const [fileName, setFileName] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-  // Показується одноразово поряд з "✓ Завантажено", коли сервер відповів
-  // exists:true (файл не вантажився повторно) — не окремий блокуючий стан,
-  // зникає сам при наступному завантаженні через цей самий компонент.
+  // Показується одноразово через title/aria-label пілюлі в стані success,
+  // коли сервер відповів exists:true (файл не вантажився повторно) — не
+  // окремий блокуючий стан, зникає сам при наступному завантаженні через
+  // цей самий компонент.
   const [dedupNotice, setDedupNotice] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
+  // Таймер авто-повернення success -> idle (~3с, задача "Success...
+  // returns to the normal state") — у ref, не стан: сам таймаут не
+  // впливає на рендер, лише setStatus за 3с; чиститься і на unmount, і на
+  // початку КОЖНОГО нового завантаження (щоб пізній таймер від
+  // попереднього успіху не скинув щойно почату нову спробу назад в idle).
+  const revertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    if (status !== "uploading" && status !== "hashing") return;
-    const interval = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
-    return () => clearInterval(interval);
-  }, [status]);
+  function clearRevertTimer() {
+    if (revertTimerRef.current) {
+      clearTimeout(revertTimerRef.current);
+      revertTimerRef.current = null;
+    }
+  }
+
+  useEffect(() => clearRevertTimer, []);
 
   async function handleFileChange(file: File) {
+    clearRevertTimer();
+
     // Базова перевірка типу файлу — лише для html: не даємо завантажити
     // щось інше під виглядом .html. Розширення файлу — надійніший сигнал,
     // ніж file.type (браузер часто повертає порожній/сторонній MIME для
@@ -167,7 +177,6 @@ export function FileUpload({
       return;
     }
 
-    setElapsedSeconds(0);
     setErrorMessage("");
     setDedupNotice(false);
     setFileName(file.name);
@@ -218,6 +227,7 @@ export function FileUpload({
         onUploaded?.(prep.publicUrl, declaredContentType);
         setDedupNotice(true);
         setStatus("done");
+        revertTimerRef.current = setTimeout(() => setStatus("idle"), UPLOAD_PILL_SUCCESS_REVERT_MS);
         return;
       }
 
@@ -250,13 +260,46 @@ export function FileUpload({
       setUploadedUrl(prep.publicUrl);
       onUploaded?.(prep.publicUrl, declaredContentType);
       setStatus("done");
+      revertTimerRef.current = setTimeout(() => setStatus("idle"), UPLOAD_PILL_SUCCESS_REVERT_MS);
     } catch (error) {
       setStatus("error");
       setErrorMessage(error instanceof Error ? error.message : "Невідома помилка мережі");
     }
   }
 
-  const UploadIcon = ICON_BY_KIND[kind];
+  const busy = status === "hashing" || status === "uploading";
+  const phase: UploadPillPhase | null = busy ? "busy" : status === "done" ? "success" : status === "error" ? "error" : null;
+  const pillFamily = isPillFamily(variant);
+  const visual = phase ? uploadPillVisual(phase) : null;
+  const IdleIcon = ICON_BY_KIND[kind];
+  const DisplayIcon = visual?.icon ?? IdleIcon;
+
+  // Текст пілюлі — uploading/error замінюють лейбл, success лишає його
+  // БЕЗ ЗМІН (задача, п. "Success... the label stays unchanged"), idle —
+  // звичайний лейбл за замовчуванням.
+  const idleLabel = variant === "pill" ? (label ?? LABEL_BY_KIND[kind]) : LABEL_BY_KIND[kind];
+  const displayLabel = phase === "busy" ? UPLOAD_UPLOADING_LABEL : phase === "error" ? UPLOAD_ERROR_LABEL : idleLabel;
+
+  // title/aria-label для icon-only варіантів — той самий текст, що лейбл
+  // пілюлі показав би, лише як підказка (іконка сама по собі тексту не
+  // має) + ім'я файлу під час завантаження, дедуп-примітка при успіху.
+  const iconTitle =
+    phase === "busy"
+      ? `${UPLOAD_UPLOADING_LABEL} «${fileName}»`
+      : phase === "error"
+        ? UPLOAD_ERROR_LABEL
+        : phase === "success" && dedupNotice
+          ? "Файл уже є у сховищі, повторно не завантажено"
+          : LABEL_BY_KIND[kind];
+
+  const pillStateClassName =
+    pillFamily && visual ? visual.className : pillFamily ? UPLOAD_PILL_IDLE_CLASS : "";
+  const buttonStateTextClass =
+    phase === "success"
+      ? "text-green-600 dark:text-green-400"
+      : phase === "error"
+        ? "text-red-600 dark:text-red-400"
+        : "text-neutral-700 dark:text-neutral-300";
 
   return (
     // relative — задача-баг "cover upload scrolls the shell root":
@@ -276,13 +319,16 @@ export function FileUpload({
           з клавіатури/скрінрідера. <label htmlFor> відкриває системний
           діалог вибору файлу без жодного JS — стандартна HTML-поведінка,
           що не спрацьовує лише коли сам input вимкнений (status
-          "uploading"), тому лейбл нижче додатково притлумлений тоді ж. */}
+          "uploading"), тому лейбл нижче додатково притлумлений тоді ж.
+          Клік по лейблу в стані error так само відкриває діалог заново —
+          це й є "click starts a new attempt" із задачі, без окремої
+          кнопки "Спробувати ще раз". */}
       <input
         ref={inputRef}
         id={inputId}
         type="file"
         accept={ACCEPT_BY_KIND[kind]}
-        disabled={status === "uploading" || status === "hashing"}
+        disabled={busy}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) void handleFileChange(file);
@@ -291,107 +337,51 @@ export function FileUpload({
       />
       <label
         htmlFor={inputId}
-        title={
-          variant === "icon" || variant === "icon-tinted" || variant === "icon-tinted-sm"
-            ? LABEL_BY_KIND[kind]
-            : undefined
-        }
+        title={variant === "icon" || variant === "icon-tinted" || variant === "icon-tinted-sm" ? iconTitle : undefined}
         aria-label={
-          variant === "icon" || variant === "icon-tinted" || variant === "icon-tinted-sm"
-            ? LABEL_BY_KIND[kind]
-            : undefined
+          variant === "icon" || variant === "icon-tinted" || variant === "icon-tinted-sm" ? iconTitle : undefined
         }
+        // variant="icon" — inline style, не клас: Tailwind-утиліти з
+        // однаковою специфічністю (text-[#3b36c4] з ICON_BUTTON проти
+        // кольору стану тут) перебивають одна одну за порядком генерації
+        // в stylesheet, не за порядком класів у className — inline style
+        // ґарантовано виграє незалежно від цього.
+        style={variant === "icon" && phase ? { color: ICON_PHASE_COLOR[phase] } : undefined}
         className={
           variant === "icon"
-            ? `${ICON_BUTTON} ${
-                status === "uploading" || status === "hashing" ? "pointer-events-none opacity-35" : "cursor-pointer"
-              }`
+            ? `${ICON_BUTTON} ${busy ? "pointer-events-none opacity-35" : "cursor-pointer"}`
             : variant === "icon-tinted"
-              ? `flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A] hover:bg-[#e4e2f9] ${
-                  status === "uploading" || status === "hashing" ? "pointer-events-none opacity-35" : "cursor-pointer"
+              ? `flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] ${pillStateClassName} hover:bg-[#e4e2f9] ${
+                  busy ? "pointer-events-none opacity-35" : "cursor-pointer"
                 }`
               : variant === "icon-tinted-sm"
-                ? `${ICON_BTN_CLASS} ${
-                    status === "uploading" || status === "hashing" ? "pointer-events-none opacity-35" : "cursor-pointer"
-                  }`
+                ? `${ICON_BTN_BASE} ${pillStateClassName} hover:bg-[#E4E2F8] ${busy ? "pointer-events-none opacity-35" : "cursor-pointer"}`
                 : variant === "pill"
-                  ? `inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C9C7F0] bg-[#EEEDFB] px-3.5 text-[13.5px] font-bold text-[#2E2A9A] ${
-                      status === "uploading" || status === "hashing" ? "pointer-events-none opacity-50" : "cursor-pointer"
+                  ? `inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-bold ${pillStateClassName} ${
+                      busy ? "pointer-events-none opacity-50" : "cursor-pointer"
                     }`
-                  : `w-fit rounded-md bg-neutral-100 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 ${
-                      status === "uploading" || status === "hashing" ? "pointer-events-none opacity-50" : "cursor-pointer"
+                  : `w-fit rounded-md bg-neutral-100 px-3 py-1.5 text-sm hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 ${buttonStateTextClass} ${
+                      busy ? "pointer-events-none opacity-50" : "cursor-pointer"
                     }`
         }
       >
         {variant === "icon" || variant === "icon-tinted" || variant === "icon-tinted-sm" ? (
-          <UploadIcon
+          <DisplayIcon
             size={variant === "icon-tinted" ? 18 : variant === "icon-tinted-sm" ? 16 : 20}
             strokeWidth={variant === "icon-tinted-sm" ? 2.2 : undefined}
+            className={visual?.spin ? "motion-safe:animate-spin" : undefined}
           />
         ) : variant === "pill" ? (
           <>
-            <UploadIcon size={16} aria-hidden="true" />
-            {label ?? LABEL_BY_KIND[kind]}
+            <DisplayIcon size={16} aria-hidden="true" className={visual?.spin ? "motion-safe:animate-spin" : undefined} />
+            {displayLabel}
           </>
         ) : (
-          LABEL_BY_KIND[kind]
+          displayLabel
         )}
       </label>
-      {status === "hashing" && (
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          <span className="inline-block animate-pulse">⏳</span> Перевіряю «{fileName}»... {elapsedSeconds}с
-        </p>
-      )}
-      {status === "uploading" && (
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          <span className="inline-block animate-pulse">⏳</span> Завантажую &laquo;{fileName}
-          &raquo;... {elapsedSeconds}с
-        </p>
-      )}
-      {status === "done" && compactStatus && (
-        // Задача "cover thumbnail" — один короткий рядок, хеш/ім'я файлу
-        // лише в title (не видимий текст); dedup-логіка та сама
-        // (dedupNotice і далі рахується вище), просто без власного
-        // окремого повідомлення тут.
-        <p
-          title={dedupNotice ? `${fileName} — файл уже був у сховищі` : fileName}
-          className="text-[13px] font-bold text-[#1F8F72]"
-        >
-          ✓ Завантажено
-        </p>
-      )}
-      {status === "done" && !compactStatus && (
-        <div className="flex flex-col gap-0.5">
-          <p
-            title={fileName}
-            className="inline-flex min-w-0 max-w-full items-center gap-1 truncate text-xs text-green-600 sm:max-w-[12rem] dark:text-green-400"
-          >
-            ✓ Завантажено: {fileName}
-          </p>
-          {dedupNotice && (
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Файл уже є у сховищі, повторно не завантажено
-            </p>
-          )}
-        </div>
-      )}
-      {status === "error" && (
-        <div className="flex flex-col gap-1">
-          <p className="text-xs text-red-600 dark:text-red-400">
-            Не вдалося завантажити файл: {errorMessage}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setStatus("idle");
-              setErrorMessage("");
-              if (inputRef.current) inputRef.current.value = "";
-            }}
-            className="w-fit rounded border px-2 py-0.5 text-xs hover:bg-neutral-50 dark:hover:bg-neutral-800"
-          >
-            Спробувати ще раз
-          </button>
-        </div>
+      {status === "error" && errorMessage && (
+        <p className="text-xs text-red-600 dark:text-red-400">{errorMessage}</p>
       )}
       {/* Лише в режимі name= — у режимі onUploaded= прихований input не
           потрібен, URL уже записаний у стан батьківського компонента. */}

@@ -8,7 +8,13 @@
 // (ця панель форсує світлу тему, --cabinet-* тут не визначені) — усюди
 // буквальний hex, без dark:-варіантів, той самий принцип, що вже
 // scene-edit-styles.ts/save-pill-style.ts.
-const ICON_BTN_BASE =
+// Експортовано (не лише локальна const) — file-upload.tsx (variant=
+// "icon-tinted-sm") будує свій стан busy/success/error ПОВЕРХ цієї
+// самої розмірної бази, не поверх готового ICON_BTN_CLASS нижче: той уже
+// несе власні border/bg/text, конфліктні з кольором стану (Tailwind-
+// утиліти однакової специфічності перебивають одна одну за порядком
+// генерації в stylesheet, не за порядком класів у className).
+export const ICON_BTN_BASE =
   "flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4540C8] disabled:opacity-40 disabled:pointer-events-none";
 
 // Стандартний стан — фіолетово-лавандова плитка. Іконка в дочірньому
