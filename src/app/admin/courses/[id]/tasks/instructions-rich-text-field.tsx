@@ -16,12 +16,13 @@ const HIGHLIGHT_COLORS: { value: string; label: string }[] = [
   { value: "#bfdbfe", label: "Синій" },
 ];
 
-// Задача "task editor density" — тулбар цього редактора має окремий,
-// менший розмір кнопки (28px/6px gap), ніж спільний ICON_BUTTON (36/44px
-// на мобільних) — той лишається незмінним для решти сайту, тут окремий
-// локальний клас, щоб не чіпати ICON_BUTTON ніде більше.
+// Задача "task editor density" (і фікс-уточнення "editor is still too
+// tall") — тулбар цього редактора має окремий, менший розмір кнопки
+// (26px/4px gap), ніж спільний ICON_BUTTON (36/44px на мобільних) — той
+// лишається незмінним для решти сайту, тут окремий локальний клас, щоб
+// не чіпати ICON_BUTTON ніде більше.
 const TOOLBAR_BTN_CLASS =
-  "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-transparent text-[#3b36c4] transition-colors hover:bg-[#e8eafc] hover:text-[#2f2c6b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b46da] disabled:opacity-35 disabled:pointer-events-none dark:text-[#a8a4ff] dark:hover:bg-[rgba(168,164,255,0.16)] dark:hover:text-[#c7c4ff]";
+  "inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[8px] bg-transparent text-[#3b36c4] transition-colors hover:bg-[#e8eafc] hover:text-[#2f2c6b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b46da] disabled:opacity-35 disabled:pointer-events-none dark:text-[#a8a4ff] dark:hover:bg-[rgba(168,164,255,0.16)] dark:hover:text-[#c7c4ff]";
 
 // Той самий TipTap+Highlight+sanitize патерн, що вже є в CalloutFields/
 // MaterialArticleFields — окремий компонент (не спільний з ними), той
@@ -87,18 +88,33 @@ export function InstructionsRichTextField({
     },
     editorProps: {
       attributes: {
-        // Задача "task editor density" — font-heading (не font-body/Lora):
-        // це НЕ <input>/<textarea>/<label>, а звичайний
-        // <div contenteditable>, тож сайт-широке tag-правило button,input,
-        // textarea,select,label,...{font-family:heading} (globals.css) його
-        // взагалі не зачіпає — explicit font-heading тут і є причина, чому
-        // текст у редакторі раніше рендерився серифом (успадкованим
-        // body{font-family:var(--font-body)}). Рамка/радіус/фон — усі
-        // перенесені на зовнішню обгортку нижче (ОДНА суцільна рамка
-        // навколо тулбару+поля, а не дві окремі), тут лише падинг/шрифт/
-        // міні-висота.
-        class: `rich-text px-[14px] py-[10px] font-heading text-[#1C1A5E] focus:outline-none ${
-          compact ? "min-h-12 text-xs" : "min-h-16 text-[14px]"
+        // Задача "task editor density" + фікс "editor is still too
+        // tall/still serif" — font-heading на цьому КОРЕНЕВОМУ div
+        // (не <input>/<textarea>/<label>, тож сайт-широке tag-правило
+        // button,input,textarea,select,label,...{font-family:heading},
+        // globals.css, його взагалі не зачіпає) стилізує лише ВЛАСНИЙ
+        // текстовий вузол цього div — РЕАЛЬНИЙ текст живе в дочірніх <p>,
+        // які TipTap рендерить усередині, а ті мають власне, окреме explicit-
+        // правило ".rich-text p{font-family:var(--font-body)}" (globals.css,
+        // Lora/серіф) — explicit на самому <p> завжди перебиває успадковане
+        // з предка незалежно від специфічності, тож колишній font-heading
+        // тут не долав серіф у фактично видимому тексті. instructions-rich-
+        // text — новий клас-маркер САМЕ для цього компонента (НЕ застосовую
+        // новий сан-серіф до ВСІХ .rich-text p сайту — ті самі <p> в
+        // callout/material-редакторах мають лишитись Lora) — у парі з
+        // ".rich-text" дає вищу специфічність за ".rich-text p" (globals.css,
+        // 2 класи проти 1+тег), тож перебиває його детерміновано, незалежно
+        // від порядку правил у файлі.
+        //
+        // min-h-[36px] (не min-h-16=64px) — порожнє поле тепер один рядок,
+        // не "уявний текстовий блок" на кілька рядків; py-[7px] зменшено
+        // відповідно (було 10px). font-size НЕ в CSS-правилі нижче (лише
+        // font-family/line-height/колір) — компактний варіант (subIns-
+        // tructions/переклад) навмисно лишає менший text-xs (12px) тут,
+        // <p> успадковує розмір від цього кореня, бо в CSS-правилі
+        // font-size на <p> не прописано explicit.
+        class: `rich-text instructions-rich-text px-[12px] py-[7px] font-heading text-[#1C1A5E] focus:outline-none ${
+          compact ? "min-h-[28px] text-xs" : "min-h-[36px] text-[14px]"
         }`,
       },
     },
@@ -123,7 +139,7 @@ export function InstructionsRichTextField({
           обгортка. */}
       <div className="flex flex-col overflow-clip rounded-[12px] border border-[#DDD9EE] bg-white focus-within:border-[#3E3BB5] focus-within:ring-[3px] focus-within:ring-[rgba(62,59,181,0.15)] dark:border-neutral-700 dark:bg-neutral-950">
         {editor && (
-          <div className="flex h-10 items-center gap-[6px] border-b border-[#ECEAF6] px-2 dark:border-neutral-800">
+          <div className="flex h-8 items-center gap-1 border-b border-[#ECEAF6] px-2 dark:border-neutral-800">
             <button
               type="button"
               onClick={() => editor.chain().focus().toggleBold().run()}
@@ -155,7 +171,7 @@ export function InstructionsRichTextField({
                 <span
                   aria-hidden
                   style={{ backgroundColor: c.value }}
-                  className={`h-5 w-5 rounded-[4px] border-2 ${
+                  className={`h-[18px] w-[18px] rounded-[4px] border-2 ${
                     editor.isActive("highlight", { color: c.value })
                       ? "border-black dark:border-white"
                       : "border-transparent"

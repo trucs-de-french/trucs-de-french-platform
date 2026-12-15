@@ -1360,6 +1360,49 @@ button, input, textarea, select, label, nav, aside {
 .rich-text p:last-child {
   margin-bottom: 0;
 }
+
+/* Задача-фікс "instructions editor is still serif/too tall" —
+   InstructionsRichTextField (tasks/instructions-rich-text-field.tsx)
+   отримує ОКРЕМИЙ клас-маркер (instructions-rich-text) поверх спільного
+   .rich-text — лише цей компонент має сан-серіф текст (--font-heading),
+   решта .rich-text (callout/стаття Матеріалу) лишається Lora без змін.
+   Реальна причина серіфа: явний font-heading на КОРЕНЕВОМУ contentEditable
+   div стилізує лише власний текстовий вузол цього div, а не дочірні <p>,
+   що їх TipTap і рендерить — ті мали власне explicit-правило
+   ".rich-text p{font-family:var(--font-body)}" вище, яке, як explicit на
+   самому елементі, завжди переважає успадковане з предка незалежно від
+   специфічності. Два класи (0,2,0)/(0,2,1) тут переважають ".rich-text p"/
+   ".rich-text li" (0,1,1) вище детерміновано, незалежно від порядку
+   правил у файлі. font-size НЕ прописано тут навмисно — компактний
+   варіант (text-xs, editorProps.attributes.class) лишається меншим, <p>
+   успадковує розмір від кореня. Параграфи: margin 0 (не 1rem знизу, як
+   .rich-text p вище), 4px між сусідніми — кожен запис короткий, не
+   стаття. */
+.rich-text.instructions-rich-text,
+.rich-text.instructions-rich-text p,
+.rich-text.instructions-rich-text li {
+  font-family: var(--font-heading);
+  line-height: 1.45;
+  color: #1c1a5e;
+}
+.rich-text.instructions-rich-text p {
+  margin: 0;
+}
+.rich-text.instructions-rich-text p + p {
+  margin-top: 4px;
+}
+/* Інертно, доки в цьому редакторі немає @tiptap/extension-placeholder
+   (компонент наразі свідомо без плейсхолдера) — стандартний ProseMirror-
+   селектор напоготові з правильним кольором, якщо плейсхолдер колись
+   додадуть; нічого не рендерить і нічого не змінює сьогодні. */
+.rich-text.instructions-rich-text p.is-editor-empty:first-child::before {
+  color: #9a98b5;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
 /* Заголовок на самому початку статті/callout-тексту не має додавати
    зайвий відступ ЗВЕРХУ — той відступ уже дає контейнер ззовні (картка
    правила, чи H1→контент сторінки Матеріалу). */
