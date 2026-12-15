@@ -6,6 +6,7 @@ import { Trash2 } from "lucide-react";
 import type { EssayFormulaireConfig, EssayFormulaireField } from "@/lib/exercises/types";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { FIELD_LABEL_CLASS } from "../gold-field-styles";
+import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
 
 export function EssayFormulaireFields({
   initialConfig,
@@ -47,7 +48,8 @@ export function EssayFormulaireFields({
 
       <div className="flex flex-col gap-1">
         <label className={FIELD_LABEL_CLASS}>
-          Пункти консигни (кожен = 1 бал)
+          Пункти консигни
+          <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>кожен = 1 бал</span>
         </label>
         {fields.map((f) => (
           <div key={f.id} className="flex items-center gap-2">

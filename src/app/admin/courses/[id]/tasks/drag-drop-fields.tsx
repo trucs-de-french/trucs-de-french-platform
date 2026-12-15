@@ -10,7 +10,7 @@ import { InstructionsRichTextField } from "./instructions-rich-text-field";
 import { HintLegendField } from "./hint-legend-field";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
-import { FIELD_LABEL_CLASS } from "../gold-field-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS, FIELD_HELPER_CODE_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, ConstructorInnerPanel } from "./constructor-block";
 
 function emptySentence(): DragDropSentence {
@@ -105,7 +105,8 @@ export const DragDropFields = forwardRef<
 
         <InstructionsRichTextField
           name="drag_drop_sub_instructions_en"
-          label="Переклад завдання англійською (для англомовного інтерфейсу)"
+          label="Переклад англійською"
+          hint="для англомовного інтерфейсу"
           initialValue={initialConfig?.subInstructionsEn ?? ""}
           compact
         />
@@ -150,11 +151,13 @@ export const DragDropFields = forwardRef<
         tone="content"
       >
       <div className="flex flex-col gap-2">
-        <label className={FIELD_LABEL_CLASS}>
-          Речення з пропусками — правильне слово пишіть прямо у {"{{ }}"}, напр. Je{" "}
-          {"{{vais}}"} au cinéma (один варіант на пропуск, бо це фіксоване слово з банку).
-          Підказка-переклад (опційно): {"{{La vache::корова}}"}.
-        </label>
+        <label className={FIELD_LABEL_CLASS}>Речення з пропусками</label>
+        <p className={FIELD_HELPER_CLASS}>
+          Правильне слово пишіть прямо у <code className={FIELD_HELPER_CODE_CLASS}>{"{{ }}"}</code>,
+          напр. Je <code className={FIELD_HELPER_CODE_CLASS}>{"{{vais}}"}</code> au cinéma (один
+          варіант на пропуск, бо це фіксоване слово з банку). Підказка-переклад (опційно):{" "}
+          <code className={FIELD_HELPER_CODE_CLASS}>{"{{la vache::корова}}"}</code>.
+        </p>
         {sentences.map((s, si) => (
           <div key={s.id} className="flex items-start gap-2">
             <span className={`mt-1.5 w-5 ${HINT_TEXT}`}>
@@ -197,10 +200,11 @@ export const DragDropFields = forwardRef<
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={FIELD_LABEL_CLASS}>
-          Банк слів (спільний на всі речення вище — додайте всі правильні +, за бажанням,
-          зайві слова-дистрактори)
-        </label>
+        <label className={FIELD_LABEL_CLASS}>Банк слів</label>
+        <p className={FIELD_HELPER_CLASS}>
+          Спільний на всі речення вище: додайте всі правильні слова, за бажанням зайві
+          слова-дистрактори.
+        </p>
         {bank.map((word, i) => (
           <div key={i} className="flex items-center gap-2">
             <input

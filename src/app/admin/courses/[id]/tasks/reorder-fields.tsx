@@ -12,6 +12,7 @@ import { useFileOrLink } from "@/components/file-or-link-field";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { HINT_TEXT, LABEL_TEXT } from "@/lib/typography-styles";
 import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
+import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
 import { ConstructorBlock, ConstructorInnerPanel, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 function emptySequence(): ReorderSequence {
@@ -125,7 +126,10 @@ function ReorderSequenceBlock({
       )}
 
       <div className="mt-2 flex flex-col gap-1">
-        <label className={FIELD_LABEL_CLASS}>Підказка (переклад речення українською)</label>
+        <label className={FIELD_LABEL_CLASS}>
+          Підказка
+          <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>переклад речення українською</span>
+        </label>
         <input
           value={seq.hint ?? ""}
           onChange={(e) => onUpdateHint(e.target.value)}
@@ -338,7 +342,8 @@ export const ReorderFields = forwardRef<
 
         <InstructionsRichTextField
           name="reorder_sub_instructions_en"
-          label="Переклад завдання англійською (для англомовного інтерфейсу)"
+          label="Переклад англійською"
+          hint="для англомовного інтерфейсу"
           initialValue={initialConfig?.subInstructionsEn ?? ""}
           compact
         />

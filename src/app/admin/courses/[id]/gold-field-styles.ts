@@ -26,4 +26,17 @@ export const GOLD_INPUT_CLASS =
 // НЕ чіпає сайт-широкий HINT_TEXT (typography-styles.ts) — той лишається
 // 12px/gray-500 для решти сайту, цей клас лише для карток курс-
 // конструктора, де застосовується явно.
-export const FIELD_HELPER_CLASS = "mt-1.5 text-[13px] text-[#7A789A]";
+//
+// Задача "split long gold-caps labels into label + helper" — max-w-[72ch]/
+// leading-relaxed додані тут (не окремим класом): довгий колишній
+// gold-caps "речення-лейбл" тепер ІДЕ сюди (FIELD_HELPER_CLASS), а не в
+// FIELD_LABEL_CLASS — текст інструкції не має розтягуватись на всю ширину
+// картки/переноситись впритул. Короткі наявні виклики (напр. "Показується
+// над завданням, якщо заповнено") коротші за 72ch — max-width їх не чіпає.
+export const FIELD_HELPER_CLASS = "mt-1.5 max-w-[72ch] text-[13px] leading-relaxed text-[#7A789A]";
+
+// Інлайн-код усередині FIELD_HELPER_CLASS (приклади на кшталт {{vais}},
+// {{la vache::корова}}) — моноширинний, світлий indigo-фон, щоб читався як
+// код, а не як звичайний текст підказки.
+export const FIELD_HELPER_CODE_CLASS =
+  "rounded-[4px] bg-[#F3F1FA] px-[4px] py-[1px] font-mono text-[12px]";

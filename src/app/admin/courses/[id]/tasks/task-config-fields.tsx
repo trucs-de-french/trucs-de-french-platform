@@ -85,7 +85,7 @@ import { FileOrLinkField } from "@/components/file-or-link-field";
 import { FileUpload } from "@/components/file-upload";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
-import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS, FIELD_HELPER_CODE_CLASS } from "../gold-field-styles";
 import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
 import { getDefaultTaskName, type TaskTypeKey } from "@/lib/exercises/default-task-labels";
 import { ConstructorBlock, ConstructorInnerPanel } from "./constructor-block";
@@ -1115,9 +1115,10 @@ export function TaskConfigFields({
       {type === "embed" && (
         <ConstructorBlock n={4} title="Варіанти вправи" description="Посилання на вбудований контент" tone="content">
           <div className="flex flex-col gap-1">
-            <label className={FIELD_LABEL_CLASS}>
-              Посилання на гру або контент (Wordwall, Quizlet, YouTube…) або завантажте HTML-файл
-            </label>
+            <label className={FIELD_LABEL_CLASS}>Посилання на гру</label>
+            <p className={FIELD_HELPER_CLASS}>
+              Або контент (Wordwall, Quizlet, YouTube…) або завантажте HTML-файл.
+            </p>
             <div className="flex items-center gap-1">
               <input
                 ref={embedUrlRef}
@@ -1201,10 +1202,10 @@ export function TaskConfigFields({
             Завантажити файл (замість відкриття в новій вкладці)
           </label>
           <div className="flex flex-col gap-1">
-            <label className={FIELD_LABEL_CLASS}>
-              Короткий опис (необов&apos;язково) — показується на картці замість
-              назви платформи чи домену
-            </label>
+            <label className={FIELD_LABEL_CLASS}>Короткий опис</label>
+            <p className={FIELD_HELPER_CLASS}>
+              Необов&apos;язково — показується на картці замість назви платформи чи домену.
+            </p>
             <input
               ref={linkDescriptionRef}
               name="link_description"
@@ -1287,7 +1288,8 @@ export function TaskConfigFields({
 
           <InstructionsRichTextField
             name="fill_blank_sub_instructions_en"
-            label="Переклад завдання англійською (для англомовного інтерфейсу)"
+            label="Переклад англійською"
+            hint="для англомовного інтерфейсу"
             initialValue={(configForType("fill_blank").subInstructionsEn as string) ?? ""}
             compact
           />
@@ -1300,9 +1302,10 @@ export function TaskConfigFields({
           tone="points"
         >
           <div className="flex flex-col gap-1">
-            <label className={FIELD_LABEL_CLASS}>
-              Бали за всю вправу (зараховуються, лише якщо всі пропуски правильні)
-            </label>
+            <label className={FIELD_LABEL_CLASS}>Бали за всю вправу</label>
+            <p className={FIELD_HELPER_CLASS}>
+              Зараховуються, лише якщо всі пропуски правильні.
+            </p>
             <input
               ref={fillBlankPointsRef}
               type="number"
@@ -1354,11 +1357,14 @@ export function TaskConfigFields({
           tone="content"
         >
           <div className="flex flex-col gap-1">
-            <label className={FIELD_LABEL_CLASS}>
-              Текст із пропусками — правильні варіанти пишіть прямо у {"{{ }}"} через
-              &quot;|&quot;, напр. Je {"{{vais|vais bien}}"} au cinéma. Підказка-переклад
-              (опційно): {"{{chien|chiot::собака}}"}.
-            </label>
+            <label className={FIELD_LABEL_CLASS}>Текст із пропусками</label>
+            <p className={FIELD_HELPER_CLASS}>
+              Правильні варіанти пишіть прямо у <code className={FIELD_HELPER_CODE_CLASS}>{"{{ }}"}</code>{" "}
+              через &quot;|&quot;, напр. Je{" "}
+              <code className={FIELD_HELPER_CODE_CLASS}>{"{{vais|vais bien}}"}</code> au cinéma.
+              Підказка-переклад (опційно):{" "}
+              <code className={FIELD_HELPER_CODE_CLASS}>{"{{chien|chiot::собака}}"}</code>.
+            </p>
             <textarea
               ref={fillBlankTemplateRef}
               name="fill_blank_template"
@@ -1378,10 +1384,11 @@ export function TaskConfigFields({
               value={JSON.stringify(fillBlankWordBank)}
               readOnly
             />
-            <label className={FIELD_LABEL_CLASS}>
-              Банк слів-підказок (необов&apos;язково — якщо порожній, студент не побачить
-              жодних бульбашок; студент і так сам вписує відповідь, це лише підказка)
-            </label>
+            <label className={FIELD_LABEL_CLASS}>Банк слів-підказок</label>
+            <p className={FIELD_HELPER_CLASS}>
+              Необов&apos;язково — якщо порожній, студент не побачить жодних бульбашок; студент
+              і так сам вписує відповідь, це лише підказка.
+            </p>
             {fillBlankWordBank.map((word, i) => (
               <div key={i} className="flex items-center gap-2">
                 <input

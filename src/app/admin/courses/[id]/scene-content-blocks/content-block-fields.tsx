@@ -174,7 +174,14 @@ export function ContentBlockFields({
 
   const embedField = contentType === "embed" && (
     <div className="flex flex-col gap-1">
-      <label className={labelCls}>URL для вбудовування (iframe src)</label>
+      {goldLabels ? (
+        <label className={labelCls}>
+          URL для вбудовування
+          <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>iframe src</span>
+        </label>
+      ) : (
+        <label className={labelCls}>URL для вбудовування (iframe src)</label>
+      )}
       <div className="flex items-center gap-1">
         <input
           ref={mediaUrlRef}
@@ -215,7 +222,14 @@ export function ContentBlockFields({
   const videoFileField = contentType === "video" && provider === "file" && (
     <div className="flex flex-col gap-3 rounded-md border border-dashed border-gray-300 p-3 dark:border-neutral-700">
       <div className="flex flex-col gap-1">
-        <label className={labelCls}>URL відео (mp4) або завантаження файлу</label>
+        {goldLabels ? (
+          <label className={labelCls}>
+            URL відео
+            <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>mp4 або завантаження файлу</span>
+          </label>
+        ) : (
+          <label className={labelCls}>URL відео (mp4) або завантаження файлу</label>
+        )}
         <div className="flex items-center gap-1">
           <input
             ref={videoFileUrlRef}

@@ -11,6 +11,7 @@ import { HintLegendField } from "./hint-legend-field";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT } from "@/lib/typography-styles";
 import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
+import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
 import { ConstructorBlock, ConstructorInnerPanel } from "./constructor-block";
 
 export const SortColumnsFields = forwardRef<
@@ -122,7 +123,8 @@ export const SortColumnsFields = forwardRef<
 
         <InstructionsRichTextField
           name="sort_columns_sub_instructions_en"
-          label="Переклад завдання англійською (для англомовного інтерфейсу)"
+          label="Переклад англійською"
+          hint="для англомовного інтерфейсу"
           initialValue={initialConfig?.subInstructionsEn ?? ""}
           compact
         />
@@ -196,7 +198,8 @@ export const SortColumnsFields = forwardRef<
 
       <div className="flex flex-col gap-1">
         <label className={FIELD_LABEL_CLASS}>
-          Елементи (з правильною колонкою)
+          Елементи
+          <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>з правильною колонкою</span>
         </label>
         {items.map((item) => (
           <div key={item.id} className="flex items-center gap-2">

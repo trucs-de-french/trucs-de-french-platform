@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { VocabQuizConfig } from "@/lib/exercises/types";
 import { HINT_TEXT } from "@/lib/typography-styles";
-import { FIELD_LABEL_CLASS } from "../gold-field-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock } from "./constructor-block";
 
 export function VocabQuizFields({
@@ -29,9 +29,8 @@ export function VocabQuizFields({
       <input type="hidden" name="vocab_quiz_scene_ids" value={JSON.stringify(sceneIds)} readOnly />
 
       <div className="flex flex-col gap-1">
-        <label className={FIELD_LABEL_CLASS}>
-          Джерело лексики — сцени курсу
-        </label>
+        <label className={FIELD_LABEL_CLASS}>Джерело лексики</label>
+        <p className={FIELD_HELPER_CLASS}>Сцени курсу.</p>
         {scenes.length === 0 ? (
           <p className="text-sm text-neutral-500 dark:text-neutral-400">
             У цьому курсі ще немає сцен.

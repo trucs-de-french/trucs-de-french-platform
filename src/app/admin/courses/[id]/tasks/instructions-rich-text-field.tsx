@@ -6,6 +6,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import { sanitizeInstructionsHtml } from "@/lib/sanitize-instructions-html";
 import { FIELD_LABEL_CLASS } from "../gold-field-styles";
+import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
 import { ICON_BUTTON, ICON_BUTTON_ACTIVE } from "@/lib/button-styles";
 
 const HIGHLIGHT_COLORS: { value: string; label: string }[] = [
@@ -34,11 +35,18 @@ const HIGHLIGHT_COLORS: { value: string; label: string }[] = [
 export function InstructionsRichTextField({
   name,
   label,
+  hint,
   initialValue,
   compact = false,
 }: {
   name: string;
   label?: string;
+  // Задача "split long gold-caps labels" — короткий приглушений підпис
+  // ПІСЛЯ лейбла, на тому самому рядку (той самий CONTENT_FIELD_HINT_
+  // CLASS, що "необов'язково" біля Картинки/Аудіо) — колишній довгий
+  // "(для англомовного інтерфейсу)" усередині самого лейбла розтягувався
+  // в gold-caps на весь рядок.
+  hint?: string;
   initialValue?: string;
   // Менша висота/шрифт редактора — для subInstructions (додаткові, менш
   // важливі пояснення), на відміну від основного instructions.
@@ -81,7 +89,12 @@ export function InstructionsRichTextField({
 
   return (
     <div className="flex flex-col gap-1">
-      {label && <label className={FIELD_LABEL_CLASS}>{label}</label>}
+      {label && (
+        <label className={FIELD_LABEL_CLASS}>
+          {label}
+          {hint && <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>{hint}</span>}
+        </label>
+      )}
       <input type="hidden" name={name} value={html} readOnly />
 
       {editor && (

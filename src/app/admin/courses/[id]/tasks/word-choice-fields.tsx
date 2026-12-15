@@ -241,7 +241,8 @@ export const WordChoiceFields = forwardRef<
         <InstructionsRichTextField
           key={`sub-instructions-en-${seedKey}`}
           name="word_choice_sub_instructions_en"
-          label="Переклад завдання англійською (для англомовного інтерфейсу)"
+          label="Переклад англійською"
+          hint="для англомовного інтерфейсу"
           initialValue={instructionsSeed?.subInstructionEn ?? initialConfig?.subInstructionsEn ?? ""}
           compact
         />

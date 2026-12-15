@@ -528,7 +528,8 @@ export const KaraokeFields = forwardRef<
 
         <InstructionsRichTextField
           name="karaoke_sub_instructions_en"
-          label="Переклад завдання англійською (для англомовного інтерфейсу)"
+          label="Переклад англійською"
+          hint="для англомовного інтерфейсу"
           initialValue={initialConfig?.subInstructionsEn ?? ""}
           compact
         />
@@ -608,10 +609,11 @@ export const KaraokeFields = forwardRef<
       )}
 
       <div className="flex flex-col gap-1">
-        <label className={FIELD_LABEL_CLASS}>Текст пісні (вставте цілком — розіб&apos;ється на рядки)</label>
+        <label className={FIELD_LABEL_CLASS}>Текст пісні</label>
         <p className={FIELD_HELPER_CLASS}>
-          Якщо в тексті на початку більшості рядків є мітка часу [m:ss] (чи (m:ss)) — рядки з часом
-          створяться одразу після вставки, без кнопки нижче.
+          Вставте цілком — розіб&apos;ється на рядки. Якщо в тексті на початку більшості рядків є
+          мітка часу [m:ss] (чи (m:ss)) — рядки з часом створяться одразу після вставки, без
+          кнопки нижче.
         </p>
         <textarea
           value={pasteText}
@@ -638,7 +640,7 @@ export const KaraokeFields = forwardRef<
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <label className={FIELD_LABEL_CLASS}>Рядки — клік по слову робить його пропуском</label>
+          <label className={FIELD_LABEL_CLASS}>Рядки</label>
           {hasEmbeddedTimeLabel && (
             <button
               type="button"
@@ -650,6 +652,7 @@ export const KaraokeFields = forwardRef<
             </button>
           )}
         </div>
+        <p className={FIELD_HELPER_CLASS}>Клік по слову робить його пропуском.</p>
 
         {hasEmbeddedTimeLabel && (
           <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">

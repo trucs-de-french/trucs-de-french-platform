@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { FileUpload } from "@/components/file-upload";
 import { FIELD_LABEL_CLASS, GOLD_INPUT_CLASS } from "../../gold-field-styles";
+import { CONTENT_FIELD_HINT_CLASS } from "./scene-edit-styles";
 import { useVideoSubtitlesUrls } from "./video-subtitles-state";
 
 // Той самий блок "Файл / пряме посилання (mp4)", що вже в
@@ -74,7 +75,10 @@ export function SceneVideoFields({
       {provider === "file" && (
         <div className="flex flex-col gap-3 rounded-md border border-dashed border-gray-300 p-3 dark:border-neutral-700">
           <div className="flex flex-col gap-1">
-            <label className={FIELD_LABEL_CLASS}>URL відео (mp4) або завантаження файлу</label>
+            <label className={FIELD_LABEL_CLASS}>
+              URL відео
+              <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>mp4 або завантаження файлу</span>
+            </label>
             <div className="flex items-center gap-1">
               <input
                 ref={videoFileUrlRef}

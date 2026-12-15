@@ -360,7 +360,8 @@ export const CrosswordFields = forwardRef<
 
         <InstructionsRichTextField
           name="crossword_sub_instructions_en"
-          label="Переклад завдання англійською (для англомовного інтерфейсу)"
+          label="Переклад англійською"
+          hint="для англомовного інтерфейсу"
           initialValue={initialConfig?.subInstructionsEn ?? ""}
           compact
         />

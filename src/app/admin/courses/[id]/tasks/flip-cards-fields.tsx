@@ -173,7 +173,8 @@ export const FlipCardsFields = forwardRef<
 
         <InstructionsRichTextField
           name="flip_cards_sub_instructions_en"
-          label="Переклад завдання англійською (для англомовного інтерфейсу)"
+          label="Переклад англійською"
+          hint="для англомовного інтерфейсу"
           initialValue={initialConfig?.subInstructionsEn ?? ""}
           compact
         />
