@@ -33,7 +33,10 @@ export function VocabTable() {
           lineIndex={lineIndex}
           vocabIndex={vocabIndex}
           variant="card"
-          sourceLine={`${line.speaker || "—"}: ${line.text}`}
+          // vocabOnly-рядок ("Додати слова з інших сцен") не має реальної
+          // репліки — "—: " тут виглядало б як зламаний рядок джерела,
+          // тож окремий текст замість speaker/text.
+          sourceLine={line.vocabOnly ? "Додано з інших сцен" : `${line.speaker || "—"}: ${line.text}`}
         />
       ))}
     </div>

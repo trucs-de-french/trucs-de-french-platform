@@ -57,6 +57,22 @@ export const PART_OF_SPEECH_COLORS: Record<PartOfSpeech, { dot: string; rgb: [nu
   idiome: { dot: "bg-cyan-500", rgb: [0.024, 0.714, 0.831] },
 };
 
+// Українські підписи — лише для адмінських UI-фільтрів, де мова
+// конструктора українська, а не французька (напр. vocab-picker-dialog.tsx,
+// "Додати слова з інших сцен" — чипи частин мови). Студентська сторінка/PDF
+// і сам select конструктора й далі читають PART_OF_SPEECH_LABELS_FR вище
+// без змін.
+export const PART_OF_SPEECH_LABELS_UK: Record<PartOfSpeech, string> = {
+  nom: "Іменники",
+  verbe: "Дієслова",
+  adjectif: "Прикметники",
+  adverbe: "Прислівники",
+  prepositions_conjonctions: "Прийменники / сполучники",
+  locutions: "Словосполучення",
+  phrase: "Вирази",
+  idiome: "Ідіоми",
+};
+
 const KNOWN = new Set<string>(PART_OF_SPEECH_ORDER);
 
 // Читає partOfSpeech так, як він міг бути записаний і ДО, і ПІСЛЯ міграції

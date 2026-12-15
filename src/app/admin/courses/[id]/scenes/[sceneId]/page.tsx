@@ -45,6 +45,7 @@ import { DialogueEditor } from "./dialogue-editor";
 import { DialogueStateProvider } from "./dialogue-state";
 import { VideoSubtitlesProvider } from "./video-subtitles-state";
 import { VocabTable } from "./vocab-table";
+import { VocabPickerDialog } from "./vocab-picker-dialog";
 import { SceneBlockList } from "./scene-block-list";
 import { blockDomId } from "@/lib/block-dom-id";
 import { SceneStickyActions } from "./scene-sticky-actions";
@@ -335,6 +336,7 @@ export default async function AdminScenePage({
   // незалежного знімка dialogue, що міг би мовчки перезаписати перший.
   const vocabContent = (
     <div key="vocab" className="flex flex-col gap-2">
+      <VocabPickerDialog productId={productId} sceneId={sceneId} />
       <VocabTable />
       <p className={HINT_TEXT}>Зберігається разом зі &quot;Скрипт&quot;.</p>
     </div>

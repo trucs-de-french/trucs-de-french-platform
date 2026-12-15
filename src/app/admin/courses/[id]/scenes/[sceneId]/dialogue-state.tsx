@@ -11,6 +11,15 @@ export type Line = {
   end?: number | null;
   videoLink?: string | null;
   translationUk?: string | null;
+  // "Додати слова з інших сцен" (vocab-picker-dialog.tsx) — рядок-носій
+  // слів, доданих через пікер, замість типової репліки (speaker/text
+  // порожні). Жодної міграції: ще одне необов'язкове поле в тому самому
+  // jsonb scenes.dialogue. Не рендериться як звичайна репліка
+  // (dialogue-editor.tsx), не показується студенту в "Скрипті"
+  // (ScriptSection), але його vocab[] і далі входить у "Вокабуляр"/
+  // collectSceneVocab/ImportVocabPanel/bulk-from-vocab/vocab_quiz — ті
+  // читають лише vocab[] усіх рядків, байдуже до тексту репліки.
+  vocabOnly?: boolean;
 };
 
 type DialogueState = {

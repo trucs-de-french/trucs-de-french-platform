@@ -101,6 +101,10 @@ type DialogueEntry = {
   start?: number | null;
   videoLink?: string | null;
   translationUk?: string | null;
+  // "Додати слова з інших сцен" (адмінка, vocab-picker-dialog.tsx) —
+  // рядок-носій слів без реальної репліки; скрипт студенту його не показує
+  // (scriptDialogue нижче), лише vocab[] бере участь у "Словнику".
+  vocabOnly?: boolean;
 };
 
 type LinkEmbedConfig = {
@@ -875,9 +879,19 @@ export default async function ScenePage({
     </section>
   );
 
-  const scriptNode = (
+  // "Додати слова з інших сцен" (адмінка) кладе підібрані слова в рядок
+  // БЕЗ реального тексту (vocabOnly: true, speaker/text порожні) — студенту
+  // такий рядок у "Скрипті" показувати нема чого (vocab[] і так бере
+  // участь у "Словнику" нижче через sceneVocab/collectSceneVocab на РАЗ-
+  // ЄДНОМУ, невідфільтрованому dialogue). Якщо після фільтра не лишилось
+  // жодної репліки — блок "Скрипт" не рендериться взагалі (hasScript
+  // нижче), а не порожній згорнутий бар.
+  const scriptDialogue = dialogue.filter((line) => !line.vocabOnly && line.text.trim() !== "");
+  const hasScript = scriptDialogue.length > 0;
+
+  const scriptNode = hasScript && (
     <section>
-      <ScriptSection dialogue={dialogue} title={t(lang, "sceneSection.script")} sceneId={sceneId} />
+      <ScriptSection dialogue={scriptDialogue} title={t(lang, "sceneSection.script")} sceneId={sceneId} />
     </section>
   );
 

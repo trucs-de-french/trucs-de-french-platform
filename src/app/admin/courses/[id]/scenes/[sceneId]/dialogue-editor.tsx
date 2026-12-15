@@ -23,6 +23,7 @@ import { INPUT_BORDER } from "@/lib/input-styles";
 import { HINT_TEXT } from "@/lib/typography-styles";
 import { getTranslatedForms } from "@/lib/vocab";
 import { normalizeWordForMatch } from "@/lib/vocab-match";
+import { preserveVocabOnlyLines } from "@/lib/vocab-picker";
 import { useT } from "@/lib/i18n/context";
 import { useDialogueState, type Line } from "./dialogue-state";
 import { useVideoSubtitlesUrls } from "./video-subtitles-state";
@@ -326,7 +327,12 @@ export function DialogueEditor() {
 
   function confirmReplaceWithVideoImport() {
     if (!pendingVideoImport) return;
-    setLines((prev) => mergeKeepingVocab(prev, pendingVideoImport));
+    // preserveVocabOnlyLines — "Додати слова з інших сцен" (vocab-picker)
+    // кладе свої слова в рядок БЕЗ реального французького тексту, тож
+    // normalizeLineText("") ніколи не збігається з жодним імпортованим
+    // рядком у mergeKeepingVocab і такий рядок інакше мовчки губився б при
+    // "Замінити скрипт".
+    setLines((prev) => preserveVocabOnlyLines(prev, mergeKeepingVocab(prev, pendingVideoImport)));
     setPendingVideoImport(null);
   }
 
@@ -357,7 +363,11 @@ export function DialogueEditor() {
 
   function applyPreview(mode: "replace" | "append") {
     if (!preview) return;
-    setLines((prev) => (mode === "replace" ? preview : [...prev, ...preview]));
+    // "append" уже зберігає prev цілком (спред), vocabOnly-рядок лишається
+    // природно; "replace" заміняє prev НА preview повністю — без
+    // preserveVocabOnlyLines "Додати слова з інших сцен" тихо губилось би
+    // так само, як і при імпорті з субтитрів відео (див. коментар вище).
+    setLines((prev) => (mode === "replace" ? preserveVocabOnlyLines(prev, preview) : [...prev, ...preview]));
     setPreview(null);
   }
 
@@ -432,7 +442,14 @@ export function DialogueEditor() {
       <input type="hidden" name="dialogue" value={JSON.stringify(dialogueToSave)} readOnly />
 
       <div className="flex flex-col">
-        {lines.map((line, i) => (
+        {lines.map((line, i) =>
+          // vocabOnly — рядок-носій слів із "Додати слова з інших сцен"
+          // (vocab-picker-dialog.tsx), без реального тексту репліки: не
+          // рендериться тут як звичайна репліка (лишається в lines-стані й
+          // у dialogueToSave вище незмінним — просто пропускаємо вивід
+          // для цього індексу, не фільтруємо сам масив, щоб решта indices
+          // лишались стабільними).
+          line.vocabOnly ? null : (
         <div key={i} className="relative">
           {dropTarget?.index === i && dropTarget.side === "before" && (
             <span className="absolute -top-[5px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
@@ -564,7 +581,8 @@ export function DialogueEditor() {
             <span className="absolute -bottom-[5px] left-0 right-0 h-0.5 rounded-full bg-brand" aria-hidden />
           )}
         </div>
-        ))}
+          )
+        )}
       </div>
 
       <button type="button" onClick={addLine} className={DASHED_GOLD_TILE_CLASS}>
