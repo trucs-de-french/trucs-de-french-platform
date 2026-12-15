@@ -35,6 +35,17 @@ export const ICON_BTN_ACTIVE_CLASS = `${ICON_BTN_BASE} border-[#3E3BB5] bg-white
 // поза цим скоупом).
 export const ICON_BTN_DANGER_CLASS = `${ICON_BTN_BASE} border-[#F0CFC7] bg-[#FBEAE6] text-[#9A3A25] hover:bg-[#F7DDD6]`;
 
+// 36px round варіант ТІЄЇ Ж небезпечної палітри — для рядка пілюль
+// (cover-focus-field.tsx/background-image-field.tsx, «Прибрати картинку»
+// в кінці рядка з «Посилання»/«Завантажити»/«Центрувати», усі h-9
+// rounded-full): ICON_BTN_DANGER_CLASS сам по собі 30px/rounded-[9px]
+// (квадратна плитка, спільний розмір з ICON_BTN_CLASS скрізь по
+// конструктору) — тут потрібен РІВНО зріст і форма сусідніх пілюль
+// рядка, тож окремий розмірний варіант з тими самими border/bg/text/
+// hover кольорами, не копія іншого hex.
+export const ICON_BTN_DANGER_PILL_CLASS =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#F0CFC7] bg-[#FBEAE6] text-[#9A3A25] transition-colors hover:bg-[#F7DDD6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4540C8] disabled:opacity-40 disabled:pointer-events-none";
+
 // 34px круглий контрол розгорнути/згорнути (напр. тіло блоку сцени) —
 // той самий колір, що ICON_BTN_CLASS, лише круглий і більший.
 export const EXPAND_BTN_CLASS =

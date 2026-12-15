@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Link2, Target } from "lucide-react";
+import { Link2, Target, Trash2 } from "lucide-react";
 import { FileUpload } from "@/components/file-upload";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { coverObjectPosition } from "@/lib/cover-focus";
+import { ICON_BTN_DANGER_PILL_CLASS } from "./icon-button-style";
 
 // Задача-фікс "make the focus effect visible in the editor" — реальні
 // пропорції двох кадрувань, де точка фокусу РЕАЛЬНО щось змінює (на
@@ -24,8 +25,13 @@ const STUDENT_CARD_PREVIEW_RATIO = 16 / 9;
 // визначений у скоупі цієї сторінки) — ніякого нового globals.css тут не
 // потрібно взагалі, той самий принцип, що решта пілюль цієї сторінки
 // (ACTION_PILL_*/TYPE_PILL у page.tsx).
-const PILL_INDIGO =
-  "inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C9C7F0] bg-[#EEEDFB] px-3.5 text-[13.5px] font-bold text-[#2E2A9A]";
+const PILL_INDIGO_BASE = "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-bold";
+const PILL_INDIGO = `${PILL_INDIGO_BASE} border-[#C9C7F0] bg-[#EEEDFB] text-[#2E2A9A]`;
+// Активний стан «Посилання» (поле URL зараз відкрите, не "є значення") —
+// задача "URL field" прямо дає ці hex: залита indigo-пілюля, біла
+// іконка/текст, та сама рамка-колір, що фон (не contrast-рамка, як
+// ICON_BTN_ACTIVE_CLASS в іншому місці конструктора).
+const PILL_INDIGO_ACTIVE = `${PILL_INDIGO_BASE} border-[#2E2A8F] bg-[#2E2A8F] text-white`;
 const PILL_GOLD =
   "inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C9A24A] bg-[#FBF3D9] px-3.5 text-[13.5px] font-bold text-[#6B4A00] disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -112,10 +118,13 @@ export function CoverFocusField({
   showSceneCropPreviews?: boolean;
 }) {
   const [urlValue, setUrlValue] = useState(initialCoverUrl ?? "");
-  // showUrlInput — та сама логіка за замовчуванням, що useFileOrLink
-  // (file-or-link-field.tsx): показано, лише якщо значення вже є, щоб
-  // не ховати наявні дані за зайвим кліком.
-  const [showUrlInput, setShowUrlInput] = useState(Boolean(initialCoverUrl));
+  // Задача "URL field" — завжди схований за замовчуванням, навіть якщо
+  // значення вже є (раніше — показаний автоматично, той самий принцип,
+  // що useFileOrLink/file-or-link-field.tsx, звідки й узятий був цей
+  // дефолт; тут він більше НЕ застосовується, useFileOrLink сам лишається
+  // без змін для своїх власних викликачів). Наявний URL і далі доступний
+  // — лише за один клік на «Посилання», не видалений.
+  const [showUrlInput, setShowUrlInput] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState("");
   const [focus, setFocus] = useState({ x: initialFocusX, y: initialFocusY });
   const boxRef = useRef<HTMLDivElement>(null);
@@ -142,6 +151,14 @@ export function CoverFocusField({
     } else {
       setUploadedUrl(nextUrl);
     }
+    // Задача "URL field" — "after a successful upload, do not open the
+    // field and do not show the uploaded address": без цього closedForce
+    // поле лишалось би відкритим (якщо вчителька раніше натиснула
+    // "Посилання") і для uploadFieldName=null показало б щойно
+    // завантажений R2-URL у текстовому інпуті (той пише в urlValue
+    // напряму вище) — завжди закриваємо його після завантаження,
+    // незалежно від того, яким був попередній стан.
+    setShowUrlInput(false);
     resetFocusIfNeeded();
   }
 
@@ -282,7 +299,12 @@ export function CoverFocusField({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setShowUrlInput((v) => !v)} className={PILL_INDIGO}>
+        <button
+          type="button"
+          onClick={() => setShowUrlInput((v) => !v)}
+          aria-pressed={showUrlInput}
+          className={showUrlInput ? PILL_INDIGO_ACTIVE : PILL_INDIGO}
+        >
           <Link2 size={16} aria-hidden="true" />
           Посилання
         </button>
@@ -290,7 +312,7 @@ export function CoverFocusField({
           kind="image"
           name={uploadFieldName ?? undefined}
           variant="pill"
-          label="Завантажити інше"
+          label={hasCover ? "Завантажити інше" : "Завантажити"}
           onUploaded={changeUploaded}
         />
         {hasCover && (
@@ -303,9 +325,11 @@ export function CoverFocusField({
           <button
             type="button"
             onClick={removeImage}
-            className="text-xs text-neutral-500 hover:underline"
+            aria-label="Прибрати картинку"
+            title="Прибрати картинку"
+            className={ICON_BTN_DANGER_PILL_CLASS}
           >
-            Прибрати
+            <Trash2 size={16} strokeWidth={2.2} />
           </button>
         )}
       </div>
@@ -315,17 +339,23 @@ export function CoverFocusField({
           name={urlFieldName}
           value={urlValue}
           onChange={(e) => changeTypedUrl(e.target.value)}
-          placeholder="URL картинки"
+          placeholder="Вставте адресу картинки"
           className={`${INPUT_BORDER} px-3 py-2`}
         />
       )}
       {!showUrlInput && (
-        // uploadFieldName=null (сцена) — ОДНЕ поле (urlFieldName) несе і
-        // типований, і завантажений url, тож значення мусить піти у
-        // FormData навіть коли текстовий інпут приховано ("Посилання" ще
-        // не натиснуто) — звичайний текстовий інпут вище сам пише в
-        // FormData лише поки змонтований.
-        uploadFieldName === null && <input type="hidden" name={urlFieldName} value={urlValue} readOnly />
+        // Задача "URL field" — поле тепер СХОВАНЕ за замовчуванням завжди
+        // (раніше: лише коли urlValue порожній), тож ця гілка вже НЕ
+        // виняток лише для сцени (uploadFieldName=null) — без цього
+        // hidden-інпуту курс (uploadFieldName="cover_image_file_url")
+        // відправляв би FormData ВЗАГАЛІ без поля cover_image_url, щойно
+        // вчителька жодного разу не відкрила "Посилання": resolveCoverImageUrl
+        // (admin/courses/actions.ts) прочитав би formData.get("cover_image_url")
+        // як null і стер би вже збережену обкладинку до null при наступному
+        // звичайному "Зберегти" — звичайний текстовий інпут вище пише у
+        // FormData лише поки змонтований, тому заміна потрібна завжди, не
+        // лише для сцени.
+        <input type="hidden" name={urlFieldName} value={urlValue} readOnly />
       )}
 
       {hintText && <p className="text-[12.5px] text-[#6B6890]">{hintText}</p>}

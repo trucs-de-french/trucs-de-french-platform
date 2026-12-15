@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { FileUpload } from "@/components/file-upload";
 import { HINT_TEXT } from "@/lib/typography-styles";
+import { ICON_BTN_DANGER_PILL_CLASS } from "./icon-button-style";
 
 // Контрольоване поле "картинка фону курсу" (десктоп/мобільний банер) —
 // завантаження, мініатюра-прев'ю й кнопка "Прибрати", той самий принцип
@@ -37,10 +38,11 @@ export function BackgroundImageField({
           <button
             type="button"
             onClick={() => setUrl("")}
-            className="inline-flex items-center gap-1 rounded border border-gray-200 px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            aria-label="Прибрати картинку"
+            title="Прибрати картинку"
+            className={ICON_BTN_DANGER_PILL_CLASS}
           >
-            <X size={14} />
-            Прибрати
+            <Trash2 size={16} strokeWidth={2.2} />
           </button>
         </div>
       ) : (
