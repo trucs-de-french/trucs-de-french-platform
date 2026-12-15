@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { updateTask, deleteTask } from "@/app/admin/tasks/actions";
@@ -6,7 +5,6 @@ import { SaveForm } from "@/components/save-form";
 import { TaskConfigFields } from "../task-config-fields";
 import { collectSceneVocab, type VocabItem } from "@/lib/vocab";
 import { blockDomId } from "@/lib/block-dom-id";
-import { BREADCRUMB_LINK } from "@/lib/typography-styles";
 import { PageHeader } from "@/components/cabinet/page-header";
 
 type TaskDetail = {
@@ -148,9 +146,6 @@ export default async function EditTaskPage({
 
   return (
     <div className="admin-course-page">
-      <Link href={backHref} className={BREADCRUMB_LINK}>
-        {backLabel}
-      </Link>
       <PageHeader title="Редагування завдання" />
 
       {/* Задача-фікс "unify the three different save buttons" — без

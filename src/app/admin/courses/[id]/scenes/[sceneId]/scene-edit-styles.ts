@@ -186,29 +186,11 @@ export const ADD_BLOCK_PLATE_CLASS =
 // автоматично зрізає вміст по border-radius у сучасних браузерах, тож
 // жодного ДОДАТКОВОГО overflow-clip на сторінці для цього не потрібно.
 //
-// Закріплена нижня панель — bg ПОВНІСТЮ непрозорий #FFFFFF (контент
-// блоків більше не просвічує крізь bar, включно під 2.5px золотою
-// верхньою рамкою), тінь 0 -8px 16px rgba(26,23,71,.14), БЕЗ backdrop-
-// filter (застереження проти blur на предку <video> — на цій сторінці
-// відеопрев'ю таки є, тож суцільна hex-заливка без blur взагалі).
-// <560px — кнопки переносяться в колонку (висота auto, gap 8px) замість
-// стискання в один тісний рядок.
-export const STICKY_BAR_CLASS =
-  "sticky bottom-0 md:bottom-[calc(-1*var(--admin-panel-pb))] flex h-[78px] items-center gap-3 border-t-[2.5px] border-[#D9B95E] bg-white px-[22px] shadow-[0_-8px_16px_rgba(26,23,71,0.14)] max-[560px]:h-auto max-[560px]:flex-col max-[560px]:items-stretch max-[560px]:gap-2 max-[560px]:py-3";
-
-// "Зберегти все"/"Переглянути як студент" у нижньому барі — той самий
-// градієнт/тінь, що єдина save-пілюля конструктора (SAVE_PILL_CLASS,
-// save-pill-style.ts), лише 48px замість 46 — НЕ змінюємо сам спільний
-// SAVE_PILL_CLASS (використовується в усьому /admin/courses/[id]/**),
-// окремий варіант САМЕ для цього бару.
-export const STICKY_SAVE_PILL_CLASS =
-  "inline-flex h-[48px] items-center gap-2 rounded-full bg-[linear-gradient(180deg,#5A55E0,#4540C8)] px-[30px] text-[16.5px] font-extrabold text-white shadow-[0_5px_14px_rgba(69,64,200,0.3),inset_0_1px_0_rgba(255,255,255,0.25)] hover:bg-[linear-gradient(180deg,#6560F0,#4F49D6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#4540C8] disabled:cursor-default disabled:opacity-60 max-[560px]:w-full max-[560px]:justify-center";
-
-// "Переглянути як студент" — contour indigo пілюля (замінює BUTTON_PREVIEW
-// cyan лише ТУТ: SceneStickyActions використовується виключно цією
-// сторінкою). 48px — та сама висота, що STICKY_SAVE_PILL_CLASS вище.
-export const PREVIEW_PILL_CLASS =
-  "inline-flex h-[48px] items-center gap-2 rounded-full border-[1.5px] border-[#4540C8] bg-[#EEEDFB] px-[22px] text-[15.5px] font-extrabold text-[#2E2A9A] hover:bg-[#e4e2f9] disabled:cursor-default disabled:opacity-60 max-[560px]:w-full max-[560px]:justify-center";
+// Закріплена нижня панель сцени тепер reuse'ить .task-sticky-bar/
+// .task-sticky-outline-pill (globals.css, задача "task/scene sticky bar
+// parity") замість власних STICKY_BAR_CLASS/STICKY_SAVE_PILL_CLASS/
+// PREVIEW_PILL_CLASS — видалено, щоб не тримати два паралельні визначення
+// того самого бару.
 
 // ============================================================================
 // Задача "approved mockup" — внутрішній вигляд блоку "Скрипт" (DialogueEditor)

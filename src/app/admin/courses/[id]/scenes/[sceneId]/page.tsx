@@ -56,7 +56,7 @@ import { ContentBlockFields } from "../../scene-content-blocks/content-block-fie
 import { InlineSaveButton } from "../../inline-save-button";
 import { SceneVideoFields } from "./scene-video-fields";
 import { BUTTON_SECONDARY } from "@/lib/button-styles";
-import { BREADCRUMB_LINK, HINT_TEXT } from "@/lib/typography-styles";
+import { HINT_TEXT } from "@/lib/typography-styles";
 import { pluralizePoints } from "@/lib/pluralize-points";
 import { formatScore } from "@/lib/exercises/format-points";
 import { pluralizeExercisesAccusative } from "@/lib/pluralize-exercises";
@@ -631,9 +631,6 @@ export default async function AdminScenePage({
 
   return (
     <div className="admin-course-page">
-      <Link href={`/admin/courses/${productId}`} className={BREADCRUMB_LINK}>
-        ← До курсу
-      </Link>
       {/* Задача "approved design" — h1 + золота риска: РІВНО той самий
           PageHeader/.cabinet-page-title, що вже сторінка курсу
           (page.tsx, <PageHeader title={product.title} />) — reuse, не
