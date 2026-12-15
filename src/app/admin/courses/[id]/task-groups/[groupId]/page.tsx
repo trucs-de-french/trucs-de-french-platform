@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trash2 } from "lucide-react";
+import { BookOpen, Plus, Trash2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -15,9 +15,18 @@ import { pluralizePoints } from "@/lib/pluralize-points";
 import { formatScore } from "@/lib/exercises/format-points";
 import { TaskGroupFields, type TaskGroupInitial } from "../task-group-fields";
 import { GroupMemberDragList } from "../group-member-drag-list";
-import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
-import { INPUT_BORDER } from "@/lib/input-styles";
-import { ADMIN_PAGE_TITLE, H2_TEXT, BREADCRUMB_LINK } from "@/lib/typography-styles";
+import { TaskGroupStickyActions } from "./task-group-sticky-actions";
+import { PageHeader } from "@/components/cabinet/page-header";
+import { FIELD_LABEL_CLASS } from "../../gold-field-styles";
+import { savePillClass } from "../../save-pill-style";
+import {
+  INDIGO_CHIP_CLASS,
+  CONTENT_FIELD_SELECT_CLASS,
+  ADD_EXISTING_CHIP_CLASS,
+  DANGER_ZONE_PANEL_CLASS,
+  DANGER_ZONE_LABEL_CLASS,
+  DANGER_BTN_STRONG_CLASS,
+} from "../../scenes/[sceneId]/scene-edit-styles";
 import { collectSceneVocab, type VocabItem } from "@/lib/vocab";
 
 type GroupDetail = TaskGroupInitial & {
@@ -144,55 +153,63 @@ export default async function EditTaskGroupPage({
   const { data: candidates } = await candidateQuery.order("order_index");
 
   return (
-    <div>
-      <Link href={backHref} className={BREADCRUMB_LINK}>
-        {backLabel}
-      </Link>
-      <div className="mt-2 flex items-center gap-2">
-        <h1 className={ADMIN_PAGE_TITLE}>Редагування блоку</h1>
-        {maxPoints > 0 && (
-          <span className="rounded-full bg-neutral-100 px-2 py-1 text-xs text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-            Максимум: {formatScore(maxPoints)} {pluralizePoints(maxPoints)}
-          </span>
-        )}
-      </div>
+    <div className="admin-course-page">
+      <PageHeader
+        title="Редагування блоку"
+        titleBadge={
+          maxPoints > 0 ? (
+            <span className="inline-flex h-[26px] shrink-0 items-center rounded-full bg-[#FAF1D6] px-[14px] text-[13px] font-bold text-[#7A5E10]">
+              Максимум: {formatScore(maxPoints)} {pluralizePoints(maxPoints)}
+            </span>
+          ) : undefined
+        }
+      />
 
-      {/* Задача-фікс "unify the three different save buttons" — без
-          gap-4 на самому <form> (той самий принцип, що page.tsx/
-          materials/[materialId]/page.tsx): лише один дочірній елемент
-          (TaskGroupFields) + action-bar SaveForm — gap-4 тут лише додавав
-          16px ПОВЕРХ власного mt-4 action-bar-а, нічого не розділяючи
-          (єдиний "реальний" дочірній елемент і так один). */}
+      {/* Задача "task-group editor restyle" — власна форма ПРИХОВУЄ свій
+          action-bar (hideActionBar): "Задачі блоку"/"Небезпечна зона"
+          нижче НЕ належать цій формі (своя логіка/дії), тож той самий
+          закріплений низ сторінки — TaskGroupStickyActions, ОКРЕМИЙ
+          компонент в самому кінці дерева (той самий принцип, що
+          SceneStickyActions) — лишається прилиплим, доки гортаєш їх усі,
+          submit'ячи цю форму через id+requestSubmit(). TaskGroupFields
+          малює власну кремову панель (CONTENT_FIELDS_PANEL_CLASS) — без
+          додаткової білої картки-обгортки навколо SaveForm. */}
       <SaveForm
+        id="task-group-form"
         action={updateTaskGroup.bind(null, productId, group.id)}
-        className="mt-4 flex flex-col rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
-        sticky
-        saveVariant="pill"
-        backLink={{ href: backHref, label: backLabel }}
-        previewLink={studentHref ? { productId, href: studentHref } : undefined}
+        className="mt-4 flex flex-col"
+        hideActionBar
       >
         <TaskGroupFields initialGroup={group} productType={product?.type} materialId={group.material_id} />
       </SaveForm>
 
       <section id="tasks-section" className="scroll-mt-4 mt-6">
-        <div className="flex items-center justify-between">
-          <h2 className={H2_TEXT}>Задачі блоку</h2>
-          <div className="flex items-center gap-2">
-            {effectiveSceneId && hasSceneVocab && (
-              <Link
-                href={`/admin/courses/${productId}/scenes/${effectiveSceneId}/tasks/bulk-from-vocab?taskGroupId=${group.id}&anchor=tasks-section`}
-                className={BUTTON_SECONDARY}
-              >
-                Створити вправи зі словника
-              </Link>
-            )}
+        <div className={FIELD_LABEL_CLASS}>
+          Задачі блоку
+          {maxPoints > 0 ? ` · ${formatScore(maxPoints)} ${pluralizePoints(maxPoints)}` : ""}
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {effectiveSceneId && hasSceneVocab && (
             <Link
-              href={`/admin/courses/${productId}/tasks/new?taskGroupId=${group.id}&anchor=tasks-section`}
-              className={BUTTON_SECONDARY}
+              href={`/admin/courses/${productId}/scenes/${effectiveSceneId}/tasks/bulk-from-vocab?taskGroupId=${group.id}&anchor=tasks-section`}
+              title="Створити вправи зі словника"
+              aria-label="Створити вправи зі словника"
+              className={`inline-flex items-center gap-1.5 ${INDIGO_CHIP_CLASS}`}
             >
-              + Нова задача в блоці
+              <BookOpen size={15} aria-hidden="true" />
+              Вправи зі словника
             </Link>
-          </div>
+          )}
+          <Link
+            href={`/admin/courses/${productId}/tasks/new?taskGroupId=${group.id}&anchor=tasks-section`}
+            title="+ Нова задача в блоці"
+            aria-label="+ Нова задача в блоці"
+            className={`ml-auto ${savePillClass("compact")}`}
+          >
+            <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
+            Нова задача
+          </Link>
         </div>
 
         {warning && (
@@ -201,64 +218,75 @@ export default async function EditTaskGroupPage({
           </p>
         )}
 
-        <GroupMemberDragList
-          key={members?.map((m) => m.id).join(",") ?? ""}
-          groupId={group.id}
-          productId={productId}
-          initialMembers={members ?? []}
-          sceneId={effectiveSceneId}
-          delfTestNumber={group.delf_test_number}
-          newTaskIds={newTaskIds}
-        />
+        <div className="mt-2">
+          <GroupMemberDragList
+            key={members?.map((m) => m.id).join(",") ?? ""}
+            groupId={group.id}
+            productId={productId}
+            initialMembers={members ?? []}
+            sceneId={effectiveSceneId}
+            delfTestNumber={group.delf_test_number}
+            newTaskIds={newTaskIds}
+            variant="card"
+          />
+        </div>
 
         {candidates && candidates.length > 0 && (
-          <form action={attachTaskToGroup} className="mt-3 flex items-center gap-2">
+          <form action={attachTaskToGroup} className="add-existing-row mt-3">
             <input type="hidden" name="task_group_id" value={group.id} />
-            <select
-              name="task_id"
-              required
-              defaultValue=""
-              className={`${INPUT_BORDER} flex-1 px-2 py-2 text-sm`}
-            >
-              <option value="" disabled>
-                — обрати наявну задачу —
-              </option>
-              {candidates.map((c) => (
-                <option key={c.id} value={c.id}>
-                  [{c.type}] {c.title}
+            <div className="add-existing-row-inner">
+              <select
+                name="task_id"
+                required
+                defaultValue=""
+                className={`${CONTENT_FIELD_SELECT_CLASS} min-w-0 flex-1`}
+              >
+                <option value="" disabled>
+                  — обрати наявну задачу —
                 </option>
-              ))}
-            </select>
-            <SubmitButton
-              pendingChildren="Додаю..."
-              className={BUTTON_SECONDARY}
-            >
-              Додати до блоку
-            </SubmitButton>
+                {candidates.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    [{c.type}] {c.title}
+                  </option>
+                ))}
+              </select>
+              <SubmitButton pendingChildren="Додаю..." className={ADD_EXISTING_CHIP_CLASS}>
+                Додати до блоку
+              </SubmitButton>
+            </div>
           </form>
         )}
       </section>
 
-      <section className="mt-6 rounded-md border border-red-200 p-4 dark:border-red-900">
-        <h2 className="text-lg font-medium text-red-700 dark:text-red-400">Небезпечна зона</h2>
-        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+      {/* pb-[94px] — те саме запасне місце, що сторінка сцени/задачі,
+          під закріпленим 78px-баром (94 = 78 + 16 запасу), на ОСТАННЬОМУ
+          видимому контенті, не на самому барі. */}
+      <section className="mt-6 pb-[94px]">
+        <div className={DANGER_ZONE_PANEL_CLASS}>
+          <span className={DANGER_ZONE_LABEL_CLASS}>Небезпечна зона</span>
+          <ConfirmForm
+            action={deleteTaskGroup.bind(null, group.id)}
+            message="Блок буде видалено. Задачі всередині НЕ видаляться — повернуться в контекст блоку. Продовжити?"
+          >
+            <SubmitButton pendingChildren="..." className={DANGER_BTN_STRONG_CLASS}>
+              <Trash2 size={14} />
+              Видалити блок
+            </SubmitButton>
+          </ConfirmForm>
+        </div>
+        <p className="mt-2 text-[13px] text-[#7A789A]">
           Видалення блоку не видаляє задачі всередині — вони повертаються туди, де живе сам блок
           (сцена/матеріал/DELF-тест), і лишаються редагованими окремо.
         </p>
-        <ConfirmForm
-          action={deleteTaskGroup.bind(null, group.id)}
-          message="Блок буде видалено. Задачі всередині НЕ видаляться — повернуться в контекст блоку. Продовжити?"
-          className="mt-2"
-        >
-          <SubmitButton
-            pendingChildren="..."
-            className={`inline-flex items-center gap-1.5 ${BUTTON_DANGER}`}
-          >
-            <Trash2 size={16} />
-            Видалити блок
-          </SubmitButton>
-        </ConfirmForm>
       </section>
+
+      <TaskGroupStickyActions
+        formId="task-group-form"
+        backHref={backHref}
+        backLabel={backLabel.replace(/^←\s*/, "")}
+        productId={productId}
+        studentHref={studentHref}
+      />
     </div>
   );
 }
