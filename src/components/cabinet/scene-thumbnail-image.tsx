@@ -1,3 +1,5 @@
+import { coverObjectPosition } from "@/lib/cover-focus";
+
 // Внутрішній рендер мініатюри сцени (лише картинка + точка кадрування) —
 // спільний для film-scene-row.tsx (рядок сцени на сторінці фільму) і
 // scene-header-card.tsx (заголовок сторінки сцени). Номер сцени більше НЕ
@@ -25,16 +27,17 @@ export function SceneThumbnailImage({
     // — задача "apply the saved position... on desktop and phone. With no
     // position, keep it centered": той самий object-cover на обох
     // брейкпоінтах (лише розмір контейнера різниться в обгортці
-    // викликача), тож один style тут обслуговує обидва.
+    // викликача), тож один style тут обслуговує обидва. coverObjectPosition
+    // (не ручний рядок) — той самий спільний хелпер, що й усі інші cropped-
+    // використання thumbnail_url/cover_url (задача "use the shared helper
+    // everywhere"); null/null лишається 50%/50% (helper-дефолт), візуально
+    // те саме, що колишній "center".
     // eslint-disable-next-line @next/next/no-img-element -- зовнішній R2-URL, next/image вимагав би remotePatterns у next.config
     <img
       src={thumbnailUrl}
       alt=""
       className="h-full w-full object-cover"
-      style={{
-        objectPosition:
-          thumbnailFocusX !== null && thumbnailFocusY !== null ? `${thumbnailFocusX}% ${thumbnailFocusY}%` : "center",
-      }}
+      style={{ objectPosition: coverObjectPosition(thumbnailFocusX, thumbnailFocusY) }}
       onError={onError}
     />
   );

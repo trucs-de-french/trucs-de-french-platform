@@ -4,6 +4,18 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { Link2, Target } from "lucide-react";
 import { FileUpload } from "@/components/file-upload";
 import { INPUT_BORDER } from "@/lib/input-styles";
+import { coverObjectPosition } from "@/lib/cover-focus";
+
+// Задача-фікс "make the focus effect visible in the editor" — реальні
+// пропорції двох кадрувань, де точка фокусу РЕАЛЬНО щось змінює (на
+// відміну від 16:9-перегляду вище, що показує всю картинку без кадру):
+// "Плитка" — scene-drag-list.tsx, h-[96px] і ширина колонки сітки
+// (grid-cols-1/@[640px]:grid-cols-2, гнучка) — приблизне середнє
+// співвідношення тайла в цьому діапазоні ширин; "Картка студента" —
+// film-scene-row.tsx/scene-header-card.tsx, h-45/63px×w-80/112px — РІВНО
+// 16:9 на обох брейкпоінтах.
+const TILE_PREVIEW_RATIO = 190 / 56;
+const STUDENT_CARD_PREVIEW_RATIO = 16 / 9;
 
 // Пілюлі "Посилання"/"Центрувати" — ТІ САМІ кольори, що FileUpload
 // variant="pill" (file-upload.tsx, "Завантажити інше") для перших двох
@@ -68,6 +80,13 @@ export function CoverFocusField({
   // просто округлення до цілого замість 0.1, щоб значення й надалі
   // проходило Number.isInteger на сервері.
   roundTo = 1,
+  // Задача-фікс "make the focus effect visible" — живий рядок прев'ю-
+  // кадрувань ("Плитка"/"Картка студента") ПІД 16:9-перегляду, лише для
+  // сцени (showLibraryPreview=false там): свій, інакший "Так буде в
+  // бібліотеці" прев'ю курсу (showLibraryPreview=true) вже показує ефект
+  // фокусу по-своєму (3:4 картка) — не дублюю тут, щоб не плодити два
+  // прев'ю-ряди на одній формі курсу.
+  showSceneCropPreviews = false,
 }: {
   initialCoverUrl: string | null;
   initialFocusX: number;
@@ -90,6 +109,7 @@ export function CoverFocusField({
   allowRemove?: boolean;
   roundTo?: 0 | 1;
   resetFocusOnChange?: boolean;
+  showSceneCropPreviews?: boolean;
 }) {
   const [urlValue, setUrlValue] = useState(initialCoverUrl ?? "");
   // showUrlInput — та сама логіка за замовчуванням, що useFileOrLink
@@ -201,7 +221,7 @@ export function CoverFocusField({
                   src={previewSrc}
                   alt=""
                   className="h-full w-full object-cover"
-                  style={{ objectPosition: `${focus.x}% ${focus.y}%` }}
+                  style={{ objectPosition: coverObjectPosition(focus.x, focus.y) }}
                 />
               </div>
               <div className="bg-[#4540C8] px-2 py-1.5">
@@ -216,6 +236,49 @@ export function CoverFocusField({
         <p className="text-[12.5px] text-[#6B6890]">
           Клікніть або потягніть по картинці, щоб вибрати, що має лишитися в центрі картки
         </p>
+      )}
+
+      {/* Задача-фікс "make the focus effect visible in the editor" —
+          16:9-перегляд вище показує ВСЮ картинку без кадрування, тож рух
+          точки фокусу там нічого не змінює на вигляд; ці два кадри — РЕАЛЬНІ
+          пропорції місць, де кадрування відрізняється (Плитка) чи просто
+          застосовується (Картка студента), той самий coverObjectPosition,
+          що й самі ці компоненти (scene-drag-list.tsx/scene-thumbnail-
+          image.tsx) — оновлюються одразу за focus (той самий state, що й
+          маркер вище), без окремого дебаунсу/ефекту. */}
+      {hasCover && showSceneCropPreviews && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col items-center gap-1">
+            <div
+              className="overflow-clip rounded-[10px] border border-[#DDD9EE]"
+              style={{ height: 56, width: Math.round(56 * TILE_PREVIEW_RATIO) }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- те саме, довільний зовнішній/R2 URL */}
+              <img
+                src={previewSrc}
+                alt=""
+                className="h-full w-full object-cover"
+                style={{ objectPosition: coverObjectPosition(focus.x, focus.y) }}
+              />
+            </div>
+            <span className="text-[12px] text-[#7A789A]">Плитка</span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <div
+              className="overflow-clip rounded-[10px] border border-[#DDD9EE]"
+              style={{ height: 56, width: Math.round(56 * STUDENT_CARD_PREVIEW_RATIO) }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- те саме, довільний зовнішній/R2 URL */}
+              <img
+                src={previewSrc}
+                alt=""
+                className="h-full w-full object-cover"
+                style={{ objectPosition: coverObjectPosition(focus.x, focus.y) }}
+              />
+            </div>
+            <span className="text-[12px] text-[#7A789A]">Картка студента</span>
+          </div>
+        </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

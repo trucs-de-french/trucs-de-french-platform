@@ -715,6 +715,7 @@ export default async function AdminScenePage({
               allowRemove
               roundTo={0}
               resetFocusOnChange
+              showSceneCropPreviews
             />
           </SaveForm>
         </div>
