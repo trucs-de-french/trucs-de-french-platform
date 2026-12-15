@@ -110,9 +110,12 @@ function OpenAnswerQuestionRow({
         />
       </div>
 
-      <div className="mt-2 flex flex-col gap-1 pl-2">
+      <div className="mt-2 flex flex-col gap-1">
         <label className={FIELD_LABEL_CLASS}>
-          Прийнятні відповіді (будь-яка з них зараховується правильною)
+          Прийнятні відповіді
+          <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>
+            будь-яка з них зараховується правильною
+          </span>
         </label>
         {q.answers.map((a, i) => (
           <div key={i} className="flex items-center gap-2">
