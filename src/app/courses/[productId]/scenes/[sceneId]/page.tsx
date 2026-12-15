@@ -837,22 +837,28 @@ export default async function ScenePage({
     return collectSceneVocab(merged);
   }
 
-  const videoBody =
-    scene.video_provider === "file" ? (
-      <VideoPlayer
-        src={scene.video_url}
-        subtitles={(scene.subtitles as VideoSubtitleTrack[] | null) ?? undefined}
-        vocab={collectVideoVocab(dialogue)}
-        dialogue={dialogue}
-        title={scene.title}
-      />
-    ) : (
-      <VideoFrame
-        src={toEmbedUrl(scene.video_url, scene.video_provider)}
-        title={scene.title}
-        provider={scene.video_provider ?? "youtube"}
-      />
-    );
+  // Задача-фікс "scene page crashes for a scene with no video" — обчислюємо
+  // videoBody лише коли video_url справді є (review-сцена: video_url null,
+  // video_provider може лишитись заповненим зі старого стану) — раніше цей
+  // вираз рахувався БЕЗУМОВНО, і toEmbedUrl(null, ...) валив усю сторінку
+  // ще до того, як videoNode нижче встигав приховати порожній блок.
+  const videoBody = scene.video_url
+    ? scene.video_provider === "file" ? (
+        <VideoPlayer
+          src={scene.video_url}
+          subtitles={(scene.subtitles as VideoSubtitleTrack[] | null) ?? undefined}
+          vocab={collectVideoVocab(dialogue)}
+          dialogue={dialogue}
+          title={scene.title}
+        />
+      ) : (
+        <VideoFrame
+          src={toEmbedUrl(scene.video_url, scene.video_provider) ?? scene.video_url}
+          title={scene.title}
+          provider={scene.video_provider ?? "youtube"}
+        />
+      )
+    : null;
 
   const videoNode = scene.video_url && (
     <section>

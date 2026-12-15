@@ -171,7 +171,7 @@ export function ListeningExercise({
     return (
       <div className={EXERCISE_STACK}>
         {isYouTubeUrl(config.audioUrl) ? (
-          <VideoFrame src={toEmbedUrl(config.audioUrl, "youtube")} title={t("video.videoLabel")} provider="youtube" />
+          <VideoFrame src={toEmbedUrl(config.audioUrl, "youtube") ?? config.audioUrl} title={t("video.videoLabel")} provider="youtube" />
         ) : isGdriveUrl(config.audioUrl) ? (
           <GdriveAudioPlayer url={config.audioUrl} />
         ) : (
@@ -266,7 +266,7 @@ export function ListeningExercise({
       />
 
       {isYouTubeUrl(config.audioUrl) ? (
-        <VideoFrame src={toEmbedUrl(config.audioUrl, "youtube")} title={t("video.videoLabel")} provider="youtube" />
+        <VideoFrame src={toEmbedUrl(config.audioUrl, "youtube") ?? config.audioUrl} title={t("video.videoLabel")} provider="youtube" />
       ) : isGdriveUrl(config.audioUrl) ? (
         <GdriveAudioPlayer url={config.audioUrl} />
       ) : (

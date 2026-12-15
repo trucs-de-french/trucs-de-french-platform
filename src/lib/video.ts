@@ -1,13 +1,13 @@
-export function isYouTubeUrl(url: string) {
-  return /youtube\.com|youtu\.be/.test(url);
+export function isYouTubeUrl(url: string | null | undefined) {
+  return Boolean(url) && /youtube\.com|youtu\.be/.test(url as string);
 }
 
 // Для шляхів без власного поля-провайдера в БД (task.audio_url,
 // listening.config.audioUrl) — визначення gdrive лише за виглядом URL,
 // той самий принцип, що isYouTubeUrl. task_groups.media_provider, де таке
 // поле є, лишається джерелом правди першим, це — лише fallback.
-export function isGdriveUrl(url: string) {
-  return /drive\.google\.com/.test(url);
+export function isGdriveUrl(url: string | null | undefined) {
+  return Boolean(url) && /drive\.google\.com/.test(url as string);
 }
 
 // Спільний для toEmbedUrl і toDirectDownloadUrl — той самий id, лише різні
@@ -19,14 +19,26 @@ function extractGdriveFileId(url: string): string | null {
 
 // Спільний з useYoutubePlayer (youtube-player.ts) — той самий id потрібен
 // і для звичайного iframe-ембеду тут, і для IFrame Player API там.
-export function extractYoutubeId(url: string): string | null {
+// null/undefined/порожній рядок -> null, НІКОЛИ не кидає виняток — задача-
+// фікс "scene page crashes for a scene with no video": раніше url.match(...)
+// на null (сцена без video_url) валило всю студентську сторінку сцени.
+export function extractYoutubeId(url: string | null | undefined): string | null {
+  if (!url) return null;
   return url.match(/(?:youtu\.be\/|[?&]v=|\/embed\/)([a-zA-Z0-9_-]{11})/)?.[1] ?? null;
 }
 
+// url: string | null | undefined — та сама причина, що extractYoutubeId
+// вище: кожен виклик цієї функції так чи інакше передає значення з БД
+// (scene.video_url, task_groups.media_url тощо), яке може бути відсутнім.
+// Порожнє/відсутнє значення повертає null (НЕ порожній рядок — виклик
+// легко відрізняє "нема що показати" від "показати" без додаткової
+// перевірки на порожній рядок), не кидає виняток і не повертає сам вхід.
 export function toEmbedUrl(
-  url: string,
+  url: string | null | undefined,
   provider: "youtube" | "gdrive" | null
-): string {
+): string | null {
+  if (!url) return null;
+
   if (provider === "youtube") {
     const id = extractYoutubeId(url);
     // playsinline=1 — на iOS Safari без цього параметра YouTube розгортає

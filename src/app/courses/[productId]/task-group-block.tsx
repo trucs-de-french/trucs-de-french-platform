@@ -141,7 +141,7 @@ export function TaskGroupBlock({
               <div className="flex flex-col gap-1">
                 <div className="overflow-hidden rounded-md border border-gray-200 dark:border-neutral-700" style={{ height: 140 }}>
                   <iframe
-                    src={toEmbedUrl(group.media_url, "youtube")}
+                    src={toEmbedUrl(group.media_url, "youtube") ?? group.media_url}
                     className="h-full w-full"
                     allow="autoplay"
                   />
@@ -177,7 +177,7 @@ export function TaskGroupBlock({
           />
         ) : (
           <VideoFrame
-            src={toEmbedUrl(group.media_url, group.media_provider as "youtube" | "gdrive" | null)}
+            src={toEmbedUrl(group.media_url, group.media_provider as "youtube" | "gdrive" | null) ?? group.media_url}
             title={t("video.videoLabel")}
             provider={(group.media_provider as "youtube" | "gdrive" | null) ?? "youtube"}
           />

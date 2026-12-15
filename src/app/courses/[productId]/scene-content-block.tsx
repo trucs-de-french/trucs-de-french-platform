@@ -166,7 +166,7 @@ export function SceneContentBlockContent({
               <div>
                 <div className="overflow-hidden rounded-md border border-gray-200 dark:border-neutral-700" style={{ height: 140 }}>
                   <iframe
-                    src={toEmbedUrl(block.media_url, "youtube")}
+                    src={toEmbedUrl(block.media_url, "youtube") ?? block.media_url}
                     className="h-full w-full"
                     allow="autoplay"
                   />
@@ -202,7 +202,7 @@ export function SceneContentBlockContent({
           />
         ) : (
           <VideoFrame
-            src={toEmbedUrl(block.media_url, block.media_provider as "youtube" | "gdrive" | null)}
+            src={toEmbedUrl(block.media_url, block.media_provider as "youtube" | "gdrive" | null) ?? block.media_url}
             title={t(lang, "video.videoLabel")}
             provider={(block.media_provider as "youtube" | "gdrive" | null) ?? "youtube"}
           />

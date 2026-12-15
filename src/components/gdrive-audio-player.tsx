@@ -65,7 +65,7 @@ export function GdriveAudioPlayer({ url, className }: { url: string; className?:
         />
       ) : (
         <div className="overflow-hidden rounded-md border" style={{ height: 140 }}>
-          <iframe src={toEmbedUrl(url, "gdrive")} className="h-full w-full" allow="autoplay" />
+          <iframe src={toEmbedUrl(url, "gdrive") ?? url} className="h-full w-full" allow="autoplay" />
         </div>
       )}
       {/* Завжди видимий резервний варіант — останній рубіж, якщо ні прямий
