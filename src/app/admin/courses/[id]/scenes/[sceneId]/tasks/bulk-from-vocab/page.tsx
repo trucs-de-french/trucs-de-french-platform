@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { bulkCreateTasksFromVocab } from "@/app/admin/tasks/actions";
 import { collectSceneVocab, type VocabItem } from "@/lib/vocab";
 import { blockDomId } from "@/lib/block-dom-id";
-import { ADMIN_PAGE_TITLE, BREADCRUMB_LINK } from "@/lib/typography-styles";
+import { PageHeader } from "@/components/cabinet/page-header";
 import { BulkFromVocabForm } from "./bulk-from-vocab-form";
 
 // Лише для сцен — словник (dialogue.vocab) є тільки в них, на відміну від
@@ -34,16 +33,20 @@ export default async function BulkFromVocabPage({
   const sceneVocab: VocabItem[] = collectSceneVocab((scene.dialogue ?? []) as { vocab?: VocabItem[] }[]);
 
   // Той самий якір, куди приведе й сам сабміт (bulkCreateTasksFromVocab) —
-  // "Назад" і "після створення" ведуть в те саме місце, звідки прийшли.
+  // "До сцени"/"Переглянути як студент" (у sticky-барі форми нижче) і
+  // "після створення" ведуть в те саме місце, звідки прийшли.
   const resolvedAnchor = anchor ?? (taskGroupId ? null : blockDomId("task"));
-  const backHref = `/admin/courses/${productId}/scenes/${sceneId}${resolvedAnchor ? `#${resolvedAnchor}` : ""}`;
 
   return (
-    <div>
-      <Link href={backHref} className={BREADCRUMB_LINK}>
-        ← До сцени
-      </Link>
-      <h1 className={`mt-2 ${ADMIN_PAGE_TITLE}`}>Створити вправи зі словника</h1>
+    // admin-course-page — задача "fixed bottom bar, no top link": без
+    // цього класу ні FIELD_LABEL_CLASS (ImportVocabPanel), ні .task-
+    // sticky-bar/.task-sticky-outline-pill (globals.css, обидва
+    // буквально селектор ".admin-course-page .task-sticky-bar") узагалі
+    // не отримали б жодного зі своїх правил — сторінка досі була
+    // звичайним <div> без цього класу (на відміну від сторінки
+    // редагування задачі, tasks/[taskId]/page.tsx, де він уже є).
+    <div className="admin-course-page">
+      <PageHeader title="Створити вправи зі словника" />
 
       <BulkFromVocabForm
         action={bulkCreateTasksFromVocab}

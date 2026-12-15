@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { SubmitButton } from "@/components/submit-button";
+import Link from "next/link";
+import { ArrowLeft, Eye } from "lucide-react";
+import { useStudentPreview } from "@/lib/use-student-preview";
 import { ImportVocabPanel } from "../../../../tasks/import-vocab-panel";
 import {
   BULK_VOCAB_TASK_TYPES,
@@ -16,10 +18,12 @@ import { normalizePartOfSpeech } from "@/lib/vocab-categories";
 import type { DistributeMode } from "@/lib/exercises/build-blocks-config";
 import type { VocabItem } from "@/lib/vocab";
 import { pluralizeExercisesAccusative } from "@/lib/pluralize-exercises";
-import { BUTTON_PRIMARY_LG } from "@/lib/button-styles";
+import { SAVE_PILL_CLASS } from "../../../../save-pill-style";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
-import { Z_ACTION_BAR } from "@/lib/z-layers";
+
+const STEP_HEADING_CLASS = "font-heading text-[20px] font-bold leading-tight text-gray-800";
+const FORM_ID = "bulk-from-vocab-form";
 
 type ImportedWord = {
   word: string;
@@ -101,6 +105,17 @@ export function BulkFromVocabForm({
   anchor: string | null;
   sceneVocab: VocabItem[];
 }) {
+  // "До сцени" — той самий якір, куди приведе й сам сабміт
+  // (bulkCreateTasksFromVocab, admin/tasks/actions.ts) — звідки прийшли,
+  // туди й веде кнопка. "Переглянути як студент" — студентська сторінка
+  // сцени, де з'являться нові вправи; якір на блок, лише коли вправи йдуть
+  // у вже наявний task_group (той самий принцип, що tasks/[taskId]/
+  // page.tsx studentHref для task.task_group_id).
+  const backHref = `/admin/courses/${productId}/scenes/${sceneId}${anchor ? `#${anchor}` : ""}`;
+  const studentHref = taskGroupId
+    ? `/courses/${productId}/scenes/${sceneId}#group-${taskGroupId}`
+    : `/courses/${productId}/scenes/${sceneId}`;
+
   const [selectedWords, setSelectedWords] = useState<ImportedWord[]>([]);
   const [typeState, setTypeState] = useState<Record<BulkVocabTaskType, TypeState>>(
     () =>
@@ -150,6 +165,8 @@ export function BulkFromVocabForm({
     imageUrl: w.image_url,
     partOfSpeech: w.partOfSpeech,
   }));
+  const { pending: previewPending, handleClick: handlePreviewClick } = useStudentPreview(productId, studentHref);
+
   const selections = selectedTypes.map((type) => ({
     type,
     points: NO_POINTS_TYPES.has(type) ? undefined : typeState[type].points,
@@ -169,10 +186,20 @@ export function BulkFromVocabForm({
   }));
 
   return (
-    <form
-      action={action}
-      className="mt-4 flex flex-col gap-6 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
-    >
+    // Fragment — .task-sticky-bar тепер СИБЛІНГ ПІСЛЯ форми (не всередині
+    // неї), той самий принцип, що SaveForm actionBarVariant="flush"
+    // (save-form.tsx): бар інакше успадкував би padding/border картки
+    // форми (p-4 нижче) замість лежати впритул до справжнього краю
+    // .cabinet-panel. Кнопка-сабміт пов'язана з формою через HTML-атрибут
+    // form= (не вкладеність у React-дерево) — SubmitButton/useFormStatus
+    // тут не підійшов би (потребує БУТИ нащадком <form>, не лише
+    // DOM-асоціації через form=).
+    <>
+      <form
+        id={FORM_ID}
+        action={action}
+        className="mt-4 flex flex-col gap-6 rounded-lg border border-gray-100 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
+      >
       <input type="hidden" name="product_id" value={productId} />
       <input type="hidden" name="scene_id" value={sceneId} />
       {taskGroupId && <input type="hidden" name="task_group_id" value={taskGroupId} />}
@@ -181,12 +208,12 @@ export function BulkFromVocabForm({
       <input type="hidden" name="selections" value={JSON.stringify(selections)} readOnly />
 
       <div className="flex flex-col gap-2">
-        <h2 className={LABEL_TEXT}>Крок 1: слова</h2>
+        <h2 className={STEP_HEADING_CLASS}>Крок 1: слова</h2>
         <ImportVocabPanel sceneVocab={sceneVocab} onSelectionChange={setSelectedWords} />
       </div>
 
       <div className="flex flex-col gap-3">
-        <h2 className={LABEL_TEXT}>Крок 2: типи</h2>
+        <h2 className={STEP_HEADING_CLASS}>Крок 2: типи</h2>
         {BULK_VOCAB_TASK_TYPES.map((type) => {
           const s = typeState[type];
           const isGridType = type === "word_search" || type === "crossword";
@@ -346,13 +373,38 @@ export function BulkFromVocabForm({
         })}
       </div>
 
-      <div
-        className={`sticky bottom-0 ${Z_ACTION_BAR} -mx-4 border-t border-gray-200 bg-white px-4 py-3 shadow-[0_-1px_3px_rgba(0,0,0,0.1)] dark:border-neutral-800 dark:bg-neutral-950`}
-      >
-        <SubmitButton pendingChildren="Створюю..." disabled={!canSubmit} className={`self-start ${BUTTON_PRIMARY_LG}`}>
+      </form>
+
+      {/* Задача "fixed bottom bar and no top link" — той самий .task-
+          sticky-bar/.task-sticky-outline-pill шелл, що task-group-sticky-
+          actions.tsx/сторінка задачі (SaveForm actionBarVariant="flush") —
+          СИБЛІНГ ПІСЛЯ форми (коментар над <form> вище), кнопка-сабміт
+          пов'язана через form={FORM_ID}, не вкладеність. */}
+      <div className="task-sticky-bar">
+        <button
+          type="submit"
+          form={FORM_ID}
+          disabled={!canSubmit}
+          className={SAVE_PILL_CLASS}
+        >
           {`Створити ${taskCount} ${pluralizeExercisesAccusative(taskCount)}`}
-        </SubmitButton>
+        </button>
+        <Link href={backHref} className="task-sticky-outline-pill" aria-label="До сцени" title="До сцени">
+          <ArrowLeft size={17} strokeWidth={2.4} aria-hidden="true" />
+          <span className="task-sticky-pill-label">До сцени</span>
+        </Link>
+        <button
+          type="button"
+          onClick={handlePreviewClick}
+          disabled={previewPending}
+          className="task-sticky-outline-pill"
+          aria-label="Переглянути як студент"
+          title="Переглянути як студент"
+        >
+          <Eye size={17} strokeWidth={2.4} aria-hidden="true" />
+          <span className="task-sticky-pill-label">Переглянути як студент</span>
+        </button>
       </div>
-    </form>
+    </>
   );
 }
