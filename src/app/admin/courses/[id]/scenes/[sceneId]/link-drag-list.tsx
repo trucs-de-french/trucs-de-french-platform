@@ -10,13 +10,12 @@ import { savePillClass } from "../../save-pill-style";
 import {
   VOCAB_CARD_INPUT_CLASS,
   VOCAB_CARD_EXAMPLE_TAG_CLASS,
-  LINK_CARD_CLASS,
+  LINK_CARD_GRID_CLASS,
   LINK_BLOCK_STRIPE_COLOR,
   LINK_DRAG_HANDLE_CLASS,
   LINK_SERVICE_PILL_CLASS,
   LINK_DELETE_BTN_CLASS,
   LINK_OPEN_BTN_CLASS,
-  LINK_ROW2_INDENT_CLASS,
 } from "./scene-edit-styles";
 
 type LinkRow = { id: string; platform: string; url: string; label: string | null };
@@ -142,84 +141,80 @@ export function LinkDragList({
                   if (fromId && dropTarget) void move(fromId, dropTarget.id, dropTarget.side);
                   setDropTarget(null);
                 }}
-                className={LINK_CARD_CLASS}
+                className={LINK_CARD_GRID_CLASS}
                 style={{ borderLeft: `5px solid ${LINK_BLOCK_STRIPE_COLOR}` }}
               >
-                <div className="flex items-center gap-2">
-                  <span
-                    draggable
-                    onDragStart={(e: DragEvent) => {
-                      e.dataTransfer.setData("text/plain", link.id);
-                      setDraggingId(link.id);
-                    }}
-                    className={LINK_DRAG_HANDLE_CLASS}
-                    aria-hidden
+                <span
+                  draggable
+                  onDragStart={(e: DragEvent) => {
+                    e.dataTransfer.setData("text/plain", link.id);
+                    setDraggingId(link.id);
+                  }}
+                  className={`link-row-drag ${LINK_DRAG_HANDLE_CLASS}`}
+                  aria-hidden
+                >
+                  <GripVertical size={16} />
+                </span>
+                <span className={`link-row-pill ${LINK_SERVICE_PILL_CLASS}`}>
+                  <ExternalLink size={13} className="shrink-0" aria-hidden="true" />
+                  <span className="link-row-pill-text">{meta.label}</span>
+                </span>
+                <input
+                  value={edit.label}
+                  onChange={(e) => setEdit(link.id, { label: e.target.value })}
+                  placeholder={meta.label}
+                  aria-label="Мітка посилання"
+                  className={`link-row-title ${VOCAB_CARD_INPUT_CLASS} min-w-0`}
+                />
+                <form action={deleteLink.bind(null, link.id)} className="link-row-delete">
+                  <SubmitButton
+                    pendingChildren="…"
+                    aria-label="Видалити посилання"
+                    title="Видалити"
+                    className={LINK_DELETE_BTN_CLASS}
                   >
-                    <GripVertical size={16} />
-                  </span>
-                  <span className={LINK_SERVICE_PILL_CLASS}>
-                    <ExternalLink size={13} aria-hidden="true" />
-                    {meta.label}
-                  </span>
-                  <input
-                    value={edit.label}
-                    onChange={(e) => setEdit(link.id, { label: e.target.value })}
-                    placeholder={meta.label}
-                    aria-label="Мітка посилання"
-                    className={`${VOCAB_CARD_INPUT_CLASS} min-w-0 flex-1`}
-                  />
-                  <form action={deleteLink.bind(null, link.id)}>
-                    <SubmitButton
-                      pendingChildren="…"
-                      aria-label="Видалити посилання"
-                      title="Видалити"
-                      className={LINK_DELETE_BTN_CLASS}
-                    >
-                      <Trash2 size={15} />
-                    </SubmitButton>
-                  </form>
-                </div>
+                    <Trash2 size={15} />
+                  </SubmitButton>
+                </form>
 
-                <div className={`mt-2 link-card-row2 ${LINK_ROW2_INDENT_CLASS}`}>
-                  {!isCustom && (
-                    <div className="link-card-row2-url">
-                      <span className={VOCAB_CARD_EXAMPLE_TAG_CLASS}>Посилання</span>
-                      <input
-                        value={edit.url}
-                        onChange={(e) => setEdit(link.id, { url: e.target.value })}
-                        placeholder="URL"
-                        aria-label="URL посилання"
-                        className={`${VOCAB_CARD_INPUT_CLASS} min-w-0 flex-1`}
-                      />
-                    </div>
+                {!isCustom && (
+                  <span className={`link-row-tag ${VOCAB_CARD_EXAMPLE_TAG_CLASS}`}>Посилання</span>
+                )}
+                {!isCustom && (
+                  <input
+                    value={edit.url}
+                    onChange={(e) => setEdit(link.id, { url: e.target.value })}
+                    placeholder="URL"
+                    aria-label="URL посилання"
+                    className={`link-row-url ${VOCAB_CARD_INPUT_CLASS} min-w-0`}
+                  />
+                )}
+                <div className="link-row-actions">
+                  <a
+                    href={openHref || undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Відкрити посилання в новій вкладці"
+                    title="Відкрити"
+                    className={`${LINK_OPEN_BTN_CLASS} ${openHref ? "" : "pointer-events-none opacity-40"}`}
+                  >
+                    <ExternalLink size={15} />
+                  </a>
+                  <button
+                    type="button"
+                    disabled={savingId === link.id}
+                    onClick={() => saveRow(link)}
+                    className={savePillClass("compact")}
+                  >
+                    <Save size={16} strokeWidth={2.4} aria-hidden="true" />
+                    {savingId === link.id ? "Зберігаю..." : "Зберегти"}
+                  </button>
+                  {savedId === link.id && (
+                    <span className="text-sm font-medium text-[#1F8F72]">Збережено ✓</span>
                   )}
-                  <div className="link-card-row2-actions">
-                    <a
-                      href={openHref || undefined}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Відкрити посилання в новій вкладці"
-                      title="Відкрити"
-                      className={`${LINK_OPEN_BTN_CLASS} ${openHref ? "" : "pointer-events-none opacity-40"}`}
-                    >
-                      <ExternalLink size={15} />
-                    </a>
-                    <button
-                      type="button"
-                      disabled={savingId === link.id}
-                      onClick={() => saveRow(link)}
-                      className={savePillClass("compact")}
-                    >
-                      <Save size={16} strokeWidth={2.4} aria-hidden="true" />
-                      {savingId === link.id ? "Зберігаю..." : "Зберегти"}
-                    </button>
-                    {savedId === link.id && (
-                      <span className="text-sm font-medium text-[#1F8F72]">Збережено ✓</span>
-                    )}
-                    {rowErrors[link.id] && (
-                      <span className="text-sm text-red-600">{rowErrors[link.id]}</span>
-                    )}
-                  </div>
+                  {rowErrors[link.id] && (
+                    <span className="text-sm text-red-600">{rowErrors[link.id]}</span>
+                  )}
                 </div>
               </div>
               {dropTarget?.id === link.id && dropTarget.side === "after" && (

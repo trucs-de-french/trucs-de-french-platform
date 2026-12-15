@@ -419,6 +419,24 @@ export const LINK_BLOCK_STRIPE_COLOR = "#4A9477";
 export const LINK_CARD_CLASS =
   "link-card overflow-clip rounded-[16px] border border-[#E8D9A6] bg-white p-[12px_14px_12px_20px]";
 
+// Задача-фікс "link cards two-row grid" — КОРІНЬ злиття двох рядків в один:
+// голий (нескопований) .link-card{display:flex;align-items:center;gap:14px}
+// зі студентської LinkCard (globals.css, ~рядок 9626) має ТУ Ж САМУ
+// буквальну назву класу — LINK_CARD_CLASS вище НІКОЛИ не перевизначав
+// display сам, тож цей чужий flex-рядок застосовувався й до адмінської
+// картки, перетворюючи два блоки-"рядки" картки (row1/row2, раніше —
+// прості сусідні <div>) на два flex-елементи ОДНОГО рядка замість двох
+// окремих рядків (звідси й "друга група сидить праворуч від кнопки
+// видалення на одному рядку з назвою", і "вертикальна позиція другої
+// групи різна в різних картках" — ширина пілюлі сервісу зсуває другий
+// flex-елемент). Фікс — НОВИЙ клас "link-row-card" (не "link-card"),
+// що явно задає display:grid (globals.css) і більше нічого не успадковує
+// з того голого правила; LINK_CARD_CLASS сам лишається НЕЗМІННИМ — та
+// сама форма додавання (add-link-form.tsx, геть інша внутрішня
+// структура: один дочірній <div>, не двостовпцева сітка) і далі працює
+// без жодної правки.
+export const LINK_CARD_GRID_CLASS = `${LINK_CARD_CLASS} link-row-card`;
+
 export const LINK_DRAG_HANDLE_CLASS = "shrink-0 cursor-grab select-none text-[#B9B6DD] active:cursor-grabbing";
 
 // Пілюля сервісу (Quizlet/Wordwall/назва з resolveSceneLinkMeta) — задача
@@ -439,11 +457,6 @@ export {
   ICON_BTN_DANGER_CLASS as LINK_DELETE_BTN_CLASS,
   ICON_BTN_CLASS as LINK_OPEN_BTN_CLASS,
 } from "../../icon-button-style";
-
-// Рядок 2 — відступ під заголовок рядка 1 (повз ручку+пілюлю сервісу);
-// задача каже лише "indented to align under the title", не дає точного
-// числа — наближено під типову ширину ручки+відступу+пілюлі сервісу.
-export const LINK_ROW2_INDENT_CLASS = "ml-[26px]";
 
 // Пунктирна золота плитка "+ Додати..." — задача "Практика block cards"
 // увела її для «Додати посилання» (46/14/1.5/#D8BC6A/#FFFCF2/#8A6A12);
