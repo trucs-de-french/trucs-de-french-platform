@@ -17577,15 +17577,17 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
    surface, лише рейка курсу, course-sidebar.tsx, є).
 
    Лейбл поля — малі золоті капітелі з волосяною лінією праворуч (задача
-   "variant A"). margin:18px 0 7px — відступ від попереднього поля;
-   перший лейбл картки (одразу після .cabinet-card-title, той самий
-   клас, що CardTitle рендерить) — лише 4px, бо риска під самим
-   заголовком картки й так дає візуальний відступ. */
+   "variant A"). Задача "task editor density" — 18px/7px зменшено до
+   14px/6px (менший, але той самий "margin-driven" механізм — чинний і
+   поза ConstructorBlock, напр. сторінка сцени/блоку, де немає жодного
+   ambient flex-gap і відступ між полями задає ЛИШЕ цей margin). Перший
+   лейбл картки (одразу після .cabinet-card-title) лишає свій окремий
+   4px — там риска під заголовком картки вже дає відступ. */
 .admin-course-page .field-label {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 18px 0 7px;
+  margin: 14px 0 6px;
   font-family: var(--font-heading);
   font-size: 12px;
   font-weight: 800;
@@ -17595,6 +17597,15 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
 }
 .admin-course-page .cabinet-card-title + div .field-label {
   margin-top: 4px;
+}
+/* ConstructorBlock (tasks/constructor-block.tsx) — секція ВЖЕ дає
+   12px (header margin-bottom) до першого поля і 14px (ambient flex-gap
+   на обгортці children) між групами полів усередині себе; margin-top
+   лейбла тут обнулено, інакше він додавався б ПОВЕРХ цього ambient-
+   gap-у, подвоюючи відступ (задача-фікс "~40/~80px gaps" — саме це
+   подвоєння 18px margin-top + 18px gap предка і було причиною). */
+.admin-course-page .constructor-block .field-label {
+  margin-top: 0;
 }
 .admin-course-page .field-label::after {
   content: "";

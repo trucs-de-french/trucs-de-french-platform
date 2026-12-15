@@ -320,20 +320,22 @@ export const ChronologicalOrderFields = forwardRef<
         число-позицію для кожного. Кнопками ↑/↓ можна виправити порядок, не видаляючи елементи.
       </p>
 
-      {items.map((item, index) => (
-        <ChronologicalOrderItemRow
-          key={item.id}
-          item={item}
-          index={index}
-          itemsCount={items.length}
-          mode={mode}
-          onMove={(direction) => moveItem(index, direction)}
-          onUpdateContent={(value) => updateContent(item.id, value)}
-          onUpdateText={(value) => updateText(item.id, value)}
-          onUpdatePoints={(points) => updatePoints(item.id, points)}
-          onRemove={() => removeItem(item.id)}
-        />
-      ))}
+      <div className="flex flex-col gap-[10px]">
+        {items.map((item, index) => (
+          <ChronologicalOrderItemRow
+            key={item.id}
+            item={item}
+            index={index}
+            itemsCount={items.length}
+            mode={mode}
+            onMove={(direction) => moveItem(index, direction)}
+            onUpdateContent={(value) => updateContent(item.id, value)}
+            onUpdateText={(value) => updateText(item.id, value)}
+            onUpdatePoints={(points) => updatePoints(item.id, points)}
+            onRemove={() => removeItem(item.id)}
+          />
+        ))}
+      </div>
       <button
         type="button"
         onClick={addItem}

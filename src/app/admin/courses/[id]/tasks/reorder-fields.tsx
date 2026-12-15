@@ -388,7 +388,7 @@ export const ReorderFields = forwardRef<
         послідовність ПОДІЙ, тут про порядок СЛІВ.)
       </p>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-[10px]">
         {sequences.map((seq, si) => (
           <ReorderSequenceBlock
             key={seq.id}

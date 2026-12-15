@@ -150,7 +150,7 @@ export const DragDropFields = forwardRef<
         description="Речення з пропусками та банк слів"
         tone="content"
       >
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-[10px]">
         <label className={FIELD_LABEL_CLASS}>Речення з пропусками</label>
         <p className={FIELD_HELPER_CLASS}>
           Правильне слово пишіть прямо у <code className={FIELD_HELPER_CODE_CLASS}>{"{{ }}"}</code>,
@@ -199,7 +199,7 @@ export const DragDropFields = forwardRef<
         </button>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-[10px]">
         <label className={FIELD_LABEL_CLASS}>Банк слів</label>
         <p className={FIELD_HELPER_CLASS}>
           Спільний на всі речення вище: додайте всі правильні слова, за бажанням зайві

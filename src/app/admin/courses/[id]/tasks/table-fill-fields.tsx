@@ -195,6 +195,7 @@ export const TableFillFields = forwardRef<
 
       <StripArticlesToggle checked={stripArticles} onChange={setStripArticles} />
 
+      <div className="flex flex-col gap-[10px]">
       {rows.map((row) => (
         <div key={row.id} className={`flex items-center gap-2 p-2 ${CONSTRUCTOR_ITEM_CARD}`}>
           <div className="flex flex-1 flex-col gap-1">
@@ -250,6 +251,7 @@ export const TableFillFields = forwardRef<
           </button>
         </div>
       ))}
+      </div>
       <button
         type="button"
         onClick={addRow}

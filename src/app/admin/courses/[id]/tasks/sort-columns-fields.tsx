@@ -166,7 +166,7 @@ export const SortColumnsFields = forwardRef<
         description="Колонки та елементи для розкладання"
         tone="content"
       >
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-[10px]">
         <label className={FIELD_LABEL_CLASS}>Колонки</label>
         {columns.map((c) => (
           <div key={c.id} className="flex items-center gap-2">
@@ -196,7 +196,7 @@ export const SortColumnsFields = forwardRef<
         </button>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-[10px]">
         <label className={FIELD_LABEL_CLASS}>
           Елементи
           <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>з правильною колонкою</span>

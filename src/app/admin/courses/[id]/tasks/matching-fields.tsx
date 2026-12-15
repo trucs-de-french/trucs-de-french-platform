@@ -141,6 +141,7 @@ export const MatchingFields = forwardRef<
 
       <StripArticlesToggle checked={stripArticles} onChange={setStripArticles} />
 
+      <div className="flex flex-col gap-[10px]">
       {pairs.map((p, i) => {
         const leftValidation = validateMatchingItem(p.left);
         const rightValidation = validateMatchingItem(p.right);
@@ -185,6 +186,7 @@ export const MatchingFields = forwardRef<
           </div>
         );
       })}
+      </div>
       <button
         type="button"
         onClick={addPair}

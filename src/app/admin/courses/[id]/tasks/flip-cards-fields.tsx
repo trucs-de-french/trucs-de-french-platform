@@ -220,15 +220,17 @@ export const FlipCardsFields = forwardRef<
 
       <StripArticlesToggle checked={stripArticles} onChange={setStripArticles} />
 
-      {cards.map((card, i) => (
-        <FlipCardRow
-          key={i}
-          card={card}
-          onUpdate={(field, value) => updateCard(i, field, value)}
-          onRemove={() => removeCard(i)}
-          deckMode={mode === "deck"}
-        />
-      ))}
+      <div className="flex flex-col gap-[10px]">
+        {cards.map((card, i) => (
+          <FlipCardRow
+            key={i}
+            card={card}
+            onUpdate={(field, value) => updateCard(i, field, value)}
+            onRemove={() => removeCard(i)}
+            deckMode={mode === "deck"}
+          />
+        ))}
+      </div>
       <button
         type="button"
         onClick={addCard}

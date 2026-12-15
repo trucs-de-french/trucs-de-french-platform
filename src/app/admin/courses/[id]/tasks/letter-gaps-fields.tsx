@@ -396,20 +396,22 @@ export const LetterGapsFields = forwardRef<
         description="Слова, приховані літери та підказки до кожного слова"
         tone="content"
       >
-        {words.map((w) => (
-          <LetterGapsWordRow
-            key={w.id}
-            wordItem={w}
-            onUpdateWord={(value) => updateWord(w.id, value)}
-            onToggleIndex={(index) => toggleIndex(w.id, index)}
-            onAutoHide={(mode) => applyAutoHide(w.id, mode)}
-            onUpdateHintType={(value) => updateHintType(w.id, value)}
-            onUpdateHintText={(value) => updateHintText(w.id, value)}
-            onUpdateImageUrl={(value) => updateImageUrl(w.id, value)}
-            onUpdateAudioUrl={(value) => updateAudioUrl(w.id, value)}
-            onRemove={() => removeWord(w.id)}
-          />
-        ))}
+        <div className="flex flex-col gap-[10px]">
+          {words.map((w) => (
+            <LetterGapsWordRow
+              key={w.id}
+              wordItem={w}
+              onUpdateWord={(value) => updateWord(w.id, value)}
+              onToggleIndex={(index) => toggleIndex(w.id, index)}
+              onAutoHide={(mode) => applyAutoHide(w.id, mode)}
+              onUpdateHintType={(value) => updateHintType(w.id, value)}
+              onUpdateHintText={(value) => updateHintText(w.id, value)}
+              onUpdateImageUrl={(value) => updateImageUrl(w.id, value)}
+              onUpdateAudioUrl={(value) => updateAudioUrl(w.id, value)}
+              onRemove={() => removeWord(w.id)}
+            />
+          ))}
+        </div>
 
         <button
           type="button"

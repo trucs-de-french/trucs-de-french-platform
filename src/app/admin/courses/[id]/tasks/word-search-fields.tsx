@@ -361,7 +361,7 @@ export const WordSearchFields = forwardRef<
         description="Слова для філворду, переклад і розбивка на блоки"
         tone="content"
       >
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-[10px]">
         <label className={FIELD_LABEL_CLASS}>Слова для пошуку</label>
         <StripArticlesToggle checked={stripArticles} onChange={setStripArticles} />
         {editor.words.length > 40 && (

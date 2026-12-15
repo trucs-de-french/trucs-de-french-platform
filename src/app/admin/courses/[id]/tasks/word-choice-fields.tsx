@@ -305,7 +305,7 @@ export const WordChoiceFields = forwardRef<
         </select>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-[10px]">
         {sentences.map((s, si) => (
           <div key={s.id} className={`${CONSTRUCTOR_ITEM_CARD} p-2`}>
             <div className="flex items-center gap-3">

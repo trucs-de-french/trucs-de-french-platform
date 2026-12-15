@@ -154,7 +154,7 @@ export const CheckboxGridFields = forwardRef<
         description="Колонки, рядки та правильні клітинки"
         tone="content"
       >
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-[10px]">
         <label className={FIELD_LABEL_CLASS}>Колонки</label>
         <p className={FIELD_HELPER_CLASS}>
           Назва колонки: коротке слово чи фраза, 1–3 слова (наприклад, La vache). Довгий текст пишіть у
@@ -210,7 +210,7 @@ export const CheckboxGridFields = forwardRef<
         позначати декілька клітинок в одному рядку одночасно.
       </p>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-[10px]">
         <label className={FIELD_LABEL_CLASS}>Рядки</label>
         {rows.map((row) => (
           <div key={row.id} className={`flex flex-col gap-2 p-2 ${CONSTRUCTOR_ITEM_CARD}`}>

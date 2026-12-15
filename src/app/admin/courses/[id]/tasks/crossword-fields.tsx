@@ -418,7 +418,7 @@ export const CrosswordFields = forwardRef<
         description="Слова, підказки до них і розбивка на блоки"
         tone="content"
       >
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-[10px]">
         <label className={FIELD_LABEL_CLASS}>Слова та підказки</label>
         <StripArticlesToggle checked={stripArticles} onChange={setStripArticles} />
         {editor.words.length > 40 && (

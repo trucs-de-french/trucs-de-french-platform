@@ -279,7 +279,7 @@ export function OpenAnswerFields({
         description="Питання та прийнятні відповіді"
         tone="content"
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-[10px]">
           {questions.map((q) => (
             <OpenAnswerQuestionRow
               key={q.id}

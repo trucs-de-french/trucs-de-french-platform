@@ -171,15 +171,17 @@ export const ImageMatchFields = forwardRef<
         description="Зображення та правильні назви"
         tone="content"
       >
-      {items.map((item) => (
-        <ImageMatchItemRow
-          key={item.id}
-          item={item}
-          onUpdate={(field, value) => updateItem(item.id, field, value)}
-          onUpdatePoints={(points) => updatePoints(item.id, points)}
-          onRemove={() => removeItem(item.id)}
-        />
-      ))}
+      <div className="flex flex-col gap-[10px]">
+        {items.map((item) => (
+          <ImageMatchItemRow
+            key={item.id}
+            item={item}
+            onUpdate={(field, value) => updateItem(item.id, field, value)}
+            onUpdatePoints={(points) => updatePoints(item.id, points)}
+            onRemove={() => removeItem(item.id)}
+          />
+        ))}
+      </div>
       <button
         type="button"
         onClick={addItem}

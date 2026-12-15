@@ -257,7 +257,7 @@ export const ListeningFields = forwardRef<
         {audio.input}
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-[10px]">
         {questions.map((q, qi) => (
           <div key={q.id} className={`${CONSTRUCTOR_ITEM_CARD} p-2`}>
             <div className="flex items-center gap-3">

@@ -46,7 +46,7 @@ export function EssayFormulaireFields({
         />
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-[10px]">
         <label className={FIELD_LABEL_CLASS}>
           Пункти консигни
           <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>кожен = 1 бал</span>

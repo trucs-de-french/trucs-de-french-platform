@@ -47,9 +47,9 @@ export function ConstructorBlock({
   const styles = TONE_STYLES[tone];
   return (
     <section
-      className={`flex flex-col gap-[18px] rounded-[20px] border-[1.5px] p-4 pt-6 sm:px-7 sm:pb-7 ${styles.card} ${className}`}
+      className={`constructor-block flex flex-col rounded-[20px] border-[1.5px] p-[16px_18px] ${styles.card} ${className}`}
     >
-      <header className="flex items-start gap-3">
+      <header className="mb-3 flex items-start gap-3">
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[16px] font-bold text-white ${styles.chip}`}
         >
@@ -62,7 +62,12 @@ export function ConstructorBlock({
           <p className="text-[13px] text-[#7A789A] dark:text-neutral-400">{description}</p>
         </div>
       </header>
-      {children}
+      {/* Задача "task editor density" — gap-[14px] тут (не на самій
+          <section>, разом із header) — header тепер дає РІВНО 12px
+          (mb-3) до першого поля, а поля між собою — 14px; одне спільне
+          flex-col gap-18 раніше складало header-gap і between-group-gap в
+          один і той самий відступ. */}
+      <div className="flex flex-col gap-[14px]">{children}</div>
     </section>
   );
 }

@@ -86,7 +86,7 @@ export function TrueFalseFields({
         description="Твердження Vrai / Faux"
         tone="content"
       >
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-[10px]">
           <label className={FIELD_LABEL_CLASS}>Твердження</label>
           {statements.map((s) => (
             <div key={s.id} className="flex items-center gap-2">

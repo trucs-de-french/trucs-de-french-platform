@@ -792,7 +792,7 @@ export function TaskConfigFields({
       onChange={() => scheduleTitlePreviewUpdate(type)}
       onInput={() => scheduleTitlePreviewUpdate(type)}
     >
-      <div className="flex flex-col gap-[22px]">
+      <div className="flex flex-col gap-[14px]">
       <ConstructorBlock
         n={1}
         title="Основне"
@@ -1068,7 +1068,7 @@ export function TaskConfigFields({
                 </label>
                 <textarea
                   name="prompt"
-                  rows={3}
+                  rows={2}
                   defaultValue={(initialConfig?.prompt as string) ?? ""}
                   className={`${INPUT_BORDER} px-2 py-1.5 text-base font-medium`}
                 />
@@ -1261,7 +1261,7 @@ export function TaskConfigFields({
       )}
 
       {type === "fill_blank" && (
-        <div className="flex flex-col gap-[22px]">
+        <div className="flex flex-col gap-[14px]">
         <ConstructorBlock
           n={2}
           title="Інструкція для студента"
@@ -1368,7 +1368,7 @@ export function TaskConfigFields({
             <textarea
               ref={fillBlankTemplateRef}
               name="fill_blank_template"
-              rows={3}
+              rows={2}
               defaultValue={
                 (pendingSeed?.forType === "fill_blank"
                   ? (pendingSeed.config as { template?: string }).template
