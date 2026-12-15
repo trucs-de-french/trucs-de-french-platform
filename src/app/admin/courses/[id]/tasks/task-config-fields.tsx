@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, type RefObject } from "react";
-import { Sparkles, AlertTriangle } from "lucide-react";
+import { Sparkles, AlertTriangle, Trash2 } from "lucide-react";
+import { ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { summarizeCriteriaForTeacher, type DelfLevel } from "@/lib/delf/evaluation-grids";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS } from "@/lib/delf/exam-structure";
 import type {
@@ -1400,9 +1401,11 @@ export function TaskConfigFields({
                 <button
                   type="button"
                   onClick={() => removeFillBlankWord(i)}
-                  className="text-xs text-red-600 hover:underline dark:text-red-400"
+                  aria-label="Видалити"
+                  title="Видалити"
+                  className={ICON_BTN_DANGER_CLASS}
                 >
-                  видалити
+                  <Trash2 size={16} strokeWidth={2.2} />
                 </button>
               </div>
             ))}
