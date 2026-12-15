@@ -8,7 +8,6 @@ import type { TypeSwitchHandle } from "./type-switch-handle";
 import { useFileOrLink } from "@/components/file-or-link-field";
 import { ImageOrPlaceholder } from "@/components/image-or-placeholder";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT } from "@/lib/typography-styles";
 import { ConstructorBlock, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 import { FIELD_LABEL_CLASS } from "../gold-field-styles";
 import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
@@ -251,7 +250,7 @@ export const ListeningFields = forwardRef<
         tone="content"
       >
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Аудіо/відео запису</label>
+        <label className={FIELD_LABEL_CLASS}>Аудіо/відео запису</label>
         <input type="hidden" name="listening_audio_url" value={audioUrl} readOnly />
         <div className="flex items-center gap-2">{audio.icons}</div>
         {audio.input}

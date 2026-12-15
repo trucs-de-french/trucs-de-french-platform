@@ -16,4 +16,14 @@
 export const FIELD_LABEL_CLASS = "field-label";
 
 export const GOLD_INPUT_CLASS =
-  "h-10 w-full rounded-[12px] border border-[#E5E2EE] bg-white px-[14px] text-[15px] text-[#1A1747] focus:outline-none focus:border-[#C9A24A] disabled:opacity-60";
+  "h-10 w-full rounded-[12px] border border-[#E5E2EE] bg-white px-[14px] text-[15px] text-[#1A1747] placeholder:text-[#9A98B5] focus:outline-none focus:border-[#C9A24A] disabled:opacity-60";
+
+// Задача "task editor labels/helper text" — допоміжний текст ПІД полем
+// (не підпис одразу після капітелі-лейбла — той читає CONTENT_FIELD_HINT_
+// CLASS, scene-edit-styles.ts): 13px/#7A789A/sans (успадковує font-heading
+// з .admin-course-page — явного font-* тут свідомо нема, щоб не
+// дублювати механізм спадкування), 6px відступ зверху (під полем).
+// НЕ чіпає сайт-широкий HINT_TEXT (typography-styles.ts) — той лишається
+// 12px/gray-500 для решти сайту, цей клас лише для карток курс-
+// конструктора, де застосовується явно.
+export const FIELD_HELPER_CLASS = "mt-1.5 text-[13px] text-[#7A789A]";

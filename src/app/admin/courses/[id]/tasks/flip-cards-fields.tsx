@@ -12,7 +12,7 @@ import { StripArticlesToggle } from "./strip-articles-toggle";
 import { useFileOrLink } from "@/components/file-or-link-field";
 import { ImageOrPlaceholder } from "@/components/image-or-placeholder";
 import { INPUT_BORDER, INPUT_BORDER_WARNING } from "@/lib/input-styles";
-import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 function emptyCard(): FlipCard {
@@ -189,7 +189,7 @@ export const FlipCardsFields = forwardRef<
       >
       <div className="flex flex-wrap gap-3">
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Режим</label>
+          <label className={FIELD_LABEL_CLASS}>Режим</label>
           <select
             name="flip_cards_mode"
             value={mode}
@@ -203,7 +203,7 @@ export const FlipCardsFields = forwardRef<
         </div>
         {mode === "random_reveal" && (
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Яка сторона показується першою</label>
+            <label className={FIELD_LABEL_CLASS}>Яка сторона показується першою</label>
             <select
               name="flip_cards_reveal_side"
               value={revealSide}

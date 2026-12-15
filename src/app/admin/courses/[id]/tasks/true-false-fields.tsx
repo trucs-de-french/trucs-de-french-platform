@@ -6,7 +6,7 @@ import { Trash2 } from "lucide-react";
 import type { TrueFalseConfig, TrueFalseStatement } from "@/lib/exercises/types";
 import { InstructionsRichTextField } from "./instructions-rich-text-field";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock } from "./constructor-block";
 
 export function TrueFalseFields({
@@ -86,7 +86,7 @@ export function TrueFalseFields({
         tone="content"
       >
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Твердження</label>
+          <label className={FIELD_LABEL_CLASS}>Твердження</label>
           {statements.map((s) => (
             <div key={s.id} className="flex items-center gap-2">
               <input
@@ -103,7 +103,7 @@ export function TrueFalseFields({
                 <option value="true">Vrai</option>
                 <option value="false">Faux</option>
               </select>
-              <span className={HINT_TEXT}>Бали</span>
+              <span className={FIELD_HELPER_CLASS}>Бали</span>
               <input
                 type="number"
                 min={0}

@@ -17,6 +17,7 @@ import { InstructionsRichTextField } from "./instructions-rich-text-field";
 import { StripArticlesToggle } from "./strip-articles-toggle";
 import { INPUT_BORDER, INPUT_BORDER_WARNING, INPUT_BORDER_ERROR } from "@/lib/input-styles";
 import { HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock } from "./constructor-block";
 import { useT } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/t";
@@ -133,7 +134,7 @@ export const MatchingFields = forwardRef<
         description="Пари елементів для з'єднання"
         tone="content"
       >
-      <p className={HINT_TEXT}>
+      <p className={FIELD_HELPER_CLASS}>
         Уникайте однакового тексту зліва і справа в різних парах — це заважає перевірці.
       </p>
 
@@ -191,7 +192,7 @@ export const MatchingFields = forwardRef<
         + пара
       </button>
 
-      <p className={HINT_TEXT}>
+      <p className={FIELD_HELPER_CLASS}>
         {t("matching.lengthLimitsHint", { wordMax: MATCHING_MAX_WORD_LEN, itemMax: MATCHING_MAX_ITEM_LEN })}
       </p>
       {hasLimitViolation && (

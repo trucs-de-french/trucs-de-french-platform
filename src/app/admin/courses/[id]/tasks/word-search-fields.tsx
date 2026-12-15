@@ -22,7 +22,8 @@ import type { TypeSwitchHandle } from "./type-switch-handle";
 import { useFileOrLink } from "@/components/file-or-link-field";
 import { ImageOrPlaceholder } from "@/components/image-or-placeholder";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, ConstructorInnerPanel, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 type EditableWord = WordSearchWord & { id: string };
@@ -315,7 +316,7 @@ export const WordSearchFields = forwardRef<
         tone="points"
       >
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Бали за завдання</label>
+          <label className={FIELD_LABEL_CLASS}>Бали за завдання</label>
           <input
             type="number"
             min={0}
@@ -360,10 +361,10 @@ export const WordSearchFields = forwardRef<
         tone="content"
       >
       <div className="flex flex-col gap-2">
-        <label className={LABEL_TEXT}>Слова для пошуку</label>
+        <label className={FIELD_LABEL_CLASS}>Слова для пошуку</label>
         <StripArticlesToggle checked={stripArticles} onChange={setStripArticles} />
         {editor.words.length > 40 && (
-          <p className={HINT_TEXT}>
+          <p className={FIELD_HELPER_CLASS}>
             Рекомендовано до ~40 слів загалом — вправа автоматично розіб&apos;ється на кілька менших сіток
             (блоків), по 3–10 слів кожна.
           </p>

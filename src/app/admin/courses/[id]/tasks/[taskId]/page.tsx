@@ -6,7 +6,8 @@ import { SaveForm } from "@/components/save-form";
 import { TaskConfigFields } from "../task-config-fields";
 import { collectSceneVocab, type VocabItem } from "@/lib/vocab";
 import { blockDomId } from "@/lib/block-dom-id";
-import { ADMIN_PAGE_TITLE, BREADCRUMB_LINK } from "@/lib/typography-styles";
+import { BREADCRUMB_LINK } from "@/lib/typography-styles";
+import { PageHeader } from "@/components/cabinet/page-header";
 
 type TaskDetail = {
   id: string;
@@ -150,7 +151,7 @@ export default async function EditTaskPage({
       <Link href={backHref} className={BREADCRUMB_LINK}>
         {backLabel}
       </Link>
-      <h1 className={`mt-2 ${ADMIN_PAGE_TITLE}`}>Редагування завдання</h1>
+      <PageHeader title="Редагування завдання" />
 
       {/* Задача-фікс "unify the three different save buttons" — без
           gap-4 на самому <form> (той самий принцип, що інші SaveForm у

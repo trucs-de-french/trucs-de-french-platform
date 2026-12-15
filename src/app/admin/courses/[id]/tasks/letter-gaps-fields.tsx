@@ -13,7 +13,8 @@ import { buildConfigFromVocab } from "@/lib/exercises/task-config-builder";
 import { computeAutoHiddenIndices, type LetterHideMode } from "@/lib/exercises/letter-hide";
 import { protectedPrefixLength } from "@/lib/exercises/article";
 import { INPUT_BORDER, INPUT_BORDER_WARNING } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, ConstructorInnerPanel, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 const AUTO_HIDE_OPTIONS: { mode: LetterHideMode; label: string }[] = [
@@ -157,7 +158,7 @@ function LetterGapsWordRow({
           })}
         </div>
       )}
-      <p className={HINT_TEXT}>
+      <p className={FIELD_HELPER_CLASS}>
         Клікніть на символи, щоб приховати їх від студента (можна ховати будь-що, включно з
         апострофом/дефісом). Артикль на початку слова (un/le/la/les/des/du/de la/l&apos;) ніколи не
         приховується.
@@ -165,7 +166,7 @@ function LetterGapsWordRow({
 
       {wordItem.word && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className={HINT_TEXT}>Приховати автоматично:</span>
+          <span className={FIELD_HELPER_CLASS}>Приховати автоматично:</span>
           {AUTO_HIDE_OPTIONS.map(({ mode, label }) => (
             <button
               key={mode}
@@ -181,7 +182,7 @@ function LetterGapsWordRow({
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Підказка</label>
+          <label className={FIELD_LABEL_CLASS}>Підказка</label>
           <select
             value={wordItem.hintType}
             onChange={(e) => onUpdateHintType(e.target.value as "definition" | "sentence")}
@@ -192,7 +193,7 @@ function LetterGapsWordRow({
           </select>
         </div>
         <div className="flex flex-1 flex-col gap-1">
-          <label className={LABEL_TEXT}>Текст підказки</label>
+          <label className={FIELD_LABEL_CLASS}>Текст підказки</label>
           <textarea
             value={wordItem.hintText}
             onChange={(e) => onUpdateHintText(e.target.value)}
@@ -350,7 +351,7 @@ export const LetterGapsFields = forwardRef<
         tone="points"
       >
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Бали за завдання</label>
+          <label className={FIELD_LABEL_CLASS}>Бали за завдання</label>
           <input
             type="number"
             min={0}

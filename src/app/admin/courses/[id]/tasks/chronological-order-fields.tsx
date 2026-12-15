@@ -11,7 +11,8 @@ import type { TypeSwitchHandle } from "./type-switch-handle";
 import { useFileOrLink } from "@/components/file-or-link-field";
 import { ImageOrPlaceholder } from "@/components/image-or-placeholder";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
+import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
 import { ConstructorBlock, ConstructorInnerPanel, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 function emptyItem(): ChronologicalOrderItem {
@@ -87,7 +88,7 @@ function ChronologicalOrderItemRow({
             className={`${INPUT_BORDER} flex-1 px-2 py-2 text-base font-medium font-content`}
           />
         )}
-        <span className={HINT_TEXT}>Бали</span>
+        <span className={FIELD_HELPER_CLASS}>Бали</span>
         <input
           type="number"
           min={0}
@@ -257,9 +258,12 @@ export const ChronologicalOrderFields = forwardRef<
         tone="points"
       >
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>
-            Підказка до завдання (необов&apos;язково) — лампочка покаже цей текст студенту біля інструкції
-          </label>
+          <div className={FIELD_LABEL_CLASS}>
+            Підказка до завдання
+            <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>
+              необов&apos;язково, лампочка покаже текст біля інструкції
+            </span>
+          </div>
           <input
             name="chronological_order_hint"
             defaultValue={initialConfig?.hint ?? ""}
@@ -297,7 +301,7 @@ export const ChronologicalOrderFields = forwardRef<
         tone="content"
       >
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Тип елементів</label>
+        <label className={FIELD_LABEL_CLASS}>Тип елементів</label>
         <select
           value={mode}
           onChange={(e) => setMode(e.target.value as "image" | "text" | "mixed")}
@@ -309,7 +313,7 @@ export const ChronologicalOrderFields = forwardRef<
         </select>
       </div>
 
-      <p className={HINT_TEXT}>
+      <p className={FIELD_HELPER_CLASS}>
         Додайте елементи у ПРАВИЛЬНОМУ хронологічному порядку — саме цей порядок і є правильною
         відповіддю. Студент побачить їх перемішаними, позначеними літерами (A, B, C...), і впише
         число-позицію для кожного. Кнопками ↑/↓ можна виправити порядок, не видаляючи елементи.

@@ -11,6 +11,7 @@ import { HintLegendField } from "./hint-legend-field";
 import { useFileOrLink } from "@/components/file-or-link-field";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { HINT_TEXT, LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, ConstructorInnerPanel, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 function emptySequence(): ReorderSequence {
@@ -87,9 +88,9 @@ function ReorderSequenceBlock({
   return (
     <div className={`${CONSTRUCTOR_ITEM_CARD} p-2`}>
       <div className="flex items-center justify-between">
-        <span className={HINT_TEXT}>Послідовність {index + 1}</span>
+        <span className={FIELD_HELPER_CLASS}>Послідовність {index + 1}</span>
         <div className="flex items-center gap-2">
-          <span className={HINT_TEXT}>Бали</span>
+          <span className={FIELD_HELPER_CLASS}>Бали</span>
           <input
             type="number"
             min={0}
@@ -114,7 +115,7 @@ function ReorderSequenceBlock({
       <div className="mt-2 flex items-center gap-2">
         {image.icons}
         {audio.icons}
-        <span className={HINT_TEXT}>Картинка/аудіо показуються один раз над усім реченням</span>
+        <span className={FIELD_HELPER_CLASS}>Картинка/аудіо показуються один раз над усім реченням</span>
       </div>
       {(image.input || audio.input) && (
         <div className="mt-1 flex flex-wrap items-start gap-2">
@@ -124,7 +125,7 @@ function ReorderSequenceBlock({
       )}
 
       <div className="mt-2 flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Підказка (переклад речення українською)</label>
+        <label className={FIELD_LABEL_CLASS}>Підказка (переклад речення українською)</label>
         <input
           value={seq.hint ?? ""}
           onChange={(e) => onUpdateHint(e.target.value)}
@@ -376,7 +377,7 @@ export const ReorderFields = forwardRef<
         description="Речення для переставляння слів"
         tone="content"
       >
-      <p className={HINT_TEXT}>
+      <p className={FIELD_HELPER_CLASS}>
         Переставлення слів у РЕЧЕННІ — порядок слів, визначений нижче, і є правильною відповіддю,
         студенту вони покажуться перемішаними. (Не плутати з хронологічним порядком — там про
         послідовність ПОДІЙ, тут про порядок СЛІВ.)

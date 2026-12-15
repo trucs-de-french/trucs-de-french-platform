@@ -8,7 +8,8 @@ import { InstructionsRichTextField } from "./instructions-rich-text-field";
 import { HintLegendField } from "./hint-legend-field";
 import { useFileOrLink } from "@/components/file-or-link-field";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
+import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
 import { ConstructorBlock, ConstructorInnerPanel, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 function emptyQuestion(): OpenAnswerQuestion {
@@ -62,7 +63,7 @@ function OpenAnswerQuestionRow({
           placeholder="напр. Як буде французькою 'дякую'?"
           className={`${INPUT_BORDER} flex-1 px-2 py-2 text-base font-medium font-content`}
         />
-        <span className={HINT_TEXT}>Бали</span>
+        <span className={FIELD_HELPER_CLASS}>Бали</span>
         <input
           type="number"
           min={0}
@@ -95,9 +96,12 @@ function OpenAnswerQuestionRow({
       )}
 
       <div className="mt-2 flex flex-col gap-1">
-        <label className={LABEL_TEXT}>
-          Підказка (опційно) — лампочка покаже цей текст студенту, зменшує бали, якщо увімкнено нижче
-        </label>
+        <div className={FIELD_LABEL_CLASS}>
+          Підказка
+          <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>
+            необов&apos;язково, лампочка покаже текст студенту, зменшує бали, якщо увімкнено нижче
+          </span>
+        </div>
         <input
           value={q.hint ?? ""}
           onChange={(e) => onUpdateField("hint", e.target.value)}
@@ -107,7 +111,7 @@ function OpenAnswerQuestionRow({
       </div>
 
       <div className="mt-2 flex flex-col gap-1 pl-2">
-        <label className={LABEL_TEXT}>
+        <label className={FIELD_LABEL_CLASS}>
           Прийнятні відповіді (будь-яка з них зараховується правильною)
         </label>
         {q.answers.map((a, i) => (

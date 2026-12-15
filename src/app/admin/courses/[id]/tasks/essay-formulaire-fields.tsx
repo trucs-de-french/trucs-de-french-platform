@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { EssayFormulaireConfig, EssayFormulaireField } from "@/lib/exercises/types";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS } from "../gold-field-styles";
 
 export function EssayFormulaireFields({
   initialConfig,
@@ -33,7 +33,7 @@ export function EssayFormulaireFields({
       <input type="hidden" name="essay_formulaire_fields" value={JSON.stringify(fields)} readOnly />
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>
+        <label className={FIELD_LABEL_CLASS}>
           Інструкція для студента
         </label>
         <textarea
@@ -46,7 +46,7 @@ export function EssayFormulaireFields({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>
+        <label className={FIELD_LABEL_CLASS}>
           Пункти консигни (кожен = 1 бал)
         </label>
         {fields.map((f) => (

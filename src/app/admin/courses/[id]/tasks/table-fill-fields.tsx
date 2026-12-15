@@ -12,6 +12,7 @@ import { HintLegendField } from "./hint-legend-field";
 import { StripArticlesToggle } from "./strip-articles-toggle";
 import { INPUT_BORDER, INPUT_BORDER_WARNING } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, ConstructorInnerPanel, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 function emptyRow(): TableFillRow {
@@ -168,7 +169,7 @@ export const TableFillFields = forwardRef<
       >
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col gap-1">
-          <label className={LABEL_TEXT}>Назва лівої колонки</label>
+          <label className={FIELD_LABEL_CLASS}>Назва лівої колонки</label>
           <input
             value={columnLabels[0]}
             onChange={(e) => setColumnLabels(([, right]) => [e.target.value, right])}
@@ -176,7 +177,7 @@ export const TableFillFields = forwardRef<
           />
         </div>
         <div className="flex flex-1 flex-col gap-1">
-          <label className={LABEL_TEXT}>Назва правої колонки</label>
+          <label className={FIELD_LABEL_CLASS}>Назва правої колонки</label>
           <input
             value={columnLabels[1]}
             onChange={(e) => setColumnLabels(([left]) => [left, e.target.value])}
@@ -185,7 +186,7 @@ export const TableFillFields = forwardRef<
         </div>
       </div>
 
-      <p className={HINT_TEXT}>
+      <p className={FIELD_HELPER_CLASS}>
         Для прихованої клітинки можна вказати кілька допустимих варіантів через &quot;|&quot;,
         напр. chat|chats. Приховані клітинки студент заповнює сам — видимі показуються одразу
         як текст.

@@ -8,7 +8,6 @@ import { HintLegendField } from "./hint-legend-field";
 import type { TypeSwitchHandle } from "./type-switch-handle";
 import { WORD_CHOICE_DEFAULT_INSTRUCTIONS, WORD_CHOICE_TRANSLATION_EN } from "@/lib/exercises/default-instructions";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT } from "@/lib/typography-styles";
 import { ConstructorBlock, ConstructorInnerPanel, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 import { FIELD_LABEL_CLASS } from "../gold-field-styles";
 import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
@@ -255,7 +254,7 @@ export const WordChoiceFields = forwardRef<
         tone="points"
       >
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Бали за завдання</label>
+          <label className={FIELD_LABEL_CLASS}>Бали за завдання</label>
           <input
             type="number"
             min={0}
@@ -293,7 +292,7 @@ export const WordChoiceFields = forwardRef<
         tone="content"
       >
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Спосіб взаємодії</label>
+        <label className={FIELD_LABEL_CLASS}>Спосіб взаємодії</label>
         <select
           name="word_choice_mode"
           value={mode}

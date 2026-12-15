@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { VocabQuizConfig } from "@/lib/exercises/types";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS } from "../gold-field-styles";
 import { ConstructorBlock } from "./constructor-block";
 
 export function VocabQuizFields({
@@ -28,7 +29,7 @@ export function VocabQuizFields({
       <input type="hidden" name="vocab_quiz_scene_ids" value={JSON.stringify(sceneIds)} readOnly />
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>
+        <label className={FIELD_LABEL_CLASS}>
           Джерело лексики — сцени курсу
         </label>
         {scenes.length === 0 ? (

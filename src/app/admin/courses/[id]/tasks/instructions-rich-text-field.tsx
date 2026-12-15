@@ -5,7 +5,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import { sanitizeInstructionsHtml } from "@/lib/sanitize-instructions-html";
-import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS } from "../gold-field-styles";
 import { ICON_BUTTON, ICON_BUTTON_ACTIVE } from "@/lib/button-styles";
 
 const HIGHLIGHT_COLORS: { value: string; label: string }[] = [
@@ -81,7 +81,7 @@ export function InstructionsRichTextField({
 
   return (
     <div className="flex flex-col gap-1">
-      {label && <label className={LABEL_TEXT}>{label}</label>}
+      {label && <label className={FIELD_LABEL_CLASS}>{label}</label>}
       <input type="hidden" name={name} value={html} readOnly />
 
       {editor && (

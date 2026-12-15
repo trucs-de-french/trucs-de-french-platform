@@ -8,7 +8,7 @@ import { InstructionsRichTextField } from "./instructions-rich-text-field";
 import type { ImportableFieldsHandle } from "./importable-fields";
 import type { TypeSwitchHandle } from "./type-switch-handle";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 function emptyRow(): CheckboxGridRow {
@@ -154,8 +154,8 @@ export const CheckboxGridFields = forwardRef<
         tone="content"
       >
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Колонки</label>
-        <p className={HINT_TEXT}>
+        <label className={FIELD_LABEL_CLASS}>Колонки</label>
+        <p className={FIELD_HELPER_CLASS}>
           Назва колонки: коротке слово чи фраза, 1–3 слова (наприклад, La vache). Довгий текст пишіть у
           твердженні (перша колонка). Рекомендовано до 6 колонок.
         </p>
@@ -204,13 +204,13 @@ export const CheckboxGridFields = forwardRef<
         </button>
       </div>
 
-      <p className={HINT_TEXT}>
+      <p className={FIELD_HELPER_CLASS}>
         Позначте чекбоксом клітинки, які мають бути правильними для кожного рядка. Студент зможе
         позначати декілька клітинок в одному рядку одночасно.
       </p>
 
       <div className="flex flex-col gap-2">
-        <label className={LABEL_TEXT}>Рядки</label>
+        <label className={FIELD_LABEL_CLASS}>Рядки</label>
         {rows.map((row) => (
           <div key={row.id} className={`flex flex-col gap-2 p-2 ${CONSTRUCTOR_ITEM_CARD}`}>
             <div className="flex items-center gap-2">
@@ -220,7 +220,7 @@ export const CheckboxGridFields = forwardRef<
                 placeholder="Повний текст твердження"
                 className={`${INPUT_BORDER} flex-1 px-2 py-2 text-base font-medium font-content`}
               />
-              <span className={HINT_TEXT}>Бали</span>
+              <span className={FIELD_HELPER_CLASS}>Бали</span>
               <input
                 type="number"
                 min={0}

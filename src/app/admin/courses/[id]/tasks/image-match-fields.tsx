@@ -9,7 +9,7 @@ import { InstructionsRichTextField } from "./instructions-rich-text-field";
 import { useFileOrLink } from "@/components/file-or-link-field";
 import { ImageOrPlaceholder } from "@/components/image-or-placeholder";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 
 function emptyItem(): ImageMatchItem {
@@ -48,7 +48,7 @@ function ImageMatchItemRow({
           placeholder="Правильна назва"
           className={`${INPUT_BORDER} flex-1 px-2 py-2 text-base font-medium font-content`}
         />
-        <span className={HINT_TEXT}>Бали</span>
+        <span className={FIELD_HELPER_CLASS}>Бали</span>
         <input
           type="number"
           min={0}

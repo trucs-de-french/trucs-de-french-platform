@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type RefObject } from "react";
+import { Sparkles, AlertTriangle } from "lucide-react";
 import { summarizeCriteriaForTeacher, type DelfLevel } from "@/lib/delf/evaluation-grids";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS } from "@/lib/delf/exam-structure";
 import type {
@@ -62,7 +63,6 @@ import type { ImportableFieldsHandle } from "./importable-fields";
 import type { TypeSwitchHandle } from "./type-switch-handle";
 import { getTypeTransform, type LinkEmbedFields } from "./type-compatibility";
 import {
-  TASK_TYPE_COLORS,
   CATEGORY_LABELS,
   getTaskTypeCategory,
   TASK_TYPE_LABELS,
@@ -85,6 +85,8 @@ import { FileOrLinkField } from "@/components/file-or-link-field";
 import { FileUpload } from "@/components/file-upload";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
+import { CONTENT_FIELD_HINT_CLASS } from "../scenes/[sceneId]/scene-edit-styles";
 import { getDefaultTaskName, type TaskTypeKey } from "@/lib/exercises/default-task-labels";
 import { ConstructorBlock, ConstructorInnerPanel } from "./constructor-block";
 
@@ -751,7 +753,7 @@ export function TaskConfigFields({
         checked={pointsVisible}
         onChange={(e) => setPointsVisible(e.target.checked)}
       />
-      <label htmlFor="points_visible" className={LABEL_TEXT}>
+      <label htmlFor="points_visible" className="text-sm font-medium text-gray-700 dark:text-neutral-300">
         Показувати бали студенту заздалегідь (до виконання)
       </label>
     </div>
@@ -797,60 +799,61 @@ export function TaskConfigFields({
         description="Назва, тип і короткий напис над завданням"
         tone="basic"
       >
-      <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Назва</label>
-        <input
-          ref={titleInputRef}
-          name="title"
-          defaultValue={initialTitle ?? ""}
-          required={titleIsVisibleToStudent}
-          placeholder={titleIsVisibleToStudent ? undefined : previewTitle}
-          className={`${INPUT_BORDER} px-3 py-2 text-base font-medium`}
-        />
-        {!titleIsVisibleToStudent && (
-          <div className="flex items-center gap-2">
-            <p className={HINT_TEXT}>Якщо лишити порожнім — назва створиться автоматично.</p>
-            <button
-              type="button"
-              onClick={() => {
-                if (titleInputRef.current) titleInputRef.current.value = previewTitle;
-              }}
-              className="shrink-0 text-xs text-brand hover:underline"
-            >
-              Згенерувати
-            </button>
-          </div>
-        )}
-      </div>
+      <div className="flex flex-wrap gap-4">
+        <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+          <label className={FIELD_LABEL_CLASS}>Назва</label>
+          <input
+            ref={titleInputRef}
+            name="title"
+            defaultValue={initialTitle ?? ""}
+            required={titleIsVisibleToStudent}
+            placeholder={titleIsVisibleToStudent ? undefined : previewTitle}
+            className={`${INPUT_BORDER} px-3 py-2 text-base font-medium`}
+          />
+          {!titleIsVisibleToStudent && (
+            <div className="flex items-center gap-2">
+              <p className={FIELD_HELPER_CLASS}>Якщо лишити порожнім — назва створиться автоматично.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (titleInputRef.current) titleInputRef.current.value = previewTitle;
+                }}
+                className="inline-flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-[#D7D4F0] bg-white px-[10px] text-[12px] font-bold text-[#2E2A8F] hover:bg-[#F7F7FD]"
+              >
+                <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" />
+                Згенерувати
+              </button>
+            </div>
+          )}
+        </div>
 
-      {/* Назва типу (FR) — показується студенту в компактному барі над
-          панеллю задачі (GlassBlock, getTaskBarText) замість старої
-          французької інструкції. Окреме поле від "Назва" вище (та —
-          технічна/адмінська, не студентська) і від instructions/
-          subInstructions (ті — per-тип поля нижче, інструкція в заголовку
-          панелі). Порожнє — дефолтна назва типу (default-task-labels.ts),
-          показана тут плейсхолдером. */}
-      <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Назва типу (FR)</label>
-        <input
-          name="card_title"
-          defaultValue={(initialConfig?.cardTitle as string) ?? ""}
-          placeholder={getDefaultTaskName(type, configForType(type))}
-          className={`${INPUT_BORDER} px-3 py-2 text-base`}
-        />
-        <p className={HINT_TEXT}>
-          Коротка назва типу вправи у плашці над завданням для студента. Порожнє — назва за типом.
-        </p>
+        {/* Назва типу (FR) — показується студенту в компактному барі над
+            панеллю задачі (GlassBlock, getTaskBarText) замість старої
+            французької інструкції. Окреме поле від "Назва" вище (та —
+            технічна/адмінська, не студентська) і від instructions/
+            subInstructions (ті — per-тип поля нижче, інструкція в заголовку
+            панелі). Порожнє — дефолтна назва типу (default-task-labels.ts),
+            показана тут плейсхолдером. */}
+        <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+          <label className={FIELD_LABEL_CLASS}>Назва типу (FR)</label>
+          <input
+            name="card_title"
+            defaultValue={(initialConfig?.cardTitle as string) ?? ""}
+            placeholder={getDefaultTaskName(type, configForType(type))}
+            className={`${INPUT_BORDER} px-3 py-2 text-base`}
+          />
+          <p className={FIELD_HELPER_CLASS}>
+            Коротка назва типу вправи у плашці над завданням для студента. Порожнє — назва за типом.
+          </p>
+        </div>
       </div>
 
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
-          <label className={LABEL_TEXT}>Тип завдання</label>
+          <label className={FIELD_LABEL_CLASS}>Тип завдання</label>
           <TaskTypeIconBadge type={type} size="xs" />
           {taskTypeCategory && (
-            <span
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs ${TASK_TYPE_COLORS[type]?.badge ?? ""}`}
-            >
+            <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-[#E8E8FD] px-[10px] text-[12px] font-bold text-[#3B3BB8]">
               {CATEGORY_LABELS[taskTypeCategory]}
             </span>
           )}
@@ -874,13 +877,16 @@ export function TaskConfigFields({
           окремий, тихий сірий блок нижче: без жовтого фону, без іконки, не
           впливає на підтвердження чи ⚠ у списках задач. */}
       {errorProblems.length > 0 && (
-        <div className="rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-          <p className="font-medium">Не заповнено ({errorProblems.length}):</p>
-          <ul className="mt-1 list-disc pl-4">
-            {errorProblems.map((p, i) => (
-              <li key={`${p.path}-${i}`}>{p.message}</li>
-            ))}
-          </ul>
+        <div className="flex gap-[10px] rounded-[12px] bg-[#FAF1D6] p-[10px_14px] text-[#7A5E10]">
+          <AlertTriangle size={18} strokeWidth={2.2} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-bold">Не заповнено ({errorProblems.length})</p>
+            <ul className="mt-1 list-disc pl-4 text-[13px]">
+              {errorProblems.map((p, i) => (
+                <li key={`${p.path}-${i}`}>{p.message}</li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 
@@ -895,7 +901,7 @@ export function TaskConfigFields({
       {productType === "delf" && !materialId && !taskGroupId && (
         <div className="flex gap-4">
           <div className="flex flex-1 flex-col gap-1">
-            <label className={LABEL_TEXT}>Секція іспиту</label>
+            <label className={FIELD_LABEL_CLASS}>Секція іспиту</label>
             <select
               name="delf_section"
               required
@@ -912,7 +918,7 @@ export function TaskConfigFields({
             </select>
           </div>
           <div className="flex flex-1 flex-col gap-1">
-            <label className={LABEL_TEXT}>
+            <label className={FIELD_LABEL_CLASS}>
               № тесту (1-30)
             </label>
             <input
@@ -929,11 +935,12 @@ export function TaskConfigFields({
         </div>
       )}
 
-      <div className="flex gap-4">
-        <div className="flex flex-1 flex-col gap-1">
-          <label className={LABEL_TEXT}>
-            Картинка (необов&apos;язково)
-          </label>
+      <div className="flex flex-wrap gap-4">
+        <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+          <div className={FIELD_LABEL_CLASS}>
+            Картинка
+            <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>необов&apos;язково</span>
+          </div>
           <FileOrLinkField
             kind="image"
             mode="name"
@@ -943,11 +950,13 @@ export function TaskConfigFields({
             placeholder="показується над завданням, якщо заповнено"
             tone="tinted"
           />
+          <p className={FIELD_HELPER_CLASS}>Показується над завданням, якщо заповнено</p>
         </div>
-        <div className="flex flex-1 flex-col gap-1">
-          <label className={LABEL_TEXT}>
-            Аудіо (необов&apos;язково)
-          </label>
+        <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+          <div className={FIELD_LABEL_CLASS}>
+            Аудіо
+            <span className={`ml-2 ${CONTENT_FIELD_HINT_CLASS}`}>необов&apos;язково</span>
+          </div>
           <FileOrLinkField
             kind="audio"
             mode="name"
@@ -957,6 +966,7 @@ export function TaskConfigFields({
             placeholder="показується над завданням, якщо заповнено"
             tone="tinted"
           />
+          <p className={FIELD_HELPER_CLASS}>Показується над завданням, якщо заповнено</p>
         </div>
       </div>
       </ConstructorBlock>
@@ -964,7 +974,7 @@ export function TaskConfigFields({
       {type === "game" && (
         <ConstructorBlock n={4} title="Варіанти вправи" description="Зміст і налаштування вправи" tone="content">
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Платформа гри</label>
+            <label className={FIELD_LABEL_CLASS}>Платформа гри</label>
             <select
               name="game_provider"
               defaultValue={initialGame?.provider ?? "wordwall"}
@@ -976,7 +986,7 @@ export function TaskConfigFields({
             </select>
           </div>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Посилання на гру</label>
+            <label className={FIELD_LABEL_CLASS}>Посилання на гру</label>
             <input
               name="game_embed_url"
               defaultValue={initialGame?.embed_url ?? ""}
@@ -984,7 +994,7 @@ export function TaskConfigFields({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Тип гри (довільно)</label>
+            <label className={FIELD_LABEL_CLASS}>Тип гри (довільно)</label>
             <input
               name="game_type"
               defaultValue={initialGame?.game_type ?? ""}
@@ -998,7 +1008,7 @@ export function TaskConfigFields({
         <ConstructorBlock n={4} title="Варіанти вправи" description="Рівень DELF, завдання та критерії перевірки" tone="content">
           <div className="flex gap-4">
             <div className="flex flex-1 flex-col gap-1">
-              <label className={LABEL_TEXT}>
+              <label className={FIELD_LABEL_CLASS}>
                 Рівень DELF (сітка оцінювання)
               </label>
               <select
@@ -1019,7 +1029,7 @@ export function TaskConfigFields({
             </div>
             {(essayLevel === "A1" || essayLevel === "A2") && (
               <div className="flex flex-1 flex-col gap-1">
-                <label className={LABEL_TEXT}>Вправа</label>
+                <label className={FIELD_LABEL_CLASS}>Вправа</label>
                 <select
                   name="essay_exercise_number"
                   value={essayExerciseNumber}
@@ -1053,7 +1063,7 @@ export function TaskConfigFields({
           ) : (
             <>
               <div className="flex flex-col gap-1">
-                <label className={LABEL_TEXT}>
+                <label className={FIELD_LABEL_CLASS}>
                   Завдання (prompt)
                 </label>
                 <textarea
@@ -1065,7 +1075,7 @@ export function TaskConfigFields({
               </div>
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
-                  <label className={LABEL_TEXT}>
+                  <label className={FIELD_LABEL_CLASS}>
                     Критерії перевірки
                   </label>
                   {criteriaDirty && !criteriaTemplateAmbiguous && (
@@ -1105,7 +1115,7 @@ export function TaskConfigFields({
       {type === "embed" && (
         <ConstructorBlock n={4} title="Варіанти вправи" description="Посилання на вбудований контент" tone="content">
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>
+            <label className={FIELD_LABEL_CLASS}>
               Посилання на гру або контент (Wordwall, Quizlet, YouTube…) або завантажте HTML-файл
             </label>
             <div className="flex items-center gap-1">
@@ -1129,7 +1139,7 @@ export function TaskConfigFields({
             </div>
           </div>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Висота (px)</label>
+            <label className={FIELD_LABEL_CLASS}>Висота (px)</label>
             <input
               ref={embedHeightRef}
               name="embed_height"
@@ -1144,7 +1154,7 @@ export function TaskConfigFields({
       {type === "link" && (
         <ConstructorBlock n={4} title="Варіанти вправи" description="Посилання, кнопка та картка попереднього перегляду" tone="content">
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>URL</label>
+            <label className={FIELD_LABEL_CLASS}>URL</label>
             <input
               ref={linkUrlRef}
               name="link_url"
@@ -1157,7 +1167,7 @@ export function TaskConfigFields({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Текст кнопки</label>
+            <label className={FIELD_LABEL_CLASS}>Текст кнопки</label>
             <input
               ref={linkLabelRef}
               name="link_label"
@@ -1166,7 +1176,7 @@ export function TaskConfigFields({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Платформа (іконка)</label>
+            <label className={FIELD_LABEL_CLASS}>Платформа (іконка)</label>
             <select
               ref={linkPlatformRef}
               name="link_platform"
@@ -1191,7 +1201,7 @@ export function TaskConfigFields({
             Завантажити файл (замість відкриття в новій вкладці)
           </label>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>
+            <label className={FIELD_LABEL_CLASS}>
               Короткий опис (необов&apos;язково) — показується на картці замість
               назви платформи чи домену
             </label>
@@ -1205,7 +1215,7 @@ export function TaskConfigFields({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>Іконка картки</label>
+            <label className={FIELD_LABEL_CLASS}>Іконка картки</label>
             <select
               ref={linkIconRef}
               name="link_icon"
@@ -1218,7 +1228,7 @@ export function TaskConfigFields({
                 </option>
               ))}
             </select>
-            <p className={HINT_TEXT}>
+            <p className={FIELD_HELPER_CLASS}>
               &quot;Авто&quot; підбирає іконку за посиланням (YouTube, Wordwall,
               Quizlet, Google Диск тощо).
             </p>
@@ -1226,7 +1236,7 @@ export function TaskConfigFields({
 
           {linkPreview && (
             <div className="flex flex-col gap-1">
-              <label className={LABEL_TEXT}>Попередній перегляд картки</label>
+              <label className={FIELD_LABEL_CLASS}>Попередній перегляд картки</label>
               {(() => {
                 const meta = resolveLinkTaskIcon(linkPreview.config);
                 const Icon = meta.icon;
@@ -1290,7 +1300,7 @@ export function TaskConfigFields({
           tone="points"
         >
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>
+            <label className={FIELD_LABEL_CLASS}>
               Бали за всю вправу (зараховуються, лише якщо всі пропуски правильні)
             </label>
             <input
@@ -1344,7 +1354,7 @@ export function TaskConfigFields({
           tone="content"
         >
           <div className="flex flex-col gap-1">
-            <label className={LABEL_TEXT}>
+            <label className={FIELD_LABEL_CLASS}>
               Текст із пропусками — правильні варіанти пишіть прямо у {"{{ }}"} через
               &quot;|&quot;, напр. Je {"{{vais|vais bien}}"} au cinéma. Підказка-переклад
               (опційно): {"{{chien|chiot::собака}}"}.
@@ -1368,7 +1378,7 @@ export function TaskConfigFields({
               value={JSON.stringify(fillBlankWordBank)}
               readOnly
             />
-            <label className={LABEL_TEXT}>
+            <label className={FIELD_LABEL_CLASS}>
               Банк слів-підказок (необов&apos;язково — якщо порожній, студент не побачить
               жодних бульбашок; студент і так сам вписує відповідь, це лише підказка)
             </label>

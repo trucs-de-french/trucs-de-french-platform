@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { RichArticleEditor } from "@/components/rich-article-editor";
 import type { CalloutConfig, CalloutStyle } from "@/lib/exercises/types";
-import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS } from "../gold-field-styles";
 import { ConstructorBlock } from "./constructor-block";
 
 const STYLE_OPTIONS: { value: CalloutStyle; label: string; icon: string; className: string }[] = [
@@ -32,7 +32,7 @@ export function CalloutFields({
       <input type="hidden" name="callout_style" value={style} readOnly />
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Стиль блоку</label>
+        <label className={FIELD_LABEL_CLASS}>Стиль блоку</label>
         <div className="flex flex-wrap gap-2">
           {STYLE_OPTIONS.map((opt) => (
             <button
@@ -52,7 +52,7 @@ export function CalloutFields({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Текст</label>
+        <label className={FIELD_LABEL_CLASS}>Текст</label>
         <RichArticleEditor name="callout_content" initialContent={initialConfig?.content} minHeightClassName="min-h-32" />
       </div>
     </ConstructorBlock>

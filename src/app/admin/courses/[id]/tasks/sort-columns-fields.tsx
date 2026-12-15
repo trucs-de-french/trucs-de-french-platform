@@ -9,7 +9,8 @@ import type { TypeSwitchHandle } from "./type-switch-handle";
 import { InstructionsRichTextField } from "./instructions-rich-text-field";
 import { HintLegendField } from "./hint-legend-field";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, ConstructorInnerPanel } from "./constructor-block";
 
 export const SortColumnsFields = forwardRef<
@@ -164,7 +165,7 @@ export const SortColumnsFields = forwardRef<
         tone="content"
       >
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Колонки</label>
+        <label className={FIELD_LABEL_CLASS}>Колонки</label>
         {columns.map((c) => (
           <div key={c.id} className="flex items-center gap-2">
             <input
@@ -194,7 +195,7 @@ export const SortColumnsFields = forwardRef<
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>
+        <label className={FIELD_LABEL_CLASS}>
           Елементи (з правильною колонкою)
         </label>
         {items.map((item) => (
@@ -217,7 +218,7 @@ export const SortColumnsFields = forwardRef<
                 </option>
               ))}
             </select>
-            <span className={HINT_TEXT}>Бали</span>
+            <span className={FIELD_HELPER_CLASS}>Бали</span>
             <input
               type="number"
               min={0}

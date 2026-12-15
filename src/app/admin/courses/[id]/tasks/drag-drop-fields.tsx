@@ -10,6 +10,7 @@ import { InstructionsRichTextField } from "./instructions-rich-text-field";
 import { HintLegendField } from "./hint-legend-field";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS } from "../gold-field-styles";
 import { ConstructorBlock, ConstructorInnerPanel } from "./constructor-block";
 
 function emptySentence(): DragDropSentence {
@@ -149,7 +150,7 @@ export const DragDropFields = forwardRef<
         tone="content"
       >
       <div className="flex flex-col gap-2">
-        <label className={LABEL_TEXT}>
+        <label className={FIELD_LABEL_CLASS}>
           Речення з пропусками — правильне слово пишіть прямо у {"{{ }}"}, напр. Je{" "}
           {"{{vais}}"} au cinéma (один варіант на пропуск, бо це фіксоване слово з банку).
           Підказка-переклад (опційно): {"{{La vache::корова}}"}.
@@ -196,7 +197,7 @@ export const DragDropFields = forwardRef<
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>
+        <label className={FIELD_LABEL_CLASS}>
           Банк слів (спільний на всі речення вище — додайте всі правильні +, за бажанням,
           зайві слова-дистрактори)
         </label>

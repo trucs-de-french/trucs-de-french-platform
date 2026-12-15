@@ -51,15 +51,15 @@ export function ConstructorBlock({
     >
       <header className="flex items-start gap-3">
         <span
-          className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ${styles.chip}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[16px] font-bold text-white ${styles.chip}`}
         >
           {n}
         </span>
         <div className="flex min-w-0 flex-col">
-          <h3 className="font-heading text-[19px] font-bold leading-tight text-gray-800 dark:text-neutral-100">
+          <h3 className="font-heading text-[20px] font-bold leading-tight text-gray-800 dark:text-neutral-100">
             {title}
           </h3>
-          <p className="font-body text-sm text-gray-600 dark:text-neutral-400">{description}</p>
+          <p className="text-[13px] text-[#7A789A] dark:text-neutral-400">{description}</p>
         </div>
       </header>
       {children}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { firstVocabVariant, type VocabItem } from "@/lib/vocab";
 import { BUTTON_SECONDARY } from "@/lib/button-styles";
-import { HINT_TEXT } from "@/lib/typography-styles";
+import { FIELD_HELPER_CLASS } from "../gold-field-styles";
 
 type ImportedWord = {
   word: string;
@@ -202,7 +202,7 @@ export function ImportVocabPanel({
           ))}
         </div>
       ) : (
-        <p className={HINT_TEXT}>
+        <p className={FIELD_HELPER_CLASS}>
           У скрипті цієї сцени ще немає позначеної лексики.
         </p>
       )}

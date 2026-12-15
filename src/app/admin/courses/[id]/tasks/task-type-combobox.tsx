@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { TASK_TYPE_COLORS, TASK_TYPE_GROUPS, TASK_TYPE_DESCRIPTIONS } from "@/lib/exercises/task-type-meta";
+import { ChevronDown } from "lucide-react";
+import { TASK_TYPE_COLORS, TASK_TYPE_GROUPS, TASK_TYPE_DESCRIPTIONS, TASK_TYPE_ICON } from "@/lib/exercises/task-type-meta";
 import { TaskTypeIconBadge } from "@/lib/exercises/task-type-icon-badge";
 import { Z_DROPDOWN } from "@/lib/z-layers";
-import { INPUT_BORDER } from "@/lib/input-styles";
+import { GOLD_INPUT_CLASS } from "../gold-field-styles";
+
+// Задача "task editor labels/helper text" — 34px плитка іконки типу (сам
+// trigger комбобоксу, не TaskTypeIconBadge — той лишається спільним,
+// кругла рамка-кільце КОЛЬОРОМ ТИПУ, для тісних списків/бейджа; тут
+// окремий, навмисно ОДНАКОВИЙ indigo для будь-якого типу — той самий
+// акцент, що пілюля категорії поруч із лейблом "Тип завдання").
+const TYPE_TILE_CLASS = "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[#E8E8FD]";
 
 type Option = { value: string; label: string };
 type Item = Option & { description: string };
@@ -151,15 +159,21 @@ export function TaskTypeCombobox({
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`${INPUT_BORDER} flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm`}
+        className={`${GOLD_INPUT_CLASS} flex items-center justify-between gap-2 px-[10px] text-left text-[15px]`}
       >
-        <span className="flex items-center gap-2">
-          {selected && <TaskTypeIconBadge type={selected.value} size="sm" />}
-          {selected?.label ?? "Оберіть тип"}
+        <span className="flex min-w-0 items-center gap-2">
+          {selected &&
+            (() => {
+              const Icon = TASK_TYPE_ICON[selected.value];
+              return (
+                <span className={TYPE_TILE_CLASS} aria-hidden="true">
+                  {Icon && <Icon size={17} strokeWidth={2.2} className="text-[#3B3BB8]" />}
+                </span>
+              );
+            })()}
+          <span className="truncate">{selected?.label ?? "Оберіть тип"}</span>
         </span>
-        <span className="text-neutral-400 dark:text-neutral-500" aria-hidden>
-          ▾
-        </span>
+        <ChevronDown size={16} strokeWidth={2.2} className="shrink-0 text-[#4540C8]" aria-hidden="true" />
       </button>
 
       {open && (

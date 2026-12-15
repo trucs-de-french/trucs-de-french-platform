@@ -4,6 +4,7 @@ import { useState } from "react";
 import { hintExplanationText } from "@/components/exercises/hint-explanation";
 import { useT } from "@/lib/i18n/context";
 import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS } from "../gold-field-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
 
 const LEGEND_MAX_LENGTH = 200;
@@ -72,7 +73,7 @@ export function HintLegendField({
         })}
         readOnly
       />
-      <label className={LABEL_TEXT}>{t("hintLegendField.label")}</label>
+      <label className={FIELD_LABEL_CLASS}>{t("hintLegendField.label")}</label>
       {(["uk", "fr", "en"] as const).map((lang) => (
         <div key={lang} className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">

@@ -10,7 +10,8 @@ import { formatTime, parseTime, extractLeadingTimeLabel } from "@/lib/exercises/
 import { useYoutubePlayer } from "@/lib/youtube-player";
 import { extractYoutubeId } from "@/lib/video";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_LABEL_CLASS, FIELD_HELPER_CLASS } from "../gold-field-styles";
 import { BUTTON_SECONDARY_SM } from "@/lib/button-styles";
 import { ICON_BTN_CLASS, ICON_BTN_DANGER_CLASS } from "../icon-button-style";
 import { ConstructorBlock, CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
@@ -540,7 +541,7 @@ export const KaraokeFields = forwardRef<
         tone="points"
       >
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Бали за пропуск</label>
+          <label className={FIELD_LABEL_CLASS}>Бали за пропуск</label>
           <input
             type="number"
             min={0}
@@ -560,7 +561,7 @@ export const KaraokeFields = forwardRef<
         tone="content"
       >
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Посилання на відео (YouTube)</label>
+        <label className={FIELD_LABEL_CLASS}>Посилання на відео (YouTube)</label>
         <input
           value={videoUrl}
           onChange={(e) => setVideoUrl(e.target.value)}
@@ -586,7 +587,7 @@ export const KaraokeFields = forwardRef<
           )}
           {markingActive && (
             <div className="flex items-center gap-1">
-              <span className={LABEL_TEXT}>Швидкість:</span>
+              <span className={FIELD_LABEL_CLASS}>Швидкість:</span>
               {[0.5, 0.75, 1].map((rate) => (
                 <button
                   key={rate}
@@ -607,8 +608,8 @@ export const KaraokeFields = forwardRef<
       )}
 
       <div className="flex flex-col gap-1">
-        <label className={LABEL_TEXT}>Текст пісні (вставте цілком — розіб&apos;ється на рядки)</label>
-        <p className={HINT_TEXT}>
+        <label className={FIELD_LABEL_CLASS}>Текст пісні (вставте цілком — розіб&apos;ється на рядки)</label>
+        <p className={FIELD_HELPER_CLASS}>
           Якщо в тексті на початку більшості рядків є мітка часу [m:ss] (чи (m:ss)) — рядки з часом
           створяться одразу після вставки, без кнопки нижче.
         </p>
@@ -629,7 +630,7 @@ export const KaraokeFields = forwardRef<
           {lines.length > 0 ? "Замінити рядки нижче текстом вище" : "Розбити на рядки"}
         </button>
         {lines.length > 0 && (
-          <p className={HINT_TEXT}>
+          <p className={FIELD_HELPER_CLASS}>
             Натискання кнопки вище ЗАМІНИТЬ усі рядки нижче (разом із часом і позначеними пропусками).
           </p>
         )}
@@ -637,7 +638,7 @@ export const KaraokeFields = forwardRef<
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <label className={LABEL_TEXT}>Рядки — клік по слову робить його пропуском</label>
+          <label className={FIELD_LABEL_CLASS}>Рядки — клік по слову робить його пропуском</label>
           {hasEmbeddedTimeLabel && (
             <button
               type="button"
@@ -680,7 +681,7 @@ export const KaraokeFields = forwardRef<
         {lines.length > 0 && (
           <div className="flex flex-wrap items-end gap-2 rounded-md bg-white p-2 dark:bg-neutral-800/50">
             <div className="flex flex-col gap-1">
-              <label className={LABEL_TEXT}>Зсунути всі часи, с</label>
+              <label className={FIELD_LABEL_CLASS}>Зсунути всі часи, с</label>
               <input
                 type="number"
                 step={0.5}
@@ -692,7 +693,7 @@ export const KaraokeFields = forwardRef<
             <button type="button" onClick={applyShiftAllTimes} className={BUTTON_SECONDARY_SM}>
               Застосувати
             </button>
-            <p className={HINT_TEXT}>Додає значення до start усіх рядків (не менше 0). Може бути від&apos;ємним.</p>
+            <p className={FIELD_HELPER_CLASS}>Додає значення до start усіх рядків (не менше 0). Може бути від&apos;ємним.</p>
           </div>
         )}
 
@@ -703,7 +704,7 @@ export const KaraokeFields = forwardRef<
                 ? `Рядок ${markingPointer + 1} з ${lines.length}: ${lines[markingPointer].tokens.join("")}`
                 : "Розмітку завершено — усі рядки позначені."}
             </p>
-            <p className={HINT_TEXT}>
+            <p className={FIELD_HELPER_CLASS}>
               Затисніть пробіл, коли рядок починається, і відпустіть, коли він закінчився. Esc — вийти
               без запису для рядка, що ще не позначений.
             </p>
@@ -866,7 +867,7 @@ export const KaraokeFields = forwardRef<
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <label className={LABEL_TEXT}>Режим відповіді</label>
+          <label className={FIELD_LABEL_CLASS}>Режим відповіді</label>
           <div className="flex gap-1">
             {(
               [

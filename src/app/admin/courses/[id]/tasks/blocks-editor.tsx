@@ -31,7 +31,8 @@ import { BUTTON_SECONDARY_SM, BUTTON_DANGER_SM } from "@/lib/button-styles";
 import { MOVE_CAPSULE_CLASS, MOVE_HALF_CLASS, MOVE_DIVIDER_CLASS } from "../icon-button-style";
 import { CONSTRUCTOR_ITEM_CARD } from "./constructor-block";
 import { INPUT_BORDER } from "@/lib/input-styles";
-import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { LABEL_TEXT } from "@/lib/typography-styles";
+import { FIELD_HELPER_CLASS } from "../gold-field-styles";
 
 type Kind = "word_search" | "crossword";
 
@@ -240,7 +241,7 @@ export function BlocksEditor<TWord extends { word: string; category?: string }, 
             </button>
           </div>
           {status && (
-            <p className={HINT_TEXT}>
+            <p className={FIELD_HELPER_CLASS}>
               Перебрано {status.attempts} {status.attempts === 1 ? "варіант" : "варіантів"}, обрано найкращий
               (штраф {status.score} замість {status.baseScore}). Натисніть ще раз для іншого варіанту.
             </p>
@@ -249,7 +250,7 @@ export function BlocksEditor<TWord extends { word: string; category?: string }, 
       )}
 
       {state.words.length === 0 && (
-        <p className={HINT_TEXT}>Додайте слова й натисніть «Розподілити автоматично».</p>
+        <p className={FIELD_HELPER_CLASS}>Додайте слова й натисніть «Розподілити автоматично».</p>
       )}
 
       {state.blockOrder.map((blockId, i) => {
@@ -265,7 +266,7 @@ export function BlocksEditor<TWord extends { word: string; category?: string }, 
         return (
           <div key={blockId} className={`p-2 ${CONSTRUCTOR_ITEM_CARD}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className={HINT_TEXT}>
+              <p className={FIELD_HELPER_CLASS}>
                 Блок {i + 1} · {wordsInBlock.length} {wordsInBlock.length === 1 ? "слово" : "слів"}
                 {block.grid ? ` · ${gridLabel(block.grid)}` : ""}
               </p>
@@ -315,7 +316,7 @@ export function BlocksEditor<TWord extends { word: string; category?: string }, 
                     </option>
                   ))}
                 </select>
-                <p className={HINT_TEXT}>{CLUE_MODE_OPTIONS.find((o) => o.value === (block.clueMode ?? ""))?.hint}</p>
+                <p className={FIELD_HELPER_CLASS}>{CLUE_MODE_OPTIONS.find((o) => o.value === (block.clueMode ?? ""))?.hint}</p>
               </div>
             </div>
 
