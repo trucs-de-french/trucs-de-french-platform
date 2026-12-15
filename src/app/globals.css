@@ -17548,6 +17548,25 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   color: var(--cabinet-muted);
 }
 
+/* Задача-фікс "serif leak on buttons/pills/chips" — КОРІНЬ: сайт-широке
+   правило `button, input, textarea, select, label, nav, aside {
+   font-family: var(--font-heading) }` (вище в цьому файлі) перелічує
+   лише ці теги — <a> (next/link — «Нове завдання», «Вправи зі
+   словника», «Відкрити» в link-картці тощо) і голі <span>/<div>
+   (пілюлі типу вправи TASK_ROW_TYPE_PILL_CLASS, чипи, теги) у цей
+   перелік НЕ потрапляють, тож успадковують serif від голого `body {
+   font-family: var(--font-body) }` (Lora) — звідси serif на кнопках-
+   посиланнях і пілюлях типу вправи. Один спадковий рядок на корені
+   .admin-course-page (а не по одному тегу/класу на кожен випадок)
+   перекриває УСПАДКОВАНЕ значення для ВСІХ нащадків одразу — жодна
+   вправо-контентна field.font-content/.font-body (textarea тексту
+   речення, опис ConstructorBlock) не постраждає: явний font-family на
+   самому елементі (клас чи тег-правило) завжди переважає успадковане,
+   незалежно від специфічності. */
+.admin-course-page {
+  font-family: var(--font-heading);
+}
+
 /* Форма редагування курсу (admin/courses/[id]/page.tsx + level-ui-lang-
    fields.tsx/film-metadata-fields.tsx — усі рендеряться ЯК НАЩАДКИ
    .admin-course-page, корінь сторінки) — "variant A" лейблів полів і

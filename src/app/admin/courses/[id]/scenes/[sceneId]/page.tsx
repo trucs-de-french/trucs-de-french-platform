@@ -53,6 +53,7 @@ import { LinkDragList } from "./link-drag-list";
 import { AddLinkForm } from "./add-link-form";
 import { GroupMemberDragList } from "../../task-groups/group-member-drag-list";
 import { ContentBlockFields } from "../../scene-content-blocks/content-block-fields";
+import { InlineSaveButton } from "../../inline-save-button";
 import { SceneVideoFields } from "./scene-video-fields";
 import { BUTTON_SECONDARY } from "@/lib/button-styles";
 import { BREADCRUMB_LINK, HINT_TEXT } from "@/lib/typography-styles";
@@ -452,8 +453,9 @@ export default async function AdminScenePage({
       editor = (
         <SaveForm
           action={updateScriptContentBlock.bind(null, productId, sceneId, block.refId)}
-          className="flex flex-col"
+          className="flex flex-col gap-4"
           saveVariant="pill"
+          hideActionBar
         >
           {/* Незалежний dialogue цього конкретного додаткового блоку — своя
               окрема ізоляція, НЕ спільна з "Вокабуляром" (той агрегує лише
@@ -461,6 +463,7 @@ export default async function AdminScenePage({
           <DialogueStateProvider initialDialogue={content.dialogue ?? []}>
             <DialogueEditor />
           </DialogueStateProvider>
+          <InlineSaveButton />
         </SaveForm>
       );
     } else if (content.content_type === "links") {
@@ -480,12 +483,12 @@ export default async function AdminScenePage({
       editor = (
         <SaveForm
           action={updateSceneContentBlock.bind(null, productId, sceneId, block.refId)}
-          className="flex flex-col"
+          className="flex flex-col gap-4"
           saveVariant="pill"
+          hideActionBar
         >
-          <div className="flex flex-col gap-4">
-            <ContentBlockFields initialBlock={content} goldLabels />
-          </div>
+          <ContentBlockFields initialBlock={content} goldLabels />
+          <InlineSaveButton />
         </SaveForm>
       );
     }
@@ -494,7 +497,7 @@ export default async function AdminScenePage({
     // блоку може мати щонайбільше один такий task_group.
     const attachedGroup = attachedGroupByContentBlockId.get(block.refId);
     const exercisesSection = attachedGroup ? (
-      <div className="flex flex-col gap-3 border-t border-gray-100 pt-3 dark:border-neutral-700">
+      <div className="flex flex-col gap-3 pt-1">
         <div className={FIELD_LABEL_CLASS}>
           Вправи блоку
           {(() => {
