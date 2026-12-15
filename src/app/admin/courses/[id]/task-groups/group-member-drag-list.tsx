@@ -16,6 +16,7 @@ import {
   TASK_ROW_CARD_CLASS,
   TASK_ROW_TYPE_TILE_CLASS,
   TASK_ROW_TYPE_PILL_CLASS,
+  TASK_ROW_TYPE_PILL_WRAP_CLASS,
   TASK_ROW_TITLE_CLASS,
   TASK_ROW_MOVE_CAPSULE_CLASS,
   TASK_ROW_MOVE_HALF_CLASS,
@@ -232,12 +233,14 @@ export function GroupMemberDragList({
                   <span className={TASK_ROW_TYPE_TILE_CLASS} style={{ background: typeMeta.tint }}>
                     {TypeIcon && <TypeIcon size={17} style={{ color: typeMeta.text }} aria-hidden="true" />}
                   </span>
-                  <span
-                    className={TASK_ROW_TYPE_PILL_CLASS}
-                    style={{ background: typeMeta.tint, color: typeMeta.text }}
-                    title={task.type}
-                  >
-                    {typeMeta.label}
+                  <span className={TASK_ROW_TYPE_PILL_WRAP_CLASS}>
+                    <span
+                      className={TASK_ROW_TYPE_PILL_CLASS}
+                      style={{ background: typeMeta.tint, color: typeMeta.text }}
+                      title={task.type}
+                    >
+                      {typeMeta.label}
+                    </span>
                   </span>
                   <Link href={taskHref(task.id)} className={`${TASK_ROW_TITLE_CLASS} hover:underline`}>
                     {task.title}

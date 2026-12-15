@@ -22,6 +22,7 @@ import {
   TASK_ROW_CARD_CLASS,
   TASK_ROW_TYPE_TILE_CLASS,
   TASK_ROW_TYPE_PILL_CLASS,
+  TASK_ROW_TYPE_PILL_WRAP_CLASS,
   TASK_ROW_TITLE_CLASS,
   TASK_ROW_MOVE_CAPSULE_CLASS,
   TASK_ROW_MOVE_HALF_CLASS,
@@ -363,12 +364,14 @@ export function TaskDragList({
                   <span className={TASK_ROW_TYPE_TILE_CLASS} style={{ background: typeMeta.tint }}>
                     {TypeIcon && <TypeIcon size={17} style={{ color: typeMeta.text }} aria-hidden="true" />}
                   </span>
-                  <span
-                    className={TASK_ROW_TYPE_PILL_CLASS}
-                    style={{ background: typeMeta.tint, color: typeMeta.text }}
-                    title={row.type}
-                  >
-                    {typeMeta.label}
+                  <span className={TASK_ROW_TYPE_PILL_WRAP_CLASS}>
+                    <span
+                      className={TASK_ROW_TYPE_PILL_CLASS}
+                      style={{ background: typeMeta.tint, color: typeMeta.text }}
+                      title={row.type}
+                    >
+                      {typeMeta.label}
+                    </span>
                   </span>
                   <Link
                     href={`/admin/courses/${productId}/tasks/${row.id}?sceneId=${sceneId}`}

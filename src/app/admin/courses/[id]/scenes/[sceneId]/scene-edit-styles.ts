@@ -367,8 +367,15 @@ export const VOCAB_CARD_INPUT_CLASS =
 export const VOCAB_CARD_CATEGORY_CLASS =
   "h-[30px] w-[124px] shrink-0 overflow-hidden text-ellipsis whitespace-nowrap rounded-full border px-2 text-center text-[12px] font-extrabold focus:outline-none";
 
-const VOCAB_CARD_TAG_BASE =
-  "inline-flex shrink-0 items-center rounded-[6px] px-[6px] py-[2px] text-[10px] font-extrabold uppercase tracking-[0.08em]";
+// Задача-фікс "align repeating pills/tags" — min-w+justify-center: без
+// них «ПРИКЛАД»/«РЕПЛІКА» (inline-flex, контент-залежна ширина) зсували
+// б старт сусіднього поля на різний x, якщо колись розійдуться довжиною
+// (зараз майже однакові — 7/7 символів — але правило спільне, не
+// залежить від збігу довжин). TAG_MIN_WIDTH_PX — та сама колонка-
+// константа, що option-row-style.ts (ІДЕНТИЧНЕ число, не дубль-магічне —
+// обидва домени використовують однаковий короткий gold-капітелі тег).
+export const TAG_MIN_WIDTH_CLASS = "min-w-[84px] justify-center";
+const VOCAB_CARD_TAG_BASE = `inline-flex shrink-0 items-center rounded-[6px] px-[6px] py-[2px] text-[10px] font-extrabold uppercase tracking-[0.08em] ${TAG_MIN_WIDTH_CLASS}`;
 // "ПРИКЛАД" — gold-капітелі tag перед полем "Форма(и) в перекладі"
 // (VOCAB_AREA.example у компактному рядку; та сама назва поля, той самий
 // value/onChange, лише завжди видиме в картці — задача, рядок 2 без
@@ -538,6 +545,17 @@ export const TASK_ROW_CARD_CLASS =
 export const TASK_ROW_TYPE_TILE_CLASS = "flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px]";
 export const TASK_ROW_TYPE_PILL_CLASS =
   "inline-flex h-[26px] shrink-0 items-center rounded-full px-[10px] text-[12px] font-bold";
+// Задача-фікс "align repeating pills/tags" — колонка-обгортка пілюлі типу:
+// без неї ширина пілюлі (контент-залежна, "Вибір відповіді" проти
+// "Порядок") зсувала старт назви на РІЗНИЙ x у кожному рядку. min-w —
+// під найдовшу українську назву типу серед TASK_TYPE_LABELS
+// (task-type-meta.ts) — "Виправлення помилок"/"Відкрита відповідь"/
+// "Вбудований контент" — коротші назви лишають порожній простір
+// праворуч від пілюлі (вона сама лишається inline-flex, не розтягується),
+// довші (яких тут немає) перевищили б цю ширину самі по собі. inline-flex
+// (не block) — пілюля лишається "left aligned" усередині цієї колонки,
+// не центрованою.
+export const TASK_ROW_TYPE_PILL_WRAP_CLASS = "inline-flex shrink-0 min-w-[168px]";
 export const TASK_ROW_TITLE_CLASS = "min-w-0 flex-1 truncate font-heading text-[15px] font-bold text-[#1C1A5E]";
 
 // Задача "unified icon-only button style" — move-капсула/icon-кнопки
