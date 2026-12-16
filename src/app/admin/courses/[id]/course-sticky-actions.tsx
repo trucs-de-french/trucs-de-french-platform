@@ -7,13 +7,13 @@ import { startStudentPreview, togglePublish, toggleArchive } from "../actions";
 import { Z_ACTION_BAR } from "@/lib/z-layers";
 import { SAVE_PILL_CLASS } from "./save-pill-style";
 
-// Той самий .task-sticky-bar/.task-sticky-outline-pill шелл, що вже
-// TestStickyActions (tests/[testNumber]/test-sticky-actions.tsx) —
-// задача прямо просить "the same one". DELF-гілка сторінки курсу
-// (admin/courses/[id]/page.tsx) монтує це замість колишнього рядка
-// пілюль угорі; film лишає той рядок без змін. Дії/підтвердження — ті
-// самі server actions, що були нагорі (startStudentPreview/togglePublish/
-// toggleArchive), лише перенесені сюди.
+// Той самий .task-sticky-bar шелл, що вже TestStickyActions, ПЛЮС DELF-
+// модифікатор (.task-sticky-bar--delf/.task-sticky-pill--delf*, globals.css)
+// — задача-фікс "bar not stuck, buttons don't fit": сцена/задача/блок
+// (базовий .task-sticky-bar/.task-sticky-outline-pill) лишаються БЕЗ ЗМІН,
+// модифікатор лише додає по 2 пілюлі в рядок на вузьких екранах замість
+// згортання в іконку-квадрат. Дії/підтвердження — ті самі server actions,
+// що були нагорі (startStudentPreview/togglePublish/toggleArchive).
 export function CourseStickyActions({
   productId,
   isPublished,
@@ -24,43 +24,43 @@ export function CourseStickyActions({
   isArchived: boolean;
 }) {
   return (
-    <div className={`task-sticky-bar ${Z_ACTION_BAR}`}>
+    <div className={`task-sticky-bar task-sticky-bar--delf ${Z_ACTION_BAR}`}>
       <Link
         href="/admin/courses"
-        className="task-sticky-outline-pill"
-        aria-label="До списку курсів"
-        title="До списку курсів"
+        className="task-sticky-pill--delf task-sticky-pill--delf-outline"
+        aria-label="До курсів"
+        title="До курсів"
       >
         <ArrowLeft size={17} strokeWidth={2.4} aria-hidden="true" />
-        <span className="task-sticky-pill-label">До списку курсів</span>
+        До курсів
       </Link>
 
-      <form action={startStudentPreview.bind(null, productId, undefined)}>
-        <SubmitButton pendingChildren="..." className={SAVE_PILL_CLASS}>
+      <form className="task-sticky-pill--delf" action={startStudentPreview.bind(null, productId, undefined)}>
+        <SubmitButton pendingChildren="..." className={`${SAVE_PILL_CLASS} w-full`}>
           <Eye size={18} strokeWidth={2.4} aria-hidden="true" />
-          Переглянути як студент
+          Як студент
         </SubmitButton>
       </form>
 
-      <form action={togglePublish.bind(null, productId, !isPublished)}>
-        <SubmitButton pendingChildren="..." className="task-sticky-outline-pill">
+      <form className="task-sticky-pill--delf" action={togglePublish.bind(null, productId, !isPublished)}>
+        <SubmitButton pendingChildren="..." className="task-sticky-pill--delf-outline w-full">
           {isPublished ? (
             <EyeOff size={17} strokeWidth={2.4} aria-hidden="true" />
           ) : (
             <CloudUpload size={17} strokeWidth={2.4} aria-hidden="true" />
           )}
-          <span className="task-sticky-pill-label">{isPublished ? "Зняти з публікації" : "Опублікувати"}</span>
+          {isPublished ? "Зняти з публікації" : "Опублікувати"}
         </SubmitButton>
       </form>
 
-      <form action={toggleArchive.bind(null, productId, !isArchived)}>
-        <SubmitButton pendingChildren="..." className="task-sticky-outline-pill">
+      <form className="task-sticky-pill--delf" action={toggleArchive.bind(null, productId, !isArchived)}>
+        <SubmitButton pendingChildren="..." className="task-sticky-pill--delf-outline w-full">
           {isArchived ? (
             <ArchiveRestore size={17} strokeWidth={2.4} aria-hidden="true" />
           ) : (
             <Archive size={17} strokeWidth={2.4} aria-hidden="true" />
           )}
-          <span className="task-sticky-pill-label">{isArchived ? "Відновити" : "Архівувати"}</span>
+          {isArchived ? "Відновити" : "Архівувати"}
         </SubmitButton>
       </form>
     </div>

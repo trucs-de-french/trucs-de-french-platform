@@ -41,6 +41,8 @@ import { INPUT_BORDER } from "@/lib/input-styles";
 import { ICON_BTN_CLASS, ICON_BTN_DANGER_CLASS } from "./icon-button-style";
 import { CourseStickyActions } from "./course-sticky-actions";
 import { MATERIAL_CATEGORY_ORDER, MATERIAL_CATEGORY_LABELS, isMaterialCategory } from "@/lib/delf/material-categories";
+import { FIELD_LABEL_CLASS } from "./gold-field-styles";
+import { INDIGO_CHIP_CLASS } from "./scenes/[sceneId]/scene-edit-styles";
 
 // Задача-редизайн "DELF course page, white cards" — та сама картка-
 // рамка для Тести/Examens blancs/Матеріали: 2px #e4cf94, radius 22px,
@@ -266,7 +268,26 @@ export default async function AdminCoursePage({
   const TypeIcon = TYPE_ICON[product.type] ?? Film;
 
   return (
-    <div className="admin-course-page mx-auto flex max-w-3xl flex-col">
+    // Задача-фікс "sticky bar not stuck, too narrow" — admin-course-page
+    // (БЕЗ max-w-3xl) тепер корінь, а max-w-3xl/mx-auto переїхав на
+    // ОКРЕМУ внутрішню обгортку нижче, що охоплює ВЕСЬ контент, КРІМ бару.
+    // Причина: (1) CourseStickyActions раніше сидів УСЕРЕДИНІ max-w-3xl-
+    // колонки — сам бар рендерився вузьким (ширина колонки, не всієї
+    // кремової панелі), звідси "Переглянути як студент" переносився в
+    // два рядки, а остання пілюля вилазила за край. (2) бар також сидів
+    // УСЕРЕДИНІ internal "flex flex-col gap-6 pb-[94px]" дива, що огортав
+    // ЛИШЕ три DELF-картки (не всю сторінку) — position:sticky може
+    // "прилипнути" лише в МЕЖАХ висоти свого БЕЗПОСЕРЕДНЬОГО батька, а не
+    // будь-якого скрол-предка далі вгору по дереву; той батько мав висоту
+    // "3 картки + бар" (коротше за viewport), тож барові нікуди було
+    // "подорожувати" — він просто лежав у звичайному потоці одразу під
+    // останньою карткою ("сидить у кінці контенту"), а не прилипав до
+    // низу кремової панелі під час скролу. Тепер бар — прямий нащадок
+    // admin-course-page (той самий рівень, що вже в tests/[testNumber]/
+    // page.tsx, де цього бага нема), чий контент-бокс охоплює всю
+    // сторінку — достатньо високий батько, щоб sticky реально спрацював.
+    <div className="admin-course-page">
+      <div className="mx-auto flex w-full max-w-3xl flex-col">
       {/* Задача-редизайн "approved design" — заголовок тепер лише назва
           курсу + золота риска (PageHeader без titleBadge/subtitle/actions:
           рівно той самий вигляд, що й будь-яка інша сторінка кабінету з
@@ -646,11 +667,11 @@ export default async function AdminCoursePage({
                 const list = (materials ?? []).filter((m) => m.category === category);
                 return (
                   <div key={category}>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-[14px] font-bold text-[#1a1640]">{MATERIAL_CATEGORY_LABELS[category]}</h3>
+                    <div className="flex items-center gap-2">
+                      <p className={`${FIELD_LABEL_CLASS} !my-0 flex-1`}>{MATERIAL_CATEGORY_LABELS[category]}</p>
                       <Link
                         href={`/admin/courses/${product.id}/materials/new?category=${category}`}
-                        className={BUTTON_SECONDARY}
+                        className={INDIGO_CHIP_CLASS}
                       >
                         + Додати
                       </Link>
@@ -704,7 +725,7 @@ export default async function AdminCoursePage({
                 if (uncategorized.length === 0) return null;
                 return (
                   <div>
-                    <h3 className="text-[14px] font-bold text-[#1a1640]">Без категорії</h3>
+                    <p className={`${FIELD_LABEL_CLASS} !my-0`}>Без категорії</p>
                     <ul className="mt-2 flex flex-col gap-2">
                       {uncategorized.map((m) => (
                         <li
@@ -745,13 +766,16 @@ export default async function AdminCoursePage({
               })()}
             </div>
           </section>
-
-          <CourseStickyActions
-            productId={product.id}
-            isPublished={product.is_published}
-            isArchived={!!product.archived_at}
-          />
         </div>
+      )}
+      </div>
+
+      {!isFilm && (
+        <CourseStickyActions
+          productId={product.id}
+          isPublished={product.is_published}
+          isArchived={!!product.archived_at}
+        />
       )}
     </div>
   );

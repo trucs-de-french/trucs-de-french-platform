@@ -27909,3 +27909,64 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-reading-card-cancel:hover {
   color: #e8e6fb;
 }
+
+/* Задача "fix the bottom bar on the DELF admin pages" — DELF-модифікатор
+   над спільним .task-sticky-bar/.task-sticky-outline-pill шеллом
+   (сцена/задача/блок лишаються БЕЗ ЗМІН — базові класи тут не чіпаються,
+   лише ДОДАНИЙ модифікатор, задача прямо каже "add a DELF modifier class
+   instead of changing it"). Відмінність на вузьких екранах: базовий
+   @container task-sticky-bar (max-width:639px) згортає
+   .task-sticky-outline-pill в 44×44 іконку-квадрат і ховає
+   .task-sticky-pill-label — для DELF-бару (4 пілюлі: До курсів/Як
+   студент/публікація/Архівувати чи До курсу/Переглянути як студент/
+   публікація/Видалити тест) замість цього по 2 пілюлі в рядок ІЗ видимим
+   підписом (задача прямо просить саме так), тому зовсім НОВІ класи
+   .task-sticky-pill--delf* (не .task-sticky-outline-pill) — щоб жодне з
+   правил, завʼязаних на той літеральний клас, не спрацювало тут випадково. */
+.admin-course-page .task-sticky-bar--delf {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 78px;
+  padding: 14px 18px;
+}
+.admin-course-page .task-sticky-pill--delf {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container task-sticky-bar (max-width: 639px) {
+  .admin-course-page .task-sticky-pill--delf {
+    flex: 1 1 calc(50% - 4px);
+  }
+}
+.admin-course-page .task-sticky-pill--delf-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid #3e3bb5;
+  background: #ffffff;
+  color: #2e2a8f;
+  font-size: 14px;
+  font-weight: 700;
+}
+.admin-course-page a.task-sticky-pill--delf-outline:hover,
+.admin-course-page button.task-sticky-pill--delf-outline:not(:disabled):hover {
+  background: #eeedfb;
+}
+.admin-course-page .task-sticky-pill--delf-outline:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.admin-course-page .task-sticky-pill--delf-outline.task-sticky-pill--delf-danger {
+  border-color: #ddb6b2;
+  color: #9b4a44;
+}
+.admin-course-page button.task-sticky-pill--delf-danger:not(:disabled):hover {
+  background: #f8ece9;
+}
