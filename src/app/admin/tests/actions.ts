@@ -17,20 +17,28 @@ import { requireTeacherOrThrow } from "@/lib/auth/require-teacher";
 // мають зникнути. Самостійні задачі тесту (delf_test_number=N напряму, без
 // task_group_id) — окремий, неперетинний набір рядків, той самий принцип
 // взаємовиключності контексту.
-export async function deleteTest(productId: string, testNumber: number) {
+// kind — задача "examens blancs, separate from the 30 tests": номери
+// перетинаються (examens blancs 1-5, ті самі значення, що вже зайняті
+// звичайними тестами), тож і видалення, і публікація мусять фільтрувати за
+// delf_kind/kind, інакше "Видалити тест 3" видалив би заразом і Examen
+// blanc №3. Дефолт "test" — старі виклики (GoToTestForm/admin course page,
+// ще не знають про examens blancs) лишаються коректними без змін.
+export async function deleteTest(productId: string, testNumber: number, kind: "test" | "examen_blanc" = "test") {
   const { supabase } = await requireTeacherOrThrow();
 
   const { error: groupsError } = await supabase
     .from("task_groups")
     .delete()
     .eq("product_id", productId)
-    .eq("delf_test_number", testNumber);
+    .eq("delf_test_number", testNumber)
+    .eq("delf_kind", kind);
 
   const { error: tasksError } = await supabase
     .from("tasks")
     .delete()
     .eq("product_id", productId)
-    .eq("delf_test_number", testNumber);
+    .eq("delf_test_number", testNumber)
+    .eq("delf_kind", kind);
 
   const error = groupsError ?? tasksError;
   if (error) {
@@ -42,17 +50,23 @@ export async function deleteTest(productId: string, testNumber: number) {
 
 // Суто візуальний статус для сітки тестів на сторінці курсу (delf_tests,
 // 0035_delf_test_published.sql) — НЕ впливає на реальний доступ студентів
-// (той і далі керується лише products.is_published). Викликається зі
+// до ЗВИЧАЙНИХ тестів (той керується RLS/is_published, 0081) — ЄДИНИЙ
+// прапорець, що реально відкриває студенту контент. Викликається зі
 // сторінки ОКРЕМОГО тесту, тож без revalidatePath курс-сторінка (де й видно
 // сітку) лишалась би зі старим кольором плитки до наступного повного заходу.
-export async function toggleTestPublish(productId: string, testNumber: number, next: boolean) {
+export async function toggleTestPublish(
+  productId: string,
+  testNumber: number,
+  next: boolean,
+  kind: "test" | "examen_blanc" = "test"
+) {
   const { supabase } = await requireTeacherOrThrow();
 
   const { error } = await supabase
     .from("delf_tests")
     .upsert(
-      { product_id: productId, test_number: testNumber, is_published: next },
-      { onConflict: "product_id,test_number" }
+      { product_id: productId, test_number: testNumber, kind, is_published: next },
+      { onConflict: "product_id,kind,test_number" }
     );
 
   if (error) {

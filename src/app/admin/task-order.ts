@@ -32,6 +32,14 @@ export type ParentScope = {
   // як null (жодного DELF-скоупу).
   delfSection?: string | null;
   delfTestNumber?: number | null;
+  // "Вид" DELF-тесту (задача "examens blancs, separate from the 30
+  // tests") — дефолт "test", коли не передано: номери 1-30 (звичайні
+  // тести) і 1-5 (examens blancs) перетинаються, тож без цього фільтра
+  // Тест №3 і Examen blanc №3 ділили б одну послідовність order_index.
+  // Жоден наявний виклик цієї функції не передає examen_blanc (лише нові
+  // admin-сторінки examens blancs), тож дефолт "test" зберігає ТОЧНО
+  // попередню поведінку для всіх решти викликів без змін.
+  delfKind?: "test" | "examen_blanc";
 };
 
 function scopedTaskQuery(supabase: Supa, scope: ParentScope) {
@@ -43,6 +51,7 @@ function scopedTaskQuery(supabase: Supa, scope: ParentScope) {
     return base
       .eq("delf_section", scope.delfSection as string)
       .eq("delf_test_number", scope.delfTestNumber)
+      .eq("delf_kind", scope.delfKind ?? "test")
       .is("scene_id", null)
       .is("material_id", null)
       .is("task_group_id", null);
@@ -65,6 +74,7 @@ function scopedGroupQuery(supabase: Supa, scope: ParentScope) {
     return base
       .eq("delf_section", scope.delfSection as string)
       .eq("delf_test_number", scope.delfTestNumber)
+      .eq("delf_kind", scope.delfKind ?? "test")
       .is("scene_id", null)
       .is("material_id", null);
   }

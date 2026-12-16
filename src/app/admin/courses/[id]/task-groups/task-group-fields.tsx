@@ -25,6 +25,7 @@ export type TaskGroupInitial = {
   flat_points?: number | null;
   delf_section?: string | null;
   delf_test_number?: number | null;
+  delf_kind?: string | null;
 };
 
 // Той самий пікер секції/тесту DELF, що вже в task-config-fields.tsx (для
@@ -52,6 +53,7 @@ export function TaskGroupFields({
   const [delfTestNumber, setDelfTestNumber] = useState(
     initialGroup?.delf_test_number ? String(initialGroup.delf_test_number) : ""
   );
+  const delfKind = initialGroup?.delf_kind === "examen_blanc" ? "examen_blanc" : "test";
 
   return (
     <div className={`content-fields-panel ${CONTENT_FIELDS_PANEL_CLASS}`}>
@@ -70,6 +72,7 @@ export function TaskGroupFields({
 
       {productType === "delf" && !materialId && (
         <div className="content-fields-grid">
+          <input type="hidden" name="delf_kind" value={delfKind} />
           <div className="flex flex-col gap-1">
             <label className={FIELD_LABEL_CLASS}>Секція іспиту</label>
             <div className="relative">
@@ -91,12 +94,14 @@ export function TaskGroupFields({
             </div>
           </div>
           <div className="flex flex-col gap-1">
-            <label className={FIELD_LABEL_CLASS}>№ тесту (1-30)</label>
+            <label className={FIELD_LABEL_CLASS}>
+              {delfKind === "examen_blanc" ? "№ examen blanc (1-5)" : "№ тесту (1-30)"}
+            </label>
             <input
               name="delf_test_number"
               type="number"
               min={1}
-              max={30}
+              max={delfKind === "examen_blanc" ? 5 : 30}
               required
               value={delfTestNumber}
               onChange={(e) => setDelfTestNumber(e.target.value)}

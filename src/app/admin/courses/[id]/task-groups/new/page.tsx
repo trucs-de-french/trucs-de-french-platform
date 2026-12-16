@@ -17,10 +17,11 @@ export default async function NewTaskGroupPage({
     materialId?: string;
     delfSection?: string;
     delfTestNumber?: string;
+    delfKind?: string;
   }>;
 }) {
   const { id: productId } = await params;
-  const { sceneId, materialId, delfSection, delfTestNumber } = await searchParams;
+  const { sceneId, materialId, delfSection, delfTestNumber, delfKind } = await searchParams;
 
   const supabase = await createClient();
   const { data: product } = await supabase
@@ -34,7 +35,7 @@ export default async function NewTaskGroupPage({
     : materialId
       ? `/admin/courses/${productId}/materials/${materialId}`
       : delfTestNumber
-        ? `/admin/courses/${productId}/tests/${delfTestNumber}`
+        ? `/admin/courses/${productId}/tests/${delfTestNumber}${delfKind === "examen_blanc" ? "?kind=examen_blanc" : ""}`
         : `/admin/courses/${productId}#tasks`;
   const backLabel = sceneId
     ? "← До сцени"
@@ -71,6 +72,7 @@ export default async function NewTaskGroupPage({
               ? {
                   delf_section: delfSection ?? null,
                   delf_test_number: delfTestNumber ? Number(delfTestNumber) : null,
+                  delf_kind: delfKind ?? null,
                 }
               : undefined
           }

@@ -19,6 +19,7 @@ type TaskDetail = {
   task_group_id: string | null;
   delf_section: string | null;
   delf_test_number: number | null;
+  delf_kind: string | null;
   points_visible: boolean;
   games: { provider: string; embed_url: string | null; game_type: string | null } | null;
 };
@@ -35,7 +36,7 @@ export default async function EditTaskPage({
     supabase
       .from("tasks")
       .select(
-        "id, type, title, config, image_url, audio_url, scene_id, material_id, task_group_id, delf_section, delf_test_number, points_visible, games(provider, embed_url, game_type)"
+        "id, type, title, config, image_url, audio_url, scene_id, material_id, task_group_id, delf_section, delf_test_number, delf_kind, points_visible, games(provider, embed_url, game_type)"
       )
       .eq("id", taskId)
       .single<TaskDetail>(),
@@ -53,12 +54,13 @@ export default async function EditTaskPage({
     scene_id: string | null;
     material_id: string | null;
     delf_test_number: number | null;
+    delf_kind: string | null;
     scene_content_block_id: string | null;
   } | null = null;
   if (task.task_group_id) {
     const { data } = await supabase
       .from("task_groups")
-      .select("scene_id, material_id, delf_test_number, scene_content_block_id")
+      .select("scene_id, material_id, delf_test_number, delf_kind, scene_content_block_id")
       .eq("id", task.task_group_id)
       .single();
     group = data ?? null;
@@ -107,7 +109,7 @@ export default async function EditTaskPage({
           : task.material_id
             ? `/admin/courses/${productId}/materials/${task.material_id}`
             : task.delf_test_number
-              ? `/admin/courses/${productId}/tests/${task.delf_test_number}`
+              ? `/admin/courses/${productId}/tests/${task.delf_test_number}${task.delf_kind === "examen_blanc" ? "?kind=examen_blanc" : ""}`
               : `/admin/courses/${productId}#tasks`;
   const backLabel = task.task_group_id
     ? "← До блоку"
@@ -128,20 +130,28 @@ export default async function EditTaskPage({
   // сам блок (#group-{id}, той самий, що вже task-groups/[groupId]/page.tsx).
   // null — коли для задачі взагалі немає валідного студентського місця
   // (задача-сирота без номера DELF-тесту).
+  // examen_blanc — студентської сторінки самого тесту ще немає (симуляція
+  // не побудована, задача "students must not be able to open an examen
+  // blanc by URL") — "Переглянути як студент" веде на заблоковану вкладку
+  // "Examens blancs" курсу, не напряму на тест.
   const studentHref = task.task_group_id
     ? effectiveSceneId
       ? `/courses/${productId}/scenes/${effectiveSceneId}#group-${task.task_group_id}`
       : group?.material_id
         ? `/courses/${productId}/materials/${group.material_id}#group-${task.task_group_id}`
         : group?.delf_test_number
-          ? `/courses/${productId}/tests/${group.delf_test_number}#group-${task.task_group_id}`
+          ? group.delf_kind === "examen_blanc"
+            ? `/courses/${productId}?tab=examens_blancs`
+            : `/courses/${productId}/tests/${group.delf_test_number}#group-${task.task_group_id}`
           : null
     : task.scene_id
       ? `/courses/${productId}/scenes/${task.scene_id}`
       : task.material_id
         ? `/courses/${productId}/materials/${task.material_id}`
         : task.delf_test_number
-          ? `/courses/${productId}/tests/${task.delf_test_number}`
+          ? task.delf_kind === "examen_blanc"
+            ? `/courses/${productId}?tab=examens_blancs`
+            : `/courses/${productId}/tests/${task.delf_test_number}`
           : null;
 
   return (
@@ -176,6 +186,7 @@ export default async function EditTaskPage({
           productType={product?.type}
           initialDelfSection={task.delf_section}
           initialDelfTestNumber={task.delf_test_number}
+          initialDelfKind={task.delf_kind}
           materialId={task.material_id}
           initialPointsVisible={task.points_visible}
         />

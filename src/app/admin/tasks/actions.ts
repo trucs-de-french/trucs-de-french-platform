@@ -110,6 +110,13 @@ function parseJsonField(value: FormDataEntryValue | null): unknown[] {
   }
 }
 
+// Суфікс ?kind=examen_blanc — та сама сторінка /tests/[n] (admin і
+// студент), параметризована видом (задача "card opens the same editor as
+// an ordinary test"), не окремий маршрут.
+function testKindQuery(delfKind?: string | null): string {
+  return delfKind === "examen_blanc" ? "?kind=examen_blanc" : "";
+}
+
 async function resolveTaskParentPath(
   supabase: Awaited<ReturnType<typeof createClient>>,
   task: {
@@ -118,6 +125,7 @@ async function resolveTaskParentPath(
     material_id: string | null;
     task_group_id: string | null;
     delf_test_number?: number | null;
+    delf_kind?: string | null;
   }
 ): Promise<{ path: string; anchor: string | null }> {
   if (task.scene_id)
@@ -127,7 +135,7 @@ async function resolveTaskParentPath(
   if (task.task_group_id) {
     const { data: group } = await supabase
       .from("task_groups")
-      .select("scene_id, material_id, delf_test_number, scene_content_block_id")
+      .select("scene_id, material_id, delf_test_number, delf_kind, scene_content_block_id")
       .eq("id", task.task_group_id)
       .single();
     // Група, прикріплена до scene_content_block (0040) — керується інлайн
@@ -153,7 +161,10 @@ async function resolveTaskParentPath(
     return { path: `/admin/courses/${task.product_id}/task-groups/${task.task_group_id}`, anchor: null };
   }
   if (task.delf_test_number)
-    return { path: `/admin/courses/${task.product_id}/tests/${task.delf_test_number}`, anchor: null };
+    return {
+      path: `/admin/courses/${task.product_id}/tests/${task.delf_test_number}${testKindQuery(task.delf_kind)}`,
+      anchor: null,
+    };
   return { path: `/admin/courses/${task.product_id}`, anchor: null };
 }
 
@@ -196,6 +207,10 @@ export async function createTask(formData: FormData) {
   const delfTestNumber = formData.get("delf_test_number")
     ? Number(formData.get("delf_test_number"))
     : null;
+  // Прихований hidden-input (task-config-fields.tsx) — "test" за
+  // замовчуванням, коли відсутній (film-задачі, старі форми до цієї
+  // задачі) — той самий дефолт, що й сама колонка tasks.delf_kind.
+  const delfKind = ((formData.get("delf_kind") as string) || "test") as "test" | "examen_blanc";
 
   const orderIndex = await nextOrderIndex(supabase, {
     productId,
@@ -204,6 +219,7 @@ export async function createTask(formData: FormData) {
     taskGroupId,
     delfSection,
     delfTestNumber,
+    delfKind,
   });
 
   const { data: task, error } = await supabase
@@ -228,6 +244,7 @@ export async function createTask(formData: FormData) {
       // просто null.
       delf_section: delfSection,
       delf_test_number: delfTestNumber,
+      delf_kind: delfKind,
     })
     .select()
     .single();
@@ -242,6 +259,7 @@ export async function createTask(formData: FormData) {
     material_id: materialId,
     task_group_id: taskGroupId,
     delf_test_number: delfTestNumber,
+    delf_kind: delfKind,
   });
   // anchor — непрозорий id блоку/секції, з якої прийшли (див. tasks/new/
   // page.tsx) — приносить redirect() назад саме туди, а не на верх
@@ -504,7 +522,7 @@ export async function deleteTask(taskId: string) {
   const { supabase } = await requireTeacherOrThrow();
   const { data: task } = await supabase
     .from("tasks")
-    .select("product_id, scene_id, material_id, task_group_id, delf_test_number")
+    .select("product_id, scene_id, material_id, task_group_id, delf_test_number, delf_kind")
     .eq("id", taskId)
     .single();
   if (!task) return;
@@ -540,6 +558,7 @@ async function resolveStudentTaskPath(
     material_id: string | null;
     task_group_id: string | null;
     delf_test_number?: number | null;
+    delf_kind?: string | null;
   }
 ): Promise<string> {
   if (task.scene_id) return `/courses/${task.product_id}/scenes/${task.scene_id}`;
@@ -547,14 +566,19 @@ async function resolveStudentTaskPath(
   if (task.task_group_id) {
     const { data: group } = await supabase
       .from("task_groups")
-      .select("scene_id, material_id, delf_test_number")
+      .select("scene_id, material_id, delf_test_number, delf_kind")
       .eq("id", task.task_group_id)
       .single();
     if (group?.scene_id) return `/courses/${task.product_id}/scenes/${group.scene_id}`;
     if (group?.material_id) return `/courses/${task.product_id}/materials/${group.material_id}`;
-    if (group?.delf_test_number) return `/courses/${task.product_id}/tests/${group.delf_test_number}`;
+    // examen_blanc — немає жодного студентського маршруту ще (симуляція не
+    // побудована, задача "students must not be able to open an examen
+    // blanc by URL") — лише сторінка курсу (безпечний no-op revalidate).
+    if (group?.delf_test_number && group.delf_kind !== "examen_blanc")
+      return `/courses/${task.product_id}/tests/${group.delf_test_number}`;
   }
-  if (task.delf_test_number) return `/courses/${task.product_id}/tests/${task.delf_test_number}`;
+  if (task.delf_test_number && task.delf_kind !== "examen_blanc")
+    return `/courses/${task.product_id}/tests/${task.delf_test_number}`;
   return `/courses/${task.product_id}`;
 }
 
@@ -581,7 +605,7 @@ export async function resetMyTaskProgress(
 
   const { data: task } = await supabase
     .from("tasks")
-    .select("product_id, scene_id, material_id, task_group_id, delf_test_number")
+    .select("product_id, scene_id, material_id, task_group_id, delf_test_number, delf_kind")
     .eq("id", taskId)
     .single();
   if (!task) return { ok: false, error: "Завдання не знайдено" };
@@ -623,7 +647,7 @@ export async function moveTask(taskId: string, direction: "up" | "down") {
   const { data: task } = await supabase
     .from("tasks")
     .select(
-      "id, product_id, scene_id, material_id, task_group_id, delf_section, delf_test_number, order_index"
+      "id, product_id, scene_id, material_id, task_group_id, delf_section, delf_test_number, delf_kind, order_index"
     )
     .eq("id", taskId)
     .single();
@@ -641,6 +665,7 @@ export async function moveTask(taskId: string, direction: "up" | "down") {
       taskGroupId: task.task_group_id,
       delfSection: task.delf_section,
       delfTestNumber: task.delf_test_number,
+      delfKind: task.delf_kind as "test" | "examen_blanc" | undefined,
     },
     task.order_index,
     direction
@@ -736,7 +761,8 @@ export async function reorderSceneRows(
 export async function reorderTestRows(
   delfSection: string,
   testNumber: number,
-  orderedRows: { id: string; kind: "task" | "task_group" }[]
+  orderedRows: { id: string; kind: "task" | "task_group" }[],
+  delfKind: "test" | "examen_blanc" = "test"
 ): Promise<{ ok: boolean; error?: string }> {
   const session = await requireTeacher();
   if (!session) return { ok: false, error: "Немає доступу" };
@@ -750,6 +776,7 @@ export async function reorderTestRows(
         .eq("id", row.id)
         .eq("delf_section", delfSection)
         .eq("delf_test_number", testNumber)
+        .eq("delf_kind", delfKind)
         .select("id");
       return { id: row.id, error, affected: data?.length ?? 0 };
     })

@@ -33,6 +33,7 @@ export async function DelfTestGrid({ productId }: { productId: string }) {
       .from("tasks")
       .select("id, delf_test_number")
       .eq("product_id", productId)
+      .eq("delf_kind", "test")
       .not("delf_test_number", "is", null)
       .is("material_id", null)
       .returns<{ id: string; delf_test_number: number }[]>(),
@@ -40,6 +41,7 @@ export async function DelfTestGrid({ productId }: { productId: string }) {
       .from("task_groups")
       .select("id, delf_test_number")
       .eq("product_id", productId)
+      .eq("delf_kind", "test")
       .not("delf_test_number", "is", null)
       .returns<{ id: string; delf_test_number: number }[]>(),
   ]);

@@ -29,12 +29,25 @@ export async function DelfRecommendations({ productId }: { productId: string }) 
 
   const { data: essayTasks } = await supabase
     .from("tasks")
-    .select("id")
+    .select("id, delf_kind, task_group_id")
     .eq("product_id", productId)
     .eq("type", "essay_check")
-    .returns<{ id: string }[]>();
+    .returns<{ id: string; delf_kind: string | null; task_group_id: string | null }[]>();
 
-  const taskIds = (essayTasks ?? []).map((t) => t.id);
+  // examens blancs — окрема, ще не побудована студентська секція (задача
+  // "isolate... recommendations"): essay_check-задача-член групи резолвить
+  // вид через свою групу (delf_kind на самій задачі-члені лишається
+  // дефолтним "test", той самий принцип, що progress-data.ts).
+  const groupIds = [...new Set((essayTasks ?? []).filter((t) => t.task_group_id).map((t) => t.task_group_id as string))];
+  const { data: groupRows } =
+    groupIds.length > 0
+      ? await supabase.from("task_groups").select("id, delf_kind").in("id", groupIds)
+      : { data: [] as { id: string; delf_kind: string | null }[] };
+  const groupKindById = new Map((groupRows ?? []).map((g) => [g.id, g.delf_kind]));
+
+  const taskIds = (essayTasks ?? [])
+    .filter((t) => (t.task_group_id ? groupKindById.get(t.task_group_id) : t.delf_kind) !== "examen_blanc")
+    .map((t) => t.id);
 
   const { data: mistakeRows } =
     taskIds.length > 0

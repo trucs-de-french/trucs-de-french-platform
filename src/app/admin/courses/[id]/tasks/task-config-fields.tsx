@@ -257,6 +257,10 @@ type Props = {
   productType?: string;
   initialDelfSection?: string | null;
   initialDelfTestNumber?: number | null;
+  /** "test" (звичайний тест) чи "examen_blanc" — задає сторінка-викликач за
+   * тим, звідки прийшли (tests/new?kind=examen_blanc тощо), не редагується
+   * тут напряму. Дефолт "test". */
+  initialDelfKind?: string | null;
   /**
    * Задача вбудована в матеріал (нова чи вже існуюча) — ховає секцію/номер
    * тесту DELF (вправа не належить конкретному CO/CE/PE/PO тесту).
@@ -284,10 +288,12 @@ export function TaskConfigFields({
   productType,
   initialDelfSection,
   initialDelfTestNumber,
+  initialDelfKind,
   materialId,
   taskGroupId,
   initialPointsVisible,
 }: Props) {
+  const delfKind = initialDelfKind === "examen_blanc" ? "examen_blanc" : "test";
   const [type, setType] = useState(initialType ?? DEFAULT_TASK_TYPE);
   // "game" прибрано з TYPE_OPTIONS (нові ігри цього типу більше не
   // створюються), але вже наявну задачу з type="game" мусимо і далі
@@ -901,6 +907,11 @@ export function TaskConfigFields({
 
       {productType === "delf" && !materialId && !taskGroupId && (
         <div className="flex gap-4">
+          {/* Вид (звичайний тест/examen blanc) — заданий сторінкою-
+              викликачем (звідки прийшли), не редагується тут: вчителька не
+              обирає його в цій формі, лише бачить наслідок (підпис/діапазон
+              поля № нижче). */}
+          <input type="hidden" name="delf_kind" value={delfKind} />
           <div className="flex flex-1 flex-col gap-1">
             <label className={FIELD_LABEL_CLASS}>Секція іспиту</label>
             <select
@@ -920,13 +931,13 @@ export function TaskConfigFields({
           </div>
           <div className="flex flex-1 flex-col gap-1">
             <label className={FIELD_LABEL_CLASS}>
-              № тесту (1-30)
+              {delfKind === "examen_blanc" ? "№ examen blanc (1-5)" : "№ тесту (1-30)"}
             </label>
             <input
               name="delf_test_number"
               type="number"
               min={1}
-              max={30}
+              max={delfKind === "examen_blanc" ? 5 : 30}
               required
               value={delfTestNumber}
               onChange={(e) => setDelfTestNumber(e.target.value)}

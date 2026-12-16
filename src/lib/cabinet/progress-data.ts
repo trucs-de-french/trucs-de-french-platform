@@ -282,13 +282,14 @@ export async function getCabinetProgressData(
           type: string;
           config: Record<string, unknown> | null;
           delf_section: string | null;
+          delf_kind: string | null;
           task_group_id: string | null;
         };
         let delfTasks: DelfTaskRow[] = [];
         try {
           const { data } = await supabase
             .from("tasks")
-            .select("id, type, config, delf_section, task_group_id")
+            .select("id, type, config, delf_section, delf_kind, task_group_id")
             .eq("product_id", chosenProduct.id)
             .in("type", GRADABLE_TASK_TYPES as unknown as string[]);
           delfTasks = (data ?? []) as DelfTaskRow[];
@@ -298,17 +299,24 @@ export async function getCabinetProgressData(
 
         const groupIds = [...new Set(delfTasks.filter((t) => !t.delf_section && t.task_group_id).map((t) => t.task_group_id as string))];
         let groupSectionById = new Map<string, string | null>();
+        // kind — задача "examens blancs, isolate from... progress card"
+        // (0082_delf_exam_blanc_kind.sql): задача-член блоку несе лише
+        // дефолтний delf_kind="test" на СОБІ (реальний вид — на батьківській
+        // групі, той самий принцип, що delf_section тут), тож резолвиться
+        // так само через groupKindById нижче.
+        let groupKindById = new Map<string, string | null>();
         if (groupIds.length > 0) {
           try {
             const { data } = await supabase
               .from("task_groups")
-              .select("id, delf_section")
+              .select("id, delf_section, delf_kind")
               .in("id", groupIds);
-            groupSectionById = new Map(
-              ((data ?? []) as { id: string; delf_section: string | null }[]).map((g) => [g.id, g.delf_section])
-            );
+            const rows = (data ?? []) as { id: string; delf_section: string | null; delf_kind: string | null }[];
+            groupSectionById = new Map(rows.map((g) => [g.id, g.delf_section]));
+            groupKindById = new Map(rows.map((g) => [g.id, g.delf_kind]));
           } catch {
             groupSectionById = new Map();
+            groupKindById = new Map();
           }
         }
 
@@ -332,6 +340,13 @@ export async function getCabinetProgressData(
         for (const task of delfTasks) {
           const section = (task.delf_section ?? (task.task_group_id ? groupSectionById.get(task.task_group_id) : null)) as ExamSection | null;
           if (!section || !(EXAM_SECTIONS as readonly string[]).includes(section)) continue;
+          // examens blancs — окрема, ще не побудована студентська секція
+          // (задача "isolate... progress card") — не повинні впливати на
+          // цю картку щонайменше доти, доки її офіційна агрегація не
+          // визначена; member-задача резолвить вид через свою групу, так
+          // само, як section вище.
+          const kind = task.task_group_id ? groupKindById.get(task.task_group_id) ?? task.delf_kind : task.delf_kind;
+          if (kind === "examen_blanc") continue;
           const progress = delfProgressByTaskId.get(task.id);
           const best = computeTaskBest(
             task.type,

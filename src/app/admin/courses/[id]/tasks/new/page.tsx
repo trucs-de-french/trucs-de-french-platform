@@ -22,12 +22,14 @@ export default async function NewTaskPage({
     taskGroupId?: string;
     delfSection?: string;
     delfTestNumber?: string;
+    delfKind?: string;
     anchor?: string;
     error?: string;
   }>;
 }) {
   const { id: productId } = await params;
-  const { sceneId, materialId, taskGroupId, delfSection, delfTestNumber, anchor, error } = await searchParams;
+  const { sceneId, materialId, taskGroupId, delfSection, delfTestNumber, delfKind, anchor, error } =
+    await searchParams;
 
   const supabase = await createClient();
 
@@ -77,6 +79,7 @@ export default async function NewTaskPage({
     if (taskGroupId) params.set("taskGroupId", taskGroupId);
     if (delfSection) params.set("delfSection", delfSection);
     if (delfTestNumber) params.set("delfTestNumber", delfTestNumber);
+    if (delfKind) params.set("delfKind", delfKind);
     if (anchor) params.set("anchor", anchor);
     redirect(`/admin/courses/${productId}/tasks/new?${params.toString()}`);
   }
@@ -108,7 +111,7 @@ export default async function NewTaskPage({
         : materialId
           ? `/admin/courses/${productId}/materials/${materialId}`
           : delfTestNumber
-            ? `/admin/courses/${productId}/tests/${delfTestNumber}`
+            ? `/admin/courses/${productId}/tests/${delfTestNumber}${delfKind === "examen_blanc" ? "?kind=examen_blanc" : ""}`
             : `/admin/courses/${productId}#tasks`;
   const backLabel = taskGroupId
     ? "← До блоку"
@@ -156,6 +159,7 @@ export default async function NewTaskPage({
           taskGroupId={taskGroupId}
           initialDelfSection={delfSection}
           initialDelfTestNumber={delfTestNumber ? Number(delfTestNumber) : undefined}
+          initialDelfKind={delfKind}
         />
 
         {/* Той самий sticky-трюк, що в SaveForm (sticky=true) — тут окремо,

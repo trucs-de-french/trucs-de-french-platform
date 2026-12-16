@@ -20,7 +20,14 @@ type GroupParent = {
   scene_id: string | null;
   material_id: string | null;
   delf_test_number?: number | null;
+  delf_kind?: string | null;
 };
+
+// Той самий суфікс, що tasks/actions.ts (resolveTaskParentPath) — та сама
+// сторінка /tests/[n], параметризована видом.
+function testKindQuery(delfKind?: string | null): string {
+  return delfKind === "examen_blanc" ? "?kind=examen_blanc" : "";
+}
 
 // Куди повертатись для блоку з даним батьківським контекстом — блок сам
 // несе scene_id/material_id (на відміну від задачі всередині нього), тож,
@@ -29,7 +36,8 @@ type GroupParent = {
 function resolveGroupParentPath(group: GroupParent): string {
   if (group.scene_id) return `/admin/courses/${group.product_id}/scenes/${group.scene_id}`;
   if (group.material_id) return `/admin/courses/${group.product_id}/materials/${group.material_id}`;
-  if (group.delf_test_number) return `/admin/courses/${group.product_id}/tests/${group.delf_test_number}`;
+  if (group.delf_test_number)
+    return `/admin/courses/${group.product_id}/tests/${group.delf_test_number}${testKindQuery(group.delf_kind)}`;
   return `/admin/courses/${group.product_id}`;
 }
 
@@ -141,6 +149,7 @@ export async function createTaskGroup(formData: FormData) {
   const delfTestNumber = formData.get("delf_test_number")
     ? Number(formData.get("delf_test_number"))
     : null;
+  const delfKind = ((formData.get("delf_kind") as string) || "test") as "test" | "examen_blanc";
   const title = (formData.get("title") as string) || null;
 
   const orderIndex = await nextOrderIndex(supabase, {
@@ -150,6 +159,7 @@ export async function createTaskGroup(formData: FormData) {
     taskGroupId: null,
     delfSection,
     delfTestNumber,
+    delfKind,
   });
 
   const { data: group, error } = await supabase
@@ -160,6 +170,7 @@ export async function createTaskGroup(formData: FormData) {
       material_id: materialId,
       delf_section: delfSection,
       delf_test_number: delfTestNumber,
+      delf_kind: delfKind,
       title,
       order_index: orderIndex,
       ...buildContentFields(formData),
@@ -257,7 +268,9 @@ async function detachTaskFromGroup(supabase: Supa, taskId: string): Promise<void
 
   const { data: group } = await supabase
     .from("task_groups")
-    .select("product_id, scene_id, material_id, delf_section, delf_test_number, scene_content_block_id")
+    .select(
+      "product_id, scene_id, material_id, delf_section, delf_test_number, delf_kind, scene_content_block_id"
+    )
     .eq("id", task.task_group_id)
     .single();
   if (!group) return;
@@ -271,6 +284,7 @@ async function detachTaskFromGroup(supabase: Supa, taskId: string): Promise<void
     taskGroupId: null,
     delfSection: group.delf_section,
     delfTestNumber: group.delf_test_number,
+    delfKind: group.delf_kind as "test" | "examen_blanc" | undefined,
   };
   const orderIndex = await nextOrderIndex(supabase, scope);
 
@@ -282,6 +296,7 @@ async function detachTaskFromGroup(supabase: Supa, taskId: string): Promise<void
       material_id: group.material_id,
       delf_section: group.delf_section,
       delf_test_number: group.delf_test_number,
+      delf_kind: group.delf_kind ?? "test",
       order_index: orderIndex,
     })
     .eq("id", taskId);
@@ -303,7 +318,7 @@ export async function detachTask(taskId: string) {
   if (task.task_group_id) {
     const { data: group } = await supabase
       .from("task_groups")
-      .select("scene_id, material_id, delf_test_number, scene_content_block_id")
+      .select("scene_id, material_id, delf_test_number, delf_kind, scene_content_block_id")
       .eq("id", task.task_group_id)
       .single();
     if (group) {
@@ -317,6 +332,7 @@ export async function detachTask(taskId: string) {
         scene_id: sceneId,
         material_id: group.material_id,
         delf_test_number: group.delf_test_number,
+        delf_kind: group.delf_kind,
       });
       // Якір на сам блок, що лишається на сторінці сцени — content-блок за
       // його id, звичайна група сцени за фіксованим id "task" (уся секція
@@ -492,7 +508,7 @@ export async function deleteTaskGroup(groupId: string) {
   const { supabase } = await requireTeacherOrThrow();
   const { data: group } = await supabase
     .from("task_groups")
-    .select("product_id, scene_id, material_id, delf_test_number, scene_content_block_id")
+    .select("product_id, scene_id, material_id, delf_test_number, delf_kind, scene_content_block_id")
     .eq("id", groupId)
     .single();
   if (!group) return;
@@ -520,7 +536,7 @@ export async function moveTaskGroup(groupId: string, direction: "up" | "down") {
 
   const { data: group } = await supabase
     .from("task_groups")
-    .select("id, product_id, scene_id, material_id, delf_section, delf_test_number, order_index")
+    .select("id, product_id, scene_id, material_id, delf_section, delf_test_number, delf_kind, order_index")
     .eq("id", groupId)
     .single();
   if (!group) return;
@@ -534,6 +550,7 @@ export async function moveTaskGroup(groupId: string, direction: "up" | "down") {
       taskGroupId: null,
       delfSection: group.delf_section,
       delfTestNumber: group.delf_test_number,
+      delfKind: group.delf_kind as "test" | "examen_blanc" | undefined,
     },
     group.order_index,
     direction

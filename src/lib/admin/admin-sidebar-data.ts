@@ -40,11 +40,15 @@ export async function getAdminSidebarCourses(supabase: SupabaseClient): Promise<
   // Та сама derivation-логіка тестів, що в admin/courses/[id]/page.tsx —
   // номер тесту існує лише як delf_test_number на самостійних задачах/
   // блоках, окремої таблиці "тестів" немає. Тут — пакетно на всі DELF-курси.
+  // .eq("delf_kind", "test") — сайдбар лишається лише для звичайних 30
+  // тестів (задача "Keep the Тести section as it is"); examens blancs
+  // (0082_delf_exam_blanc_kind.sql) тут не показуються взагалі.
   const { data: allDelfTasks } = delfIds.length
     ? await supabase
         .from("tasks")
         .select("product_id, delf_test_number")
         .in("product_id", delfIds)
+        .eq("delf_kind", "test")
         .is("scene_id", null)
         .is("material_id", null)
         .is("task_group_id", null)
@@ -56,6 +60,7 @@ export async function getAdminSidebarCourses(supabase: SupabaseClient): Promise<
         .from("task_groups")
         .select("product_id, delf_test_number")
         .in("product_id", delfIds)
+        .eq("delf_kind", "test")
         .is("scene_id", null)
         .is("material_id", null)
         .not("delf_test_number", "is", null)

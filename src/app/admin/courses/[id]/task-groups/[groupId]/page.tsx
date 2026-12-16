@@ -60,7 +60,7 @@ export default async function EditTaskGroupPage({
     supabase
       .from("task_groups")
       .select(
-        "id, product_id, scene_id, material_id, delf_section, delf_test_number, scene_content_block_id, title, content_type, content_text, media_url, media_provider, points_mode, flat_points"
+        "id, product_id, scene_id, material_id, delf_section, delf_test_number, delf_kind, scene_content_block_id, title, content_type, content_text, media_url, media_provider, points_mode, flat_points"
       )
       .eq("id", groupId)
       .single<GroupDetail>(),
@@ -98,7 +98,7 @@ export default async function EditTaskGroupPage({
     : group.material_id
       ? `/admin/courses/${productId}/materials/${group.material_id}`
       : group.delf_test_number
-        ? `/admin/courses/${productId}/tests/${group.delf_test_number}`
+        ? `/admin/courses/${productId}/tests/${group.delf_test_number}${group.delf_kind === "examen_blanc" ? "?kind=examen_blanc" : ""}`
         : `/admin/courses/${productId}#tasks`;
   const backLabel = effectiveSceneId
     ? "← До сцени"
@@ -120,7 +120,9 @@ export default async function EditTaskGroupPage({
     : group.material_id
       ? `/courses/${productId}/materials/${group.material_id}#group-${group.id}`
       : group.delf_test_number
-        ? `/courses/${productId}/tests/${group.delf_test_number}#group-${group.id}`
+        ? group.delf_kind === "examen_blanc"
+          ? `/courses/${productId}?tab=examens_blancs`
+          : `/courses/${productId}/tests/${group.delf_test_number}#group-${group.id}`
         : null;
 
   const { data: members } = await supabase
@@ -148,7 +150,8 @@ export default async function EditTaskGroupPage({
       .is("scene_id", null)
       .is("material_id", null)
       .eq("delf_section", group.delf_section ?? "")
-      .eq("delf_test_number", group.delf_test_number ?? -1);
+      .eq("delf_test_number", group.delf_test_number ?? -1)
+      .eq("delf_kind", group.delf_kind ?? "test");
   }
   const { data: candidates } = await candidateQuery.order("order_index");
 

@@ -89,11 +89,13 @@ export function TestSectionDragList({
   productId,
   delfSection,
   testNumber,
+  delfKind = "test",
   initialRows,
 }: {
   productId: string;
   delfSection: string;
   testNumber: number;
+  delfKind?: "test" | "examen_blanc";
   initialRows: Row[];
 }) {
   const [rows, setRows] = useState(initialRows);
@@ -124,7 +126,8 @@ export function TestSectionDragList({
     const result = await reorderTestRows(
       delfSection,
       testNumber,
-      next.map((r) => ({ id: r.id, kind: r.kind === "task" ? ("task" as const) : ("task_group" as const) }))
+      next.map((r) => ({ id: r.id, kind: r.kind === "task" ? ("task" as const) : ("task_group" as const) })),
+      delfKind
     );
     if (!result.ok) {
       setRows(prev);

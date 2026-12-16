@@ -130,11 +130,16 @@ export default async function AdminCoursePage({
   // .is("task_group_id", null) на tasks — самостійні задачі тесту, БЕЗ
   // членів блоків (ті мають delf_test_number=null на собі, успадковують
   // номер від групи, і тому й так не потрапили б у цей підрахунок).
+  // .eq("delf_kind", "test") — ізоляція від examens blancs (окрема сітка
+  // нижче, та сама таблиця/колонки, інший kind, 0082_delf_exam_blanc_kind.sql):
+  // без цього фільтра "Тест 3" тут показував би к-сть задач Examen blanc №3
+  // теж (номери 1-30 і 1-5 перетинаються).
   const { data: delfTasks } = !isFilm
     ? await supabase
         .from("tasks")
         .select("delf_test_number")
         .eq("product_id", id)
+        .eq("delf_kind", "test")
         .is("scene_id", null)
         .is("material_id", null)
         .is("task_group_id", null)
@@ -146,6 +151,7 @@ export default async function AdminCoursePage({
         .from("task_groups")
         .select("delf_test_number")
         .eq("product_id", id)
+        .eq("delf_kind", "test")
         .is("scene_id", null)
         .is("material_id", null)
         .not("delf_test_number", "is", null)
@@ -182,9 +188,48 @@ export default async function AdminCoursePage({
         .from("delf_tests")
         .select("test_number")
         .eq("product_id", id)
+        .eq("kind", "test")
         .eq("is_published", true)
     : { data: null };
   const publishedTestNumbers = new Set((publishedTests ?? []).map((r) => r.test_number));
+
+  // "Examens blancs" (0082_delf_exam_blanc_kind.sql) — та сама похідна
+  // логіка, що звичайні тести вище (к-сть задач/блоків + published), лише
+  // delf_kind/kind="examen_blanc" і фіксовані номери 1-5 (TOTAL_EXAMENS_
+  // BLANCS), не 1-30.
+  const TOTAL_EXAMENS_BLANCS = 5;
+  const [{ data: examenTasks }, { data: examenTaskGroups }, { data: publishedExamens }] = !isFilm
+    ? await Promise.all([
+        supabase
+          .from("tasks")
+          .select("delf_test_number")
+          .eq("product_id", id)
+          .eq("delf_kind", "examen_blanc")
+          .is("scene_id", null)
+          .is("material_id", null)
+          .is("task_group_id", null)
+          .not("delf_test_number", "is", null),
+        supabase
+          .from("task_groups")
+          .select("delf_test_number")
+          .eq("product_id", id)
+          .eq("delf_kind", "examen_blanc")
+          .is("scene_id", null)
+          .is("material_id", null)
+          .not("delf_test_number", "is", null),
+        supabase
+          .from("delf_tests")
+          .select("test_number")
+          .eq("product_id", id)
+          .eq("kind", "examen_blanc")
+          .eq("is_published", true),
+      ])
+    : [{ data: null }, { data: null }, { data: null }];
+  const examenTestNumbers = new Set([
+    ...(examenTasks ?? []).map((r) => r.delf_test_number as number),
+    ...(examenTaskGroups ?? []).map((r) => r.delf_test_number as number),
+  ]);
+  const publishedExamenNumbers = new Set((publishedExamens ?? []).map((r) => r.test_number));
 
   const { data: materials } = !isFilm
     ? await supabase
@@ -515,6 +560,45 @@ export default async function AdminCoursePage({
                 <span className="h-3 w-3 rounded-sm bg-neutral-100 dark:bg-neutral-900" /> Заблоковано
                 (ще не відкрито)
               </span>
+            </div>
+          </section>
+
+          {/* Examens blancs (0082_delf_exam_blanc_kind.sql) — 5 окремих
+              повних симуляцій іспиту, НЕ частина сітки з 30 тестів вище
+              (задача "separate from the 30 tests"): власна фіксована сітка
+              з 5 карток, той самий редактор (tests/[testNumber]/page.tsx,
+              ?kind=examen_blanc), статус "порожній/чернетка/опубліковано"
+              замість "заблоковано" звичайних тестів — тут завжди можна
+              відкрити картку й почати наповнювати, немає концепції
+              "заблоковано" для вчительки. */}
+          <section id="examens-blancs" className="mt-6">
+            <div className="flex items-center justify-between">
+              <h2 className={H2_TEXT}>Examens blancs</h2>
+            </div>
+
+            <div className="mt-3 grid grid-cols-5 gap-2">
+              {Array.from({ length: TOTAL_EXAMENS_BLANCS }, (_, i) => i + 1).map((n) => {
+                const exists = examenTestNumbers.has(n);
+                const published = publishedExamenNumbers.has(n);
+                const statusLabel = !exists ? "порожній" : published ? "опубліковано" : "чернетка";
+                return (
+                  <Link
+                    key={n}
+                    href={`/admin/courses/${product.id}/tests/${n}?kind=examen_blanc`}
+                    title={`Examen blanc № ${n} — ${statusLabel}`}
+                    className={`flex aspect-square flex-col items-center justify-center gap-0.5 rounded-md text-sm font-medium ${
+                      !exists
+                        ? "bg-neutral-100 text-neutral-500 hover:bg-neutral-200 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800"
+                        : published
+                          ? "bg-accent text-white hover:opacity-90"
+                          : "bg-brand text-white hover:opacity-90"
+                    }`}
+                  >
+                    <span>№ {n}</span>
+                    <span className="text-[11px] font-normal opacity-90">{statusLabel}</span>
+                  </Link>
+                );
+              })}
             </div>
           </section>
 
