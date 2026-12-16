@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
 // Фіксований розмір сітки курсу — узгоджено з користувачем ("набір з 30
 // повних тестів"). Картки показуються всі 30 одразу, навіть якщо контент
-// для якогось номера ще не авторений (клік просто покаже "ще немає задач").
+// для якогось номера ще не авторений (такий номер просто лишається
+// заблокованим, див. unlockedTestNumbers нижче).
 const TOTAL_TESTS = 30;
 
-type CardStatus = "not_started" | "passed" | "failed";
+type CardStatus = "locked" | "not_started" | "passed" | "failed";
 
 // ТИМЧАСОВА евристика: середній score (0-100) усіх спроб студента в межах
 // тесту, поріг 50%. Це НЕ офіційна DELF-агрегація CO/CE/PE/PO у /25 на
@@ -20,13 +22,33 @@ export async function DelfTestGrid({ productId }: { productId: string }) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: tasks } = await supabase
-    .from("tasks")
-    .select("id, delf_test_number")
-    .eq("product_id", productId)
-    .not("delf_test_number", "is", null)
-    .is("material_id", null)
-    .returns<{ id: string; delf_test_number: number }[]>();
+  // "Доступний" (не заблокований) тест = у нього є реально авторений
+  // контент — задачі напряму АБО через task_groups (та сама умова, що
+  // seed-запит 0035_delf_test_published.sql використав для бекфілу
+  // delf_tests). delf_tests.is_published саме по собі тут НЕ читається:
+  // та таблиця має лише teacher-select-політику (0035, навмисно — "немає
+  // select-політики для студентів"), студентський запит під RLS повернув
+  // би 0 рядків для БУДЬ-ЯКОГО тесту, що зробило б усю сітку заблокованою.
+  const [{ data: tasks }, { data: taskGroups }] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("id, delf_test_number")
+      .eq("product_id", productId)
+      .not("delf_test_number", "is", null)
+      .is("material_id", null)
+      .returns<{ id: string; delf_test_number: number }[]>(),
+    supabase
+      .from("task_groups")
+      .select("id, delf_test_number")
+      .eq("product_id", productId)
+      .not("delf_test_number", "is", null)
+      .returns<{ id: string; delf_test_number: number }[]>(),
+  ]);
+
+  const unlockedTestNumbers = new Set<number>([
+    ...(tasks ?? []).map((t) => t.delf_test_number),
+    ...(taskGroups ?? []).map((g) => g.delf_test_number),
+  ]);
 
   const taskIds = (tasks ?? []).map((t) => t.id);
 
@@ -51,33 +73,44 @@ export async function DelfTestGrid({ productId }: { productId: string }) {
   }
 
   function statusFor(testNumber: number): { status: CardStatus; avg?: number } {
+    if (!unlockedTestNumbers.has(testNumber)) return { status: "locked" };
     const scores = scoresByTest.get(testNumber);
     if (!scores || scores.length === 0) return { status: "not_started" };
     const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
     return { status: avg >= PASS_THRESHOLD ? "passed" : "failed", avg };
   }
 
+  const STATUS_CLASS: Record<CardStatus, string> = {
+    locked: "delf-course-test-card--locked",
+    not_started: "delf-course-test-card--notstarted",
+    passed: "delf-course-test-card--passed",
+    failed: "delf-course-test-card--failed",
+  };
+
   return (
-    <div className="mt-4 grid grid-cols-5 gap-3 sm:grid-cols-6">
-      {Array.from({ length: TOTAL_TESTS }, (_, i) => i + 1).map((n) => {
-        const { status, avg } = statusFor(n);
-        return (
-          <Link
-            key={n}
-            href={`/courses/${productId}/tests/${n}`}
-            className={`flex aspect-square flex-col items-center justify-center gap-0.5 rounded-md border text-sm font-medium ${
-              status === "passed"
-                ? "border-green-500 bg-green-50 text-green-700 dark:bg-green-950/30 dark:text-green-400"
-                : status === "failed"
-                  ? "border-red-500 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400"
-                  : "border-neutral-300 text-neutral-500 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800"
-            }`}
-          >
-            <span>{n}</span>
-            {avg !== undefined && <span className="text-xs font-normal">{Math.round(avg)}%</span>}
-          </Link>
-        );
-      })}
+    <div className="delf-course-panel">
+      <div className="delf-course-test-grid">
+        {Array.from({ length: TOTAL_TESTS }, (_, i) => i + 1).map((n) => {
+          const { status, avg } = statusFor(n);
+          const cardClassName = `delf-course-card delf-course-test-card ${STATUS_CLASS[status]}`;
+
+          if (status === "locked") {
+            return (
+              <div key={n} className={cardClassName} aria-label={`Тест ${n}, недоступний`}>
+                <Lock size={14} aria-hidden="true" />
+                <span>{n}</span>
+              </div>
+            );
+          }
+
+          return (
+            <Link key={n} href={`/courses/${productId}/tests/${n}`} className={cardClassName}>
+              <span>{n}</span>
+              {avg !== undefined && <span className="delf-course-test-score">{Math.round(avg)}%</span>}
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }

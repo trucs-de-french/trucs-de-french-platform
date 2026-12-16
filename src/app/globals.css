@@ -27447,3 +27447,246 @@ button.train5-add-word-done:active:not(:disabled) {
     background: rgba(217, 183, 101, 0.14);
   }
 }
+
+/* Студентська сторінка курсу DELF (/courses/[productId], type="delf") —
+   задача "redesign the student DELF course page": п'ять pill-табів
+   (Огляд іспиту/Матеріали/Тести/Examens blancs/Результати) + спільна
+   панель/картка під ними. Поза .cabinet-скоупом (ця сторінка — простий
+   <main>, не /cabinet), тож --cabinet-* тут не визначені — буквальний hex,
+   той самий принцип, що вже .admin-course-page. .dark-перевизначення нижче
+   (не @media) — той самий клас-перемикач на <html>, що й усюди на сайті
+   (theme-script.tsx, @custom-variant dark вище у цьому файлі). */
+.delf-course-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.delf-course-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  color: #1a1640;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.delf-course-tab:hover {
+  background: #f8f3e4;
+}
+.delf-course-tab--active,
+.delf-course-tab--active:hover {
+  border-color: transparent;
+  background-origin: border-box;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+}
+.dark .delf-course-tab {
+  border-color: #2e3680;
+  background: #141a52;
+  color: #e8e6fb;
+}
+.dark .delf-course-tab:hover {
+  background: #1a2160;
+}
+.dark .delf-course-tab--active,
+.dark .delf-course-tab--active:hover {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+
+.delf-course-panel-wrap {
+  margin-top: 16px;
+}
+.delf-course-panel {
+  border-radius: 16px;
+  border: 1.5px solid #e4cf94;
+  background: #f8f3e4;
+  padding: 18px;
+  color: #1a1640;
+}
+.dark .delf-course-panel {
+  border-color: #2e3680;
+  background: #0a0e38;
+  color: #e8e6fb;
+}
+
+.delf-course-card {
+  border-radius: 14px;
+  border: 1px solid #e4cf94;
+  background: #fffdf7;
+  color: #1a1640;
+}
+.dark .delf-course-card {
+  border-color: #2e3680;
+  background: #141a52;
+  color: #e8e6fb;
+}
+
+/* Чотири навички (Огляд іспиту) — container query на самій сітці, не на
+   сторінці: та сама ширина-контейнера логіка, що .admin-course-page
+   .vocab-card/.task-row (globals.css, адмінський скоуп) — тут лише
+   студентський скоуп, інший префікс класів. */
+.delf-course-skills-grid {
+  container-type: inline-size;
+  container-name: delf-course-skills;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@container delf-course-skills (min-width: 560px) {
+  .delf-course-skills-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.delf-course-skill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+}
+.delf-course-skill-name {
+  font-size: 15px;
+  font-weight: 800;
+}
+.delf-course-skill-fr {
+  font-size: 12px;
+  font-style: italic;
+  color: #7a789a;
+}
+.dark .delf-course-skill-fr {
+  color: #a9a6d6;
+}
+.delf-course-skill-points {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #8a6a1c;
+}
+.dark .delf-course-skill-points {
+  color: #e2c45e;
+}
+.delf-course-skill-duration {
+  font-size: 13px;
+  color: #55546b;
+}
+.dark .delf-course-skill-duration {
+  color: #b8b6e0;
+}
+
+.delf-course-pass-rule {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.delf-course-note {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #7a789a;
+}
+.dark .delf-course-note {
+  color: #a9a6d6;
+}
+
+/* Тести (30 карток) — container query на самій сітці, менше колонок у
+   вузькому контейнері (мобільний drawer кабінету/вузький viewport), без
+   горизонтального скролу (grid завжди 100% ширини контейнера). */
+.delf-course-test-grid {
+  container-type: inline-size;
+  container-name: delf-course-test-grid;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+@container delf-course-test-grid (max-width: 480px) {
+  .delf-course-test-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@container delf-course-test-grid (max-width: 360px) {
+  .delf-course-test-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.delf-course-test-card {
+  display: flex;
+  aspect-ratio: 1 / 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.delf-course-test-card--locked {
+  border-style: dashed;
+  color: #a39f82;
+  background: #fffdf7;
+  cursor: default;
+}
+.dark .delf-course-test-card--locked {
+  color: #6b6f9e;
+  background: #141a52;
+}
+.delf-course-test-card--passed {
+  border-color: #3f8f5f;
+  color: #2f6b3f;
+  background: #eaf5ee;
+}
+.dark .delf-course-test-card--passed {
+  border-color: #3f8f5f;
+  color: #8fd6a7;
+  background: #122a1d;
+}
+.delf-course-test-card--failed {
+  border-color: #c96a5a;
+  color: #9a3a25;
+  background: #fbeae6;
+}
+.dark .delf-course-test-card--failed {
+  border-color: #c96a5a;
+  color: #e2a49c;
+  background: #2a1512;
+}
+.delf-course-test-card--notstarted:hover {
+  background: #f8f3e4;
+}
+.dark .delf-course-test-card--notstarted:hover {
+  background: #1a2160;
+}
+.delf-course-test-score {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* Examens blancs — 5 заблоковані картки, статична секція (ще не
+   реалізована функціональність, задача прямо каже "no migrations"). */
+.delf-course-exam-grid {
+  container-type: inline-size;
+  container-name: delf-course-exam-grid;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+@container delf-course-exam-grid (max-width: 420px) {
+  .delf-course-exam-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.delf-course-exam-card {
+  display: flex;
+  aspect-ratio: 1 / 1;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  border-style: dashed;
+  color: #a39f82;
+}
+.dark .delf-course-exam-card {
+  color: #6b6f9e;
+}

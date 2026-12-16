@@ -4,8 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getPreviewCourseId, isVisibleToEnrolledStudent } from "@/lib/course-preview";
 import { PreviewBanner, PreviewBlocked } from "@/components/preview-banner";
 import { DelfCourseTabs } from "./delf-course-tabs";
+import { DelfExamOverview } from "./delf-exam-overview";
 import { DelfTestGrid } from "./delf-test-grid";
 import { DelfMaterials } from "./delf-materials";
+import { DelfExamensBlancs } from "./delf-examens-blancs";
 import { DelfRecommendations } from "./delf-recommendations";
 import { SCENE_CARD_CLASS } from "@/components/task-card-style";
 import { STUDENT_PAGE_TITLE } from "@/lib/typography-styles";
@@ -86,15 +88,30 @@ export default async function CoursePage({
           ← До кабінету
         </Link>
         {isPreviewing && <PreviewBanner productId={productId} />}
-        <h1 className={`mt-2 ${STUDENT_PAGE_TITLE}`}>{product.title}</h1>
-        {product.description && (
-          <p className="mt-2 text-neutral-600 dark:text-neutral-400">{product.description}</p>
-        )}
-        <DelfCourseTabs
-          testsContent={<DelfTestGrid productId={productId} />}
-          materialsContent={<DelfMaterials productId={productId} />}
-          recommendationsContent={<DelfRecommendations productId={productId} />}
-        />
+        {/* delf-course-page — скоуп нових delf-course-* класів (globals.css,
+            задача "redesign the student DELF course page"); поза
+            .cabinet-скоупом, тому буквальний hex там, не --cabinet-*. */}
+        <div className="delf-course-page">
+          <h1 className={`mt-2 ${STUDENT_PAGE_TITLE}`}>{product.title}</h1>
+          {product.description && (
+            <p className="mt-2 text-neutral-600 dark:text-neutral-400">{product.description}</p>
+          )}
+          <DelfCourseTabs
+            overviewContent={<DelfExamOverview level={product.level} />}
+            materialsContent={
+              <div className="delf-course-panel">
+                <DelfMaterials productId={productId} />
+              </div>
+            }
+            testsContent={<DelfTestGrid productId={productId} />}
+            examensBlancsContent={<DelfExamensBlancs />}
+            resultsContent={
+              <div className="delf-course-panel">
+                <DelfRecommendations productId={productId} />
+              </div>
+            }
+          />
+        </div>
       </main>
     );
   }
