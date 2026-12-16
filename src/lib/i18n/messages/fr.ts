@@ -339,6 +339,10 @@ export const fr: Record<MessageKey, string> = {
   "dictionary.phraseNeighborsAria": "Ajouter le mot voisin à l'expression",
   "dictionary.phraseTooManyWords": "L'expression est trop longue — 6 mots maximum.",
   "dictionary.phraseTooLong": "L'expression est trop longue — 80 caractères maximum.",
+  "dictionary.readingCardTitle": "Ajouter au dictionnaire",
+  "dictionary.readingWordLabel": "Mot ou expression",
+  "dictionary.readingReversoLink": "Chercher dans Reverso",
+  "dictionary.readingGoogleTranslateLink": "Google Traduction",
 
   "auth.shell.tagline": "Tout devient possible avec le français",
   "auth.shell.tabLogin": "Connexion",

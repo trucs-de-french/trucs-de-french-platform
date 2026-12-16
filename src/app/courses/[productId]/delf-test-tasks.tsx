@@ -132,7 +132,7 @@ export async function DelfTestTasks({
     if (row.kind === "group") {
       return (
         <li key={`group-${row.group.id}`} id={`group-${row.group.id}`} className="scroll-mt-4">
-          <TaskGroupBlock group={row.group} tasks={row.members} isDelf />
+          <TaskGroupBlock group={row.group} tasks={row.members} isDelf productId={productId} allowAddWord />
         </li>
       );
     }

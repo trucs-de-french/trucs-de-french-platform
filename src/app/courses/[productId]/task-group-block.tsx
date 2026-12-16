@@ -18,6 +18,7 @@ import { frenchNbspHtml } from "@/lib/text/french-typography";
 import { isBlankHtml } from "@/lib/html-text";
 import { contentBlockHasRenderableContent, taskHasRenderableContent } from "@/lib/exercises/task-visibility";
 import { collectVideoVocab, type VocabItem } from "@/lib/vocab";
+import { DelfReadingText } from "./delf-reading-text";
 
 export type TaskGroupData = {
   id: string;
@@ -33,6 +34,11 @@ export type TaskGroupData = {
   // пропорційно середньому score% усіх задач блоку (узгоджене з учителем
   // рішення, Крок 5). Може бути null для блоків у режимі "сума".
   flat_points: number | null;
+  // DELF CE (задача "reading text as its own field") — content_type="text"
+  // групи з цією секцією рендерять DelfReadingText (тап-на-слово/виділення
+  // -> "Додати в словник") замість звичайного rich-text блоку нижче. null/
+  // інші секції — без змін, той самий dangerouslySetInnerHTML, що й завжди.
+  delf_section?: string | null;
 };
 
 // "use client" — потрібен для useT() (контекст) і інтерактивних
@@ -65,6 +71,8 @@ export function TaskGroupBlock({
   extraSharedContent = null,
   isDelf = false,
   sceneDialogue,
+  productId,
+  allowAddWord = false,
 }: {
   group: TaskGroupData;
   tasks: ExerciseTask[];
@@ -80,6 +88,16 @@ export function TaskGroupBlock({
   // окрему зовнішню рамку — інакше картка розпадалась би на дві, саме
   // той баг, що виправляє ця задача).
   extraSharedContent?: ReactNode;
+  // Потрібен лише для DELF CE (DelfReadingText -> SavedWordsProvider,
+  // sourceId=group.id) — film-сцени/матеріали цей пропс просто не
+  // передають, group.delf_section там завжди null, гілка нижче не
+  // спрацьовує.
+  productId?: string;
+  // Задача B.3 — "the reading component takes a prop that switches adding
+  // on or off": delf-test-tasks.tsx передає true лише в нетаймованому
+  // режимі проходження; за замовчуванням false (нічого не вмикає самовільно
+  // для викликачів, що про цю задачу не знають).
+  allowAddWord?: boolean;
 }) {
   const { lang, t } = useT();
 
@@ -105,14 +123,25 @@ export function TaskGroupBlock({
   // не одна об'єднана, якщо в обох текст.
   const ownSharedContent = (
     <>
-      {group.content_type === "text" && !isBlankHtml(group.content_text) && (
-        <div className={SHARED_CONTENT_PANEL}>
-          <div
-            className={`rich-text ${EXERCISE_BODY}`}
-            dangerouslySetInnerHTML={{ __html: frenchNbspHtml(sanitizeInstructionsHtml(group.content_text ?? "")) }}
+      {group.content_type === "text" &&
+        group.content_text?.trim() &&
+        (group.delf_section === "CE" && productId ? (
+          <DelfReadingText
+            text={group.content_text}
+            productId={productId}
+            sourceId={group.id}
+            allowAddWord={allowAddWord}
           />
-        </div>
-      )}
+        ) : (
+          !isBlankHtml(group.content_text) && (
+            <div className={SHARED_CONTENT_PANEL}>
+              <div
+                className={`rich-text ${EXERCISE_BODY}`}
+                dangerouslySetInnerHTML={{ __html: frenchNbspHtml(sanitizeInstructionsHtml(group.content_text ?? "")) }}
+              />
+            </div>
+          )
+        ))}
 
       {group.content_type === "audio" &&
         group.media_url &&

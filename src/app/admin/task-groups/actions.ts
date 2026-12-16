@@ -369,7 +369,7 @@ async function attachTaskCore(
 
   const { data: group } = await supabase
     .from("task_groups")
-    .select("product_id, scene_id, material_id, scene_content_block_id")
+    .select("product_id, scene_id, material_id, delf_kind, scene_content_block_id")
     .eq("id", taskGroupId)
     .single();
   if (!group) return { ok: false, error: "Блок не знайдено" };
@@ -389,6 +389,13 @@ async function attachTaskCore(
       material_id: null,
       delf_section: null,
       delf_test_number: null,
+      // Задача-фікс "attachTaskCore must set delf_kind to the target
+      // block's delf_kind" — та сама причина, що copy_task (0082, фікс
+      // "kind must follow destination, not source"): задача-член блоку
+      // сама по собі delf_kind не читає (резолвиться через батьківську
+      // групу скрізь, де це важливо), але лишати стале значення джерела
+      // на самому рядку — та сама категорія неузгодженості даних.
+      delf_kind: group.delf_kind ?? "test",
       order_index: orderIndex,
     })
     .eq("id", taskId)

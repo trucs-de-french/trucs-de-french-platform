@@ -27702,3 +27702,210 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-course-exam-card {
   color: #6b6f9e;
 }
+
+/* Текст для читання DELF CE + картка "Додати в словник" (задача A+B) —
+   студентська сторінка курсу/тесту (/courses/[productId]/**), поза
+   .cabinet-скоупом (--cabinet-* тут не визначені) — буквальний hex, Tailwind
+   dark:-клас-перемикач (.dark ...), той самий принцип, що вже .delf-course-*
+   вище. Префікс delf-reading- — задача прямо просить саме його. */
+.delf-reading-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.delf-reading-text {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  font-size: 15px;
+  color: #1a1640;
+  background: #fffdf7;
+  border: 1px solid #e8d9a6;
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.dark .delf-reading-text {
+  color: #e8e6fb;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: #2e3680;
+}
+.delf-reading-word {
+  cursor: pointer;
+  border-radius: 3px;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: rgba(59, 54, 196, 0.45);
+  text-underline-offset: 2px;
+}
+.delf-reading-word:hover,
+.delf-reading-word:focus-visible {
+  background: rgba(59, 54, 196, 0.12);
+  outline: none;
+}
+.dark .delf-reading-word {
+  text-decoration-color: rgba(243, 217, 139, 0.5);
+}
+.dark .delf-reading-word:hover,
+.dark .delf-reading-word:focus-visible {
+  background: rgba(243, 217, 139, 0.18);
+}
+
+.delf-reading-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(20, 20, 40, 0.5);
+}
+.delf-reading-card {
+  width: 100%;
+  max-width: 360px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fffdf7;
+  border: 1px solid #e8d9a6;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 20px 40px rgba(26, 22, 64, 0.25);
+}
+.dark .delf-reading-card {
+  background: #141a52;
+  border-color: #2e3680;
+}
+.delf-reading-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.delf-reading-card-title {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 15px;
+  color: #1a1640;
+}
+.dark .delf-reading-card-title {
+  color: #e8e6fb;
+}
+.delf-reading-card-close {
+  color: #7a789a;
+}
+.delf-reading-card-close:hover {
+  color: #1a1640;
+}
+.dark .delf-reading-card-close {
+  color: #a9a6d6;
+}
+.dark .delf-reading-card-close:hover {
+  color: #e8e6fb;
+}
+.delf-reading-card-label {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #7a789a;
+}
+.dark .delf-reading-card-label {
+  color: #a9a6d6;
+}
+.delf-reading-card-input {
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #e5e2ee;
+  background: #ffffff;
+  padding: 0 12px;
+  font-size: 14px;
+  color: #1a1640;
+}
+.delf-reading-card-input:focus {
+  outline: none;
+  border-color: #3b36c4;
+}
+.dark .delf-reading-card-input {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: #2e3680;
+  color: #e8e6fb;
+}
+.dark .delf-reading-card-input:focus {
+  border-color: #f3d98b;
+}
+.delf-reading-card-context {
+  font-size: 13px;
+  font-style: italic;
+  color: #55546b;
+}
+.dark .delf-reading-card-context {
+  color: #b8b6e0;
+}
+.delf-reading-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.delf-reading-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3b36c4;
+  text-decoration: none;
+}
+.delf-reading-card-link:hover {
+  text-decoration: underline;
+}
+.dark .delf-reading-card-link {
+  color: #f3d98b;
+}
+.delf-reading-card-error {
+  font-size: 13px;
+  color: #9b4a44;
+}
+.dark .delf-reading-card-error {
+  color: #e2a49c;
+}
+.delf-reading-card-saved {
+  font-size: 14px;
+  font-weight: 700;
+  color: #2f6b3f;
+}
+.dark .delf-reading-card-saved {
+  color: #8fd6a7;
+}
+.delf-reading-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.delf-reading-card-save {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5a55e0, #4540c8);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+}
+.delf-reading-card-save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.delf-reading-card-cancel {
+  font-size: 14px;
+  color: #7a789a;
+}
+.delf-reading-card-cancel:hover {
+  color: #1a1640;
+}
+.dark .delf-reading-card-cancel {
+  color: #a9a6d6;
+}
+.dark .delf-reading-card-cancel:hover {
+  color: #e8e6fb;
+}

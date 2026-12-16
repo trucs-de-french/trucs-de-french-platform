@@ -340,6 +340,10 @@ export const uk = {
   "dictionary.phraseNeighborsAria": "Додати сусіднє слово до фрази",
   "dictionary.phraseTooManyWords": "Фраза занадто довга — максимум 6 слів.",
   "dictionary.phraseTooLong": "Фраза занадто довга — максимум 80 символів.",
+  "dictionary.readingCardTitle": "Додати в словник",
+  "dictionary.readingWordLabel": "Слово чи фраза",
+  "dictionary.readingReversoLink": "Знайти в Reverso",
+  "dictionary.readingGoogleTranslateLink": "Google Перекладач",
 
   // Задача "use French brand tagline on auth pages": бренд-гасло ЗАВЖДИ
   // французькою в усіх локалях (не перекладається, на відміну від решти
