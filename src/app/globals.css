@@ -17992,6 +17992,18 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
 .admin-course-page button.task-sticky-outline-pill--danger:not(:disabled):hover {
   background: #fbeae6;
 }
+/* Задача "DELF test editor sticky bar" — той самий контур-пілюля шаблон,
+   лише приглушена рожево-бордова (#9b4a44, задача прямо дає цей hex) —
+   окремий відтінок від --danger вище (той лишається для своїх майбутніх
+   викликачів, тут навмисно НЕ перевикористаний, бо задача явно назвала
+   інший колір). */
+.admin-course-page .task-sticky-outline-pill--muted-rose {
+  border-color: #ddb6b2;
+  color: #9b4a44;
+}
+.admin-course-page button.task-sticky-outline-pill--muted-rose:not(:disabled):hover {
+  background: #f8ece9;
+}
 @container task-sticky-bar (max-width: 639px) {
   .admin-course-page .task-sticky-bar {
     height: 70px;

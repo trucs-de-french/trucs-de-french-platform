@@ -1,19 +1,34 @@
-import Link from "next/link";
-import { Trash2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchGroupMemberTasks, resolveGroupMaxPoints, resolveMaxPoints } from "@/app/admin/block-points";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, EXAM_STRUCTURE, type ExamSection } from "@/lib/delf/exam-structure";
 import type { DelfLevel } from "@/lib/delf/evaluation-grids";
-import { deleteTest, toggleTestPublish } from "@/app/admin/tests/actions";
-import { SubmitButton } from "@/components/submit-button";
-import { ConfirmForm } from "@/components/confirm-form";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, BUTTON_WARNING, BUTTON_DANGER } from "@/lib/button-styles";
-import { ADMIN_PAGE_TITLE, H2_TEXT, BREADCRUMB_LINK, HINT_TEXT } from "@/lib/typography-styles";
+import { PageHeader } from "@/components/cabinet/page-header";
+import { BUTTON_SECONDARY } from "@/lib/button-styles";
+import { H2_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import Link from "next/link";
 import { TestSectionDragList } from "./test-section-drag-list";
+import { TestStickyActions } from "./test-sticky-actions";
 
 type DelfKind = "test" | "examen_blanc";
 const VALID_LEVELS: readonly string[] = ["A1", "A2", "B1", "B2"];
+
+// Пілюлі під заголовком (рівень курсу + статус публікації ЦЬОГО тесту) —
+// задача "Header: ... level chip, publish status chip, ... like the course
+// page": той самий вигляд, що TYPE_PILL/STATUS_PILL/STATUS_DOT_CLASS на
+// admin/courses/[id]/page.tsx (не експортовані звідти — локальні
+// константи тут, той самий принцип дублювання невеликих рядків стилю, що
+// вже скрізь у /admin/courses/[id]/**, не спільний імпорт заради кількох
+// рядків).
+const LEVEL_CHIP_CLASS =
+  "inline-flex h-8 items-center gap-[7px] rounded-full bg-[linear-gradient(90deg,#E8CC7A,#D9B95E)] py-1.5 pl-[11px] pr-3.5 text-[13px] font-extrabold uppercase tracking-[0.1em] text-[#2A2160]";
+const STATUS_CHIP_CLASS =
+  "inline-flex h-8 items-center gap-2 rounded-full bg-[#EEEDFB] px-3.5 py-1.5 text-[13.5px] font-extrabold text-[#2E2A9A]";
+const STATUS_DOT_PUBLISHED_CLASS = "bg-[#3DD68C] shadow-[0_0_0_3px_rgba(61,214,140,0.25)]";
+const STATUS_DOT_DRAFT_CLASS = "bg-[#9A98B5] shadow-[0_0_0_3px_rgba(154,152,181,0.25)]";
+
+// Картка секції — задача "white card with gold border and radius 22px".
+const SECTION_CARD_CLASS = "rounded-[22px] border-[1.5px] border-[#D9B95E] bg-white p-5";
 
 // Сторінка ОДНОГО DELF-тесту (номер 1-30) чи ОДНОГО examen blanc (номер
 // 1-5, задача "add 5 examens blancs, separate from the 30 tests") — та сама
@@ -25,6 +40,13 @@ const VALID_LEVELS: readonly string[] = ["A1", "A2", "B1", "B2"];
 // і за kind — номери 1-30 (звичайні тести) і 1-5 (examens blancs)
 // перетинаються, delf_kind на tasks/task_groups і kind на delf_tests
 // (0082_delf_exam_blanc_kind.sql) розрізняють їх.
+//
+// Задача-редизайн "fixed bottom pill bar" — усі дії заголовка (До курсу/
+// Переглянути як студент/публікація/видалення) переїхали в TestStickyActions
+// (той самий .task-sticky-bar шелл, що SceneStickyActions/
+// TaskGroupStickyActions), звідси й немає жодної форми/кнопки вгорі.
+// pb-[94px] на останньому видимому контенті (не на самому барі) — той
+// самий запас, що вже на сторінці блоку (94 = 78px бар + 16px запасу).
 export default async function AdminTestPage({
   params,
   searchParams,
@@ -137,62 +159,55 @@ export default async function AdminTestPage({
   const timing = level ? EXAM_STRUCTURE[level] : null;
 
   const title = kind === "examen_blanc" ? `Examen blanc № ${testNumber}` : `Тест ${testNumber}`;
+  const itemCount = (tasks?.length ?? 0) + (taskGroups?.length ?? 0);
 
   return (
-    <div>
-      <Link href={`/admin/courses/${productId}#tasks`} className={BREADCRUMB_LINK}>
-        ← До курсу
-      </Link>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <h1 className={ADMIN_PAGE_TITLE}>
-          {title}
-          {product.level && (
-            <span className="ml-2 text-base font-normal text-neutral-500 dark:text-neutral-400">
-              {product.level}
-            </span>
-          )}
-        </h1>
-        <div className="flex items-center gap-2">
-          <form action={toggleTestPublish.bind(null, productId, testNumber, !isTestPublished, kind)}>
-            <SubmitButton
-              pendingChildren="..."
-              className={isTestPublished ? BUTTON_WARNING : BUTTON_PRIMARY}
-            >
-              {isTestPublished ? "Зняти з публікації" : "Опублікувати"}
-            </SubmitButton>
-          </form>
-          <ConfirmForm
-            action={deleteTest.bind(null, productId, testNumber, kind)}
-            message={`${title} і всі його задачі (${(tasks?.length ?? 0) + (taskGroups?.length ?? 0)}) буде видалено назавжди. Це незворотно. Ви впевнені?`}
-          >
-            <SubmitButton
-              pendingChildren="..."
-              className={`inline-flex items-center gap-1.5 ${BUTTON_DANGER}`}
-            >
-              <Trash2 size={16} />
-              Видалити {kind === "examen_blanc" ? "examen blanc" : "тест"}
-            </SubmitButton>
-          </ConfirmForm>
-        </div>
+    <div className="admin-course-page">
+      <PageHeader title={title} />
+
+      <div className="mt-4 flex flex-wrap items-center gap-[10px]">
+        {product.level && (
+          <span className={LEVEL_CHIP_CLASS}>{product.level}</span>
+        )}
+        <span className={STATUS_CHIP_CLASS}>
+          <span
+            className={`h-[9px] w-[9px] shrink-0 rounded-full ${isTestPublished ? STATUS_DOT_PUBLISHED_CLASS : STATUS_DOT_DRAFT_CLASS}`}
+            aria-hidden="true"
+          />
+          {isTestPublished ? "Опубліковано" : "Чернетка"}
+        </span>
       </div>
 
-      {EXAM_SECTIONS.map((section) => {
-        const points = sectionPoints(section);
-        const minutes = timing?.minutes[section];
-        return (
-          <section key={section} id={`section-${section}`} className="mt-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className={H2_TEXT}>
-                  {section} — {EXAM_SECTION_LABELS[section]}
-                </h2>
-                <p className={HINT_TEXT}>
-                  {points} з 25 балів
-                  {minutes != null && ` · ${minutes} хв${section === "PO" ? ` (+ ${timing?.poPrepMinutes} хв підготовки)` : ""}`}
-                  {!level && " · рівень курсу не вказано, тривалість недоступна"}
-                </p>
+      <div className="mt-6 flex flex-col gap-5 pb-[94px]">
+        {EXAM_SECTIONS.map((section) => {
+          const points = sectionPoints(section);
+          const minutes = timing?.minutes[section];
+          return (
+            <div key={section} id={`section-${section}`} className={`scroll-mt-4 ${SECTION_CARD_CLASS}`}>
+              <h2 className={H2_TEXT}>
+                {section} — {EXAM_SECTION_LABELS[section]}
+              </h2>
+              <p className={HINT_TEXT}>
+                {minutes != null
+                  ? `${minutes} хв${section === "PO" ? ` (+ ${timing?.poPrepMinutes} хв підготовки)` : ""} · `
+                  : !level
+                    ? "рівень курсу не вказано, тривалість недоступна · "
+                    : ""}
+                {points} з 25 балів
+              </p>
+
+              <div className="mt-3">
+                <TestSectionDragList
+                  key={rowsBySection[section].map((r) => r.id).join(",")}
+                  productId={productId}
+                  delfSection={section}
+                  testNumber={testNumber}
+                  delfKind={kind}
+                  initialRows={rowsBySection[section]}
+                />
               </div>
-              <div className="flex gap-2">
+
+              <div className="mt-3 flex gap-2">
                 <Link
                   href={`/admin/courses/${productId}/task-groups/new?delfSection=${section}&delfTestNumber=${testNumber}&delfKind=${kind}`}
                   className={BUTTON_SECONDARY}
@@ -207,20 +222,18 @@ export default async function AdminTestPage({
                 </Link>
               </div>
             </div>
+          );
+        })}
+      </div>
 
-            <div className="mt-2">
-              <TestSectionDragList
-                key={rowsBySection[section].map((r) => r.id).join(",")}
-                productId={productId}
-                delfSection={section}
-                testNumber={testNumber}
-                delfKind={kind}
-                initialRows={rowsBySection[section]}
-              />
-            </div>
-          </section>
-        );
-      })}
+      <TestStickyActions
+        productId={productId}
+        testNumber={testNumber}
+        kind={kind}
+        isPublished={isTestPublished}
+        itemCount={itemCount}
+        title={title}
+      />
     </div>
   );
 }
