@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { fetchPublishedDelfTestNumbers, computeUnlockedTestNumbers } from "@/lib/delf/test-visibility";
 
 // Фіксований розмір сітки курсу — узгоджено з користувачем ("набір з 30
 // повних тестів"). Картки показуються всі 30 одразу, навіть якщо контент
@@ -22,14 +23,12 @@ export async function DelfTestGrid({ productId }: { productId: string }) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // "Доступний" (не заблокований) тест = у нього є реально авторений
-  // контент — задачі напряму АБО через task_groups (та сама умова, що
-  // seed-запит 0035_delf_test_published.sql використав для бекфілу
-  // delf_tests). delf_tests.is_published саме по собі тут НЕ читається:
-  // та таблиця має лише teacher-select-політику (0035, навмисно — "немає
-  // select-політики для студентів"), студентський запит під RLS повернув
-  // би 0 рядків для БУДЬ-ЯКОГО тесту, що зробило б усю сітку заблокованою.
-  const [{ data: tasks }, { data: taskGroups }] = await Promise.all([
+  // "Доступний" (не заблокований) тест = опубліковано вчителем І має
+  // реально авторений контент — спільна логіка test-visibility.ts
+  // (той самий код, що tests/[testNumber]/page.tsx для редіректу із
+  // замкненого тесту).
+  const [publishedTestNumbers, { data: tasks }, { data: taskGroups }] = await Promise.all([
+    fetchPublishedDelfTestNumbers(supabase, productId),
     supabase
       .from("tasks")
       .select("id, delf_test_number")
@@ -45,10 +44,11 @@ export async function DelfTestGrid({ productId }: { productId: string }) {
       .returns<{ id: string; delf_test_number: number }[]>(),
   ]);
 
-  const unlockedTestNumbers = new Set<number>([
+  const hasContentTestNumbers = new Set<number>([
     ...(tasks ?? []).map((t) => t.delf_test_number),
     ...(taskGroups ?? []).map((g) => g.delf_test_number),
   ]);
+  const unlockedTestNumbers = computeUnlockedTestNumbers(hasContentTestNumbers, publishedTestNumbers);
 
   const taskIds = (tasks ?? []).map((t) => t.id);
 
