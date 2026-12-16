@@ -6,6 +6,7 @@ import { GripVertical, Copy, Trash2, ChevronUp, ChevronDown, ChevronRight, Alert
 import { deleteTask, reorderTestRows } from "@/app/admin/tasks/actions";
 import { deleteTaskGroup, attachTaskInline } from "@/app/admin/task-groups/actions";
 import { SubmitButton } from "@/components/submit-button";
+import { ConfirmForm } from "@/components/confirm-form";
 import {
   TASK_TYPE_COLORS,
   TASK_GROUP_CONTENT_COLORS,
@@ -286,7 +287,10 @@ export function TestSectionDragList({
                         <ChevronDown size={15} strokeWidth={2.2} />
                       </button>
                     </span>
-                    <form action={deleteTaskGroup.bind(null, row.id)}>
+                    <ConfirmForm
+                      action={deleteTaskGroup.bind(null, row.id)}
+                      message={`Блок «${row.title || "Без назви"}» буде видалено. Задачі всередині НЕ видаляться — повернуться в контекст тесту. Продовжити?`}
+                    >
                       <SubmitButton
                         pendingChildren="…"
                         aria-label="Видалити блок"
@@ -295,7 +299,7 @@ export function TestSectionDragList({
                       >
                         <Trash2 size={16} strokeWidth={2.2} />
                       </SubmitButton>
-                    </form>
+                    </ConfirmForm>
                   </div>
                 </div>
               </div>
@@ -386,7 +390,10 @@ export function TestSectionDragList({
                   >
                     <Copy size={16} strokeWidth={2.2} />
                   </Link>
-                  <form action={deleteTask.bind(null, row.id)}>
+                  <ConfirmForm
+                    action={deleteTask.bind(null, row.id)}
+                    message={`Задачу «${row.title}» буде видалено назавжди. Це незворотно. Ви впевнені?`}
+                  >
                     <SubmitButton
                       pendingChildren="…"
                       aria-label="Видалити задачу"
@@ -395,7 +402,7 @@ export function TestSectionDragList({
                     >
                       <Trash2 size={16} strokeWidth={2.2} />
                     </SubmitButton>
-                  </form>
+                  </ConfirmForm>
                 </div>
               </div>
               {isExpanded && preview && (
