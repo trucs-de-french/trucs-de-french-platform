@@ -35,10 +35,32 @@ import { LevelUiLangFields } from "../level-ui-lang-fields";
 import { FilmMetadataFields } from "./film-metadata-fields";
 import { PageHeader } from "@/components/cabinet/page-header";
 import { CardTitle } from "@/components/cabinet/card-title";
-import { H2_TEXT, HINT_TEXT } from "@/lib/typography-styles";
+import { HINT_TEXT } from "@/lib/typography-styles";
 import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { ICON_BTN_CLASS, ICON_BTN_DANGER_CLASS } from "./icon-button-style";
+import { CourseStickyActions } from "./course-sticky-actions";
+import { MATERIAL_CATEGORY_ORDER, MATERIAL_CATEGORY_LABELS, isMaterialCategory } from "@/lib/delf/material-categories";
+
+// Задача-редизайн "DELF course page, white cards" — та сама картка-
+// рамка для Тести/Examens blancs/Матеріали: 2px #e4cf94, radius 22px,
+// білий фон (на відміну від .cabinet-card, що бере --cabinet-line/22px —
+// той самий radius, але інший, тонший бордер/токен-колір — задача прямо
+// дає СВІЙ hex/товщину, тож окрема константа, не перевикористання
+// .cabinet-card). Заголовок секції — CardTitle (та сама золота риска, що
+// "Рівні", задача прямо просить "like Рівні") поверх цієї картки.
+const DELF_SECTION_CARD_CLASS = "rounded-[22px] border-[2px] border-[#e4cf94] bg-white p-5";
+
+type TestTileStatus = "empty" | "draft" | "published";
+
+// Кольори плиток тестів/examens blancs (задача дає hex напряму) —
+// published/draft НЕ пов'язані зі світлою/темною темою сайту (адмінка
+// лишається форсовано світлою) — це два РІЗНІ статуси в ОДНІЙ темі.
+function testTileClass(status: TestTileStatus): string {
+  if (status === "published") return "bg-[linear-gradient(160deg,#4b46da,#2f2c6b)] text-white";
+  if (status === "draft") return "bg-[linear-gradient(160deg,#f3d98b,#d9b765)] text-[#2a2160]";
+  return "bg-[#fffdf7] border border-[#d9b765] text-[#a39f82]";
+}
 
 // Статус-пілюля заголовка курсу — ті самі три стани, що крап-індикатор
 // курсу в дереві рейки (course-sidebar.tsx): опубліковано/чернетка/архів,
@@ -268,33 +290,60 @@ export default async function AdminCoursePage({
       {/* Один рядок, ніколи не в стовпчик (задача) — overflow-x-auto
           замість flex-wrap: на вузьких екранах пілюлі скролляться
           горизонтально, не переносяться одна під одну. mt-5 = 20px
-          (задача "action buttons stay... with margin-top 20px"). */}
-      <div className="mt-5 flex items-center gap-2 overflow-x-auto">
-        <form action={startStudentPreview.bind(null, product.id, undefined)}>
-          <SubmitButton pendingChildren="..." className={ACTION_PILL_INDIGO}>
-            <Eye size={16} />
-            Переглянути як студент
-          </SubmitButton>
-        </form>
-        <form action={togglePublish.bind(null, product.id, !product.is_published)}>
-          <SubmitButton
-            pendingChildren="..."
-            className={product.is_published ? ACTION_PILL_RED : ACTION_PILL_GREEN}
-          >
-            {product.is_published ? <EyeOff size={16} /> : <CloudUpload size={16} />}
-            {product.is_published ? "Зняти з публікації" : "Опублікувати"}
-          </SubmitButton>
-        </form>
-        <form action={toggleArchive.bind(null, product.id, !product.archived_at)}>
-          <SubmitButton
-            pendingChildren="..."
-            className={product.archived_at ? ACTION_PILL_INDIGO : ACTION_PILL_GOLD}
-          >
-            {product.archived_at ? <ArchiveRestore size={16} /> : <Archive size={16} />}
-            {product.archived_at ? "Відновити" : "Архівувати"}
-          </SubmitButton>
-        </form>
-        {product.archived_at && (
+          (задача "action buttons stay... with margin-top 20px").
+          Задача-редизайн "fixed bottom pill bar" — лише для film: DELF
+          переносить Переглянути як студент/публікацію/архівування в
+          CourseStickyActions (sticky bottom bar), той самий принцип, що
+          TestStickyActions на сторінці тесту. */}
+      {isFilm && (
+        <div className="mt-5 flex items-center gap-2 overflow-x-auto">
+          <form action={startStudentPreview.bind(null, product.id, undefined)}>
+            <SubmitButton pendingChildren="..." className={ACTION_PILL_INDIGO}>
+              <Eye size={16} />
+              Переглянути як студент
+            </SubmitButton>
+          </form>
+          <form action={togglePublish.bind(null, product.id, !product.is_published)}>
+            <SubmitButton
+              pendingChildren="..."
+              className={product.is_published ? ACTION_PILL_RED : ACTION_PILL_GREEN}
+            >
+              {product.is_published ? <EyeOff size={16} /> : <CloudUpload size={16} />}
+              {product.is_published ? "Зняти з публікації" : "Опублікувати"}
+            </SubmitButton>
+          </form>
+          <form action={toggleArchive.bind(null, product.id, !product.archived_at)}>
+            <SubmitButton
+              pendingChildren="..."
+              className={product.archived_at ? ACTION_PILL_INDIGO : ACTION_PILL_GOLD}
+            >
+              {product.archived_at ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+              {product.archived_at ? "Відновити" : "Архівувати"}
+            </SubmitButton>
+          </form>
+          {product.archived_at && (
+            <ConfirmForm
+              action={deleteProductPermanently.bind(null, product.id)}
+              message="Курс і весь вміст (сцени, тести, матеріали, завдання) буде видалено назавжди. Це незворотно. Ви впевнені?"
+            >
+              <SubmitButton
+                pendingChildren="..."
+                className={`inline-flex items-center gap-1.5 ${BUTTON_DANGER}`}
+              >
+                <Trash2 size={16} />
+                Видалити назавжди
+              </SubmitButton>
+            </ConfirmForm>
+          )}
+        </div>
+      )}
+
+      {/* DELF — "Видалити назавжди" не ввійшов у список пілюль нижнього
+          бару (задача дає рівно 4: До списку курсів/Переглянути як
+          студент/публікація/архівування), лишається тут, коли курс
+          архівовано, той самий action/підтвердження, що й для film. */}
+      {!isFilm && product.archived_at && (
+        <div className="mt-5">
           <ConfirmForm
             action={deleteProductPermanently.bind(null, product.id)}
             message="Курс і весь вміст (сцени, тести, матеріали, завдання) буде видалено назавжди. Це незворотно. Ви впевнені?"
@@ -307,8 +356,8 @@ export default async function AdminCoursePage({
               Видалити назавжди
             </SubmitButton>
           </ConfirmForm>
-        )}
-      </div>
+        </div>
+      )}
 
       {error && (
         <p className="mt-2 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">
@@ -503,10 +552,10 @@ export default async function AdminCoursePage({
           </div>
         </section>
       ) : (
-        <>
-          <section id="tests" className="mt-6">
-            <div className="flex items-center justify-between">
-              <h2 className={H2_TEXT}>Тести</h2>
+        <div className="flex flex-col gap-6 pb-[94px]">
+          <section id="tests" className={DELF_SECTION_CARD_CLASS}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle>Тести</CardTitle>
               <div className="flex items-center gap-2">
                 <GoToTestForm productId={product.id} />
                 {nextFreeTestNumber && (
@@ -520,12 +569,13 @@ export default async function AdminCoursePage({
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-6 gap-2 sm:grid-cols-10">
+            <div className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-10">
               {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => {
                 const exists = testNumbers.includes(n);
                 const published = publishedTestNumbers.has(n);
                 const taskCount = taskCountByTest.get(n) ?? 0;
                 const groupCount = groupCountByTest.get(n) ?? 0;
+                const tileStatus: TestTileStatus = !exists ? "empty" : published ? "published" : "draft";
                 return (
                   <Link
                     key={n}
@@ -535,13 +585,7 @@ export default async function AdminCoursePage({
                         ? `Тест ${n} — ще не створено`
                         : `Тест ${n} — ${taskCount} задач${groupCount > 0 ? `, ${groupCount} блоків` : ""} (${published ? "опубліковано" : "чернетка"})`
                     }
-                    className={`flex aspect-square items-center justify-center rounded-md text-sm font-medium ${
-                      !exists
-                        ? "bg-neutral-100 text-neutral-400 hover:bg-neutral-200 dark:bg-neutral-900 dark:text-neutral-600 dark:hover:bg-neutral-800"
-                        : published
-                          ? "bg-accent text-white hover:opacity-90"
-                          : "bg-brand text-white hover:opacity-90"
-                    }`}
+                    className={`flex aspect-square items-center justify-center rounded-[14px] text-sm font-bold transition-opacity hover:opacity-90 ${testTileClass(tileStatus)}`}
                   >
                     {n}
                   </Link>
@@ -549,16 +593,15 @@ export default async function AdminCoursePage({
               })}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-[#7a789a]">
               <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-accent" /> Опубліковано
+                <span className="h-3 w-3 rounded-sm" style={{ background: "linear-gradient(160deg,#4b46da,#2f2c6b)" }} /> Опубліковано
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-brand" /> Чернетка
+                <span className="h-3 w-3 rounded-sm" style={{ background: "linear-gradient(160deg,#f3d98b,#d9b765)" }} /> Чернетка
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-neutral-100 dark:bg-neutral-900" /> Заблоковано
-                (ще не відкрито)
+                <span className="h-3 w-3 rounded-sm border border-[#d9b765] bg-[#fffdf7]" /> Заблоковано (ще не відкрито)
               </span>
             </div>
           </section>
@@ -571,28 +614,21 @@ export default async function AdminCoursePage({
               замість "заблоковано" звичайних тестів — тут завжди можна
               відкрити картку й почати наповнювати, немає концепції
               "заблоковано" для вчительки. */}
-          <section id="examens-blancs" className="mt-6">
-            <div className="flex items-center justify-between">
-              <h2 className={H2_TEXT}>Examens blancs</h2>
-            </div>
+          <section id="examens-blancs" className={DELF_SECTION_CARD_CLASS}>
+            <CardTitle>Examens blancs</CardTitle>
 
-            <div className="mt-3 grid grid-cols-5 gap-2">
+            <div className="mt-4 grid grid-cols-5 gap-2">
               {Array.from({ length: TOTAL_EXAMENS_BLANCS }, (_, i) => i + 1).map((n) => {
                 const exists = examenTestNumbers.has(n);
                 const published = publishedExamenNumbers.has(n);
                 const statusLabel = !exists ? "порожній" : published ? "опубліковано" : "чернетка";
+                const tileStatus: TestTileStatus = !exists ? "empty" : published ? "published" : "draft";
                 return (
                   <Link
                     key={n}
                     href={`/admin/courses/${product.id}/tests/${n}?kind=examen_blanc`}
                     title={`Examen blanc № ${n} — ${statusLabel}`}
-                    className={`flex aspect-square flex-col items-center justify-center gap-0.5 rounded-md text-sm font-medium ${
-                      !exists
-                        ? "bg-neutral-100 text-neutral-500 hover:bg-neutral-200 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800"
-                        : published
-                          ? "bg-accent text-white hover:opacity-90"
-                          : "bg-brand text-white hover:opacity-90"
-                    }`}
+                    className={`flex aspect-square flex-col items-center justify-center gap-0.5 rounded-[14px] text-sm font-bold transition-opacity hover:opacity-90 ${testTileClass(tileStatus)}`}
                   >
                     <span>№ {n}</span>
                     <span className="text-[11px] font-normal opacity-90">{statusLabel}</span>
@@ -602,66 +638,120 @@ export default async function AdminCoursePage({
             </div>
           </section>
 
-          <section id="materials" className="mt-6">
-            <div className="flex items-center justify-between">
-              <h2 className={H2_TEXT}>Матеріали</h2>
-              <Link
-                href={`/admin/courses/${product.id}/materials/new`}
-                className={BUTTON_SECONDARY}
-              >
-                + Новий матеріал
-              </Link>
-            </div>
+          <section id="materials" className={DELF_SECTION_CARD_CLASS}>
+            <CardTitle>Матеріали</CardTitle>
 
-            <ul className="mt-3 flex flex-col gap-2">
-              {materials?.map((m) => (
-                <li
-                  key={m.id}
-                  className="flex items-center justify-between rounded-md border border-gray-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
-                >
-                  <div>
-                    <span className={`uppercase ${HINT_TEXT}`}>
-                      {m.category === "delf_guide"
-                        ? "Рекомендації DELF"
-                        : m.category === "general_tip"
-                          ? "Загальні рекомендації"
-                          : "Без категорії"}
-                    </span>
-                    <Link
-                      href={`/admin/courses/${product.id}/materials/${m.id}`}
-                      className="block font-medium hover:underline"
-                    >
-                      {m.title || m.file_url || "Без назви"}
-                    </Link>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Link
-                      href={`/admin/courses/${product.id}/materials/${m.id}/copy`}
-                      aria-label="Копіювати матеріал"
-                      title="Копіювати"
-                      className={ICON_BTN_CLASS}
-                    >
-                      <Copy size={16} strokeWidth={2.2} />
-                    </Link>
-                    <form action={deleteMaterial.bind(null, m.id, product.id)}>
-                      <SubmitButton
-                        pendingChildren="…"
-                        aria-label="Видалити матеріал"
-                        title="Видалити"
-                        className={ICON_BTN_DANGER_CLASS}
+            <div className="mt-4 flex flex-col gap-5">
+              {MATERIAL_CATEGORY_ORDER.map((category) => {
+                const list = (materials ?? []).filter((m) => m.category === category);
+                return (
+                  <div key={category}>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[14px] font-bold text-[#1a1640]">{MATERIAL_CATEGORY_LABELS[category]}</h3>
+                      <Link
+                        href={`/admin/courses/${product.id}/materials/new?category=${category}`}
+                        className={BUTTON_SECONDARY}
                       >
-                        <Trash2 size={16} strokeWidth={2.2} />
-                      </SubmitButton>
-                    </form>
+                        + Додати
+                      </Link>
+                    </div>
+
+                    {list.length === 0 ? (
+                      <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">Тут поки порожньо.</p>
+                    ) : (
+                      <ul className="mt-2 flex flex-col gap-2">
+                        {list.map((m) => (
+                          <li
+                            key={m.id}
+                            className="flex items-center justify-between rounded-md border border-gray-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
+                          >
+                            <Link
+                              href={`/admin/courses/${product.id}/materials/${m.id}`}
+                              className="block font-medium hover:underline"
+                            >
+                              {m.title || m.file_url || "Без назви"}
+                            </Link>
+                            <div className="flex items-center gap-1">
+                              <Link
+                                href={`/admin/courses/${product.id}/materials/${m.id}/copy`}
+                                aria-label="Копіювати матеріал"
+                                title="Копіювати"
+                                className={ICON_BTN_CLASS}
+                              >
+                                <Copy size={16} strokeWidth={2.2} />
+                              </Link>
+                              <form action={deleteMaterial.bind(null, m.id, product.id)}>
+                                <SubmitButton
+                                  pendingChildren="…"
+                                  aria-label="Видалити матеріал"
+                                  title="Видалити"
+                                  className={ICON_BTN_DANGER_CLASS}
+                                >
+                                  <Trash2 size={16} strokeWidth={2.2} />
+                                </SubmitButton>
+                              </form>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                </li>
-              ))}
-            </ul>
-            {(!materials || materials.length === 0) && (
-              <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">Матеріалів ще немає.</p>
-            )}
+                );
+              })}
+
+              {(() => {
+                const uncategorized = (materials ?? []).filter((m) => !isMaterialCategory(m.category));
+                if (uncategorized.length === 0) return null;
+                return (
+                  <div>
+                    <h3 className="text-[14px] font-bold text-[#1a1640]">Без категорії</h3>
+                    <ul className="mt-2 flex flex-col gap-2">
+                      {uncategorized.map((m) => (
+                        <li
+                          key={m.id}
+                          className="flex items-center justify-between rounded-md border border-gray-200 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-800"
+                        >
+                          <Link
+                            href={`/admin/courses/${product.id}/materials/${m.id}`}
+                            className="block font-medium hover:underline"
+                          >
+                            {m.title || m.file_url || "Без назви"}
+                          </Link>
+                          <div className="flex items-center gap-1">
+                            <Link
+                              href={`/admin/courses/${product.id}/materials/${m.id}/copy`}
+                              aria-label="Копіювати матеріал"
+                              title="Копіювати"
+                              className={ICON_BTN_CLASS}
+                            >
+                              <Copy size={16} strokeWidth={2.2} />
+                            </Link>
+                            <form action={deleteMaterial.bind(null, m.id, product.id)}>
+                              <SubmitButton
+                                pendingChildren="…"
+                                aria-label="Видалити матеріал"
+                                title="Видалити"
+                                className={ICON_BTN_DANGER_CLASS}
+                              >
+                                <Trash2 size={16} strokeWidth={2.2} />
+                              </SubmitButton>
+                            </form>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
+            </div>
           </section>
-        </>
+
+          <CourseStickyActions
+            productId={product.id}
+            isPublished={product.is_published}
+            isArchived={!!product.archived_at}
+          />
+        </div>
       )}
     </div>
   );

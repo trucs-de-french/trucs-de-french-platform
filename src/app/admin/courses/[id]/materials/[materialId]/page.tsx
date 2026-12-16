@@ -16,6 +16,7 @@ import { INPUT_BORDER } from "@/lib/input-styles";
 import { ADMIN_PAGE_TITLE, H2_TEXT, BREADCRUMB_LINK, LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
 import { TASK_GROUP_CONTENT_COLORS, TASK_GROUP_CONTENT_ICON } from "@/lib/exercises/task-type-meta";
 import { validateTaskConfig } from "@/lib/exercises/task-validation";
+import { MATERIAL_CATEGORY_ORDER, MATERIAL_CATEGORY_LABELS } from "@/lib/delf/material-categories";
 import {
   ICON_BTN_CLASS,
   ICON_BTN_DANGER_CLASS,
@@ -136,8 +137,11 @@ export default async function EditMaterialPage({
             className={`${INPUT_BORDER} px-2 py-2 text-sm`}
           >
             <option value="">— Без категорії —</option>
-            <option value="delf_guide">Рекомендації DELF (як здати іспит)</option>
-            <option value="general_tip">Загальні рекомендації (типові помилки)</option>
+            {MATERIAL_CATEGORY_ORDER.map((c) => (
+              <option key={c} value={c}>
+                {MATERIAL_CATEGORY_LABELS[c]}
+              </option>
+            ))}
           </select>
         </div>
 

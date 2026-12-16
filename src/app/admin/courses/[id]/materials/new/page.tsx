@@ -6,16 +6,21 @@ import { BUTTON_PRIMARY_LG } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { ADMIN_PAGE_TITLE, BREADCRUMB_LINK, LABEL_TEXT } from "@/lib/typography-styles";
 import { Z_ACTION_BAR } from "@/lib/z-layers";
+import { MATERIAL_CATEGORY_ORDER, MATERIAL_CATEGORY_LABELS, isMaterialCategory } from "@/lib/delf/material-categories";
 
 export default async function NewMaterialPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; category?: string }>;
 }) {
   const { id: productId } = await params;
-  const { error } = await searchParams;
+  const { error, category } = await searchParams;
+  // "+ Додати" у кожній підсекції "Матеріали" (admin/courses/[id]/page.tsx)
+  // передає свою категорію в query — переддобирає select нижче, вчителька
+  // не має обирати її вручну щоразу.
+  const initialCategory = isMaterialCategory(category) ? category : "";
 
   return (
     <div>
@@ -45,10 +50,13 @@ export default async function NewMaterialPage({
 
         <div className="flex flex-col gap-1">
           <label className={LABEL_TEXT}>Категорія</label>
-          <select name="category" defaultValue="" className={`${INPUT_BORDER} px-2 py-2 text-sm`}>
+          <select name="category" defaultValue={initialCategory} className={`${INPUT_BORDER} px-2 py-2 text-sm`}>
             <option value="">— Без категорії —</option>
-            <option value="delf_guide">Рекомендації DELF (як здати іспит)</option>
-            <option value="general_tip">Загальні рекомендації (типові помилки)</option>
+            {MATERIAL_CATEGORY_ORDER.map((c) => (
+              <option key={c} value={c}>
+                {MATERIAL_CATEGORY_LABELS[c]}
+              </option>
+            ))}
           </select>
         </div>
 

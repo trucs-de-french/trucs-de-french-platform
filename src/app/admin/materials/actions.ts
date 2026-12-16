@@ -5,9 +5,10 @@ import { requireTeacher, requireTeacherOrThrow } from "@/lib/auth/require-teache
 import { sanitizeCalloutHtml } from "@/lib/sanitize-callout-html";
 import type { ActionState } from "@/lib/action-state";
 import type { CalloutStyle } from "@/lib/exercises/types";
+import { isMaterialCategory, type MaterialCategory } from "@/lib/delf/material-categories";
 
-function normalizeCategory(value: FormDataEntryValue | null): "delf_guide" | "general_tip" | null {
-  return value === "delf_guide" || value === "general_tip" ? value : null;
+function normalizeCategory(value: FormDataEntryValue | null): MaterialCategory | null {
+  return isMaterialCategory(value) ? value : null;
 }
 
 const VALID_STYLES: CalloutStyle[] = ["none", "info", "tip", "warning", "success", "special"];
