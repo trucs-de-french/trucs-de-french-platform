@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -25,6 +25,18 @@ import { Z_MODAL } from "@/lib/z-layers";
 // стара несумісна форма просто мовчки ігнорувалась (readStoredState і
 // так валідує форму нижче, але окремий ключ чистіший за міграцію).
 const GROUPS_STORAGE_KEY = "tdf_admin_course_sidebar_state_v2";
+
+// Задача-фікс "sidebar hydration mismatch" — useLayoutEffect лише на
+// клієнті (typeof window тут — модульна константа, обчислюється один раз
+// при завантаженні модуля, в абсолютно ОКРЕМИХ JS-реалізаціях сервера й
+// клієнта, тож не може розійтись МІЖ server-рендером і client-гідратацією
+// ОДНОГО Й ТОГО Ж компонента, на відміну від typeof window УСЕРЕДИНІ
+// lazy-ініціалізатора useState — саме це й було причиною розбіжності: той
+// код виконується в ОБОХ середовищах для ОДНОГО Й ТОГО Ж виклику
+// компонента). На сервері React.useEffect, на клієнті — useLayoutEffect
+// (синхронно після коміту, до фарбування) — читання sessionStorage
+// застосовується до першого фарбування, тож видимого "блимання" немає.
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export type CourseSidebarCourseChild = { key: string; label: string; href: string };
 export type CourseSidebarCourse = {
@@ -133,28 +145,43 @@ export function CourseSidebar({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   // Дефолт — задача "default state: the group of the active course is open
-  // and the active course expanded; other groups collapsed", об'єднаний зі
-  // збереженим станом (sessionStorage), якщо він є. Обчислюється ПРЯМО в
-  // lazy-інціалізаторі useState (викликається рівно раз за час життя
-  // компонента, гарантія самого React, без useEffect/ref — обидва
-  // заборонені тут лінтом: пряме setState усередині ефекту ловить
-  // react-hooks/set-state-in-effect, читання ref.current під час рендеру
-  // ловить react-hooks/refs). typeof window — на сервері (перший SSR-рендер
-  // клієнтського компонента) sessionStorage недосяжний, тож там лишається
-  // чистий дефолт; клієнтський рендер під час гідратації вже бачить window.
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
-    const defaults = currentType ? [currentType] : [];
-    const stored = typeof window !== "undefined" ? readStoredState() : null;
-    return new Set([...defaults, ...(stored?.openGroups ?? [])]);
-  });
+  // and the active course expanded; other groups collapsed" — РІВНО те, що
+  // сервер теж знає (currentType/currentCourseId, похідні від pathname,
+  // однакові на сервері й при гідратації). Раніше тут ЖЕ, усередині
+  // lazy-ініціалізатора, читався sessionStorage за умовою typeof window —
+  // на сервері (SSR цього клієнтського компонента) window недосяжний, тож
+  // там лишався чистий дефолт, а при гідратації ТОЙ САМИЙ ініціалізатор
+  // викликається ЗНОВУ, але вже з window — міг повернути ширший набір
+  // (інші раніше розгорнуті групи з sessionStorage), тож перший клієнтський
+  // рендер (aria-expanded/шеврон/список сцен) не збігався з розміткою від
+  // сервера — саме причина гідратаційної помилки. Збережений стан тепер
+  // застосовується ОКРЕМО, після монтажу (useIsomorphicLayoutEffect нижче),
+  // не тут.
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => (currentType ? new Set([currentType]) : new Set()));
   // expandedByGroup — один розгорнутий курс на групу (акордеон, задача
   // "only one film may show its scenes at a time ... in the same
   // group"): об'єкт сам не дозволяє двох значень під тим самим ключем.
-  const [expandedByGroup, setExpandedByGroup] = useState<Record<string, string>>(() => {
-    const defaults = currentType && currentCourseId ? { [currentType]: currentCourseId } : {};
-    const stored = typeof window !== "undefined" ? readStoredState() : null;
-    return { ...stored?.expandedByGroup, ...defaults };
-  });
+  const [expandedByGroup, setExpandedByGroup] = useState<Record<string, string>>(() =>
+    currentType && currentCourseId ? { [currentType]: currentCourseId } : {}
+  );
+
+  // Застосовує sessionStorage ПІСЛЯ першого (вже узгодженого з сервером)
+  // рендера — useLayoutEffect (через useIsomorphicLayoutEffect) робить це
+  // синхронно до фарбування, тож видимого "блимання" немає: браузер ще не
+  // встиг намалювати дефолтний стан, коли стан уже домерджено збереженим.
+  // []-залежність — рівно один раз при монтажі, не на кожну зміну
+  // currentType/currentCourseId (ті вже оброблені render-time-adjustment
+  // нижче, prevCourseId). Порядок мерджу зберігає ту саму пріоритетність,
+  // що була раніше ("...stored, ...defaults" — активний курс завжди
+  // перемагає застарілий запис у сховку): prev у момент виконання цього
+  // ефекту — це й є щойно застосований "defaults", нічого іншого ще не
+  // встигло його змінити.
+  useIsomorphicLayoutEffect(() => {
+    const stored = readStoredState();
+    if (!stored) return;
+    setOpenGroups((prev) => new Set([...prev, ...stored.openGroups]));
+    setExpandedByGroup((prev) => ({ ...stored.expandedByGroup, ...prev }));
+  }, []);
 
   // Навігація на ІНШИЙ активний курс — його групу відкриваємо, а сам курс
   // стає ЄДИНИМ розгорнутим у цій групі (той самий акордеон — перехід на
