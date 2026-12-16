@@ -58,14 +58,15 @@ alter table public.delf_tests add constraint delf_tests_pkey primary key (produc
 -- жодних текстових змін не потрібно, вид лишається додатковим фільтром у
 -- самих SELECT-запитах застосунку (student/admin UI), не в RLS.
 
--- 4. copy_task — скоуп order_index і копія delf_kind -----------------------
--- Копіювання задачі в DELF-тест (copy-task-destination-fields.tsx) досі
--- пропонує обрати лише "DELF-тест" як напрям — не examen_blanc, тож
--- скопійована задача з таким призначенням завжди отримує delf_kind='test'
--- (єдиний вид, досяжний через цю форму). order_index-скоуп для
--- САМОСТІЙНОЇ задачі (не члена блоку) тепер додатково враховує delf_kind
--- джерела — без цього вставка в Examen blanc №3 рахувала б order_index
--- серед ЗВИЧАЙНОГО Тесту №3 з тим самим номером.
+-- 4. copy_task — скоуп order_index і delf_kind ЗА ПРИЗНАЧЕННЯМ --------------
+-- Фікс: delf_kind копії мусить залежати ЛИШЕ від того, КУДИ копіюємо, а не
+-- від delf_kind вихідної задачі (v_task.delf_kind) — джерело й призначення
+-- можуть бути різного виду (а в задачі-члена блоку власний delf_kind
+-- узагалі не несе сенсу, лишається дефолтним "test" незалежно від
+-- реального виду батьківської групи). Призначення — task_group_id (копія
+-- йде в блок) -> delf_kind ТІЄЇ групи; інакше (сцена/матеріал/звичайний
+-- DELF-тест, copy-task-destination-fields.tsx досі пропонує обрати лише
+-- "DELF-тест", не examen_blanc) -> завжди 'test'.
 create or replace function public.copy_task(
   p_task_id uuid,
   p_scene_id uuid default null,
@@ -89,13 +90,18 @@ begin
     raise exception 'Завдання не знайдено';
   end if;
 
-  v_delf_kind := case when p_delf_test_number is not null then 'test' else v_task.delf_kind end;
-
   if p_task_group_id is not null then
+    select delf_kind into v_delf_kind from public.task_groups where id = p_task_group_id;
+    if v_delf_kind is null then
+      raise exception 'Блок не знайдено';
+    end if;
+
     select coalesce(max(order_index), 0) + 1 into v_order_index
     from public.tasks
     where task_group_id = p_task_group_id;
   else
+    v_delf_kind := 'test';
+
     select coalesce(max(order_index), 0) + 1 into v_order_index
     from public.tasks
     where product_id = v_task.product_id
@@ -120,7 +126,7 @@ begin
     v_task.image_url, v_task.audio_url,
     case when p_task_group_id is null then p_delf_section else null end,
     case when p_task_group_id is null then p_delf_test_number else null end,
-    case when p_task_group_id is null then v_delf_kind else v_task.delf_kind end,
+    v_delf_kind,
     v_task.points_visible
   )
   returning id into v_new_task_id;
