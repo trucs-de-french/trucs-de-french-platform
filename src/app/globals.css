@@ -27644,56 +27644,160 @@ button.train5-add-word-done:active:not(:disabled) {
 
 /* Чотири навички (Огляд іспиту) — container query, контейнер оголошено
    на .delf-course-panel-wrap вище (не тут, self-reference, див.
-   коментар там): 1 колонка нижче 640px контенту, 2 — від 640px, 4 —
-   від 1400px. */
+   коментар там). Задача "compact tiles, layout A": 1 колонка нижче
+   640px контенту, 2 — від 640px, 4 — від 1100px (container, НЕ
+   viewport — рейка кабінету забирає частину ширини екрана). */
 .delf-course-skills-grid {
   display: grid;
   grid-template-columns: repeat(1, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 @container delf-course-skills (min-width: 640px) {
   .delf-course-skills-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container delf-course-skills (min-width: 1400px) {
+@container delf-course-skills (min-width: 1100px) {
   .delf-course-skills-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-.delf-course-skill-card {
+
+/* Компактна плитка (layout A) — <button>, не <div>: сітка вирівнює всі
+   плитки одного ряду по висоті за замовчуванням (grid align-items:
+   stretch), margin-top:auto на самій пілюлі (останній flex-дитині)
+   притискає лише ЇЇ до низу, решта вмісту лишається згори пачкою з
+   .delf-course-skill-tile gap. */
+.delf-course-skill-tile {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: 4px;
-  padding: 14px;
+  width: 100%;
+  padding: 14px 12px;
+  border-radius: 18px;
+  border: 1.5px solid #e4cf94;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.delf-course-skill-tile:disabled {
+  cursor: default;
+}
+.delf-course-skill-tile:hover:not(:disabled),
+.delf-course-skill-tile:focus-visible {
+  border-color: #d9b765;
+}
+.delf-course-skill-tile:focus-visible {
+  outline: 2px solid #4540c8;
+  outline-offset: 2px;
+}
+.dark .delf-course-skill-tile {
+  border-color: #2e3680;
+}
+.dark .delf-course-skill-tile:focus-visible {
+  outline-color: #f3d98b;
+}
+.delf-course-skill-tile-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
 }
 .delf-course-skill-name {
-  font-size: 15px;
+  margin: 0;
+  font-size: 14px;
   font-weight: 800;
+  color: #1a1640;
+}
+.dark .delf-course-skill-name {
+  color: #e8e6ff;
 }
 .delf-course-skill-fr {
-  font-size: 12px;
+  margin: 0;
+  font-size: 10px;
   font-style: italic;
-  color: #7a789a;
+  color: #6b6890;
 }
 .dark .delf-course-skill-fr {
-  color: #a9a6d6;
+  color: #9aa0d6;
 }
 .delf-course-skill-points {
-  margin-top: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #8a6a1c;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 4px 0 0;
 }
-.dark .delf-course-skill-points {
-  color: #e2c45e;
+.delf-course-skill-points-num {
+  font-size: 26px;
+  font-weight: 800;
+  color: #2f2c6b;
+}
+.dark .delf-course-skill-points-num {
+  color: #f3d98b;
+}
+.delf-course-skill-points-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #8a6a1f;
+}
+.dark .delf-course-skill-points-label {
+  color: #d9b765;
 }
 .delf-course-skill-duration {
-  font-size: 13px;
-  color: #55546b;
+  /* 2 рядки при font-size:12px/line-height:1.4 (12 * 1.4 * 2) — щоб
+     плитки з коротким і довгим (PO, "+ підготовки") записом тривалості
+     лишались однієї висоти ще ДО grid-вирівнювання по рядку. */
+  min-height: 33.6px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #3b3868;
 }
 .dark .delf-course-skill-duration {
-  color: #b8b6e0;
+  color: #e8e6ff;
+}
+.delf-course-skill-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 32px;
+  margin-top: auto;
+  border-radius: 9999px;
+  border: 1.5px solid #e4cf94;
+  background: #f8f3e4;
+  font-size: 12px;
+  font-weight: 800;
+  color: #2f2c6b;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.delf-course-skill-tile:hover:not(:disabled) .delf-course-skill-pill,
+.delf-course-skill-tile:focus-visible .delf-course-skill-pill {
+  border: 1.5px solid transparent;
+  background: linear-gradient(160deg, #4b46da, #2f2c6b);
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #ffffff;
+}
+.dark .delf-course-skill-pill {
+  border-color: #2e3680;
+  background: #1b2266;
+  color: #f3d98b;
+}
+.dark .delf-course-skill-tile:hover:not(:disabled) .delf-course-skill-pill,
+.dark .delf-course-skill-tile:focus-visible .delf-course-skill-pill {
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #1a1640;
 }
 
 /* Правило прохідного балу (Огляд іспиту) — задача "highlighted note
@@ -27751,44 +27855,6 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .dark .delf-course-note {
   color: #a9a6d6;
-}
-
-/* Задача "clickable section cards": .delf-course-skill-card тепер
-   рендериться як <button> (.delf-course-skill-card-btn) — скидання
-   browser-стилів кнопки (text-align/width/font), сам колір/рамка/фон
-   лишаються .delf-course-card/.delf-course-skill-card без змін. */
-.delf-course-skill-card-btn {
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-.delf-course-skill-card-btn:disabled {
-  cursor: default;
-}
-.delf-course-skill-card-btn:hover:not(:disabled) {
-  border-color: #d9b765;
-}
-.delf-course-skill-card-btn:focus-visible {
-  outline: 2px solid #4540c8;
-  outline-offset: 2px;
-}
-.dark .delf-course-skill-card-btn:focus-visible {
-  outline-color: #f3d98b;
-}
-.delf-course-skill-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: auto;
-  padding-top: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #3b36c4;
-}
-.dark .delf-course-skill-more {
-  color: #a8a4ff;
 }
 
 /* Модалка деталей навички (skill-detail-modal.tsx) — portal поза

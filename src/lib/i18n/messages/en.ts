@@ -1086,7 +1086,7 @@ export const en: Record<MessageKey, string> = {
   "delf.section.ce": "Reading",
   "delf.section.pe": "Writing",
   "delf.section.po": "Speaking",
-  "delf.section.points": "25 points",
+  "delf.section.pointsLabel": "points",
   "delf.section.duration": "{minutes} min",
   "delf.section.durationPo": "{minutes} min + {prep} min preparation",
 

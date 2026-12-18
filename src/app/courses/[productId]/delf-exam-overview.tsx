@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Target } from "lucide-react";
+import { BookOpen, Headphones, Mic, Pencil, Target, type LucideIcon } from "lucide-react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, EXAM_STRUCTURE, type ExamSection } from "@/lib/delf/exam-structure";
 import type { DelfLevel } from "@/lib/delf/evaluation-grids";
@@ -15,13 +15,22 @@ const SECTION_NAME_KEY: Record<ExamSection, MessageKey> = {
   PO: "delf.section.po",
 };
 
+// Задача "compact tiles, layout A" — той самий набір іконок, що вже в
+// додатку (lucide-react): навушники/розгорнута книга/олівець/мікрофон.
+const SECTION_ICON: Record<ExamSection, LucideIcon> = {
+  CO: Headphones,
+  CE: BookOpen,
+  PE: Pencil,
+  PO: Mic,
+};
+
 const VALID_LEVELS: readonly string[] = ["A1", "A2", "B1", "B2"];
 const VALID_SECTIONS: readonly string[] = EXAM_SECTIONS;
 
 // Таб "Огляд іспиту" — суто інформаційний, тривалості читаються напряму з
 // EXAM_STRUCTURE (src/lib/delf/exam-structure.ts), не дублюються тут
 // числами — єдине джерело правди лишається тим самим кодовим файлом.
-// Бали "25 балів" на кожну навичку — офіційна структура іспиту DELF (сума
+// Бали "25" на кожну навичку — офіційна структура іспиту DELF (сума
 // 4×25=100), а не maxScore internal-сітки essay_check (evaluation-grids.ts,
 // там інший вимір — сирі бали AI-оцінки одного PE-завдання за рівнем).
 //
@@ -68,44 +77,45 @@ export function DelfExamOverview({
     router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }
 
+  const detailsLabel = t(lang, "delf.overview.detailsButton");
+
   return (
     <>
       <div className="delf-course-skills-grid">
-        {EXAM_SECTIONS.map((section) => (
-          <button
-            key={section}
-            type="button"
-            disabled={!isValidLevel}
-            onClick={() => setSkillParam(section)}
-            className="delf-course-card delf-course-skill-card delf-course-skill-card-btn"
-          >
-            {lang === "fr" ? (
-              <p className="delf-course-skill-name">{EXAM_SECTION_LABELS[section]}</p>
-            ) : (
-              <>
-                <p className="delf-course-skill-name">{t(lang, SECTION_NAME_KEY[section])}</p>
-                <p className="delf-course-skill-fr">{EXAM_SECTION_LABELS[section]}</p>
-              </>
-            )}
-            <p className="delf-course-skill-points">{t(lang, "delf.section.points")}</p>
-            {timing && (
-              <p className="delf-course-skill-duration">
-                {section === "PO"
-                  ? t(lang, "delf.section.durationPo", {
-                      minutes: timing.minutes[section],
-                      prep: timing.poPrepMinutes,
-                    })
-                  : t(lang, "delf.section.duration", { minutes: timing.minutes[section] })}
-              </p>
-            )}
-            {isValidLevel && (
-              <span className="delf-course-skill-more">
-                {t(lang, "delf.overview.detailsButton")}
-                <ArrowRight size={14} aria-hidden="true" />
+        {EXAM_SECTIONS.map((section) => {
+          const Icon = SECTION_ICON[section];
+          const title = lang === "fr" ? EXAM_SECTION_LABELS[section] : t(lang, SECTION_NAME_KEY[section]);
+          const durationText = timing
+            ? section === "PO"
+              ? t(lang, "delf.section.durationPo", { minutes: timing.minutes[section], prep: timing.poPrepMinutes })
+              : t(lang, "delf.section.duration", { minutes: timing.minutes[section] })
+            : "";
+
+          return (
+            <button
+              key={section}
+              type="button"
+              disabled={!isValidLevel}
+              onClick={() => setSkillParam(section)}
+              aria-label={`${title}. ${detailsLabel}`}
+              className="delf-course-card delf-course-skill-tile"
+            >
+              <span className="delf-course-skill-tile-icon" aria-hidden="true">
+                <Icon size={22} />
               </span>
-            )}
-          </button>
-        ))}
+              <p className="delf-course-skill-name">{title}</p>
+              {lang !== "fr" && <p className="delf-course-skill-fr">{EXAM_SECTION_LABELS[section]}</p>}
+              <p className="delf-course-skill-points">
+                <span className="delf-course-skill-points-num">25</span>
+                <span className="delf-course-skill-points-label">{t(lang, "delf.section.pointsLabel")}</span>
+              </p>
+              <p className="delf-course-skill-duration">{durationText}</p>
+              <span className="delf-course-skill-pill" aria-hidden="true">
+                {detailsLabel}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {!timing && <p className="delf-course-note">{t(lang, "delf.overview.noLevel")}</p>}

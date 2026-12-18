@@ -1100,7 +1100,7 @@ export const uk = {
   "delf.section.ce": "Читання",
   "delf.section.pe": "Письмо",
   "delf.section.po": "Мовлення",
-  "delf.section.points": "25 балів",
+  "delf.section.pointsLabel": "балів",
   "delf.section.duration": "{minutes} хв",
   "delf.section.durationPo": "{minutes} хв + {prep} хв підготовки",
 
@@ -1148,7 +1148,7 @@ export const uk = {
   // src/lib/delf/skill-details.ts, НЕ тут (задача "fixed section labels
   // and button labels... through the existing i18n mechanism", зміст —
   // окремо, з фолбеком на uk там, де fr/en ще не заповнені).
-  "delf.overview.detailsButton": "Детальніше",
+  "delf.overview.detailsButton": "Деталі",
   "delf.skillModal.checks": "Що перевіряється",
   "delf.skillModal.parts": "Із чого складається",
   "delf.skillModal.how": "Як це проходить",
