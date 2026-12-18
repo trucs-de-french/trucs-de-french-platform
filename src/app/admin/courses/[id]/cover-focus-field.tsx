@@ -70,13 +70,11 @@ export function CoverFocusField({
   initialCoverUrl,
   initialFocusX,
   initialFocusY,
-  courseTitle,
   urlFieldName = "cover_image_url",
   uploadFieldName = "cover_image_file_url",
   focusXFieldName = "cover_focus_x",
   focusYFieldName = "cover_focus_y",
   previewMaxWidthPx = 420,
-  showLibraryPreview = true,
   emptyText = "Обкладинку ще не додано",
   hintText,
   allowRemove = false,
@@ -98,10 +96,7 @@ export function CoverFocusField({
   roundTo = 1,
   // Задача-фікс "make the focus effect visible" — живий рядок прев'ю-
   // кадрувань ("Плитка"/"Картка студента") ПІД 16:9-перегляду, лише для
-  // сцени (showLibraryPreview=false там): свій, інакший "Так буде в
-  // бібліотеці" прев'ю курсу (showLibraryPreview=true) вже показує ефект
-  // фокусу по-своєму (3:4 картка) — не дублюю тут, щоб не плодити два
-  // прев'ю-ряди на одній формі курсу.
+  // сцени.
   showSceneCropPreviews = false,
   // Задача "add an optional second, wide course cover" — головний прев'ю-
   // кадр (той, де вчителька тягне маркер) тепер не завжди 16:9: widget
@@ -120,7 +115,6 @@ export function CoverFocusField({
   initialCoverUrl: string | null;
   initialFocusX: number;
   initialFocusY: number;
-  courseTitle?: string;
   urlFieldName?: string;
   // Курс тримає ДВА окремих поля (typed URL і щойно завантажений файл,
   // сервер (resolveCoverImageUrl) сам обирає пріоритет) — сцена має лише
@@ -132,7 +126,6 @@ export function CoverFocusField({
   focusXFieldName?: string;
   focusYFieldName?: string;
   previewMaxWidthPx?: number;
-  showLibraryPreview?: boolean;
   emptyText?: string;
   hintText?: string;
   allowRemove?: boolean;
@@ -232,8 +225,8 @@ export function CoverFocusField({
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-start gap-4">
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="min-w-0">
         {hasCover ? (
           <div
             ref={boxRef}
@@ -260,30 +253,10 @@ export function CoverFocusField({
             {emptyText}
           </div>
         )}
-
-        {hasCover && showLibraryPreview && (
-          <div className="flex flex-col gap-1">
-            <p className="text-[12px] font-bold text-[#6B6890]">Так буде в бібліотеці</p>
-            <div className="w-[150px] overflow-hidden rounded-lg border border-[#E6D3A0]">
-              <div className="aspect-[3/4] w-full overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element -- те саме, довільний зовнішній/R2 URL */}
-                <img
-                  src={previewSrc}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  style={{ objectPosition: coverObjectPosition(focus.x, focus.y) }}
-                />
-              </div>
-              <div className="bg-[#4540C8] px-2 py-1.5">
-                <p className="truncate text-xs font-bold text-white">{courseTitle}</p>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {hasCover && (
-        <p className="text-[12.5px] text-[#6B6890]">
+        <p className="min-w-0 break-words text-[12.5px] text-[#6B6890]">
           Клікніть або потягніть по картинці, щоб вибрати, що має лишитися в центрі картки
         </p>
       )}
@@ -297,7 +270,7 @@ export function CoverFocusField({
           image.tsx) — оновлюються одразу за focus (той самий state, що й
           маркер вище), без окремого дебаунсу/ефекту. */}
       {hasCover && resolvedCropTiles && (
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex min-w-0 flex-wrap items-end gap-3">
           {resolvedCropTiles.map((tile) => (
             <div key={tile.label} className="flex flex-col items-center gap-1">
               <div
@@ -378,7 +351,7 @@ export function CoverFocusField({
         <input type="hidden" name={urlFieldName} value={urlValue} readOnly />
       )}
 
-      {hintText && <p className="text-[12.5px] text-[#6B6890]">{hintText}</p>}
+      {hintText && <p className="min-w-0 break-words text-[12.5px] text-[#6B6890]">{hintText}</p>}
 
       <input type="hidden" name={focusXFieldName} value={focus.x} readOnly />
       <input type="hidden" name={focusYFieldName} value={focus.y} readOnly />

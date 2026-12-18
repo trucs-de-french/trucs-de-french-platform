@@ -711,7 +711,6 @@ export default async function AdminScenePage({
               focusXFieldName="thumbnail_focus_x"
               focusYFieldName="thumbnail_focus_y"
               previewMaxWidthPx={200}
-              showLibraryPreview={false}
               emptyText="Картинку ще не додано"
               hintText="16:9, приблизно 640×360. Якщо порожньо, у списку сцен буде показано номер сцени."
               allowRemove

@@ -450,8 +450,8 @@ export default async function AdminCoursePage({
           collapse-through для mb-6 action-bar, як і раніше), просто без
           ВЛАСНОГО gap, тож дочірніх елементів (wrapper, action-bar) рівно
           2, і дистанція між ними — ЛИШЕ mt-4 action-bar-а, 16px. */}
-      <SaveForm action={updateProduct.bind(null, product.id)} className="mt-4 flex flex-col" saveVariant="pill">
-        <div className="flex flex-col gap-3">
+      <SaveForm action={updateProduct.bind(null, product.id)} className="mt-4 flex min-w-0 flex-col" saveVariant="pill">
+        <div className="flex min-w-0 flex-col gap-3">
         {/* Задача "merge cards" — "Ціна та обкладинка" злита в "Основна
             інформація" (обидві й так були в ОДНІЙ SaveForm/updateProduct —
             один save-хендлер, без окремого dirty-стану/кнопки, тож злиття
@@ -509,13 +509,15 @@ export default async function AdminCoursePage({
               />
             </div>
           </div>
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label className="field-label">Основна, 4:3</label>
+            <p className="min-w-0 break-words text-[12.5px] text-[#6B6890]">
+              Розмір: 1600×1200 (4:3). Напис і головне — по центру. Формат WebP або JPEG, до 300–400 КБ.
+            </p>
             <CoverFocusField
               initialCoverUrl={product.cover_image_url ?? null}
               initialFocusX={product.cover_focus_x ?? 50}
               initialFocusY={product.cover_focus_y ?? 50}
-              courseTitle={product.title}
             />
           </div>
           {/* Задача "add an optional second, wide course cover" — та сама
@@ -524,23 +526,24 @@ export default async function AdminCoursePage({
               actions.ts) і своїм набором пропорцій: головний прев'ю-кадр
               2.5:1 (mainAspectRatio), міні-прев'ю — РЕАЛЬНІ кадрування
               трьох місць, де широка обкладинка тепер застосовується
-              (library-view.tsx/library-carousel.tsx/continue-card.tsx),
-              не "Так буде в бібліотеці" (showLibraryPreview=false, та 3:4
-              мініатюра стосується лише основної обкладинки). allowRemove
-              — "Прибрати" очищає cover_wide_url до null (resolveCoverWideUrl
-              на сервері), без окремої серверної дії видалення. */}
-          <div className="flex flex-col gap-1">
+              (library-view.tsx/library-carousel.tsx/continue-card.tsx).
+              allowRemove — "Прибрати" очищає cover_wide_url до null
+              (resolveCoverWideUrl на сервері), без окремої серверної дії
+              видалення. */}
+          <div className="flex min-w-0 flex-col gap-1">
             <label className="field-label">Широка, 2.5:1 (необов&apos;язково)</label>
+            <p className="min-w-0 break-words text-[12.5px] text-[#6B6890]">
+              Розмір: 1600×640 (2.5:1). Напис і головне — у середніх 70% по ширині й 80% по висоті.
+              Формат WebP або JPEG, до 300–400 КБ.
+            </p>
             <CoverFocusField
               initialCoverUrl={product.cover_wide_url ?? null}
               initialFocusX={product.cover_wide_focus_x ?? 50}
               initialFocusY={product.cover_wide_focus_y ?? 50}
-              courseTitle={product.title}
               urlFieldName="cover_wide_url"
               uploadFieldName="cover_wide_file_url"
               focusXFieldName="cover_wide_focus_x"
               focusYFieldName="cover_wide_focus_y"
-              showLibraryPreview={false}
               allowRemove
               mainAspectRatio={5 / 2}
               cropPreviewTiles={[
@@ -549,9 +552,8 @@ export default async function AdminCoursePage({
                 { label: "Продовжити", ratio: CONTINUE_CARD_PREVIEW_RATIO },
               ]}
             />
-            <p className="text-[12.5px] text-[#6B6890]">
-              Основна — для шапки курсу. Широка — для каруселі, «Продовжити» і сітки; якщо її немає,
-              береться основна. Тримайте головне в центрі.
+            <p className="min-w-0 break-words text-[12.5px] text-[#6B6890]">
+              Широка — для каруселі, «Продовжити» і сітки. Якщо її немає, береться основна.
             </p>
           </div>
           <InlineSaveButton />
