@@ -27889,7 +27889,11 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #2f2c6b;
 }
 .dark .delf-course-pass-note {
-  border-color: #d9b765;
+  /* Задача-фікс "soften the border, dark theme only" — 1px, приглушений
+     rgba(217,183,101,0.4) замість товстого (1.5px, успадковано з
+     базового правила) яскравого #d9b765: власна декларація border тут
+     перебиває ОБИДВА значення одночасно (не border-color окремо). */
+  border: 1px solid rgba(217, 183, 101, 0.4);
   background: #1b2266;
 }
 .dark .delf-course-pass-note-text {
