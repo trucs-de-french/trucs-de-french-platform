@@ -45,6 +45,11 @@ export function TestStickyActions({
 
   return (
     <div className={`task-sticky-bar task-sticky-bar--delf ${Z_ACTION_BAR}`}>
+      {/* Задача "wider DELF constructor" — та сама внутрішня lg-колонка
+          (1120px + 32px padding, mx-auto), що й CourseStickyActions/сам
+          контент сторінки тесту вище: бар лишається на всю ширину панелі,
+          лише пілюлі вирівнюються з краями колонки на lg+. */}
+      <div className="flex w-full items-center gap-[10px] lg:mx-auto lg:max-w-[1120px] lg:px-8">
       <Link
         href={`/admin/courses/${productId}#tasks`}
         className="task-sticky-pill--delf task-sticky-pill--delf-outline"
@@ -85,6 +90,7 @@ export function TestStickyActions({
           Видалити тест
         </SubmitButton>
       </ConfirmForm>
+      </div>
     </div>
   );
 }

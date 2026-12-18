@@ -328,7 +328,14 @@ export default async function AdminCoursePage({
     // page.tsx, де цього бага нема), чий контент-бокс охоплює всю
     // сторінку — достатньо високий батько, щоб sticky реально спрацював.
     <div className="admin-course-page">
-      <div className="mx-auto flex w-full max-w-3xl flex-col">
+      {/* Задача "wider DELF constructor on desktop" — ширша колонка (1120px
+          + 32px padding, lg+) ЛИШЕ для DELF (!isFilm): кінострінки/сцени
+          мусять лишитись БЕЗ ЗМІН (задача явно це вимагає), а ця картка-
+          форма "Основна інформація" спільна для film/DELF (один і той
+          самий JSX нижче), тож ширшає лише САМА колонка-обгортка, не код
+          усередині — за замовчуванням (<lg чи film) рівно max-w-3xl, як і
+          раніше. */}
+      <div className={`mx-auto flex w-full max-w-3xl flex-col ${!isFilm ? "lg:max-w-[1120px] lg:px-8" : ""}`}>
       {/* Задача-редизайн "approved design" — заголовок тепер лише назва
           курсу + золота риска (PageHeader без titleBadge/subtitle/actions:
           рівно той самий вигляд, що й будь-яка інша сторінка кабінету з
@@ -478,16 +485,24 @@ export default async function AdminCoursePage({
               />
             </div>
           )}
-          <div className="flex flex-col gap-1">
-            <label className="field-label">Ціна (грн)</label>
-            <input
-              name="price"
-              type="number"
-              min="0"
-              step="0.01"
-              defaultValue={product.price}
-              className={`${INPUT_BORDER} px-3 py-2`}
-            />
+          {/* Задача "wider DELF constructor" — короткі однорядкові поля
+              (ціна; місце для ще одного поля в майбутньому) у 2 колонки,
+              lg+, ЛИШЕ для DELF (той самий !isFilm-гейт, що й ширина
+              колонки вище) — media query сама по собі не зважає на
+              ширину предка, тож без цього гейту film теж отримав би
+              вузьке поле ціни в половину рядка, не лише DELF. */}
+          <div className={!isFilm ? "lg:grid lg:grid-cols-2 lg:gap-4" : ""}>
+            <div className="flex flex-col gap-1">
+              <label className="field-label">Ціна (грн)</label>
+              <input
+                name="price"
+                type="number"
+                min="0"
+                step="0.01"
+                defaultValue={product.price}
+                className={`${INPUT_BORDER} px-3 py-2`}
+              />
+            </div>
           </div>
           <div className="flex flex-col gap-1">
             <label className="field-label">Обкладинка</label>

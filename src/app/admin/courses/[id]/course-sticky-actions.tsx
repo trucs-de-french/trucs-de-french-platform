@@ -25,6 +25,14 @@ export function CourseStickyActions({
 }) {
   return (
     <div className={`task-sticky-bar task-sticky-bar--delf ${Z_ACTION_BAR}`}>
+      {/* Задача "wider DELF constructor" — внутрішня обгортка з ТОЮ Ж
+          lg-колонкою (1120px + 32px padding, mx-auto), що й контент
+          сторінки вище: сам бар (фон/sticky/border, .task-sticky-bar--delf)
+          лишається на всю ширину панелі, лише ПІЛЮЛІ всередині вирівнюються
+          з краями колонки на lg+. w-full — єдина flex-дитина бару мусить
+          розтягнутись на всю ширину його content-box (інакше замість
+          центрування отримала б лише ширину вмісту). */}
+      <div className="flex w-full items-center gap-[10px] lg:mx-auto lg:max-w-[1120px] lg:px-8">
       <Link
         href="/admin/courses"
         className="task-sticky-pill--delf task-sticky-pill--delf-outline"
@@ -63,6 +71,7 @@ export function CourseStickyActions({
           {isArchived ? "Відновити" : "Архівувати"}
         </SubmitButton>
       </form>
+      </div>
     </div>
   );
 }

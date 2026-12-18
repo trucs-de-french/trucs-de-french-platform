@@ -165,6 +165,17 @@ export default async function AdminTestPage({
 
   return (
     <div className="admin-course-page">
+      {/* Задача "wider DELF constructor on desktop" — та сама lg-колонка
+          (1120px + 32px padding), що тепер і на admin/courses/[id]/
+          page.tsx; сторінка тесту ЗАВЖДИ DELF (немає кіно-еквівалента),
+          тож без умовного гейту. TestStickyActions — ЗА межами цієї
+          обгортки (сестра, не нащадок), той самий принцип, що вже
+          CourseStickyActions на сторінці курсу — бар лишається на всю
+          ширину .admin-course-page, лише його пілюлі (BUTTON_SECONDARY/
+          SAVE_PILL_CLASS, test-sticky-actions.tsx) вирівняні з колонкою
+          через ту саму внутрішню max-width-обгортку в TestStickyActions
+          нижче. */}
+      <div className="mx-auto flex w-full flex-col lg:max-w-[1120px] lg:px-8">
       <PageHeader title={title} />
 
       <div className="mt-4 flex flex-wrap items-center gap-[10px]">
@@ -226,6 +237,7 @@ export default async function AdminTestPage({
             </div>
           );
         })}
+      </div>
       </div>
 
       <TestStickyActions
