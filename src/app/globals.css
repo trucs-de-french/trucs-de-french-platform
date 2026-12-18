@@ -27617,6 +27617,21 @@ button.train5-add-word-done:active:not(:disabled) {
   container-type: inline-size;
   container-name: delf-course-skills;
 }
+/* Задача "more vertical space under the tabs row" — спільний wrap усіх
+   5 табів (Огляд іспиту/Матеріали/Тести/Examens blancs/Результати),
+   тож поріг рахується від viewport (сайт), не від container (ширина
+   контенту тут ні до чого — йдеться про вертикальний відступ, не про
+   те, скільки плиток влазить у ряд). <640px — без змін (16px вище). */
+@media (min-width: 640px) {
+  .delf-course-panel-wrap {
+    margin-top: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  .delf-course-panel-wrap {
+    margin-top: 48px;
+  }
+}
 .delf-course-panel {
   border-radius: 16px;
   border: 1.5px solid #e4cf94;
