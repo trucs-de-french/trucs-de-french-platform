@@ -1092,7 +1092,7 @@ export const uk = {
   "delf.tabs.results": "Результати",
   "delf.tabs.ariaLabel": "Розділи курсу",
 
-  // Назви умінь (Огляд іспиту) — офіційна французька назва (EXAM_SECTION_
+  // Назви компетенцій (Огляд іспиту) — офіційна французька назва (EXAM_SECTION_
   // LABELS, exam-structure.ts) лишається ЄДИНИМ джерелом правди для fr-
   // значення нижче (не дублюється окремим рядком "про всяк випадок") —
   // той самий текст, що й підзаголовок у uk/en.
@@ -1113,7 +1113,7 @@ export const uk = {
   "delf.passNote.bold1": "50 зі 100 балів",
   "delf.passNote.middle": "загалом і не менше",
   "delf.passNote.bold2": "5 з 25 балів",
-  "delf.passNote.suffix": "у кожному з чотирьох умінь.",
+  "delf.passNote.suffix": "у кожній з чотирьох компетенцій.",
 
   // Контекстний пункт рейки (CabinetSidebar.contextualItem) на сторінці
   // тесту/trial — {level} підставляється з продукту (product.level),
