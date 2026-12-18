@@ -27614,15 +27614,24 @@ button.train5-add-word-done:active:not(:disabled) {
 /* Чотири навички (Огляд іспиту) — container query на самій сітці, не на
    сторінці: та сама ширина-контейнера логіка, що .admin-course-page
    .vocab-card/.task-row (globals.css, адмінський скоуп) — тут лише
-   студентський скоуп, інший префікс класів. */
+   студентський скоуп, інший префікс класів. Задача "course overview
+   layout": тепер картки лежать прямо на фоні сторінки (без кремової
+   панелі навколо), контейнер — ВЕСЬ content-блок .cabinet-panel, тож
+   пороги контейнер-запиту відповідають реальній ширині контенту:
+   1 колонка на телефоні, 2 — до 1400px, 4 — від 1400px. */
 .delf-course-skills-grid {
   container-type: inline-size;
   container-name: delf-course-skills;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(1, minmax(0, 1fr));
   gap: 12px;
 }
-@container delf-course-skills (min-width: 560px) {
+@container delf-course-skills (min-width: 480px) {
+  .delf-course-skills-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container delf-course-skills (min-width: 1400px) {
   .delf-course-skills-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -27662,11 +27671,54 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #b8b6e0;
 }
 
-.delf-course-pass-rule {
+/* Правило прохідного балу (Огляд іспиту) — задача "highlighted note
+   under the cards": заголовок-золота плашка з круглою gradient-іконкою
+   замість звичайного абзацу тексту під кремовою панеллю (її вже
+   прибрано вище). Іконка (gradient + індиго-символ) НЕ міняється між
+   темами навмисно — та сама плашка з того самого завдання. */
+.delf-course-pass-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   margin-top: 16px;
-  font-size: 14px;
-  line-height: 1.55;
+  border-radius: 18px;
+  border: 1.5px solid #d9b765;
+  background: #fbf1d2;
+  padding: 14px 16px;
 }
+.delf-course-pass-note-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.delf-course-pass-note-text {
+  margin: 0;
+  padding-top: 7px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #1a1640;
+}
+.delf-course-pass-note-num {
+  font-weight: 800;
+  color: #2f2c6b;
+}
+.dark .delf-course-pass-note {
+  border-color: #d9b765;
+  background: #1b2266;
+}
+.dark .delf-course-pass-note-text {
+  color: #e8e6ff;
+}
+.dark .delf-course-pass-note-num {
+  color: #f3d98b;
+}
+
 .delf-course-note {
   margin-top: 12px;
   font-size: 13px;

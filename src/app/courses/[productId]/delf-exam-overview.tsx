@@ -1,3 +1,4 @@
+import { Target } from "lucide-react";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, EXAM_STRUCTURE, type ExamSection } from "@/lib/delf/exam-structure";
 import type { DelfLevel } from "@/lib/delf/evaluation-grids";
 
@@ -21,7 +22,7 @@ export function DelfExamOverview({ level }: { level: string | null }) {
   const timing = isValidLevel ? EXAM_STRUCTURE[level as DelfLevel] : null;
 
   return (
-    <div className="delf-course-panel">
+    <>
       <div className="delf-course-skills-grid">
         {EXAM_SECTIONS.map((section) => (
           <div key={section} className="delf-course-card delf-course-skill-card">
@@ -42,10 +43,16 @@ export function DelfExamOverview({ level }: { level: string | null }) {
         <p className="delf-course-note">Рівень курсу не вказано — тривалість іспиту недоступна.</p>
       )}
 
-      <p className="delf-course-pass-rule">
-        Щоб скласти іспит, потрібно набрати щонайменше 50 зі 100 балів загалом і не менше 5 з 25 балів у кожному з
-        чотирьох умінь.
-      </p>
-    </div>
+      <div className="delf-course-pass-note">
+        <span className="delf-course-pass-note-icon" aria-hidden="true">
+          <Target size={18} strokeWidth={2.2} />
+        </span>
+        <p className="delf-course-pass-note-text">
+          Щоб скласти іспит, потрібно набрати щонайменше{" "}
+          <strong className="delf-course-pass-note-num">50 зі 100 балів</strong> загалом і не менше{" "}
+          <strong className="delf-course-pass-note-num">5 з 25 балів</strong> у кожному з чотирьох умінь.
+        </p>
+      </div>
+    </>
   );
 }
