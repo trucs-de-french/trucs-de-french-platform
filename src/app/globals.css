@@ -27559,6 +27559,24 @@ button.train5-add-word-done:active:not(:disabled) {
    той самий принцип, що вже .admin-course-page. .dark-перевизначення нижче
    (не @media) — той самий клас-перемикач на <html>, що й усюди на сайті
    (theme-script.tsx, @custom-variant dark вище у цьому файлі). */
+
+/* Задача "align the header with the centred content block" — від
+   1024px уся сторінка (банер прев'ю, заголовок, опис, ряд табів і
+   вміст будь-якого з 5 табів) лягає в ОДНУ колонку 996px, ту саму
+   ширину, що .delf-course-skills-wrap (4 плитки по 240px + 3 проміжки
+   по 12px) — тому плитки й примітка просто заповнюють цю колонку
+   своїми краями, без власного центрування всередині. Нижче 1024px —
+   без обмеження, стара поведінка (повна ширина content-блоку). */
+.delf-course-page {
+  width: 100%;
+}
+@media (min-width: 1024px) {
+  .delf-course-page {
+    max-width: 996px;
+    margin-inline: auto;
+  }
+}
+
 .delf-course-tabs {
   display: flex;
   flex-wrap: wrap;
