@@ -5,15 +5,17 @@ import { SubmitButton } from "@/components/submit-button";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { PasswordInput } from "@/components/auth/password-input";
 import { t } from "@/lib/i18n/t";
+import { safeNextPath } from "@/lib/safe-redirect";
 
 const lang = "uk" as const;
 
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, next: nextParam } = await searchParams;
+  const next = safeNextPath(nextParam);
 
   return (
     <AuthShell
@@ -31,6 +33,7 @@ export default async function RegisterPage({
       )}
 
       <form action={signUp} className="flex flex-col gap-5">
+        {next && <input type="hidden" name="next" value={next} />}
         <div className="auth-field">
           <label htmlFor="fullName" className="auth-label--sr">
             {t(lang, "auth.register.fullNameLabel")}
@@ -93,7 +96,7 @@ export default async function RegisterPage({
 
       <p className="mt-5 text-center text-sm">
         {t(lang, "auth.register.haveAccount")}{" "}
-        <Link href="/login" className="auth-link">
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="auth-link">
           {t(lang, "auth.register.loginLink")}
         </Link>
       </p>

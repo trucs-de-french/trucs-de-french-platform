@@ -53,7 +53,12 @@ export function TaskGroupFields({
   const [delfTestNumber, setDelfTestNumber] = useState(
     initialGroup?.delf_test_number ? String(initialGroup.delf_test_number) : ""
   );
-  const delfKind = initialGroup?.delf_kind === "examen_blanc" ? "examen_blanc" : "test";
+  const delfKind =
+    initialGroup?.delf_kind === "examen_blanc"
+      ? "examen_blanc"
+      : initialGroup?.delf_kind === "trial"
+        ? "trial"
+        : "test";
   // Задача "DELF CE reading text as its own field" — CE-блок завжди
   // content_type="text" із ПЛОСКИМ (не TipTap/HTML) текстом: студентський
   // рендер (delf-reading-text.tsx) токенізує content_text напряму для
@@ -102,13 +107,13 @@ export function TaskGroupFields({
           </div>
           <div className="flex flex-col gap-1">
             <label className={FIELD_LABEL_CLASS}>
-              {delfKind === "examen_blanc" ? "№ examen blanc (1-5)" : "№ тесту (1-30)"}
+              {delfKind === "examen_blanc" ? "№ examen blanc (1-5)" : delfKind === "trial" ? "№ пробного тесту" : "№ тесту (1-30)"}
             </label>
             <input
               name="delf_test_number"
               type="number"
               min={1}
-              max={delfKind === "examen_blanc" ? 5 : 30}
+              max={delfKind === "examen_blanc" ? 5 : delfKind === "trial" ? 1 : 30}
               required
               value={delfTestNumber}
               onChange={(e) => setDelfTestNumber(e.target.value)}

@@ -98,7 +98,7 @@ export default async function EditTaskGroupPage({
     : group.material_id
       ? `/admin/courses/${productId}/materials/${group.material_id}`
       : group.delf_test_number
-        ? `/admin/courses/${productId}/tests/${group.delf_test_number}${group.delf_kind === "examen_blanc" ? "?kind=examen_blanc" : ""}`
+        ? `/admin/courses/${productId}/tests/${group.delf_test_number}${group.delf_kind === "examen_blanc" ? "?kind=examen_blanc" : group.delf_kind === "trial" ? "?kind=trial" : ""}`
         : `/admin/courses/${productId}#tasks`;
   const backLabel = effectiveSceneId
     ? "← До сцени"
@@ -122,7 +122,9 @@ export default async function EditTaskGroupPage({
       : group.delf_test_number
         ? group.delf_kind === "examen_blanc"
           ? `/courses/${productId}?tab=examens_blancs`
-          : `/courses/${productId}/tests/${group.delf_test_number}#group-${group.id}`
+          : group.delf_kind === "trial"
+            ? `/admin/courses/${productId}#trial-test`
+            : `/courses/${productId}/tests/${group.delf_test_number}#group-${group.id}`
         : null;
 
   const { data: members } = await supabase

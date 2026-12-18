@@ -35,6 +35,7 @@ import { LevelUiLangFields } from "../level-ui-lang-fields";
 import { FilmMetadataFields } from "./film-metadata-fields";
 import { PageHeader } from "@/components/cabinet/page-header";
 import { CardTitle } from "@/components/cabinet/card-title";
+import { CopyTrialLinkButton } from "./copy-trial-link-button";
 import { HINT_TEXT } from "@/lib/typography-styles";
 import { BUTTON_SECONDARY, BUTTON_DANGER } from "@/lib/button-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
@@ -254,6 +255,46 @@ export default async function AdminCoursePage({
     ...(examenTaskGroups ?? []).map((r) => r.delf_test_number as number),
   ]);
   const publishedExamenNumbers = new Set((publishedExamens ?? []).map((r) => r.test_number));
+
+  // Пробний тест (0084_delf_trial_test.sql) — ОДИН trial-рядок на продукт,
+  // той самий редактор (?kind=trial, testNumber завжди 1 — єдиний trial-
+  // номер дозволений унікальним індексом delf_tests_one_trial_per_product),
+  // та сама похідна логіка "порожній/чернетка/опубліковано", що examens
+  // blancs вище, лише без сітки (один елемент, не 5).
+  const [{ data: trialTasks }, { data: trialTaskGroups }, { data: trialDelfTest }] = !isFilm
+    ? await Promise.all([
+        supabase
+          .from("tasks")
+          .select("id")
+          .eq("product_id", id)
+          .eq("delf_kind", "trial")
+          .is("scene_id", null)
+          .is("material_id", null)
+          .is("task_group_id", null)
+          .limit(1),
+        supabase
+          .from("task_groups")
+          .select("id")
+          .eq("product_id", id)
+          .eq("delf_kind", "trial")
+          .is("scene_id", null)
+          .is("material_id", null)
+          .limit(1),
+        supabase
+          .from("delf_tests")
+          .select("test_number, is_published")
+          .eq("product_id", id)
+          .eq("kind", "trial")
+          .maybeSingle(),
+      ])
+    : [{ data: null }, { data: null }, { data: null }];
+  const trialExists = (trialTasks?.length ?? 0) > 0 || (trialTaskGroups?.length ?? 0) > 0;
+  const trialTestNumber = trialDelfTest?.test_number ?? 1;
+  const trialPublished = trialDelfTest?.is_published ?? false;
+  const trialLevelSlug =
+    product.level && ["A1", "A2", "B1", "B2"].includes(product.level)
+      ? `delf-${product.level.toLowerCase()}`
+      : null;
 
   const { data: materials } = !isFilm
     ? await supabase
@@ -657,6 +698,40 @@ export default async function AdminCoursePage({
                 );
               })}
             </div>
+          </section>
+
+          {/* Пробний тест (0084_delf_trial_test.sql) — задача "free trial
+              test, opened by a link, without purchase": той самий стиль
+              картки, що Examens blancs вище, але ОДИН елемент (не сітка),
+              + посилання на публічну /try/-сторінку для копіювання
+              студенту. Рівень курсу невідомий ("A1"/"A2"/"B1"/"B2" чи null)
+              — без нього /try/delf-* шлях не визначений, картка тоді лише
+              пояснює чому. */}
+          <section id="trial-test" className={DELF_SECTION_CARD_CLASS}>
+            <CardTitle>Пробний тест</CardTitle>
+
+            {!trialLevelSlug ? (
+              <p className="mt-3 text-sm text-[#7a789a]">
+                Рівень курсу не вказано (A1/A2/B1/B2) — публічне посилання на пробний тест недоступне.
+              </p>
+            ) : (
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <span
+                  className={`flex items-center gap-1.5 rounded-[14px] px-3 py-2 text-sm font-bold ${testTileClass(
+                    !trialExists ? "empty" : trialPublished ? "published" : "draft"
+                  )}`}
+                >
+                  {!trialExists ? "порожній" : trialPublished ? "опубліковано" : "чернетка"}
+                </span>
+                <Link
+                  href={`/admin/courses/${product.id}/tests/${trialTestNumber}?kind=trial`}
+                  className={BUTTON_SECONDARY}
+                >
+                  Відкрити
+                </Link>
+                <CopyTrialLinkButton path={`/try/${trialLevelSlug}`} />
+              </div>
+            )}
           </section>
 
           <section id="materials" className={DELF_SECTION_CARD_CLASS}>

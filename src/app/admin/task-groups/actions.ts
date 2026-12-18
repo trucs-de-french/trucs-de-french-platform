@@ -26,7 +26,9 @@ type GroupParent = {
 // Той самий суфікс, що tasks/actions.ts (resolveTaskParentPath) — та сама
 // сторінка /tests/[n], параметризована видом.
 function testKindQuery(delfKind?: string | null): string {
-  return delfKind === "examen_blanc" ? "?kind=examen_blanc" : "";
+  if (delfKind === "examen_blanc") return "?kind=examen_blanc";
+  if (delfKind === "trial") return "?kind=trial";
+  return "";
 }
 
 // Куди повертатись для блоку з даним батьківським контекстом — блок сам
@@ -149,7 +151,7 @@ export async function createTaskGroup(formData: FormData) {
   const delfTestNumber = formData.get("delf_test_number")
     ? Number(formData.get("delf_test_number"))
     : null;
-  const delfKind = ((formData.get("delf_kind") as string) || "test") as "test" | "examen_blanc";
+  const delfKind = ((formData.get("delf_kind") as string) || "test") as "test" | "examen_blanc" | "trial";
   const title = (formData.get("title") as string) || null;
 
   const orderIndex = await nextOrderIndex(supabase, {
@@ -284,7 +286,7 @@ async function detachTaskFromGroup(supabase: Supa, taskId: string): Promise<void
     taskGroupId: null,
     delfSection: group.delf_section,
     delfTestNumber: group.delf_test_number,
-    delfKind: group.delf_kind as "test" | "examen_blanc" | undefined,
+    delfKind: group.delf_kind as "test" | "examen_blanc" | "trial" | undefined,
   };
   const orderIndex = await nextOrderIndex(supabase, scope);
 
@@ -557,7 +559,7 @@ export async function moveTaskGroup(groupId: string, direction: "up" | "down") {
       taskGroupId: null,
       delfSection: group.delf_section,
       delfTestNumber: group.delf_test_number,
-      delfKind: group.delf_kind as "test" | "examen_blanc" | undefined,
+      delfKind: group.delf_kind as "test" | "examen_blanc" | "trial" | undefined,
     },
     group.order_index,
     direction

@@ -96,7 +96,7 @@ export function TestSectionDragList({
   productId: string;
   delfSection: string;
   testNumber: number;
-  delfKind?: "test" | "examen_blanc";
+  delfKind?: "test" | "examen_blanc" | "trial";
   initialRows: Row[];
 }) {
   const [rows, setRows] = useState(initialRows);

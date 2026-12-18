@@ -114,7 +114,9 @@ function parseJsonField(value: FormDataEntryValue | null): unknown[] {
 // студент), параметризована видом (задача "card opens the same editor as
 // an ordinary test"), не окремий маршрут.
 function testKindQuery(delfKind?: string | null): string {
-  return delfKind === "examen_blanc" ? "?kind=examen_blanc" : "";
+  if (delfKind === "examen_blanc") return "?kind=examen_blanc";
+  if (delfKind === "trial") return "?kind=trial";
+  return "";
 }
 
 async function resolveTaskParentPath(
@@ -210,7 +212,7 @@ export async function createTask(formData: FormData) {
   // Прихований hidden-input (task-config-fields.tsx) — "test" за
   // замовчуванням, коли відсутній (film-задачі, старі форми до цієї
   // задачі) — той самий дефолт, що й сама колонка tasks.delf_kind.
-  const delfKind = ((formData.get("delf_kind") as string) || "test") as "test" | "examen_blanc";
+  const delfKind = ((formData.get("delf_kind") as string) || "test") as "test" | "examen_blanc" | "trial";
 
   const orderIndex = await nextOrderIndex(supabase, {
     productId,
@@ -571,13 +573,15 @@ async function resolveStudentTaskPath(
       .single();
     if (group?.scene_id) return `/courses/${task.product_id}/scenes/${group.scene_id}`;
     if (group?.material_id) return `/courses/${task.product_id}/materials/${group.material_id}`;
-    // examen_blanc — немає жодного студентського маршруту ще (симуляція не
-    // побудована, задача "students must not be able to open an examen
-    // blanc by URL") — лише сторінка курсу (безпечний no-op revalidate).
-    if (group?.delf_test_number && group.delf_kind !== "examen_blanc")
+    // examen_blanc/trial — немає свого студентського маршруту тут
+    // (examen_blanc: симуляція не побудована, задача "students must not be
+    // able to open an examen blanc by URL"; trial: /courses/.../tests/...
+    // вимагає enrollment, а trial-задача його свідомо не має, задача "free
+    // trial test" — лише сторінка курсу нижче, безпечний no-op revalidate).
+    if (group?.delf_test_number && (group.delf_kind ?? "test") === "test")
       return `/courses/${task.product_id}/tests/${group.delf_test_number}`;
   }
-  if (task.delf_test_number && task.delf_kind !== "examen_blanc")
+  if (task.delf_test_number && (task.delf_kind ?? "test") === "test")
     return `/courses/${task.product_id}/tests/${task.delf_test_number}`;
   return `/courses/${task.product_id}`;
 }
@@ -665,7 +669,7 @@ export async function moveTask(taskId: string, direction: "up" | "down") {
       taskGroupId: task.task_group_id,
       delfSection: task.delf_section,
       delfTestNumber: task.delf_test_number,
-      delfKind: task.delf_kind as "test" | "examen_blanc" | undefined,
+      delfKind: task.delf_kind as "test" | "examen_blanc" | "trial" | undefined,
     },
     task.order_index,
     direction
@@ -762,7 +766,7 @@ export async function reorderTestRows(
   delfSection: string,
   testNumber: number,
   orderedRows: { id: string; kind: "task" | "task_group" }[],
-  delfKind: "test" | "examen_blanc" = "test"
+  delfKind: "test" | "examen_blanc" | "trial" = "test"
 ): Promise<{ ok: boolean; error?: string }> {
   const session = await requireTeacher();
   if (!session) return { ok: false, error: "Немає доступу" };

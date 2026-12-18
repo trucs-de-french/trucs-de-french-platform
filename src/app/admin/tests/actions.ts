@@ -23,7 +23,11 @@ import { requireTeacherOrThrow } from "@/lib/auth/require-teacher";
 // delf_kind/kind, інакше "Видалити тест 3" видалив би заразом і Examen
 // blanc №3. Дефолт "test" — старі виклики (GoToTestForm/admin course page,
 // ще не знають про examens blancs) лишаються коректними без змін.
-export async function deleteTest(productId: string, testNumber: number, kind: "test" | "examen_blanc" = "test") {
+export async function deleteTest(
+  productId: string,
+  testNumber: number,
+  kind: "test" | "examen_blanc" | "trial" = "test"
+) {
   const { supabase } = await requireTeacherOrThrow();
 
   const { error: groupsError } = await supabase
@@ -58,7 +62,7 @@ export async function toggleTestPublish(
   productId: string,
   testNumber: number,
   next: boolean,
-  kind: "test" | "examen_blanc" = "test"
+  kind: "test" | "examen_blanc" | "trial" = "test"
 ) {
   const { supabase } = await requireTeacherOrThrow();
 

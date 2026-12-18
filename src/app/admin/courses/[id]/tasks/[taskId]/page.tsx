@@ -109,7 +109,7 @@ export default async function EditTaskPage({
           : task.material_id
             ? `/admin/courses/${productId}/materials/${task.material_id}`
             : task.delf_test_number
-              ? `/admin/courses/${productId}/tests/${task.delf_test_number}${task.delf_kind === "examen_blanc" ? "?kind=examen_blanc" : ""}`
+              ? `/admin/courses/${productId}/tests/${task.delf_test_number}${task.delf_kind === "examen_blanc" ? "?kind=examen_blanc" : task.delf_kind === "trial" ? "?kind=trial" : ""}`
               : `/admin/courses/${productId}#tasks`;
   const backLabel = task.task_group_id
     ? "← До блоку"
@@ -142,7 +142,9 @@ export default async function EditTaskPage({
         : group?.delf_test_number
           ? group.delf_kind === "examen_blanc"
             ? `/courses/${productId}?tab=examens_blancs`
-            : `/courses/${productId}/tests/${group.delf_test_number}#group-${task.task_group_id}`
+            : group.delf_kind === "trial"
+              ? `/admin/courses/${productId}#trial-test`
+              : `/courses/${productId}/tests/${group.delf_test_number}#group-${task.task_group_id}`
           : null
     : task.scene_id
       ? `/courses/${productId}/scenes/${task.scene_id}`
@@ -151,7 +153,9 @@ export default async function EditTaskPage({
         : task.delf_test_number
           ? task.delf_kind === "examen_blanc"
             ? `/courses/${productId}?tab=examens_blancs`
-            : `/courses/${productId}/tests/${task.delf_test_number}`
+            : task.delf_kind === "trial"
+              ? `/admin/courses/${productId}#trial-test`
+              : `/courses/${productId}/tests/${task.delf_test_number}`
           : null;
 
   return (

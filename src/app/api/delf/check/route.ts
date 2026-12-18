@@ -33,13 +33,45 @@ export async function POST(request: Request) {
 
   const { data: task, error: taskError } = await supabase
     .from("tasks")
-    .select("id, config")
+    .select("id, product_id, config")
     .eq("id", taskId)
     .eq("type", "essay_check")
     .single();
 
   if (taskError || !task) {
     return NextResponse.json({ error: "Завдання не знайдено" }, { status: 404 });
+  }
+
+  // Пробний тест (RLS tasks_select_trial, 0084) доступний без enrollment —
+  // платна AI-перевірка для таких користувачів обмежена одним разом на
+  // завдання, інакше анонімна аудиторія могла б нескінченно "доїти" Gemini.
+  // Enrolled-перевірка лише для ліміту коштів, НЕ для доступу (доступ уже
+  // вирішено RLS-запитом вище).
+  const { data: enrollment } = await supabase
+    .from("enrollments")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("product_id", task.product_id)
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (!enrollment) {
+    const { data: existingProgress } = await supabase
+      .from("progress")
+      .select("attempts")
+      .eq("user_id", user.id)
+      .eq("task_id", task.id)
+      .maybeSingle();
+
+    if (existingProgress && existingProgress.attempts > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Безкоштовна перевірка цього завдання вже використана. Зареєструйтеся на повний курс, щоб перевіряти без обмежень.",
+        },
+        { status: 403 }
+      );
+    }
   }
 
   const rawConfig = (task.config ?? {}) as Partial<EssayCheckConfig & EssayFormulaireConfig>;

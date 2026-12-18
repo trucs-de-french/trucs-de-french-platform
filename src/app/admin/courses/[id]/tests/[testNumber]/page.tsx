@@ -10,7 +10,7 @@ import Link from "next/link";
 import { TestSectionDragList } from "./test-section-drag-list";
 import { TestStickyActions } from "./test-sticky-actions";
 
-type DelfKind = "test" | "examen_blanc";
+type DelfKind = "test" | "examen_blanc" | "trial";
 const VALID_LEVELS: readonly string[] = ["A1", "A2", "B1", "B2"];
 
 // Пілюлі під заголовком (рівень курсу + статус публікації ЦЬОГО тесту) —
@@ -57,8 +57,9 @@ export default async function AdminTestPage({
   const { id: productId, testNumber: testNumberParam } = await params;
   const { kind: kindParam } = await searchParams;
   const testNumber = Number(testNumberParam);
-  const kind: DelfKind = kindParam === "examen_blanc" ? "examen_blanc" : "test";
-  const maxTestNumber = kind === "examen_blanc" ? 5 : 30;
+  const kind: DelfKind =
+    kindParam === "examen_blanc" ? "examen_blanc" : kindParam === "trial" ? "trial" : "test";
+  const maxTestNumber = kind === "examen_blanc" ? 5 : kind === "trial" ? 1 : 30;
   if (!Number.isInteger(testNumber) || testNumber < 1 || testNumber > maxTestNumber) notFound();
 
   const supabase = await createClient();
@@ -158,7 +159,8 @@ export default async function AdminTestPage({
   const level = product.level && VALID_LEVELS.includes(product.level) ? (product.level as DelfLevel) : null;
   const timing = level ? EXAM_STRUCTURE[level] : null;
 
-  const title = kind === "examen_blanc" ? `Examen blanc № ${testNumber}` : `Тест ${testNumber}`;
+  const title =
+    kind === "examen_blanc" ? `Examen blanc № ${testNumber}` : kind === "trial" ? "Пробний тест" : `Тест ${testNumber}`;
   const itemCount = (tasks?.length ?? 0) + (taskGroups?.length ?? 0);
 
   return (

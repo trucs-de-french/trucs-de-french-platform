@@ -30,7 +30,7 @@ export function TestStickyActions({
 }: {
   productId: string;
   testNumber: number;
-  kind: "test" | "examen_blanc";
+  kind: "test" | "examen_blanc" | "trial";
   isPublished: boolean;
   itemCount: number;
   title: string;

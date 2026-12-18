@@ -31,10 +31,12 @@ export async function DelfTestTasks({
   productId,
   testNumber,
   lang = "uk",
+  kind = "test",
 }: {
   productId: string;
   testNumber: number;
   lang?: UiLang;
+  kind?: "test" | "trial";
 }) {
   const supabase = await createClient();
   const [{ data: tasks }, { data: taskGroups }] = await Promise.all([
@@ -45,7 +47,7 @@ export async function DelfTestTasks({
       )
       .eq("product_id", productId)
       .eq("delf_test_number", testNumber)
-      .eq("delf_kind", "test")
+      .eq("delf_kind", kind)
       .is("scene_id", null)
       .is("material_id", null)
       .is("task_group_id", null)
@@ -58,7 +60,7 @@ export async function DelfTestTasks({
       )
       .eq("product_id", productId)
       .eq("delf_test_number", testNumber)
-      .eq("delf_kind", "test")
+      .eq("delf_kind", kind)
       .is("scene_id", null)
       .is("material_id", null)
       .order("order_index")

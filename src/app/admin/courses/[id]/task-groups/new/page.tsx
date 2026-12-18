@@ -35,7 +35,7 @@ export default async function NewTaskGroupPage({
     : materialId
       ? `/admin/courses/${productId}/materials/${materialId}`
       : delfTestNumber
-        ? `/admin/courses/${productId}/tests/${delfTestNumber}${delfKind === "examen_blanc" ? "?kind=examen_blanc" : ""}`
+        ? `/admin/courses/${productId}/tests/${delfTestNumber}${delfKind === "examen_blanc" ? "?kind=examen_blanc" : delfKind === "trial" ? "?kind=trial" : ""}`
         : `/admin/courses/${productId}#tasks`;
   const backLabel = sceneId
     ? "← До сцени"

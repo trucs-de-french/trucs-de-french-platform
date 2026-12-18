@@ -340,13 +340,12 @@ export async function getCabinetProgressData(
         for (const task of delfTasks) {
           const section = (task.delf_section ?? (task.task_group_id ? groupSectionById.get(task.task_group_id) : null)) as ExamSection | null;
           if (!section || !(EXAM_SECTIONS as readonly string[]).includes(section)) continue;
-          // examens blancs — окрема, ще не побудована студентська секція
-          // (задача "isolate... progress card") — не повинні впливати на
-          // цю картку щонайменше доти, доки її офіційна агрегація не
-          // визначена; member-задача резолвить вид через свою групу, так
-          // само, як section вище.
+          // examens blancs/trial — окремі секції (задача "isolate...
+          // progress card") — не повинні впливати на цю картку; member-
+          // задача резолвить вид через свою групу, так само, як section
+          // вище.
           const kind = task.task_group_id ? groupKindById.get(task.task_group_id) ?? task.delf_kind : task.delf_kind;
-          if (kind === "examen_blanc") continue;
+          if (kind === "examen_blanc" || kind === "trial") continue;
           const progress = delfProgressByTaskId.get(task.id);
           const best = computeTaskBest(
             task.type,

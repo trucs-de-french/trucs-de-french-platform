@@ -257,9 +257,9 @@ type Props = {
   productType?: string;
   initialDelfSection?: string | null;
   initialDelfTestNumber?: number | null;
-  /** "test" (звичайний тест) чи "examen_blanc" — задає сторінка-викликач за
-   * тим, звідки прийшли (tests/new?kind=examen_blanc тощо), не редагується
-   * тут напряму. Дефолт "test". */
+  /** "test" / "examen_blanc" / "trial" — задає сторінка-викликач за тим,
+   * звідки прийшли (tests/new?kind=examen_blanc чи ?kind=trial тощо), не
+   * редагується тут напряму. Дефолт "test". */
   initialDelfKind?: string | null;
   /**
    * Задача вбудована в матеріал (нова чи вже існуюча) — ховає секцію/номер
@@ -293,7 +293,8 @@ export function TaskConfigFields({
   taskGroupId,
   initialPointsVisible,
 }: Props) {
-  const delfKind = initialDelfKind === "examen_blanc" ? "examen_blanc" : "test";
+  const delfKind =
+    initialDelfKind === "examen_blanc" ? "examen_blanc" : initialDelfKind === "trial" ? "trial" : "test";
   const [type, setType] = useState(initialType ?? DEFAULT_TASK_TYPE);
   // "game" прибрано з TYPE_OPTIONS (нові ігри цього типу більше не
   // створюються), але вже наявну задачу з type="game" мусимо і далі
@@ -931,13 +932,13 @@ export function TaskConfigFields({
           </div>
           <div className="flex flex-1 flex-col gap-1">
             <label className={FIELD_LABEL_CLASS}>
-              {delfKind === "examen_blanc" ? "№ examen blanc (1-5)" : "№ тесту (1-30)"}
+              {delfKind === "examen_blanc" ? "№ examen blanc (1-5)" : delfKind === "trial" ? "№ пробного тесту" : "№ тесту (1-30)"}
             </label>
             <input
               name="delf_test_number"
               type="number"
               min={1}
-              max={delfKind === "examen_blanc" ? 5 : 30}
+              max={delfKind === "examen_blanc" ? 5 : delfKind === "trial" ? 1 : 30}
               required
               value={delfTestNumber}
               onChange={(e) => setDelfTestNumber(e.target.value)}

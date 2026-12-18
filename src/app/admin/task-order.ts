@@ -39,7 +39,7 @@ export type ParentScope = {
   // Жоден наявний виклик цієї функції не передає examen_blanc (лише нові
   // admin-сторінки examens blancs), тож дефолт "test" зберігає ТОЧНО
   // попередню поведінку для всіх решти викликів без змін.
-  delfKind?: "test" | "examen_blanc";
+  delfKind?: "test" | "examen_blanc" | "trial";
 };
 
 function scopedTaskQuery(supabase: Supa, scope: ParentScope) {

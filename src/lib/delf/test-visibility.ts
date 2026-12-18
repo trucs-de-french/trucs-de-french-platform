@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // зайняті звичайними тестами), тож kind — явний розрізнювач, скрізь, де
 // запит фільтрує/групує за delf_test_number, має йти РАЗОМ із kind,
 // інакше Тест №3 і Examen blanc №3 змішаються в один список/послідовність.
-export type DelfTestKind = "test" | "examen_blanc";
+export type DelfTestKind = "test" | "examen_blanc" | "trial";
 export const EXAMEN_BLANC_COUNT = 5;
 
 // Спільна логіка "доступний для студента DELF-тест" — задача "make DELF

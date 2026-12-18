@@ -34,10 +34,11 @@ export async function DelfRecommendations({ productId }: { productId: string }) 
     .eq("type", "essay_check")
     .returns<{ id: string; delf_kind: string | null; task_group_id: string | null }[]>();
 
-  // examens blancs — окрема, ще не побудована студентська секція (задача
-  // "isolate... recommendations"): essay_check-задача-член групи резолвить
-  // вид через свою групу (delf_kind на самій задачі-члені лишається
-  // дефолтним "test", той самий принцип, що progress-data.ts).
+  // examens blancs/trial — окремі, ще не побудовані (examen_blanc) чи
+  // навмисно ізольовані (trial, задача "isolate... recommendations")
+  // студентські секції: essay_check-задача-член групи резолвить вид через
+  // свою групу (delf_kind на самій задачі-члені лишається дефолтним
+  // "test", той самий принцип, що progress-data.ts).
   const groupIds = [...new Set((essayTasks ?? []).filter((t) => t.task_group_id).map((t) => t.task_group_id as string))];
   const { data: groupRows } =
     groupIds.length > 0
@@ -46,7 +47,7 @@ export async function DelfRecommendations({ productId }: { productId: string }) 
   const groupKindById = new Map((groupRows ?? []).map((g) => [g.id, g.delf_kind]));
 
   const taskIds = (essayTasks ?? [])
-    .filter((t) => (t.task_group_id ? groupKindById.get(t.task_group_id) : t.delf_kind) !== "examen_blanc")
+    .filter((t) => (t.task_group_id ? groupKindById.get(t.task_group_id) : t.delf_kind) === "test")
     .map((t) => t.id);
 
   const { data: mistakeRows } =
