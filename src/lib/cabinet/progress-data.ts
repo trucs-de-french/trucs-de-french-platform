@@ -27,6 +27,7 @@ import {
 } from "@/lib/cabinet/scene-task-attribution";
 import { isExamProductType } from "@/lib/cabinet/exam-products";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, type ExamSection } from "@/lib/delf/exam-structure";
+import { effectiveCover } from "@/lib/cover-focus";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -194,13 +195,14 @@ export async function getCabinetProgressData(
     if (pointsPossible <= 0) continue;
     const percent = Math.round((100 * pointsEarned) / pointsPossible);
     const product = productById.get(scene.product_id);
+    const cover = product ? effectiveCover(product) : { url: null, focusX: null, focusY: null };
     sceneResults.push({
       sceneId: scene.id,
       productId: scene.product_id,
       productTitle: product?.title ?? "",
-      productCoverUrl: product?.cover_image_url ?? null,
-      productCoverFocusX: product?.cover_focus_x ?? null,
-      productCoverFocusY: product?.cover_focus_y ?? null,
+      productCoverUrl: cover.url,
+      productCoverFocusX: cover.focusX as number | null,
+      productCoverFocusY: cover.focusY as number | null,
       title: scene.title,
       pointsEarned: Math.round(pointsEarned * 10) / 10,
       pointsPossible: Math.round(pointsPossible * 10) / 10,

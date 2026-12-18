@@ -27,11 +27,24 @@ function extractLevels(formData: FormData): string[] {
 }
 
 // Той самий принцип, що resolveAudioUrl/resolveImageUrl у
-// admin/tasks/actions.ts — cover_image_file_url (FileUpload kind="image")
-// перекриває cover_image_url (текстове поле), якщо файл обрано.
+// admin/tasks/actions.ts — файл, щойно завантажений через FileUpload,
+// перекриває текстове поле з URL, якщо файл обрано. Параметризовано
+// назвами полів — ОДНА функція для основної (cover_image_url/
+// cover_image_file_url) і широкої (cover_wide_url/cover_wide_file_url,
+// задача "add an optional second, wide course cover") обкладинок.
+function resolveCoverUrl(formData: FormData, urlField: string, fileField: string): string | null {
+  const uploadedUrl = (formData.get(fileField) as string) || "";
+  return uploadedUrl || (formData.get(urlField) as string) || null;
+}
 function resolveCoverImageUrl(formData: FormData): string | null {
-  const uploadedUrl = (formData.get("cover_image_file_url") as string) || "";
-  return uploadedUrl || (formData.get("cover_image_url") as string) || null;
+  return resolveCoverUrl(formData, "cover_image_url", "cover_image_file_url");
+}
+// Широка (2.5:1) обкладинка — опційна, "Прибрати" на ній (allowRemove,
+// CoverFocusField) лишає urlValue порожнім рядком -> тут резолвиться в
+// null, той самий шлях очищення, що typed-URL-поле основної обкладинки
+// вже має (просто стерти текст), без окремої серверної дії видалення.
+function resolveCoverWideUrl(formData: FormData): string | null {
+  return resolveCoverUrl(formData, "cover_wide_url", "cover_wide_file_url");
 }
 
 // Точка фокусу обкладинки (0079_cover_focus_point.sql) — не довіряємо
@@ -103,6 +116,9 @@ export async function updateProduct(
       cover_image_url: resolveCoverImageUrl(formData),
       cover_focus_x: validCoverFocus(formData.get("cover_focus_x")),
       cover_focus_y: validCoverFocus(formData.get("cover_focus_y")),
+      cover_wide_url: resolveCoverWideUrl(formData),
+      cover_wide_focus_x: validCoverFocus(formData.get("cover_wide_focus_x")),
+      cover_wide_focus_y: validCoverFocus(formData.get("cover_wide_focus_y")),
       // type незмінний після створення (форма його не показує), тож поле
       // level рендериться лише для вже-DELF продуктів — для film-продуктів
       // його просто нема у formData, і сюди пише null (коректно й так).

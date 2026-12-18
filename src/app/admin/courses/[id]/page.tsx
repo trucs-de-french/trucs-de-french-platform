@@ -26,7 +26,12 @@ import { FillColorField } from "./fill-color-field";
 import { deleteMaterial } from "@/app/admin/materials/actions";
 import { SaveForm } from "@/components/save-form";
 import { SubmitButton } from "@/components/submit-button";
-import { CoverFocusField } from "./cover-focus-field";
+import {
+  CoverFocusField,
+  LIBRARY_CARD_PREVIEW_RATIO,
+  CAROUSEL_SLIDE_PREVIEW_RATIO,
+  CONTINUE_CARD_PREVIEW_RATIO,
+} from "./cover-focus-field";
 import { InlineSaveButton } from "./inline-save-button";
 import { ConfirmForm } from "@/components/confirm-form";
 import { GoToTestForm } from "./go-to-test-form";
@@ -505,13 +510,49 @@ export default async function AdminCoursePage({
             </div>
           </div>
           <div className="flex flex-col gap-1">
-            <label className="field-label">Обкладинка</label>
+            <label className="field-label">Основна, 4:3</label>
             <CoverFocusField
               initialCoverUrl={product.cover_image_url ?? null}
               initialFocusX={product.cover_focus_x ?? 50}
               initialFocusY={product.cover_focus_y ?? 50}
               courseTitle={product.title}
             />
+          </div>
+          {/* Задача "add an optional second, wide course cover" — та сама
+              CoverFocusField, переюзана вдруге з іншими назвами полів
+              (cover_wide_url/cover_wide_file_url/cover_wide_focus_x/y,
+              actions.ts) і своїм набором пропорцій: головний прев'ю-кадр
+              2.5:1 (mainAspectRatio), міні-прев'ю — РЕАЛЬНІ кадрування
+              трьох місць, де широка обкладинка тепер застосовується
+              (library-view.tsx/library-carousel.tsx/continue-card.tsx),
+              не "Так буде в бібліотеці" (showLibraryPreview=false, та 3:4
+              мініатюра стосується лише основної обкладинки). allowRemove
+              — "Прибрати" очищає cover_wide_url до null (resolveCoverWideUrl
+              на сервері), без окремої серверної дії видалення. */}
+          <div className="flex flex-col gap-1">
+            <label className="field-label">Широка, 2.5:1 (необов&apos;язково)</label>
+            <CoverFocusField
+              initialCoverUrl={product.cover_wide_url ?? null}
+              initialFocusX={product.cover_wide_focus_x ?? 50}
+              initialFocusY={product.cover_wide_focus_y ?? 50}
+              courseTitle={product.title}
+              urlFieldName="cover_wide_url"
+              uploadFieldName="cover_wide_file_url"
+              focusXFieldName="cover_wide_focus_x"
+              focusYFieldName="cover_wide_focus_y"
+              showLibraryPreview={false}
+              allowRemove
+              mainAspectRatio={5 / 2}
+              cropPreviewTiles={[
+                { label: "Бібліотека", ratio: LIBRARY_CARD_PREVIEW_RATIO },
+                { label: "Карусель", ratio: CAROUSEL_SLIDE_PREVIEW_RATIO },
+                { label: "Продовжити", ratio: CONTINUE_CARD_PREVIEW_RATIO },
+              ]}
+            />
+            <p className="text-[12.5px] text-[#6B6890]">
+              Основна — для шапки курсу. Широка — для каруселі, «Продовжити» і сітки; якщо її немає,
+              береться основна. Тримайте головне в центрі.
+            </p>
           </div>
           <InlineSaveButton />
         </div>

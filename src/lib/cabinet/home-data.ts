@@ -32,6 +32,7 @@ import {
 } from "@/lib/cabinet/scene-task-attribution";
 import { computeScenesWithMaterial, type ContentBlockMaterialRecord, type SceneLinkRecord } from "@/lib/cabinet/scene-material";
 import { resolveContinueTarget, type ContinueTargetScene } from "@/lib/cabinet/scene-continue-target";
+import { effectiveCover } from "@/lib/cover-focus";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -44,6 +45,9 @@ export type EnrolledProduct = {
   cover_image_url: string | null;
   cover_focus_x: number | null;
   cover_focus_y: number | null;
+  cover_wide_url: string | null;
+  cover_wide_focus_x: number | null;
+  cover_wide_focus_y: number | null;
   levels: string[];
   purchased_at: string;
 };
@@ -60,7 +64,7 @@ export async function getEnrolledProducts(
     const { data } = await supabase
       .from("enrollments")
       .select(
-        "purchased_at, products!inner(id, title, type, cover_image_url, cover_focus_x, cover_focus_y, levels, archived_at, is_published)"
+        "purchased_at, products!inner(id, title, type, cover_image_url, cover_focus_x, cover_focus_y, cover_wide_url, cover_wide_focus_x, cover_wide_focus_y, levels, archived_at, is_published)"
       )
       .eq("user_id", userId)
       .eq("status", "active");
@@ -73,6 +77,9 @@ export async function getEnrolledProducts(
         cover_image_url: string | null;
         cover_focus_x: number | null;
         cover_focus_y: number | null;
+        cover_wide_url: string | null;
+        cover_wide_focus_x: number | null;
+        cover_wide_focus_y: number | null;
         levels: string[];
         archived_at: string | null;
         is_published: boolean;
@@ -87,6 +94,9 @@ export async function getEnrolledProducts(
         cover_image_url: row.products!.cover_image_url,
         cover_focus_x: row.products!.cover_focus_x,
         cover_focus_y: row.products!.cover_focus_y,
+        cover_wide_url: row.products!.cover_wide_url,
+        cover_wide_focus_x: row.products!.cover_wide_focus_x,
+        cover_wide_focus_y: row.products!.cover_wide_focus_y,
         levels: row.products!.levels ?? [],
         purchased_at: row.purchased_at,
       }));
@@ -175,7 +185,7 @@ export async function getNewLibraryItems(supabase: SupabaseClient, limit = 5): P
     const { data } = await supabase
       .from("products")
       .select(
-        "id, title, description, type, level, levels, cover_image_url, cover_focus_x, cover_focus_y, created_at"
+        "id, title, description, type, level, levels, cover_image_url, cover_focus_x, cover_focus_y, cover_wide_url, cover_wide_focus_x, cover_wide_focus_y, created_at"
       )
       .eq("is_published", true)
       .is("archived_at", null)
@@ -191,18 +201,24 @@ export async function getNewLibraryItems(supabase: SupabaseClient, limit = 5): P
       cover_image_url: string | null;
       cover_focus_x: number | null;
       cover_focus_y: number | null;
+      cover_wide_url: string | null;
+      cover_wide_focus_x: number | null;
+      cover_wide_focus_y: number | null;
     };
-    return ((data ?? []) as unknown as Row[]).map((p) => ({
-      id: p.id,
-      title: p.title,
-      description: p.description,
-      type: p.type,
-      level: (p.levels && p.levels.length > 0 ? p.levels[0] : p.level) ?? null,
-      coverUrl: p.cover_image_url,
-      coverFocusX: p.cover_focus_x,
-      coverFocusY: p.cover_focus_y,
-      href: `/courses/${p.id}`,
-    }));
+    return ((data ?? []) as unknown as Row[]).map((p) => {
+      const cover = effectiveCover(p);
+      return {
+        id: p.id,
+        title: p.title,
+        description: p.description,
+        type: p.type,
+        level: (p.levels && p.levels.length > 0 ? p.levels[0] : p.level) ?? null,
+        coverUrl: cover.url,
+        coverFocusX: cover.focusX as number | null,
+        coverFocusY: cover.focusY as number | null,
+        href: `/courses/${p.id}`,
+      };
+    });
   } catch {
     return [];
   }
@@ -656,15 +672,16 @@ export async function getCabinetHomeData(
         }
 
         const sceneIndex = scene ? productScenes.findIndex((s) => s.id === scene!.id) + 1 : null;
+        const cover = effectiveCover(product);
         continueTarget = {
           kind: "continue",
           href,
           productId: product.id,
           productTitle: product.title,
           productType: product.type,
-          productCoverUrl: product.cover_image_url,
-          productCoverFocusX: product.cover_focus_x,
-          productCoverFocusY: product.cover_focus_y,
+          productCoverUrl: cover.url,
+          productCoverFocusX: cover.focusX as number | null,
+          productCoverFocusY: cover.focusY as number | null,
           productLevel: product.levels[0] ?? null,
           sceneTitle: scene?.title ?? null,
           sceneIndex: sceneIndex && sceneIndex > 0 ? sceneIndex : null,
@@ -699,6 +716,7 @@ export async function getCabinetHomeData(
         firstScene = target ? productScenes.find((s) => s.id === target.sceneId) ?? null : null;
       }
 
+      const mostRecentCover = effectiveCover(mostRecent);
       continueTarget = {
         kind: "start",
         href: firstScene
@@ -707,9 +725,9 @@ export async function getCabinetHomeData(
         productId: mostRecent.id,
         productTitle: mostRecent.title,
         productType: mostRecent.type,
-        productCoverUrl: mostRecent.cover_image_url,
-        productCoverFocusX: mostRecent.cover_focus_x,
-        productCoverFocusY: mostRecent.cover_focus_y,
+        productCoverUrl: mostRecentCover.url,
+        productCoverFocusX: mostRecentCover.focusX as number | null,
+        productCoverFocusY: mostRecentCover.focusY as number | null,
         productLevel: mostRecent.levels[0] ?? null,
         sceneTitle: firstScene?.title ?? null,
         sceneIndex: firstScene ? productScenes.findIndex((s) => s.id === firstScene!.id) + 1 : null,

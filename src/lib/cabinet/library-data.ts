@@ -21,6 +21,7 @@ import {
 } from "@/lib/cabinet/scene-task-attribution";
 import { computeScenesWithMaterial, type ContentBlockMaterialRecord, type SceneLinkRecord } from "@/lib/cabinet/scene-material";
 import { resolveContinueTarget, type ContinueTargetScene } from "@/lib/cabinet/scene-continue-target";
+import { effectiveCover } from "@/lib/cover-focus";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -70,7 +71,7 @@ export async function getLibraryData(
     const { data } = await supabase
       .from("enrollments")
       .select(
-        "purchased_at, products!inner(id, title, type, cover_image_url, cover_focus_x, cover_focus_y, levels, level, archived_at, is_published)"
+        "purchased_at, products!inner(id, title, type, cover_image_url, cover_focus_x, cover_focus_y, cover_wide_url, cover_wide_focus_x, cover_wide_focus_y, levels, level, archived_at, is_published)"
       )
       .eq("user_id", userId)
       .eq("status", "active");
@@ -83,6 +84,9 @@ export async function getLibraryData(
         cover_image_url: string | null;
         cover_focus_x: number | null;
         cover_focus_y: number | null;
+        cover_wide_url: string | null;
+        cover_wide_focus_x: number | null;
+        cover_wide_focus_y: number | null;
         levels: string[] | null;
         level: string | null;
         archived_at: string | null;
@@ -98,13 +102,14 @@ export async function getLibraryData(
           : product.level
             ? [product.level]
             : [];
+        const cover = effectiveCover(product);
         return {
           id: product.id,
           title: product.title,
           type: product.type,
-          coverUrl: product.cover_image_url,
-          coverFocusX: product.cover_focus_x,
-          coverFocusY: product.cover_focus_y,
+          coverUrl: cover.url,
+          coverFocusX: cover.focusX as number | null,
+          coverFocusY: cover.focusY as number | null,
           levels,
           purchasedAt: row.purchased_at,
         };

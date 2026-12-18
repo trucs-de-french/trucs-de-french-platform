@@ -18,6 +18,16 @@ import { ICON_BTN_DANGER_PILL_CLASS } from "./icon-button-style";
 const TILE_PREVIEW_RATIO = 190 / 56;
 const STUDENT_CARD_PREVIEW_RATIO = 16 / 9;
 
+// Задача "add an optional second, wide course cover" — ті самі міні-прев'ю-
+// кадри, що вище, лише для ШИРОКОЇ (2.5:1) обкладинки: реальні пропорції
+// трьох місць, де вона (не основна) тепер застосовується (library-view.tsx/
+// library-carousel.tsx/continue-card.tsx) — "Продовжити" повторює той
+// самий 16:9, що вже STUDENT_CARD_PREVIEW_RATIO (інша причина, той самий
+// коефіцієнт), окремої константи для нього не заводжу.
+export const LIBRARY_CARD_PREVIEW_RATIO = 340 / 104;
+export const CAROUSEL_SLIDE_PREVIEW_RATIO = 460 / 220;
+export const CONTINUE_CARD_PREVIEW_RATIO = STUDENT_CARD_PREVIEW_RATIO;
+
 // Пілюлі "Посилання"/"Центрувати" — ТІ САМІ кольори, що FileUpload
 // variant="pill" (file-upload.tsx, "Завантажити інше") для перших двох
 // (задача явно просить ОДИН вигляд для обох), gold — лише "Центрувати".
@@ -93,6 +103,19 @@ export function CoverFocusField({
   // фокусу по-своєму (3:4 картка) — не дублюю тут, щоб не плодити два
   // прев'ю-ряди на одній формі курсу.
   showSceneCropPreviews = false,
+  // Задача "add an optional second, wide course cover" — головний прев'ю-
+  // кадр (той, де вчителька тягне маркер) тепер не завжди 16:9: widget
+  // переюзаний ДРУГИЙ раз на тій самій сторінці для широкої (2.5:1)
+  // обкладинки, aspectRatio inline-стилем замість жорсткого класу
+  // aspect-video — дефолт 16/9 лишає старий вигляд для всіх наявних
+  // викликів (курс/сцена) без змін.
+  mainAspectRatio = 16 / 9,
+  // Той самий принцип, що showSceneCropPreviews, але довільний список
+  // міток+пропорцій замість двох жорстко заданих (TILE/STUDENT_CARD) —
+  // showSceneCropPreviews і далі працює як є (підставляє свою стандартну
+  // пару), cropPreviewTiles лише для НОВОГО виклику (широка обкладинка)
+  // підміняє її своєю трійкою (Бібліотека/Карусель/Продовжити).
+  cropPreviewTiles,
 }: {
   initialCoverUrl: string | null;
   initialFocusX: number;
@@ -116,6 +139,8 @@ export function CoverFocusField({
   roundTo?: 0 | 1;
   resetFocusOnChange?: boolean;
   showSceneCropPreviews?: boolean;
+  mainAspectRatio?: number;
+  cropPreviewTiles?: { label: string; ratio: number }[];
 }) {
   const [urlValue, setUrlValue] = useState(initialCoverUrl ?? "");
   // Задача "URL field" — завжди схований за замовчуванням, навіть якщо
@@ -172,6 +197,14 @@ export function CoverFocusField({
   // (actions.ts): щойно завантажений файл перебиває текстовий URL.
   const previewSrc = uploadedUrl || urlValue;
   const hasCover = Boolean(previewSrc);
+  const resolvedCropTiles =
+    cropPreviewTiles ??
+    (showSceneCropPreviews
+      ? [
+          { label: "Плитка", ratio: TILE_PREVIEW_RATIO },
+          { label: "Картка студента", ratio: STUDENT_CARD_PREVIEW_RATIO },
+        ]
+      : null);
 
   function updateFocusFromPointer(e: ReactPointerEvent<HTMLDivElement>) {
     const box = boxRef.current;
@@ -208,8 +241,8 @@ export function CoverFocusField({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className="relative aspect-video w-full touch-none overflow-hidden rounded-lg cursor-crosshair"
-            style={{ maxWidth: previewMaxWidthPx }}
+            className="relative w-full touch-none overflow-hidden rounded-lg cursor-crosshair"
+            style={{ maxWidth: previewMaxWidthPx, aspectRatio: mainAspectRatio }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- довільний зовнішній/R2 URL, next/image тут не підійде (той самий принцип, що ImageOrPlaceholder) */}
             <img src={previewSrc} alt="" className="block h-full w-full object-cover" />
@@ -221,8 +254,8 @@ export function CoverFocusField({
           </div>
         ) : (
           <div
-            className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-[#C9A24A] bg-[#FBF9F1] px-4 text-center text-sm text-[#6B6890]"
-            style={{ maxWidth: previewMaxWidthPx }}
+            className="flex w-full items-center justify-center rounded-lg border border-dashed border-[#C9A24A] bg-[#FBF9F1] px-4 text-center text-sm text-[#6B6890]"
+            style={{ maxWidth: previewMaxWidthPx, aspectRatio: mainAspectRatio }}
           >
             {emptyText}
           </div>
@@ -263,38 +296,25 @@ export function CoverFocusField({
           що й самі ці компоненти (scene-drag-list.tsx/scene-thumbnail-
           image.tsx) — оновлюються одразу за focus (той самий state, що й
           маркер вище), без окремого дебаунсу/ефекту. */}
-      {hasCover && showSceneCropPreviews && (
+      {hasCover && resolvedCropTiles && (
         <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col items-center gap-1">
-            <div
-              className="overflow-clip rounded-[10px] border border-[#DDD9EE]"
-              style={{ height: 56, width: Math.round(56 * TILE_PREVIEW_RATIO) }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- те саме, довільний зовнішній/R2 URL */}
-              <img
-                src={previewSrc}
-                alt=""
-                className="h-full w-full object-cover"
-                style={{ objectPosition: coverObjectPosition(focus.x, focus.y) }}
-              />
+          {resolvedCropTiles.map((tile) => (
+            <div key={tile.label} className="flex flex-col items-center gap-1">
+              <div
+                className="overflow-clip rounded-[10px] border border-[#DDD9EE]"
+                style={{ height: 56, width: Math.round(56 * tile.ratio) }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- те саме, довільний зовнішній/R2 URL */}
+                <img
+                  src={previewSrc}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  style={{ objectPosition: coverObjectPosition(focus.x, focus.y) }}
+                />
+              </div>
+              <span className="text-[12px] text-[#7A789A]">{tile.label}</span>
             </div>
-            <span className="text-[12px] text-[#7A789A]">Плитка</span>
-          </div>
-          <div className="flex flex-col items-center gap-1">
-            <div
-              className="overflow-clip rounded-[10px] border border-[#DDD9EE]"
-              style={{ height: 56, width: Math.round(56 * STUDENT_CARD_PREVIEW_RATIO) }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- те саме, довільний зовнішній/R2 URL */}
-              <img
-                src={previewSrc}
-                alt=""
-                className="h-full w-full object-cover"
-                style={{ objectPosition: coverObjectPosition(focus.x, focus.y) }}
-              />
-            </div>
-            <span className="text-[12px] text-[#7A789A]">Картка студента</span>
-          </div>
+          ))}
         </div>
       )}
 
