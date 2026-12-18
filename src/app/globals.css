@@ -27642,24 +27642,27 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #e8e6fb;
 }
 
-/* Чотири навички (Огляд іспиту) — container query, контейнер оголошено
-   на .delf-course-panel-wrap вище (не тут, self-reference, див.
-   коментар там). Задача "compact tiles, layout A": 1 колонка нижче
-   640px контенту, 2 — від 640px, 4 — від 1100px (container, НЕ
-   viewport — рейка кабінету забирає частину ширини екрана). */
+/* Чотири навички (Огляд іспиту) — задача "narrow fixed-width tiles,
+   centred": плитки більше не розтягуються на всю ширину content-блоку.
+   auto-fit + minmax(200px,240px) сам рахує, скільки плиток влізе в ряд
+   (4 в один ряд на широкому content-блоці, 2x2/стовпчик, коли не
+   влазять) — без явних порогів кількості колонок, тому без container
+   query для цього випадку. justify-content:center центрує сам набір
+   колонок, коли їх сумарна ширина менша за контейнер. container-type
+   на .delf-course-panel-wrap (self-reference, див. коментар там)
+   лишається — потрібен лише для порогу "телефон" нижче. */
 .delf-course-skills-grid {
   display: grid;
-  grid-template-columns: repeat(1, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 240px));
+  justify-content: center;
+  gap: 12px;
 }
-@container delf-course-skills (min-width: 640px) {
+/* <480px контенту (реальний телефон — рейка там і так згорнута в
+   нижню панель, тож контент ≈ ширина екрана) — одна плитка в ряд,
+   на всю доступну ширину, але не ширша за 320px, центрована. */
+@container delf-course-skills (max-width: 479px) {
   .delf-course-skills-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@container delf-course-skills (min-width: 1100px) {
-  .delf-course-skills-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 320px);
   }
 }
 
