@@ -1142,6 +1142,22 @@ export const uk = {
   "delf.examensBlancs.placeholder": "Лише симуляція іспиту, незабаром.",
 
   "delf.recommendations.empty": "Поки що немає помилок для аналізу — вони з'являться тут після перших спроб есе (PE).",
+
+  // Модалка деталей навички (клік по картці "Огляд іспиту") — лише
+  // фіксовані підписи секцій/кнопок; сам вміст (факти/опис/поради) —
+  // src/lib/delf/skill-details.ts, НЕ тут (задача "fixed section labels
+  // and button labels... through the existing i18n mechanism", зміст —
+  // окремо, з фолбеком на uk там, де fr/en ще не заповнені).
+  "delf.overview.detailsButton": "Детальніше",
+  "delf.skillModal.checks": "Що перевіряється",
+  "delf.skillModal.parts": "Із чого складається",
+  "delf.skillModal.how": "Як це проходить",
+  "delf.skillModal.scoring": "Оцінювання",
+  "delf.skillModal.tip": "Порада",
+  "delf.skillModal.note": "Кількість вправ і питань у справжніх сесіях може відрізнятися залежно від формату. На платформі ми тренуємося за цим форматом.",
+  "delf.skillModal.close": "Закрити",
+  "delf.skillModal.toTests": "До тестів",
+  "delf.skillModal.closeAria": "Закрити вікно",
 } as const;
 
 export type MessageKey = keyof typeof uk;

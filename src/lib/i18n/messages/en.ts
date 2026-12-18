@@ -1116,4 +1116,15 @@ export const en: Record<MessageKey, string> = {
   "delf.examensBlancs.placeholder": "Exam simulation only, coming soon.",
 
   "delf.recommendations.empty": "No mistakes to analyze yet — they'll appear here after your first essay attempts (PE).",
+
+  "delf.overview.detailsButton": "Details",
+  "delf.skillModal.checks": "What is assessed",
+  "delf.skillModal.parts": "What it consists of",
+  "delf.skillModal.how": "How it goes",
+  "delf.skillModal.scoring": "Scoring",
+  "delf.skillModal.tip": "Tip",
+  "delf.skillModal.note": "The number of exercises and questions in real sessions may vary by format. On the platform, we practice with this format.",
+  "delf.skillModal.close": "Close",
+  "delf.skillModal.toTests": "To tests",
+  "delf.skillModal.closeAria": "Close the dialog",
 };

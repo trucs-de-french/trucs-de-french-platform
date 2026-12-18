@@ -27753,6 +27753,353 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #a9a6d6;
 }
 
+/* Задача "clickable section cards": .delf-course-skill-card тепер
+   рендериться як <button> (.delf-course-skill-card-btn) — скидання
+   browser-стилів кнопки (text-align/width/font), сам колір/рамка/фон
+   лишаються .delf-course-card/.delf-course-skill-card без змін. */
+.delf-course-skill-card-btn {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.delf-course-skill-card-btn:disabled {
+  cursor: default;
+}
+.delf-course-skill-card-btn:hover:not(:disabled) {
+  border-color: #d9b765;
+}
+.delf-course-skill-card-btn:focus-visible {
+  outline: 2px solid #4540c8;
+  outline-offset: 2px;
+}
+.dark .delf-course-skill-card-btn:focus-visible {
+  outline-color: #f3d98b;
+}
+.delf-course-skill-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3b36c4;
+}
+.dark .delf-course-skill-more {
+  color: #a8a4ff;
+}
+
+/* Модалка деталей навички (skill-detail-modal.tsx) — portal поза
+   .cabinet (document.body), тому буквальний hex, не --cabinet-*
+   (ті токени там недосяжні, той самий принцип, що .delf-course-*
+   вище). <640px — повноекранний лист, один стовпець, липкий заголовок
+   з X (sticky top:0, той самий радіус 0 на цій ширині). */
+.delf-skill-modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(26, 22, 64, 0.55);
+}
+.dark .delf-skill-modal-overlay {
+  background: rgba(0, 0, 0, 0.6);
+}
+.delf-skill-modal-panel {
+  position: relative;
+  width: calc(100% - 32px);
+  max-width: 760px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 24px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  color: #3b3868;
+}
+.dark .delf-skill-modal-panel {
+  border-color: #2e3680;
+  background: #141a52;
+  color: #e8e6ff;
+}
+@media (max-width: 639px) {
+  .delf-skill-modal-overlay {
+    padding: 0;
+  }
+  .delf-skill-modal-panel {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+}
+.delf-skill-modal-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 32px;
+}
+@media (max-width: 639px) {
+  .delf-skill-modal-header {
+    position: sticky;
+    top: 0;
+    margin: -22px -22px 0;
+    padding: 22px 54px 12px 22px;
+    background: inherit;
+    z-index: 1;
+  }
+}
+.delf-skill-modal-x {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #6b6890;
+  cursor: pointer;
+}
+.delf-skill-modal-x:hover {
+  background: #f8f3e4;
+}
+.delf-skill-modal-x:focus-visible {
+  outline: 2px solid #4540c8;
+  outline-offset: 2px;
+}
+.dark .delf-skill-modal-x {
+  color: #b8b6e0;
+}
+.dark .delf-skill-modal-x:hover {
+  background: #1b2266;
+}
+.dark .delf-skill-modal-x:focus-visible {
+  outline-color: #f3d98b;
+}
+@media (max-width: 639px) {
+  .delf-skill-modal-x {
+    top: 22px;
+    right: 22px;
+  }
+}
+.delf-skill-modal-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #1a1640;
+}
+.dark .delf-skill-modal-title {
+  color: #e8e6ff;
+}
+.delf-skill-modal-level-chip {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.dark .delf-skill-modal-level-chip {
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.delf-skill-modal-fr-name {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: #7a789a;
+}
+.dark .delf-skill-modal-fr-name {
+  color: #a9a6d6;
+}
+.delf-skill-modal-facts {
+  display: flex;
+  gap: 8px;
+}
+.delf-skill-modal-fact {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: #f8f3e4;
+  text-align: center;
+}
+.dark .delf-skill-modal-fact {
+  background: #1b2266;
+}
+.delf-skill-modal-fact-value {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #2f2c6b;
+  overflow-wrap: break-word;
+}
+.dark .delf-skill-modal-fact-value {
+  color: #f3d98b;
+}
+.delf-skill-modal-fact-label {
+  margin: 2px 0 0;
+  font-size: 10px;
+  color: #6b6890;
+}
+.dark .delf-skill-modal-fact-label {
+  color: #d9b765;
+}
+.delf-skill-modal-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (min-width: 640px) {
+  .delf-skill-modal-columns {
+    flex-direction: row;
+  }
+  .delf-skill-modal-col {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+.delf-skill-modal-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.delf-skill-modal-section-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a6a1f;
+}
+.delf-skill-modal-section-label::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.dark .delf-skill-modal-section-label {
+  color: #d9b765;
+}
+.delf-skill-modal-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #3b3868;
+}
+.dark .delf-skill-modal-text {
+  color: #e8e6ff;
+}
+.delf-skill-modal-parts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.delf-skill-modal-part-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.delf-skill-modal-part-num {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #f3d98b;
+  color: #1a1640;
+  font-size: 11px;
+  font-weight: 800;
+}
+.dark .delf-skill-modal-part-num {
+  background: #d9b765;
+  color: #1a1640;
+}
+.delf-skill-modal-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #7a789a;
+}
+.dark .delf-skill-modal-note {
+  color: #a9a6d6;
+}
+.delf-skill-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.delf-skill-modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.delf-skill-modal-btn:focus-visible {
+  outline: 2px solid #4540c8;
+  outline-offset: 2px;
+}
+.dark .delf-skill-modal-btn:focus-visible {
+  outline-color: #f3d98b;
+}
+.delf-skill-modal-btn--secondary {
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  color: #1a1640;
+}
+.delf-skill-modal-btn--secondary:hover {
+  background: #f8f3e4;
+  border-color: #d9b765;
+}
+.dark .delf-skill-modal-btn--secondary {
+  border-color: #2e3680;
+  background: #141a52;
+  color: #e8e6ff;
+}
+.dark .delf-skill-modal-btn--secondary:hover {
+  background: #1b2266;
+  border-color: #d9b765;
+}
+.delf-skill-modal-btn--primary {
+  border: 1.5px solid transparent;
+  background: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+}
+.dark .delf-skill-modal-btn--primary {
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+
 /* Тести (30 карток) — container query на самій сітці, менше колонок у
    вузькому контейнері (мобільний drawer кабінету/вузький viewport), без
    горизонтального скролу (grid завжди 100% ширини контейнера). */

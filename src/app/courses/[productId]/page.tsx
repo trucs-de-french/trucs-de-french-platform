@@ -121,7 +121,7 @@ export default async function CoursePage({
           )}
           <DelfCourseTabs
             lang={sidebarLang}
-            overviewContent={<DelfExamOverview level={product.level} lang={sidebarLang} />}
+            overviewContent={<DelfExamOverview level={product.level} lang={sidebarLang} productId={productId} />}
             materialsContent={
               <div className="delf-course-panel">
                 <DelfMaterials productId={productId} lang={sidebarLang} />

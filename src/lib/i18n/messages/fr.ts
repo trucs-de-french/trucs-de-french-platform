@@ -1118,4 +1118,15 @@ export const fr: Record<MessageKey, string> = {
   "delf.examensBlancs.placeholder": "Simulation d'examen uniquement, bientôt disponible.",
 
   "delf.recommendations.empty": "Pas encore d'erreurs à analyser — elles apparaîtront ici après vos premiers essais de rédaction (PE).",
+
+  "delf.overview.detailsButton": "Détails",
+  "delf.skillModal.checks": "Ce qui est évalué",
+  "delf.skillModal.parts": "En quoi consiste l'épreuve",
+  "delf.skillModal.how": "Déroulement",
+  "delf.skillModal.scoring": "Évaluation",
+  "delf.skillModal.tip": "Conseil",
+  "delf.skillModal.note": "Le nombre d'exercices et de questions dans les sessions réelles peut varier selon le format. Sur la plateforme, nous nous entraînons avec ce format.",
+  "delf.skillModal.close": "Fermer",
+  "delf.skillModal.toTests": "Vers les tests",
+  "delf.skillModal.closeAria": "Fermer la fenêtre",
 };
