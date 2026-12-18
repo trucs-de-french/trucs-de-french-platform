@@ -81,56 +81,58 @@ export function DelfExamOverview({
 
   return (
     <>
-      <div className="delf-course-skills-grid">
-        {EXAM_SECTIONS.map((section) => {
-          const Icon = SECTION_ICON[section];
-          const title = lang === "fr" ? EXAM_SECTION_LABELS[section] : t(lang, SECTION_NAME_KEY[section]);
-          const durationText = timing
-            ? section === "PO"
-              ? t(lang, "delf.section.durationPo", { minutes: timing.minutes[section], prep: timing.poPrepMinutes })
-              : t(lang, "delf.section.duration", { minutes: timing.minutes[section] })
-            : "";
+      <div className="delf-course-skills-wrap">
+        <div className="delf-course-skills-grid">
+          {EXAM_SECTIONS.map((section) => {
+            const Icon = SECTION_ICON[section];
+            const title = lang === "fr" ? EXAM_SECTION_LABELS[section] : t(lang, SECTION_NAME_KEY[section]);
+            const durationText = timing
+              ? section === "PO"
+                ? t(lang, "delf.section.durationPo", { minutes: timing.minutes[section], prep: timing.poPrepMinutes })
+                : t(lang, "delf.section.duration", { minutes: timing.minutes[section] })
+              : "";
 
-          return (
-            <button
-              key={section}
-              type="button"
-              disabled={!isValidLevel}
-              onClick={() => setSkillParam(section)}
-              aria-label={`${title}. ${detailsLabel}`}
-              className="delf-course-card delf-course-skill-tile"
-            >
-              <span className="delf-course-skill-tile-icon" aria-hidden="true">
-                <Icon size={22} />
-              </span>
-              <p className="delf-course-skill-name">{title}</p>
-              {lang !== "fr" && <p className="delf-course-skill-fr">{EXAM_SECTION_LABELS[section]}</p>}
-              <p className="delf-course-skill-points">
-                <span className="delf-course-skill-points-num">25</span>
-                <span className="delf-course-skill-points-label">{t(lang, "delf.section.pointsLabel")}</span>
-              </p>
-              <p className="delf-course-skill-duration">{durationText}</p>
-              <span className="delf-course-skill-pill" aria-hidden="true">
-                {detailsLabel}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+            return (
+              <button
+                key={section}
+                type="button"
+                disabled={!isValidLevel}
+                onClick={() => setSkillParam(section)}
+                aria-label={`${title}. ${detailsLabel}`}
+                className="delf-course-card delf-course-skill-tile"
+              >
+                <span className="delf-course-skill-tile-icon" aria-hidden="true">
+                  <Icon size={22} />
+                </span>
+                <p className="delf-course-skill-name">{title}</p>
+                {lang !== "fr" && <p className="delf-course-skill-fr">{EXAM_SECTION_LABELS[section]}</p>}
+                <p className="delf-course-skill-points">
+                  <span className="delf-course-skill-points-num">25</span>
+                  <span className="delf-course-skill-points-label">{t(lang, "delf.section.pointsLabel")}</span>
+                </p>
+                <p className="delf-course-skill-duration">{durationText}</p>
+                <span className="delf-course-skill-pill" aria-hidden="true">
+                  {detailsLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-      {!timing && <p className="delf-course-note">{t(lang, "delf.overview.noLevel")}</p>}
+        {!timing && <p className="delf-course-note">{t(lang, "delf.overview.noLevel")}</p>}
 
-      <div className="delf-course-pass-note">
-        <span className="delf-course-pass-note-icon" aria-hidden="true">
-          <Target size={18} strokeWidth={2.2} />
-        </span>
-        <p className="delf-course-pass-note-text">
-          {t(lang, "delf.passNote.prefix")}{" "}
-          <strong className="delf-course-pass-note-num">{t(lang, "delf.passNote.bold1")}</strong>{" "}
-          {t(lang, "delf.passNote.middle")}{" "}
-          <strong className="delf-course-pass-note-num">{t(lang, "delf.passNote.bold2")}</strong>{" "}
-          {t(lang, "delf.passNote.suffix")}
-        </p>
+        <div className="delf-course-pass-note">
+          <span className="delf-course-pass-note-icon" aria-hidden="true">
+            <Target size={18} strokeWidth={2.2} />
+          </span>
+          <p className="delf-course-pass-note-text">
+            {t(lang, "delf.passNote.prefix")}{" "}
+            <strong className="delf-course-pass-note-num">{t(lang, "delf.passNote.bold1")}</strong>{" "}
+            {t(lang, "delf.passNote.middle")}{" "}
+            <strong className="delf-course-pass-note-num">{t(lang, "delf.passNote.bold2")}</strong>{" "}
+            {t(lang, "delf.passNote.suffix")}
+          </p>
+        </div>
       </div>
 
       {openSection && isValidLevel && (

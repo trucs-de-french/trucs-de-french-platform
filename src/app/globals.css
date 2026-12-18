@@ -27642,6 +27642,21 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #e8e6fb;
 }
 
+/* Задача "pass-rule note exactly as wide as the tile row": спільний
+   wrap навколо сітки плиток І примітки нижче — max-width рівно
+   ширині 4 плиток по 240px + 3 проміжки по 12px (960+36=996px),
+   margin-inline:auto центрує сам блок під рядом табів. Примітка
+   (.delf-course-pass-note) всередині лишається звичайним block
+   (width:auto = 100% цього wrap), тож її краї завжди збігаються з
+   першою/останньою плиткою — і коли всі 4 влазять в один ряд, і коли
+   вони переносяться в 2x2/стовпчик (wrap тоді ніколи не ширший за сам
+   набір плиток, бо auto-fit не розтягує колонки понад 240px). */
+.delf-course-skills-wrap {
+  width: 100%;
+  max-width: 996px;
+  margin-inline: auto;
+}
+
 /* Чотири навички (Огляд іспиту) — задача "narrow fixed-width tiles,
    centred": плитки більше не розтягуються на всю ширину content-блоку.
    auto-fit + minmax(200px,240px) сам рахує, скільки плиток влізе в ряд
