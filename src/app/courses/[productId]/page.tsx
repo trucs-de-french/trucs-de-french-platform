@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPreviewCourseId, isVisibleToEnrolledStudent } from "@/lib/course-preview";
@@ -11,6 +12,12 @@ import { DelfExamensBlancs } from "./delf-examens-blancs";
 import { DelfRecommendations } from "./delf-recommendations";
 import { SCENE_CARD_CLASS } from "@/components/task-card-style";
 import { STUDENT_PAGE_TITLE } from "@/lib/typography-styles";
+import { CabinetSidebar } from "@/components/cabinet/sidebar";
+import { CabinetMobileTabBar } from "@/components/cabinet/mobile-tab-bar";
+import { signOut } from "@/app/login/actions";
+import { THEME_COOKIE, parseThemeCookieValue } from "@/lib/theme-cookie";
+import { getCabinetNavProfile } from "@/lib/cabinet/nav-profile";
+import { normalizeUiLang } from "@/lib/ui/product-lang";
 
 export default async function CoursePage({
   params,
@@ -22,7 +29,7 @@ export default async function CoursePage({
 
   const { data: product } = await supabase
     .from("products")
-    .select("id, title, description, type, level, is_published, archived_at")
+    .select("id, title, description, type, level, is_published, archived_at, ui_lang")
     .eq("id", productId)
     .single();
 
@@ -82,15 +89,14 @@ export default async function CoursePage({
   }
 
   if (product.type === "delf") {
-    return (
-      <main className="mx-auto w-full max-w-4xl p-6">
-        <Link href="/cabinet" className="text-sm underline">
-          ← До кабінету
-        </Link>
+    const delfBody = (
+      <>
         {isPreviewing && <PreviewBanner productId={productId} />}
         {/* delf-course-page — скоуп нових delf-course-* класів (globals.css,
-            задача "redesign the student DELF course page"); поза
-            .cabinet-скоупом, тому буквальний hex там, не --cabinet-*. */}
+            задача "redesign the student DELF course page"); сторінка тепер
+            рендериться усередині .cabinet-panel (рейка кабінету нижче), але
+            ці класи так і лишаються буквальним hex (не --cabinet-*) — писані
+            ще до появи рейки тут і не потребують токенів. */}
         <div className="delf-course-page">
           <h1 className={`mt-2 ${STUDENT_PAGE_TITLE}`}>{product.title}</h1>
           {product.description && (
@@ -112,8 +118,43 @@ export default async function CoursePage({
             }
           />
         </div>
-      </main>
+      </>
     );
+
+    // Та сама рейка кабінету, що /cabinet (CabinetSidebar/CabinetMobileTabBar,
+    // cabinet/layout.tsx) — лише коли відвідувач залогінений: анонім (на
+    // практиці майже неможливий, той самий коментар, що вже був на сторінці
+    // сцени фільму) бачить стару поведінку без рейки, без regression.
+    const {
+      data: { user: delfUser },
+    } = await supabase.auth.getUser();
+
+    if (delfUser) {
+      const navProfile = await getCabinetNavProfile(supabase, delfUser);
+      const cookieStore = await cookies();
+      const initialCollapsed = cookieStore.get("tdf_cabinet_nav")?.value === "collapsed";
+      const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
+      const sidebarLang = normalizeUiLang(product.ui_lang);
+
+      return (
+        <div className="cabinet cabinet-frame">
+          <CabinetSidebar
+            lang={sidebarLang}
+            isTeacher={navProfile.isTeacher}
+            fullName={navProfile.displayName}
+            avatarUrl={navProfile.avatarUrl}
+            avatarMascot={navProfile.avatarMascot}
+            initialCollapsed={initialCollapsed}
+            initialIsDark={initialIsDark}
+            onSignOut={signOut}
+          />
+          <main className="cabinet-panel">{delfBody}</main>
+          <CabinetMobileTabBar lang={sidebarLang} />
+        </div>
+      );
+    }
+
+    return <main className="mx-auto w-full max-w-4xl p-6">{delfBody}</main>;
   }
 
   const { data: scenes } = await supabase

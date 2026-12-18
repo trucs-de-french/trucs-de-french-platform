@@ -19300,6 +19300,22 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   text-align: left;
   white-space: nowrap;
 }
+/* Приглушений рядок під контекстним пунктом "До всіх тестів DELF {рівень}"
+   (CabinetSidebar contextualItem, задача "DELF pages get the cabinet
+   shell") — та сама рейка, текст завжди білий (.cabinet-nav-item вище),
+   тож приглушення через rgba(255,255,255,...), не --cabinet-muted (той
+   токен — для .cabinet-panel, світлої/темної теми, не для вічно темної
+   рейки). padding-left вирівнює текст під лейблом пункту (22px іконка +
+   12px gap). */
+.cabinet-sidebar-contextual-sub {
+  margin: -2px 0 4px calc(var(--cabinet-item-pl) + 34px);
+  color: rgba(255, 255, 255, 0.55);
+  font-family: var(--font-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Sign out/Collapse menu — <button>, не <a>: UA-стиль браузера дає
    button text-align:center (на відміну від лінків, де воно left за
    замовчуванням), і це успадковувалось у лейбл-span нижче (flex:1 1 auto,

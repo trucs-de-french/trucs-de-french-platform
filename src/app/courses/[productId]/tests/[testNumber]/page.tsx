@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPreviewCourseId, isVisibleToEnrolledStudent } from "@/lib/course-preview";
@@ -9,6 +10,11 @@ import { STUDENT_PAGE_TITLE } from "@/lib/typography-styles";
 import { normalizeUiLang } from "@/lib/ui/product-lang";
 import { LangProvider } from "@/lib/i18n/context";
 import { isDelfTestPublished, delfTestHasContent } from "@/lib/delf/test-visibility";
+import { CabinetSidebar } from "@/components/cabinet/sidebar";
+import { CabinetMobileTabBar } from "@/components/cabinet/mobile-tab-bar";
+import { signOut } from "@/app/login/actions";
+import { THEME_COOKIE, parseThemeCookieValue } from "@/lib/theme-cookie";
+import { getCabinetNavProfile } from "@/lib/cabinet/nav-profile";
 
 export default async function DelfTestPage({
   params,
@@ -79,21 +85,65 @@ export default async function DelfTestPage({
 
   const lang = normalizeUiLang(product.ui_lang);
 
+  const testBody = (
+    <>
+      {isPreviewing && <PreviewBanner productId={productId} />}
+      <h1 className={`mt-2 ${STUDENT_PAGE_TITLE}`}>
+        {product.title} — Тест {testNumber}
+      </h1>
+
+      <DelfModeTabs
+        level={product.level}
+        entrainementContent={<DelfTestTasks productId={productId} testNumber={testNumber} lang={lang} />}
+      />
+    </>
+  );
+
+  // Та сама рейка кабінету, що /cabinet — лише коли відвідувач залогінений
+  // (user уже визначений вище для перевірки ролі/доступу). Контекстний
+  // пункт рейки веде на таб "Тести" сторінки курсу, із номером тесту
+  // приглушеним рядком під ним (задача "contextual sidebar item").
+  if (user) {
+    const navProfile = await getCabinetNavProfile(supabase, user);
+    const cookieStore = await cookies();
+    const initialCollapsed = cookieStore.get("tdf_cabinet_nav")?.value === "collapsed";
+    const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
+    const levelLabel = product.level ? ` ${product.level}` : "";
+
+    return (
+      <LangProvider lang={lang}>
+        <div className="cabinet cabinet-frame">
+          <CabinetSidebar
+            lang={lang}
+            isTeacher={navProfile.isTeacher}
+            fullName={navProfile.displayName}
+            avatarUrl={navProfile.avatarUrl}
+            avatarMascot={navProfile.avatarMascot}
+            initialCollapsed={initialCollapsed}
+            initialIsDark={initialIsDark}
+            onSignOut={signOut}
+            contextualItem={{
+              href: `/courses/${productId}?tab=tests`,
+              label: `До всіх тестів DELF${levelLabel}`,
+              subLabel: `Тест ${testNumber}`,
+            }}
+          />
+          <main className="cabinet-panel">
+            <div className="mx-auto w-full max-w-2xl">{testBody}</div>
+          </main>
+          <CabinetMobileTabBar lang={lang} />
+        </div>
+      </LangProvider>
+    );
+  }
+
   return (
     <LangProvider lang={lang}>
       <main className="mx-auto w-full max-w-2xl p-6">
         <Link href={`/courses/${productId}`} className="text-sm underline">
           ← До тестів
         </Link>
-        {isPreviewing && <PreviewBanner productId={productId} />}
-        <h1 className={`mt-2 ${STUDENT_PAGE_TITLE}`}>
-          {product.title} — Тест {testNumber}
-        </h1>
-
-        <DelfModeTabs
-          level={product.level}
-          entrainementContent={<DelfTestTasks productId={productId} testNumber={testNumber} lang={lang} />}
-        />
+        {testBody}
       </main>
     </LangProvider>
   );

@@ -1,14 +1,20 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PlatformWordmark } from "@/components/platform-wordmark";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/lib/button-styles";
 import { STUDENT_PAGE_TITLE } from "@/lib/typography-styles";
 import { LangProvider } from "@/lib/i18n/context";
-import { normalizeUiLang } from "@/lib/ui/product-lang";
+import { normalizeUiLang, type UiLang } from "@/lib/ui/product-lang";
 import { delfTestHasContent } from "@/lib/delf/test-visibility";
 import { DelfTestTasks } from "@/app/courses/[productId]/delf-test-tasks";
 import { TrialModeCards } from "./trial-mode-cards";
+import { CabinetSidebar } from "@/components/cabinet/sidebar";
+import { CabinetMobileTabBar } from "@/components/cabinet/mobile-tab-bar";
+import { signOut } from "@/app/login/actions";
+import { THEME_COOKIE, parseThemeCookieValue } from "@/lib/theme-cookie";
+import { getCabinetNavProfile, type CabinetNavProfile } from "@/lib/cabinet/nav-profile";
 
 // Публічна сторінка пробного тесту DELF — задача "free trial test,
 // available by a link, without purchase": /try/delf-a1 .. delf-b2, по
@@ -58,6 +64,21 @@ export default async function TryDelfPage({
     );
   }
 
+  // Та сама рейка кабінету, що /cabinet — лише залогінений (анонім вище
+  // вже повернувся раніше, без рейки взагалі). Контекстний пункт рейки
+  // веде на ЦЮ Ж сторінку (задача буквально каже "for the trial test go
+  // to /try/delf-{level}") — тут немає окремої сторінки курсу/огляду,
+  // пробний тест сам і є тим "курсом".
+  const navProfile = await getCabinetNavProfile(supabase, user);
+  const cookieStore = await cookies();
+  const initialCollapsed = cookieStore.get("tdf_cabinet_nav")?.value === "collapsed";
+  const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
+  const contextualItem = {
+    href: path,
+    label: `До всіх тестів DELF ${level}`,
+    subLabel: "Пробний тест",
+  };
+
   // Trial-продукт для цього рівня — публічний (products_select, 0027)
   // "опубліковано і не заархівовано видно всім залогиненим", той самий
   // guard, що RLS tasks_select_trial/delf_tests_select_trial (0084)
@@ -96,38 +117,92 @@ export default async function TryDelfPage({
 
   if (!trialProductId) {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col items-center justify-center gap-4 px-6 py-10 text-center">
-        <PlatformWordmark size="md" tone="indigo" />
-        <h1 className={`${STUDENT_PAGE_TITLE} text-[#1a1640] dark:text-[#f6dc8e]`}>
-          Пробний тест DELF {level}
-        </h1>
-        <p className="text-[#55546b] dark:text-white/70">Скоро буде — ми ще готуємо цей пробний тест.</p>
-        <Link href="/" className={BUTTON_SECONDARY}>
-          На головну
-        </Link>
-      </main>
+      <TrialShell
+        navProfile={navProfile}
+        lang={normalizeUiLang(null)}
+        contextualItem={contextualItem}
+        initialCollapsed={initialCollapsed}
+        initialIsDark={initialIsDark}
+      >
+        <main className="mx-auto flex w-full max-w-xl flex-col items-center justify-center gap-4 px-6 py-10 text-center">
+          <PlatformWordmark size="md" tone="indigo" />
+          <h1 className={`${STUDENT_PAGE_TITLE} text-[#1a1640] dark:text-[#f6dc8e]`}>
+            Пробний тест DELF {level}
+          </h1>
+          <p className="text-[#55546b] dark:text-white/70">Скоро буде — ми ще готуємо цей пробний тест.</p>
+          <Link href="/" className={BUTTON_SECONDARY}>
+            На головну
+          </Link>
+        </main>
+      </TrialShell>
     );
   }
 
   const lang = normalizeUiLang(uiLang);
 
   return (
-    <LangProvider lang={lang}>
-      <main className="mx-auto w-full max-w-2xl px-6 py-10">
-        <PlatformWordmark size="sm" tone="indigo" />
-        <h1 className={`mt-4 ${STUDENT_PAGE_TITLE} text-[#1a1640] dark:text-[#f6dc8e]`}>
-          Пробний тест DELF {level}
-        </h1>
-        <p className="mt-1 text-[#55546b] dark:text-white/70">
-          Безкоштовно. Результат збережеться у вашому акаунті.
-        </p>
+    <TrialShell
+      navProfile={navProfile}
+      lang={lang}
+      contextualItem={contextualItem}
+      initialCollapsed={initialCollapsed}
+      initialIsDark={initialIsDark}
+    >
+      <LangProvider lang={lang}>
+        <main className="mx-auto w-full max-w-2xl px-6 py-10">
+          <PlatformWordmark size="sm" tone="indigo" />
+          <h1 className={`mt-4 ${STUDENT_PAGE_TITLE} text-[#1a1640] dark:text-[#f6dc8e]`}>
+            Пробний тест DELF {level}
+          </h1>
+          <p className="mt-1 text-[#55546b] dark:text-white/70">
+            Безкоштовно. Результат збережеться у вашому акаунті.
+          </p>
 
-        <TrialModeCards
-          entrainementContent={
-            <DelfTestTasks productId={trialProductId} testNumber={trialTestNumber} lang={lang} kind="trial" />
-          }
-        />
-      </main>
-    </LangProvider>
+          <TrialModeCards
+            entrainementContent={
+              <DelfTestTasks productId={trialProductId} testNumber={trialTestNumber} lang={lang} kind="trial" />
+            }
+          />
+        </main>
+      </LangProvider>
+    </TrialShell>
+  );
+}
+
+// Рейка кабінету навколо залогінованого /try — обидва стани нижче
+// (трейл-продукту ще немає / готовий) ділять ОДНУ й ту саму обв'язку,
+// щоб не повторювати CabinetSidebar/CabinetMobileTabBar двічі в цьому
+// файлі.
+function TrialShell({
+  navProfile,
+  lang,
+  contextualItem,
+  initialCollapsed,
+  initialIsDark,
+  children,
+}: {
+  navProfile: CabinetNavProfile;
+  lang: UiLang;
+  contextualItem: { href: string; label: string; subLabel: string };
+  initialCollapsed: boolean;
+  initialIsDark: boolean | null;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="cabinet cabinet-frame">
+      <CabinetSidebar
+        lang={lang}
+        isTeacher={navProfile.isTeacher}
+        fullName={navProfile.displayName}
+        avatarUrl={navProfile.avatarUrl}
+        avatarMascot={navProfile.avatarMascot}
+        initialCollapsed={initialCollapsed}
+        initialIsDark={initialIsDark}
+        onSignOut={signOut}
+        contextualItem={contextualItem}
+      />
+      <div className="cabinet-panel">{children}</div>
+      <CabinetMobileTabBar lang={lang} />
+    </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, ChevronRight, LogOut, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, LogOut, type LucideIcon } from "lucide-react";
 import { PlatformWordmark } from "@/components/platform-wordmark";
 import { PlatformBadge } from "@/components/platform-badge";
 import { CabinetSidebarProfile } from "@/components/cabinet/sidebar-profile";
@@ -32,6 +32,7 @@ export function CabinetSidebar({
   initialIsDark = null,
   onSignOut,
   persistCollapse = true,
+  contextualItem,
 }: {
   lang: UiLang;
   isTeacher: boolean;
@@ -47,6 +48,12 @@ export function CabinetSidebar({
   // той самий кук — інакше відкриття/закриття рейки на сторінці сцени
   // тихо змінило би вигляд усього /cabinet для цього ж користувача.
   persistCollapse?: boolean;
+  // DELF-сторінка тесту/examen blanc/пробного тесту (задача "DELF pages
+  // get the cabinet shell") — пункт НАД звичайною навігацією: "До всіх
+  // тестів DELF {рівень}" + під ним приглушений рядок з номером тесту.
+  // На сторінці самого курсу (де й так відкривається таб "Тести") цей
+  // пункт не передається взагалі.
+  contextualItem?: { href: string; label: string; subLabel: string };
 }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   // Реальний pathname — на сторінці сцени фільму (/courses/[productId]/
@@ -89,6 +96,34 @@ export function CabinetSidebar({
       />
 
       <nav aria-label={t(lang, "cabinet.nav.home")} className="flex w-full flex-col gap-[2px]">
+        {contextualItem && (
+          <>
+            <Link
+              href={contextualItem.href}
+              className="cabinet-nav-item w-full"
+              aria-label={contextualItem.label}
+            >
+              {collapsed ? (
+                <span className="cabinet-rail-icon">
+                  <ArrowLeft size={22} aria-hidden="true" />
+                </span>
+              ) : (
+                <ArrowLeft size={22} aria-hidden="true" />
+              )}
+              {!collapsed && <span>{contextualItem.label}</span>}
+              {collapsed && (
+                <span className="cabinet-tooltip" role="tooltip">
+                  {contextualItem.label}
+                </span>
+              )}
+            </Link>
+            {!collapsed && (
+              <p className="cabinet-sidebar-contextual-sub text-xs">{contextualItem.subLabel}</p>
+            )}
+            <div className="cabinet-sidebar-divider my-2 border-t border-white/15" />
+          </>
+        )}
+
         {CABINET_PRIMARY_NAV.map((item) => (
           <NavLink
             key={item.href}
