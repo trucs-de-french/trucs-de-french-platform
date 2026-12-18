@@ -15498,6 +15498,25 @@ button.scene-bar:active .scene-bar-toggle {
   }
 }
 
+/* Задача-фікс "remove the floating theme toggle on pages with the
+   sidebar shell": DELF-курс (/courses/[productId]), сторінка тесту
+   (.../tests/[testNumber]) і залогінений /try/[slug] тепер теж можуть
+   рендерити .cabinet — АЛЕ той самий шлях інколи рендериться БЕЗ нього
+   (анонім; для курс-сторінки — будь-який не-DELF тип продукту), тож
+   theme-toggle-visibility.ts (чистий pathname) не може безпечно
+   вирішити "ховати чи ні" для цих трьох маршрутів (див. коментар там).
+   :has() — рішення по факту DOM, не по шляху: ховає і саму плаваючу
+   кнопку (theme-toggle.tsx), і її мобільний spacer (theme-toggle-
+   spacer.tsx) РІВНО тоді, коли рейка з власним перемикачем теми
+   (ThemePills/ThemeRailButton) справді змонтована в тому самому body —
+   на /cabinet і сторінці сцени фільму вона й так уже ніколи не
+   рендериться (shouldShowFloatingThemeToggle), це правило там просто
+   не спрацьовує (нема що ховати). */
+body:has(.cabinet) .theme-toggle-fab,
+body:has(.cabinet) .theme-toggle-fab-spacer {
+  display: none;
+}
+
 /* Safety net: якщо з якоїсь причини (напр. округлення 100dvh/100vh)
    кореневий документ все ж стає скролером на кабінеті замість
    .cabinet-panel — ховаємо й цю доріжку так само, без overflow:hidden
@@ -27583,8 +27602,20 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
 }
 
+/* container-type ТУТ (батьківський wrap, спільний для всіх 5 табів), не
+   на .delf-course-skills-grid — задача-фікс "cards stacked in one column
+   on wide desktop": .delf-course-skills-grid раніше сама собі була і
+   контейнером (container-type), і елементом, що читає @container-запит
+   на СВОЄ ж ім'я — спецификація прямо забороняє контейнеру запитувати
+   власний розмір (self-reference), тож @container-правило просто ніколи
+   не спрацьовувало і сітка лишалась на базовому значенні. Контейнер —
+   предок (цей wrap), запит читає .delf-course-skills-grid нижче, звичайна
+   (не self-referencing) пара контейнер/контент, як .admin-course-page
+   .vocab-panel/.vocab-row. */
 .delf-course-panel-wrap {
   margin-top: 16px;
+  container-type: inline-size;
+  container-name: delf-course-skills;
 }
 .delf-course-panel {
   border-radius: 16px;
@@ -27611,22 +27642,16 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #e8e6fb;
 }
 
-/* Чотири навички (Огляд іспиту) — container query на самій сітці, не на
-   сторінці: та сама ширина-контейнера логіка, що .admin-course-page
-   .vocab-card/.task-row (globals.css, адмінський скоуп) — тут лише
-   студентський скоуп, інший префікс класів. Задача "course overview
-   layout": тепер картки лежать прямо на фоні сторінки (без кремової
-   панелі навколо), контейнер — ВЕСЬ content-блок .cabinet-panel, тож
-   пороги контейнер-запиту відповідають реальній ширині контенту:
-   1 колонка на телефоні, 2 — до 1400px, 4 — від 1400px. */
+/* Чотири навички (Огляд іспиту) — container query, контейнер оголошено
+   на .delf-course-panel-wrap вище (не тут, self-reference, див.
+   коментар там): 1 колонка нижче 640px контенту, 2 — від 640px, 4 —
+   від 1400px. */
 .delf-course-skills-grid {
-  container-type: inline-size;
-  container-name: delf-course-skills;
   display: grid;
   grid-template-columns: repeat(1, minmax(0, 1fr));
   gap: 12px;
 }
-@container delf-course-skills (min-width: 480px) {
+@container delf-course-skills (min-width: 640px) {
   .delf-course-skills-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

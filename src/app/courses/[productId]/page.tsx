@@ -29,7 +29,7 @@ export default async function CoursePage({
 
   const { data: product } = await supabase
     .from("products")
-    .select("id, title, description, type, level, is_published, archived_at, ui_lang")
+    .select("id, title, description, type, level, is_published, archived_at")
     .eq("id", productId)
     .single();
 
@@ -134,7 +134,13 @@ export default async function CoursePage({
       const cookieStore = await cookies();
       const initialCollapsed = cookieStore.get("tdf_cabinet_nav")?.value === "collapsed";
       const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
-      const sidebarLang = normalizeUiLang(product.ui_lang);
+      // Мова РЕЙКИ — profiles.ui_lang (navProfile.uiLang), ТОЙ САМИЙ
+      // профільний вибір, що на /cabinet, НЕ products.ui_lang (мова курсу,
+      // контент DELF-вправ нижче свідомо її не чіпає — "sidebar chrome
+      // only"). Раніше тут читався product.ui_lang — пілюлі UK/FR/EN
+      // писали профіль, але рейка його ніколи не читала, тож перемикання
+      // візуально нічого не міняло.
+      const sidebarLang = normalizeUiLang(navProfile.uiLang);
 
       return (
         <div className="cabinet cabinet-frame">

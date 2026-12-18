@@ -16,5 +16,5 @@ import { shouldShowFloatingThemeToggle } from "@/lib/theme-toggle-visibility";
 export function ThemeToggleSpacer() {
   const pathname = usePathname();
   if (!shouldShowFloatingThemeToggle(pathname)) return null;
-  return <div aria-hidden="true" className="max-[639px]:h-16" />;
+  return <div aria-hidden="true" className="theme-toggle-fab-spacer max-[639px]:h-16" />;
 }

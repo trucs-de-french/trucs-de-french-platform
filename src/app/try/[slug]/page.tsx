@@ -73,6 +73,12 @@ export default async function TryDelfPage({
   const cookieStore = await cookies();
   const initialCollapsed = cookieStore.get("tdf_cabinet_nav")?.value === "collapsed";
   const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
+  // Мова РЕЙКИ — profiles.ui_lang (navProfile.uiLang), окремо від мови
+  // самого пробного тесту нижче (products.ui_lang того trial-продукту —
+  // "sidebar chrome only", контент вправи не чіпаємо). Раніше TrialShell
+  // отримував мову trial-продукту й для рейки теж, тож пілюлі UK/FR/EN
+  // (пишуть profiles.ui_lang) на ній нічого не міняли.
+  const sidebarLang = normalizeUiLang(navProfile.uiLang);
   const contextualItem = {
     href: path,
     label: `До всіх тестів DELF ${level}`,
@@ -119,7 +125,7 @@ export default async function TryDelfPage({
     return (
       <TrialShell
         navProfile={navProfile}
-        lang={normalizeUiLang(null)}
+        lang={sidebarLang}
         contextualItem={contextualItem}
         initialCollapsed={initialCollapsed}
         initialIsDark={initialIsDark}
@@ -143,7 +149,7 @@ export default async function TryDelfPage({
   return (
     <TrialShell
       navProfile={navProfile}
-      lang={lang}
+      lang={sidebarLang}
       contextualItem={contextualItem}
       initialCollapsed={initialCollapsed}
       initialIsDark={initialIsDark}

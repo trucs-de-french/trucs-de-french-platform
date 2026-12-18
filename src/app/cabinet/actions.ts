@@ -294,4 +294,12 @@ export async function setCabinetUiLang(lang: string) {
   // спільний з усім сайтом, ревалідація якого була б зайве широкою).
   revalidatePath("/courses/[productId]/scenes/[sceneId]", "page");
   revalidatePath("/courses/[productId]/materials/[materialId]", "page");
+  // DELF-сторінки з рейкою кабінету (задача "sidebar language/theme do
+  // nothing"): їхня рейка тепер теж читає profiles.ui_lang (nav-
+  // profile.ts), але без ревалідації ці 3 маршрути лишались би на
+  // старому RSC-рендері — клік по пілюлі писав би профіль, та сторінка
+  // ніколи не дізнавалась би про нове значення без повного перезавантаження.
+  revalidatePath("/courses/[productId]", "page");
+  revalidatePath("/courses/[productId]/tests/[testNumber]", "page");
+  revalidatePath("/try/[slug]", "page");
 }

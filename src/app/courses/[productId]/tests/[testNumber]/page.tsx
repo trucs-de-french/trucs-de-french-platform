@@ -109,12 +109,18 @@ export default async function DelfTestPage({
     const initialCollapsed = cookieStore.get("tdf_cabinet_nav")?.value === "collapsed";
     const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
     const levelLabel = product.level ? ` ${product.level}` : "";
+    // Мова РЕЙКИ — profiles.ui_lang (navProfile.uiLang), окремо від `lang`
+    // вище (products.ui_lang, керує лише LangProvider/DelfTestTasks —
+    // контент вправи лишається незмінним, "sidebar chrome only"). Раніше
+    // рейка теж читала products.ui_lang, тому перемикання UK/FR/EN у
+    // пілюлях (пишуть profiles.ui_lang) ніяк на ній не відображалось.
+    const sidebarLang = normalizeUiLang(navProfile.uiLang);
 
     return (
       <LangProvider lang={lang}>
         <div className="cabinet cabinet-frame">
           <CabinetSidebar
-            lang={lang}
+            lang={sidebarLang}
             isTeacher={navProfile.isTeacher}
             fullName={navProfile.displayName}
             avatarUrl={navProfile.avatarUrl}
@@ -131,7 +137,7 @@ export default async function DelfTestPage({
           <main className="cabinet-panel">
             <div className="mx-auto w-full max-w-2xl">{testBody}</div>
           </main>
-          <CabinetMobileTabBar lang={lang} />
+          <CabinetMobileTabBar lang={sidebarLang} />
         </div>
       </LangProvider>
     );

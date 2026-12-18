@@ -117,7 +117,7 @@ export function ThemeToggle() {
       // (body отримує відповідний pt у layout.tsx). Перетягнута користувачем
       // позиція (position !== null) рахується через getBoundingClientRect
       // при drag — лишається fixed на будь-якій ширині, як і раніше.
-      className={`z-50 flex h-10 w-10 touch-none items-center justify-center rounded-full border bg-white text-lg shadow-md hover:bg-neutral-50 dark:bg-neutral-900 dark:hover:bg-neutral-800 ${
+      className={`theme-toggle-fab z-50 flex h-10 w-10 touch-none items-center justify-center rounded-full border bg-white text-lg shadow-md hover:bg-neutral-50 dark:bg-neutral-900 dark:hover:bg-neutral-800 ${
         position ? "fixed" : "top-4 right-4 max-[639px]:absolute sm:fixed"
       }`}
     >
