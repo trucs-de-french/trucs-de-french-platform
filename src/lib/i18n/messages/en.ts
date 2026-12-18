@@ -1074,4 +1074,46 @@ export const en: Record<MessageKey, string> = {
   "placementTest.level.B2.desc": "I speak fluently about most topics",
   "placementTest.level.C1C2.title": "Advanced",
   "placementTest.level.C1C2.desc": "I use the language fluently and accurately",
+
+  "delf.tabs.overview": "Exam overview",
+  "delf.tabs.materials": "Materials",
+  "delf.tabs.tests": "Tests",
+  "delf.tabs.examensBlancs": "Mock exams",
+  "delf.tabs.results": "Results",
+  "delf.tabs.ariaLabel": "Course sections",
+
+  "delf.section.co": "Listening",
+  "delf.section.ce": "Reading",
+  "delf.section.pe": "Writing",
+  "delf.section.po": "Speaking",
+  "delf.section.points": "25 points",
+  "delf.section.duration": "{minutes} min",
+  "delf.section.durationPo": "{minutes} min + {prep} min preparation",
+
+  "delf.overview.noLevel": "Course level not specified — exam duration unavailable.",
+
+  "delf.passNote.prefix": "To pass the exam, you need at least",
+  "delf.passNote.bold1": "50 out of 100 points",
+  "delf.passNote.middle": "overall and at least",
+  "delf.passNote.bold2": "5 out of 25",
+  "delf.passNote.suffix": "in each of the four skills.",
+
+  "delf.sidebar.backToTests": "All DELF {level} tests",
+  "delf.sidebar.testNumber": "Test {n}",
+  "delf.sidebar.trialTest": "Trial test",
+
+  "delf.materials.empty": "No materials yet.",
+  "delf.materials.other": "Other",
+  "delf.materials.untitled": "Material",
+  "delf.materials.category.delfGuide": "General recommendations",
+  "delf.materials.category.generalTip": "Grammar tips",
+  "delf.materials.category.lifehack": "Life hacks",
+  "delf.materials.category.phrases": "Useful phrases",
+  "delf.materials.category.sample": "Annotated samples",
+
+  "delf.testGrid.lockedAria": "Test {n}, unavailable",
+
+  "delf.examensBlancs.placeholder": "Exam simulation only, coming soon.",
+
+  "delf.recommendations.empty": "No mistakes to analyze yet — they'll appear here after your first essay attempts (PE).",
 };

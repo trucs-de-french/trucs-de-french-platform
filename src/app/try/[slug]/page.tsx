@@ -15,6 +15,7 @@ import { CabinetMobileTabBar } from "@/components/cabinet/mobile-tab-bar";
 import { signOut } from "@/app/login/actions";
 import { THEME_COOKIE, parseThemeCookieValue } from "@/lib/theme-cookie";
 import { getCabinetNavProfile, type CabinetNavProfile } from "@/lib/cabinet/nav-profile";
+import { t } from "@/lib/i18n/t";
 
 // Публічна сторінка пробного тесту DELF — задача "free trial test,
 // available by a link, without purchase": /try/delf-a1 .. delf-b2, по
@@ -81,8 +82,8 @@ export default async function TryDelfPage({
   const sidebarLang = normalizeUiLang(navProfile.uiLang);
   const contextualItem = {
     href: path,
-    label: `До всіх тестів DELF ${level}`,
-    subLabel: "Пробний тест",
+    label: t(sidebarLang, "delf.sidebar.backToTests", { level }),
+    subLabel: t(sidebarLang, "delf.sidebar.trialTest"),
   };
 
   // Trial-продукт для цього рівня — публічний (products_select, 0027)

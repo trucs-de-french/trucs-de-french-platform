@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { t } from "@/lib/i18n/t";
+import type { UiLang } from "@/lib/ui/product-lang";
 
 // Ті самі 5 категорій, що вже повертає essay_check (src/lib/delf/check-answer.ts).
 const CATEGORIES = ["Grammaire", "Lexique", "Orthographe", "Cohérence", "Registre"] as const;
@@ -17,7 +19,7 @@ type EssayError = {
 // Лише PE (essay_check) — PO ще не має аудіо-інфраструктури, за домовленістю
 // не включаємо. По всьому продукту (рівню), не по окремому тесту — загальна
 // картина слабких місць корисніша, ніж розрізнена по 30 тестах.
-export async function DelfRecommendations({ productId }: { productId: string }) {
+export async function DelfRecommendations({ productId, lang }: { productId: string; lang: UiLang }) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -87,9 +89,7 @@ export async function DelfRecommendations({ productId }: { productId: string }) 
 
   if (nonEmptyCategories.length === 0) {
     return (
-      <p className="mt-4 text-neutral-500 dark:text-neutral-400">
-        Поки що немає помилок для аналізу — вони з&apos;являться тут після перших спроб есе (PE).
-      </p>
+      <p className="mt-4 text-neutral-500 dark:text-neutral-400">{t(lang, "delf.recommendations.empty")}</p>
     );
   }
 

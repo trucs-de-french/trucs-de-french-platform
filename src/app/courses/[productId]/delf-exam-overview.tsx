@@ -1,12 +1,14 @@
 import { Target } from "lucide-react";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, EXAM_STRUCTURE, type ExamSection } from "@/lib/delf/exam-structure";
 import type { DelfLevel } from "@/lib/delf/evaluation-grids";
+import { t, type MessageKey } from "@/lib/i18n/t";
+import type { UiLang } from "@/lib/ui/product-lang";
 
-const SECTION_UK_LABEL: Record<ExamSection, string> = {
-  CO: "Аудіювання",
-  CE: "Читання",
-  PE: "Письмо",
-  PO: "Мовлення",
+const SECTION_NAME_KEY: Record<ExamSection, MessageKey> = {
+  CO: "delf.section.co",
+  CE: "delf.section.ce",
+  PE: "delf.section.pe",
+  PO: "delf.section.po",
 };
 
 const VALID_LEVELS: readonly string[] = ["A1", "A2", "B1", "B2"];
@@ -17,7 +19,13 @@ const VALID_LEVELS: readonly string[] = ["A1", "A2", "B1", "B2"];
 // Бали "25 балів" на кожну навичку — офіційна структура іспиту DELF (сума
 // 4×25=100), а не maxScore internal-сітки essay_check (evaluation-grids.ts,
 // там інший вимір — сирі бали AI-оцінки одного PE-завдання за рівнем).
-export function DelfExamOverview({ level }: { level: string | null }) {
+//
+// lang — profiles.ui_lang (рейка/хром кабінету), НЕ products.ui_lang:
+// задача "DELF static UI follows the student's language" — заголовок/
+// підзаголовок картки й текст нижче перекладаються, офіційна французька
+// назва (EXAM_SECTION_LABELS) лишається ЄДИНИМ джерелом правди й для fr-
+// заголовка, і для uk/en-підзаголовка.
+export function DelfExamOverview({ level, lang }: { level: string | null; lang: UiLang }) {
   const isValidLevel = level !== null && VALID_LEVELS.includes(level);
   const timing = isValidLevel ? EXAM_STRUCTURE[level as DelfLevel] : null;
 
@@ -26,31 +34,41 @@ export function DelfExamOverview({ level }: { level: string | null }) {
       <div className="delf-course-skills-grid">
         {EXAM_SECTIONS.map((section) => (
           <div key={section} className="delf-course-card delf-course-skill-card">
-            <p className="delf-course-skill-name">{SECTION_UK_LABEL[section]}</p>
-            <p className="delf-course-skill-fr">{EXAM_SECTION_LABELS[section]}</p>
-            <p className="delf-course-skill-points">25 балів</p>
+            {lang === "fr" ? (
+              <p className="delf-course-skill-name">{EXAM_SECTION_LABELS[section]}</p>
+            ) : (
+              <>
+                <p className="delf-course-skill-name">{t(lang, SECTION_NAME_KEY[section])}</p>
+                <p className="delf-course-skill-fr">{EXAM_SECTION_LABELS[section]}</p>
+              </>
+            )}
+            <p className="delf-course-skill-points">{t(lang, "delf.section.points")}</p>
             {timing && (
               <p className="delf-course-skill-duration">
-                {timing.minutes[section]} хв
-                {section === "PO" ? ` + ${timing.poPrepMinutes} хв підготовки` : ""}
+                {section === "PO"
+                  ? t(lang, "delf.section.durationPo", {
+                      minutes: timing.minutes[section],
+                      prep: timing.poPrepMinutes,
+                    })
+                  : t(lang, "delf.section.duration", { minutes: timing.minutes[section] })}
               </p>
             )}
           </div>
         ))}
       </div>
 
-      {!timing && (
-        <p className="delf-course-note">Рівень курсу не вказано — тривалість іспиту недоступна.</p>
-      )}
+      {!timing && <p className="delf-course-note">{t(lang, "delf.overview.noLevel")}</p>}
 
       <div className="delf-course-pass-note">
         <span className="delf-course-pass-note-icon" aria-hidden="true">
           <Target size={18} strokeWidth={2.2} />
         </span>
         <p className="delf-course-pass-note-text">
-          Щоб скласти іспит, потрібно набрати щонайменше{" "}
-          <strong className="delf-course-pass-note-num">50 зі 100 балів</strong> загалом і не менше{" "}
-          <strong className="delf-course-pass-note-num">5 з 25 балів</strong> у кожному з чотирьох умінь.
+          {t(lang, "delf.passNote.prefix")}{" "}
+          <strong className="delf-course-pass-note-num">{t(lang, "delf.passNote.bold1")}</strong>{" "}
+          {t(lang, "delf.passNote.middle")}{" "}
+          <strong className="delf-course-pass-note-num">{t(lang, "delf.passNote.bold2")}</strong>{" "}
+          {t(lang, "delf.passNote.suffix")}
         </p>
       </div>
     </>

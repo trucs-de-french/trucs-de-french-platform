@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { fetchPublishedDelfTestNumbers, computeUnlockedTestNumbers } from "@/lib/delf/test-visibility";
+import { t } from "@/lib/i18n/t";
+import type { UiLang } from "@/lib/ui/product-lang";
 
 // Фіксований розмір сітки курсу — узгоджено з користувачем ("набір з 30
 // повних тестів"). Картки показуються всі 30 одразу, навіть якщо контент
@@ -17,7 +19,7 @@ type CardStatus = "locked" | "not_started" | "passed" | "failed";
 // реальних Examen-результатів, замінити на правильний розрахунок.
 const PASS_THRESHOLD = 50;
 
-export async function DelfTestGrid({ productId }: { productId: string }) {
+export async function DelfTestGrid({ productId, lang }: { productId: string; lang: UiLang }) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -98,7 +100,7 @@ export async function DelfTestGrid({ productId }: { productId: string }) {
 
           if (status === "locked") {
             return (
-              <div key={n} className={cardClassName} aria-label={`Тест ${n}, недоступний`}>
+              <div key={n} className={cardClassName} aria-label={t(lang, "delf.testGrid.lockedAria", { n })}>
                 <Lock size={14} aria-hidden="true" />
                 <span>{n}</span>
               </div>

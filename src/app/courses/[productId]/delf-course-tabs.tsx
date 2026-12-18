@@ -2,29 +2,36 @@
 
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { t, type MessageKey } from "@/lib/i18n/t";
+import type { UiLang } from "@/lib/ui/product-lang";
 
 // "materials" лишається РІВНО цим рядком — /courses/[productId]/materials/
 // [materialId]/page.tsx лінкує назад на `?tab=materials` ("← До
-// матеріалів"), зміна цього значення зламала б той лінк.
-const TABS = [
-  { value: "overview", label: "Огляд іспиту" },
-  { value: "materials", label: "Матеріали" },
-  { value: "tests", label: "Тести" },
-  { value: "examens_blancs", label: "Examens blancs" },
-  { value: "results", label: "Результати" },
-] as const;
+// матеріалів"), зміна цього значення зламала б той лінк. labelKey — хром
+// рейки/табів тепер слідує profiles.ui_lang (задача "DELF static UI
+// follows the student's language"), значення value — внутрішній ключ
+// табу, не текст, не перекладається.
+const TABS: { value: "overview" | "materials" | "tests" | "examens_blancs" | "results"; labelKey: MessageKey }[] = [
+  { value: "overview", labelKey: "delf.tabs.overview" },
+  { value: "materials", labelKey: "delf.tabs.materials" },
+  { value: "tests", labelKey: "delf.tabs.tests" },
+  { value: "examens_blancs", labelKey: "delf.tabs.examensBlancs" },
+  { value: "results", labelKey: "delf.tabs.results" },
+];
 
 type Tab = (typeof TABS)[number]["value"];
 
 const TAB_VALUES: Tab[] = TABS.map((t) => t.value);
 
 export function DelfCourseTabs({
+  lang,
   overviewContent,
   materialsContent,
   testsContent,
   examensBlancsContent,
   resultsContent,
 }: {
+  lang: UiLang;
   overviewContent: ReactNode;
   materialsContent: ReactNode;
   testsContent: ReactNode;
@@ -39,17 +46,17 @@ export function DelfCourseTabs({
 
   return (
     <div className="mt-4">
-      <div className="delf-course-tabs" role="tablist" aria-label="Розділи курсу">
-        {TABS.map((t) => (
+      <div className="delf-course-tabs" role="tablist" aria-label={t(lang, "delf.tabs.ariaLabel")}>
+        {TABS.map((tabItem) => (
           <button
-            key={t.value}
+            key={tabItem.value}
             type="button"
             role="tab"
-            aria-selected={tab === t.value}
-            onClick={() => setTab(t.value)}
-            className={`delf-course-tab ${tab === t.value ? "delf-course-tab--active" : ""}`}
+            aria-selected={tab === tabItem.value}
+            onClick={() => setTab(tabItem.value)}
+            className={`delf-course-tab ${tab === tabItem.value ? "delf-course-tab--active" : ""}`}
           >
-            {t.label}
+            {t(lang, tabItem.labelKey)}
           </button>
         ))}
       </div>

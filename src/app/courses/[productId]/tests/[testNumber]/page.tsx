@@ -15,6 +15,7 @@ import { CabinetMobileTabBar } from "@/components/cabinet/mobile-tab-bar";
 import { signOut } from "@/app/login/actions";
 import { THEME_COOKIE, parseThemeCookieValue } from "@/lib/theme-cookie";
 import { getCabinetNavProfile } from "@/lib/cabinet/nav-profile";
+import { t } from "@/lib/i18n/t";
 
 export default async function DelfTestPage({
   params,
@@ -108,7 +109,6 @@ export default async function DelfTestPage({
     const cookieStore = await cookies();
     const initialCollapsed = cookieStore.get("tdf_cabinet_nav")?.value === "collapsed";
     const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
-    const levelLabel = product.level ? ` ${product.level}` : "";
     // Мова РЕЙКИ — profiles.ui_lang (navProfile.uiLang), окремо від `lang`
     // вище (products.ui_lang, керує лише LangProvider/DelfTestTasks —
     // контент вправи лишається незмінним, "sidebar chrome only"). Раніше
@@ -130,8 +130,8 @@ export default async function DelfTestPage({
             onSignOut={signOut}
             contextualItem={{
               href: `/courses/${productId}?tab=tests`,
-              label: `До всіх тестів DELF${levelLabel}`,
-              subLabel: `Тест ${testNumber}`,
+              label: t(sidebarLang, "delf.sidebar.backToTests", { level: product.level ?? "" }),
+              subLabel: t(sidebarLang, "delf.sidebar.testNumber", { n: testNumber }),
             }}
           />
           <main className="cabinet-panel">

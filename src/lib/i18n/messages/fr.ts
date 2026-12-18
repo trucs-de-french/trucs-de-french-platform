@@ -1076,4 +1076,46 @@ export const fr: Record<MessageKey, string> = {
   "placementTest.level.B2.desc": "Je parle couramment sur la plupart des sujets",
   "placementTest.level.C1C2.title": "Avancé",
   "placementTest.level.C1C2.desc": "Je maîtrise la langue avec aisance et précision",
+
+  "delf.tabs.overview": "Aperçu de l'examen",
+  "delf.tabs.materials": "Ressources",
+  "delf.tabs.tests": "Tests",
+  "delf.tabs.examensBlancs": "Examens blancs",
+  "delf.tabs.results": "Résultats",
+  "delf.tabs.ariaLabel": "Sections du cours",
+
+  "delf.section.co": "Compréhension orale",
+  "delf.section.ce": "Compréhension écrite",
+  "delf.section.pe": "Production écrite",
+  "delf.section.po": "Production orale",
+  "delf.section.points": "25 points",
+  "delf.section.duration": "{minutes} min",
+  "delf.section.durationPo": "{minutes} min + {prep} min de préparation",
+
+  "delf.overview.noLevel": "Niveau du cours non indiqué — durée de l'examen indisponible.",
+
+  "delf.passNote.prefix": "Pour réussir l'examen, il faut obtenir au moins",
+  "delf.passNote.bold1": "50 points sur 100",
+  "delf.passNote.middle": "au total et au moins",
+  "delf.passNote.bold2": "5 points sur 25",
+  "delf.passNote.suffix": "dans chacune des quatre compétences.",
+
+  "delf.sidebar.backToTests": "Tous les tests DELF {level}",
+  "delf.sidebar.testNumber": "Test {n}",
+  "delf.sidebar.trialTest": "Test d'essai",
+
+  "delf.materials.empty": "Pas encore de ressources.",
+  "delf.materials.other": "Autres",
+  "delf.materials.untitled": "Document",
+  "delf.materials.category.delfGuide": "Conseils généraux",
+  "delf.materials.category.generalTip": "Astuces de grammaire",
+  "delf.materials.category.lifehack": "Astuces pratiques",
+  "delf.materials.category.phrases": "Phrases utiles",
+  "delf.materials.category.sample": "Exemples commentés",
+
+  "delf.testGrid.lockedAria": "Test {n}, indisponible",
+
+  "delf.examensBlancs.placeholder": "Simulation d'examen uniquement, bientôt disponible.",
+
+  "delf.recommendations.empty": "Pas encore d'erreurs à analyser — elles apparaîtront ici après vos premiers essais de rédaction (PE).",
 };

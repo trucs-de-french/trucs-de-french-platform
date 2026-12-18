@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { t } from "@/lib/i18n/t";
+import type { UiLang } from "@/lib/ui/product-lang";
 
 type Material = { id: string; title: string | null; file_url: string | null };
 
@@ -13,10 +15,12 @@ export function MaterialSection({
   label,
   materials,
   productId,
+  lang,
 }: {
   label: string;
   materials: Material[];
   productId: string;
+  lang: UiLang;
 }) {
   const [open, setOpen] = useState(true);
 
@@ -41,7 +45,7 @@ export function MaterialSection({
                 href={`/courses/${productId}/materials/${m.id}`}
                 className="block rounded-md border p-3 font-medium hover:bg-neutral-50 hover:underline dark:hover:bg-neutral-800"
               >
-                {m.title || m.file_url || "Матеріал"}
+                {m.title || m.file_url || t(lang, "delf.materials.untitled")}
               </Link>
             </li>
           ))}

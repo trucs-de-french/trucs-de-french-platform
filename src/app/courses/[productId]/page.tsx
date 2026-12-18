@@ -89,6 +89,23 @@ export default async function CoursePage({
   }
 
   if (product.type === "delf") {
+    // Та сама рейка кабінету, що /cabinet (CabinetSidebar/CabinetMobileTabBar,
+    // cabinet/layout.tsx) — лише коли відвідувач залогінений: анонім (на
+    // практиці майже неможливий, той самий коментар, що вже був на сторінці
+    // сцени фільму) бачить стару поведінку без рейки, без regression.
+    const {
+      data: { user: delfUser },
+    } = await supabase.auth.getUser();
+
+    // Мова статичного хрому сторінки (таби/картки/примітка) —
+    // profiles.ui_lang (navProfile.uiLang), ТОЙ САМИЙ профільний вибір,
+    // що на /cabinet, НЕ products.ui_lang (мова курсу — контент DELF-
+    // вправ нижче свідомо її не чіпає, "sidebar chrome only"). Анонім
+    // (без профілю) бачить дефолт normalizeUiLang(null) = "uk", той
+    // самий фолбек, що й решта сайту.
+    const navProfile = delfUser ? await getCabinetNavProfile(supabase, delfUser) : null;
+    const sidebarLang = normalizeUiLang(navProfile?.uiLang);
+
     const delfBody = (
       <>
         {isPreviewing && <PreviewBanner productId={productId} />}
@@ -103,17 +120,18 @@ export default async function CoursePage({
             <p className="mt-2 text-neutral-600 dark:text-neutral-400">{product.description}</p>
           )}
           <DelfCourseTabs
-            overviewContent={<DelfExamOverview level={product.level} />}
+            lang={sidebarLang}
+            overviewContent={<DelfExamOverview level={product.level} lang={sidebarLang} />}
             materialsContent={
               <div className="delf-course-panel">
-                <DelfMaterials productId={productId} />
+                <DelfMaterials productId={productId} lang={sidebarLang} />
               </div>
             }
-            testsContent={<DelfTestGrid productId={productId} />}
-            examensBlancsContent={<DelfExamensBlancs />}
+            testsContent={<DelfTestGrid productId={productId} lang={sidebarLang} />}
+            examensBlancsContent={<DelfExamensBlancs lang={sidebarLang} />}
             resultsContent={
               <div className="delf-course-panel">
-                <DelfRecommendations productId={productId} />
+                <DelfRecommendations productId={productId} lang={sidebarLang} />
               </div>
             }
           />
@@ -121,26 +139,10 @@ export default async function CoursePage({
       </>
     );
 
-    // Та сама рейка кабінету, що /cabinet (CabinetSidebar/CabinetMobileTabBar,
-    // cabinet/layout.tsx) — лише коли відвідувач залогінений: анонім (на
-    // практиці майже неможливий, той самий коментар, що вже був на сторінці
-    // сцени фільму) бачить стару поведінку без рейки, без regression.
-    const {
-      data: { user: delfUser },
-    } = await supabase.auth.getUser();
-
-    if (delfUser) {
-      const navProfile = await getCabinetNavProfile(supabase, delfUser);
+    if (delfUser && navProfile) {
       const cookieStore = await cookies();
       const initialCollapsed = cookieStore.get("tdf_cabinet_nav")?.value === "collapsed";
       const initialIsDark = parseThemeCookieValue(cookieStore.get(THEME_COOKIE)?.value);
-      // Мова РЕЙКИ — profiles.ui_lang (navProfile.uiLang), ТОЙ САМИЙ
-      // профільний вибір, що на /cabinet, НЕ products.ui_lang (мова курсу,
-      // контент DELF-вправ нижче свідомо її не чіпає — "sidebar chrome
-      // only"). Раніше тут читався product.ui_lang — пілюлі UK/FR/EN
-      // писали профіль, але рейка його ніколи не читала, тож перемикання
-      // візуально нічого не міняло.
-      const sidebarLang = normalizeUiLang(navProfile.uiLang);
 
       return (
         <div className="cabinet cabinet-frame">

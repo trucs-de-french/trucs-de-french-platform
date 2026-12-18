@@ -1080,6 +1080,68 @@ export const uk = {
   "placementTest.level.B2.desc": "Вільно говорю на більшість тем",
   "placementTest.level.C1C2.title": "Просунутий",
   "placementTest.level.C1C2.desc": "Володію мовою вільно й точно",
+
+  // DELF-курс (/courses/[productId], таб "Огляд іспиту" + сусідні) —
+  // статичний хром сторінки слідує profiles.ui_lang (та сама мова, що
+  // рейка кабінету), НЕ products.ui_lang — контент вправ (DelfTestTasks/
+  // ExerciseBlock) лишається на products.ui_lang, цих ключів не чіпає.
+  "delf.tabs.overview": "Огляд іспиту",
+  "delf.tabs.materials": "Матеріали",
+  "delf.tabs.tests": "Тести",
+  "delf.tabs.examensBlancs": "Examens blancs",
+  "delf.tabs.results": "Результати",
+  "delf.tabs.ariaLabel": "Розділи курсу",
+
+  // Назви умінь (Огляд іспиту) — офіційна французька назва (EXAM_SECTION_
+  // LABELS, exam-structure.ts) лишається ЄДИНИМ джерелом правди для fr-
+  // значення нижче (не дублюється окремим рядком "про всяк випадок") —
+  // той самий текст, що й підзаголовок у uk/en.
+  "delf.section.co": "Аудіювання",
+  "delf.section.ce": "Читання",
+  "delf.section.pe": "Письмо",
+  "delf.section.po": "Мовлення",
+  "delf.section.points": "25 балів",
+  "delf.section.duration": "{minutes} хв",
+  "delf.section.durationPo": "{minutes} хв + {prep} хв підготовки",
+
+  "delf.overview.noLevel": "Рівень курсу не вказано — тривалість іспиту недоступна.",
+
+  // Правило прохідного балу — розбито на 5 ключів (не один рядок), щоб
+  // два числа лишались у <strong> незалежно від порядку слів у кожній
+  // мові (fr/en ставлять число в іншому місці речення, ніж uk).
+  "delf.passNote.prefix": "Щоб скласти іспит, потрібно набрати щонайменше",
+  "delf.passNote.bold1": "50 зі 100 балів",
+  "delf.passNote.middle": "загалом і не менше",
+  "delf.passNote.bold2": "5 з 25 балів",
+  "delf.passNote.suffix": "у кожному з чотирьох умінь.",
+
+  // Контекстний пункт рейки (CabinetSidebar.contextualItem) на сторінці
+  // тесту/trial — {level} підставляється з продукту (product.level),
+  // сам рівень не перекладається.
+  "delf.sidebar.backToTests": "До всіх тестів DELF {level}",
+  "delf.sidebar.testNumber": "Тест {n}",
+  "delf.sidebar.trialTest": "Пробний тест",
+
+  // Таб "Матеріали" — delf.materials.category.* дублює MATERIAL_CATEGORY_
+  // LABELS (material-categories.ts) значеннями, НЕ замінює той спільний
+  // константний об'єкт: адмінка (форма матеріалу, courses/[id]/page.tsx)
+  // лишається Ukrainian-only і далі читає MATERIAL_CATEGORY_LABELS
+  // напряму, лише студентський таб (delf-materials.tsx) проходить через
+  // ці ключі.
+  "delf.materials.empty": "Матеріалів поки немає.",
+  "delf.materials.other": "Інше",
+  "delf.materials.untitled": "Матеріал",
+  "delf.materials.category.delfGuide": "Загальні рекомендації",
+  "delf.materials.category.generalTip": "Граматичні підказки",
+  "delf.materials.category.lifehack": "Лайфхаки",
+  "delf.materials.category.phrases": "Корисні фрази",
+  "delf.materials.category.sample": "Зразки з коментарями",
+
+  "delf.testGrid.lockedAria": "Тест {n}, недоступний",
+
+  "delf.examensBlancs.placeholder": "Лише симуляція іспиту, незабаром.",
+
+  "delf.recommendations.empty": "Поки що немає помилок для аналізу — вони з'являться тут після перших спроб есе (PE).",
 } as const;
 
 export type MessageKey = keyof typeof uk;
