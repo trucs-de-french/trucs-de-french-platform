@@ -48,6 +48,14 @@ const GENERIC_SCORING: SkillLocalizedText = {
 const LABEL_TIME: SkillLocalizedText = { uk: "час" };
 const LABEL_POINTS: SkillLocalizedText = { uk: "балів" };
 const LABEL_FORMAT: SkillLocalizedText = { uk: "формат" };
+// Лейбл плитки формату лише для CO/CE (QCM) — довший за решту лейблів
+// навмисно (задача "small content change"), PE/PO лишаються на
+// короткому LABEL_FORMAT вище без змін.
+const LABEL_FORMAT_QCM: SkillLocalizedText = {
+  uk: "запитання з декількома варіантами вибору",
+  fr: "questions à choix multiples",
+  en: "multiple-choice questions",
+};
 const LABEL_DOCS: SkillLocalizedText = { uk: "документів" };
 const LABEL_EXERCISES: SkillLocalizedText = { uk: "вправи" };
 const LABEL_TASKS: SkillLocalizedText = { uk: "завдання" };
@@ -55,7 +63,9 @@ const LABEL_PARTS_COUNT: SkillLocalizedText = { uk: "частини" };
 const LABEL_TEXT_COUNT: SkillLocalizedText = { uk: "текст" };
 
 const VALUE_POINTS_25: SkillLocalizedText = { uk: "25" };
-const VALUE_FORMAT_MC: SkillLocalizedText = { uk: "Множинний вибір" };
+// "QCM" — те саме скорочення в усіх трьох мовах, тому лише uk (skillText
+// падає на нього для fr/en, той самий фолбек-принцип, що решта файлу).
+const VALUE_FORMAT_MC: SkillLocalizedText = { uk: "QCM" };
 const VALUE_FORMAT_TEXT: SkillLocalizedText = { uk: "Текст" };
 const VALUE_FORMAT_ORAL: SkillLocalizedText = { uk: "Усно" };
 
@@ -68,13 +78,13 @@ function pointsFact(): SkillFact {
 function countFact(value: string, label: SkillLocalizedText): SkillFact {
   return { value: { uk: value }, label };
 }
-function formatFact(value: SkillLocalizedText): SkillFact {
-  return { value, label: LABEL_FORMAT };
+function formatFact(value: SkillLocalizedText, label: SkillLocalizedText = LABEL_FORMAT): SkillFact {
+  return { value, label };
 }
 
 // ================================ A1 ================================
 const A1_CO: SkillDetailEntry = {
-  facts: [timeFact("≈20 хв"), pointsFact(), countFact("5", LABEL_DOCS), formatFact(VALUE_FORMAT_MC)],
+  facts: [timeFact("≈20 хв"), pointsFact(), countFact("5", LABEL_DOCS), formatFact(VALUE_FORMAT_MC, LABEL_FORMAT_QCM)],
   checks: {
     uk: "Чи розумієте короткі повсякденні повідомлення: оголошення на вокзалі, у магазині, запис на автовідповідачі.",
   },
@@ -89,7 +99,7 @@ const A1_CO: SkillDetailEntry = {
 };
 
 const A1_CE: SkillDetailEntry = {
-  facts: [timeFact("30 хв"), pointsFact(), formatFact(VALUE_FORMAT_MC)],
+  facts: [timeFact("30 хв"), pointsFact(), formatFact(VALUE_FORMAT_MC, LABEL_FORMAT_QCM)],
   checks: {
     uk: "Чи розумієте дуже короткі побутові тексти й можете знайти в них потрібну інформацію.",
   },
@@ -143,7 +153,7 @@ const A1_PO: SkillDetailEntry = {
 
 // ================================ A2 ================================
 const A2_CO: SkillDetailEntry = {
-  facts: [timeFact("≈25 хв"), pointsFact(), countFact("4", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC)],
+  facts: [timeFact("≈25 хв"), pointsFact(), countFact("4", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC, LABEL_FORMAT_QCM)],
   checks: {
     uk: "Чи розумієте короткі повідомлення про повсякденні справи, роботу, поїздки.",
   },
@@ -158,7 +168,7 @@ const A2_CO: SkillDetailEntry = {
 };
 
 const A2_CE: SkillDetailEntry = {
-  facts: [timeFact("30 хв"), pointsFact(), countFact("4", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC)],
+  facts: [timeFact("30 хв"), pointsFact(), countFact("4", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC, LABEL_FORMAT_QCM)],
   checks: {
     uk: "Чи розумієте інструкції, особисті листи, короткі новини й брошури.",
   },
@@ -206,7 +216,7 @@ const A2_PO: SkillDetailEntry = {
 
 // ================================ B1 ================================
 const B1_CO: SkillDetailEntry = {
-  facts: [timeFact("≈25 хв"), pointsFact(), countFact("3", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC)],
+  facts: [timeFact("≈25 хв"), pointsFact(), countFact("3", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC, LABEL_FORMAT_QCM)],
   checks: { uk: "Чи розумієте радіопередачі, інтерв'ю й обговорення на знайомі теми." },
   parts: [
     { uk: "Три аудіодокументи, кожен до 6 хвилин: радіо, інтерв'ю, дискусії." },
@@ -219,7 +229,7 @@ const B1_CO: SkillDetailEntry = {
 };
 
 const B1_CE: SkillDetailEntry = {
-  facts: [timeFact("45 хв"), pointsFact(), countFact("3", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC)],
+  facts: [timeFact("45 хв"), pointsFact(), countFact("3", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC, LABEL_FORMAT_QCM)],
   checks: {
     uk: "Чи можете знайти потрібну інформацію й зрозуміти зміст і погляд автора в газетних чи професійних текстах.",
   },
@@ -273,7 +283,7 @@ const B1_PO: SkillDetailEntry = {
 
 // ================================ B2 ================================
 const B2_CO: SkillDetailEntry = {
-  facts: [timeFact("≈30 хв"), pointsFact(), countFact("3", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC)],
+  facts: [timeFact("≈30 хв"), pointsFact(), countFact("3", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC, LABEL_FORMAT_QCM)],
   checks: { uk: "Чи розумієте довгі інтерв'ю, репортажі, виступи, дебати й подкасти." },
   parts: [
     { uk: "Три вправи, разом п'ять аудіодокументів." },
@@ -286,7 +296,7 @@ const B2_CO: SkillDetailEntry = {
 };
 
 const B2_CE: SkillDetailEntry = {
-  facts: [timeFact("60 хв"), pointsFact(), countFact("3", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC)],
+  facts: [timeFact("60 хв"), pointsFact(), countFact("3", LABEL_EXERCISES), formatFact(VALUE_FORMAT_MC, LABEL_FORMAT_QCM)],
   checks: { uk: "Чи розумієте інформативні й аргументативні тексти й можете розпізнати позицію автора." },
   parts: [
     { uk: "Три вправи, разом п'ять документів." },

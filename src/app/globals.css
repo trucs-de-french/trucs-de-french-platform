@@ -28020,7 +28020,9 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-skill-modal-fact-label {
   margin: 2px 0 0;
   font-size: 10px;
+  line-height: 1.3;
   color: #6b6890;
+  overflow-wrap: break-word;
 }
 .dark .delf-skill-modal-fact-label {
   color: #d9b765;
