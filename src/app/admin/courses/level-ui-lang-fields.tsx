@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { INPUT_BORDER } from "@/lib/input-styles";
 import { HINT_TEXT } from "@/lib/typography-styles";
-import { BUTTON_PRIMARY_SM, BUTTON_SECONDARY_SM } from "@/lib/button-styles";
 import { CEFR_LEVELS } from "@/lib/ui/product-lang";
 import { CardTitle } from "@/components/cabinet/card-title";
 
@@ -56,7 +56,7 @@ export function LevelUiLangFields({ type, initialLevels, initialUiLang, initialD
       <CardTitle>Рівні</CardTitle>
       <div className="flex flex-col gap-1">
         <label className="field-label">Рівні</label>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-[10px]">
           {CEFR_LEVELS.map((level) => {
             const active = levels.includes(level);
             return (
@@ -65,7 +65,7 @@ export function LevelUiLangFields({ type, initialLevels, initialUiLang, initialD
                 type="button"
                 onClick={() => toggleLevel(level)}
                 aria-pressed={active}
-                className={active ? BUTTON_PRIMARY_SM : BUTTON_SECONDARY_SM}
+                className="admin-pill admin-pill--level"
               >
                 {level}
               </button>
@@ -101,15 +101,16 @@ export function LevelUiLangFields({ type, initialLevels, initialUiLang, initialD
 
       <div className="flex flex-col gap-1">
         <label className="field-label">Мова інтерфейсу</label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-[10px]">
           {(["uk", "fr", "en"] as const).map((lang) => (
             <button
               key={lang}
               type="button"
               onClick={() => setUiLang(lang)}
               aria-pressed={uiLang === lang}
-              className={uiLang === lang ? BUTTON_PRIMARY_SM : BUTTON_SECONDARY_SM}
+              className="admin-pill"
             >
+              <Check size={16} strokeWidth={3.2} className="admin-pill-check" aria-hidden="true" />
               {lang === "uk" ? "Українська" : lang === "fr" ? "Français" : "English"}
             </button>
           ))}

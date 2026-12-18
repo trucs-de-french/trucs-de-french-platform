@@ -18114,6 +18114,62 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   background: var(--c);
 }
 
+/* Круглі пілюлі "Рівні"/"Мова інтерфейсу" (level-ui-lang-fields.tsx) —
+   не скопено під .admin-course-page: цей компонент рендериться і на
+   сторінці створення курсу (admin/courses/new), де цього класу нема.
+   Адмінка — лише світла тема, тож темного варіанта тут немає навмисно.
+   Обраний стан через атрибутний селектор aria-pressed, той самий
+   принцип, що .meta-pill вище — без окремого класу "вибрано". */
+.admin-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1640;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.admin-pill--level {
+  min-width: 60px;
+  padding: 0 16px;
+  text-align: center;
+}
+.admin-pill:hover {
+  background: #f8f3e4;
+  border-color: #d9b765;
+}
+.admin-pill .admin-pill-check {
+  display: none;
+  flex: none;
+}
+.admin-pill[aria-pressed="true"] {
+  border: 1.5px solid transparent;
+  background: linear-gradient(160deg, #4b46da, #2f2c6b);
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #ffffff;
+}
+.admin-pill[aria-pressed="true"]:hover {
+  background: linear-gradient(160deg, #4b46da, #2f2c6b);
+  background-origin: border-box;
+  background-clip: border-box;
+}
+.admin-pill[aria-pressed="true"] .admin-pill-check {
+  display: inline-flex;
+}
+.admin-pill:focus-visible {
+  outline: 2px solid #4540c8;
+  outline-offset: 2px;
+}
+
 .achievements-chip-row {
   display: flex;
   flex-wrap: wrap;
