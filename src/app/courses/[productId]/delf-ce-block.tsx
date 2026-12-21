@@ -175,12 +175,21 @@ export function DelfCeExerciseCard({
                 {/* Рядки 2+ кластера (Exercice 1: 4 групи) не мають
                     спільного рядка лейблів над собою — пілюля балів ЦЬОГО
                     рядка йде тут, над його картками запитань (рядок 0 вже
-                    показав свою поруч із "Запитання" вище). */}
-                {index > 0 && rowMaxPoints(row.tasks) > 0 && (
+                    показав свою поруч із "Запитання" вище). Сама ЛІНІЯ
+                    (32px, delf-ce-row-points-row) рендериться БЕЗУМОВНО
+                    для index>0 — навіть коли пілюлі нема (rowMaxPoints
+                    === 0), вона лишається порожньою "буферною" лінією,
+                    щоб інструкція нижче ніколи не опинялась першим
+                    елементом панелі й не могла "зіллятись" із чимось
+                    вище за жодної ширини (задача "fix the position of
+                    the task points pill in the CE exercise rows"). */}
+                {index > 0 && (
                   <div className="delf-ce-row-points-row">
-                    <span className="delf-ce-row-points-pill">
-                      {t(lang, "delf.testPage.pointsSuffix", { n: rowMaxPoints(row.tasks) })}
-                    </span>
+                    {rowMaxPoints(row.tasks) > 0 && (
+                      <span className="delf-ce-row-points-pill">
+                        {t(lang, "delf.testPage.pointsSuffix", { n: rowMaxPoints(row.tasks) })}
+                      </span>
+                    )}
                   </div>
                 )}
                 <div className="flex flex-col gap-8 md:gap-12">

@@ -29146,6 +29146,11 @@ button.train5-add-word-done:active:not(:disabled) {
   justify-content: space-between;
   gap: 10px;
   min-width: 0;
+  /* Задача "fix the position of the task points pill in the CE exercise
+     rows" — гарантована висота "пілюльної лінії" (32px), щоб вона ніколи
+     не зливалась із наступним рядком інструкції нижче, незалежно від
+     ширини в'юпорта. */
+  min-height: 32px;
 }
 .delf-ce-column-label {
   display: inline-flex;
@@ -29188,10 +29193,19 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
 }
 /* Пілюля балів рядків 2+ кластера — немає спільного рядка лейблів, тож
-   показується праворуч над самими картками запитань цього рядка. */
+   показується праворуч над самими картками запитань цього рядка, на
+   ВЛАСНІЙ лінії з гарантованою висотою (та сама 32px, що
+   .delf-ce-column-labels-right — рядок 0): задача "fix the position of
+   the task points pill in the CE exercise rows" — пілюля не повинна
+   ділити рядок з інструкцією (task-panel-header--compact) нижче за
+   жодної ширини; flex-end замість space-between — тут лише ОДНА
+   дитина (пілюля), space-between з одним елементом притиснув би його
+   до ПОЧАТКУ (ліворуч), не до кінця. */
 .delf-ce-row-points-row {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  min-height: 32px;
   margin-bottom: 8px;
 }
 
