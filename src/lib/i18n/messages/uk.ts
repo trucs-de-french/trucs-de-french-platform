@@ -1178,6 +1178,16 @@ export const uk = {
   "delf.testPage.questionsLabel": "Запитання",
   "delf.testPage.exerciseChip": "Вправа {n}",
   "delf.testPage.pointsSuffix": "{n} балів",
+
+  // Заголовок сторінки тесту (задача "four small appearance fixes") —
+  // мова продукту (products.ui_lang), той самий lang, що вже й картки
+  // режиму/пілюлі на цій сторінці, НЕ мова профілю рейки. titleTrial —
+  // поки не викликається на цій сторінці (тут завжди kind="test"; пробний
+  // тест має окрему сторінку /try/[slug] зі своїм текстом) — лишається
+  // підготовленим ключем на майбутнє.
+  "delf.testPage.titleTest": "Тест {n}",
+  "delf.testPage.titleExamenBlanc": "Пробний іспит {n}",
+  "delf.testPage.titleTrial": "Пробний тест {n}",
 } as const;
 
 export type MessageKey = keyof typeof uk;

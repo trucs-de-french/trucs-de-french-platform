@@ -1,8 +1,9 @@
 "use client";
 
+import { Fragment } from "react";
 import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
-import { parseCeBlockText, type ParsedCeBlock } from "@/lib/delf/parse-ce-block";
+import { parseCeBlockText, parseInlineBold, type ParsedCeBlock } from "@/lib/delf/parse-ce-block";
 import { DelfDocumentFrame } from "@/components/delf/frames/delf-document-frame";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { t } from "@/lib/i18n/t";
@@ -76,7 +77,11 @@ export function DelfCeExerciseCard({
           <Info size={14} aria-hidden="true" className="delf-ce-instruction-icon" />
           <div className="min-w-0">
             <p className="delf-ce-instruction-label">{t(lang, "delf.testPage.instructionLabel")}</p>
-            <p className="delf-ce-instruction-body">{header.consigne}</p>
+            <p className="delf-ce-instruction-body">
+              {parseInlineBold(header.consigne).map((seg, i) =>
+                seg.bold ? <strong key={i}>{seg.text}</strong> : <Fragment key={i}>{seg.text}</Fragment>
+              )}
+            </p>
           </div>
         </div>
       )}

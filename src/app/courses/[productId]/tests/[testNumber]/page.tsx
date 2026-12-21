@@ -90,7 +90,13 @@ export default async function DelfTestPage({
     <>
       {isPreviewing && <PreviewBanner productId={productId} />}
       <div className="cabinet-page-header-row">
-        <h1 className="cabinet-page-title">Тест {testNumber}</h1>
+        {/* Мова продукту (products.ui_lang, той самий lang, що й картки
+            режиму/пілюлі нижче на цій сторінці) — НЕ мова профілю рейки
+            (задача "four small appearance fixes", п.1). kind тут завжди
+            "test" — ця сторінка ще не отримує examen_blanc/trial (той
+            вид має власну сторінку /try/[slug]); titleExamenBlanc/
+            titleTrial ключі підготовлені на майбутнє. */}
+        <h1 className="cabinet-page-title">{t(lang, "delf.testPage.titleTest", { n: testNumber })}</h1>
         {product.level && <span className="delf-level-badge">{product.level}</span>}
       </div>
 

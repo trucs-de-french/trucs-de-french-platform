@@ -1141,4 +1141,8 @@ export const fr: Record<MessageKey, string> = {
   "delf.testPage.questionsLabel": "Questions",
   "delf.testPage.exerciseChip": "Exercice {n}",
   "delf.testPage.pointsSuffix": "{n} points",
+
+  "delf.testPage.titleTest": "Test {n}",
+  "delf.testPage.titleExamenBlanc": "Examen blanc {n}",
+  "delf.testPage.titleTrial": "Test d'essai {n}",
 };

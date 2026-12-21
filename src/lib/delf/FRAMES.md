@@ -24,6 +24,17 @@ student.
 | `[[texte]]` | Everything until the next marker → the reading text (frame-specific grammar below applies to this field) |
 | `[[notes]]` | Everything after it → footnotes/source |
 
+Inside `[[consigne]]` only, text between double asterisks is bold:
+`**like this**` → **like this**. Unmatched/unpaired `**` is left as plain
+text. This is not supported anywhere else (not in `[[texte]]`, `[[notes]]`,
+`[[titre]]`, etc.).
+
+```
+[[consigne]]
+Lisez le texte puis répondez aux questions.
+**Attention :** citez le document pour justifier chaque réponse.
+```
+
 `[[cadre]]` can appear in any group of an exercise cluster — each group
 row gets its own frame independently. A group with no `[[cadre...]]` (or
 an unknown NAME) renders as a plain white panel, exactly as before this

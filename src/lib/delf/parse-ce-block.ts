@@ -148,3 +148,33 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
     site: single("site"),
   };
 }
+
+// Мінімальний inline-синтаксис ЛИШЕ для consigne (задача "four small
+// appearance fixes", п.4): **текст** -> жирний сегмент. Чисто текстовий
+// розбір — жодного HTML/dangerouslySetInnerHTML, рендер лишається на
+// викликачі (кожен сегмент — звичайний текстовий вузол або <strong>).
+// Непарні/незакриті ** лишаються як є (регулярка вимагає ОБИДВІ зірочки —
+// без закриття матч просто не відбувається, рядок повертається одним
+// плоским сегментом). \n усередині сегментів зберігається буквально —
+// виклик-сайт (.delf-ce-instruction-body, white-space:pre-wrap) і так
+// показує їх як переноси рядків/буліти, тут нічого додатково розбивати
+// не треба.
+export type InlineSegment = { bold: boolean; text: string };
+
+export function parseInlineBold(text: string): InlineSegment[] {
+  const segments: InlineSegment[] = [];
+  const re = /\*\*(.+?)\*\*/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text))) {
+    if (match.index > lastIndex) {
+      segments.push({ bold: false, text: text.slice(lastIndex, match.index) });
+    }
+    segments.push({ bold: true, text: match[1] });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < text.length) {
+    segments.push({ bold: false, text: text.slice(lastIndex) });
+  }
+  return segments;
+}

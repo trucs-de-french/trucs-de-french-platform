@@ -28843,13 +28843,13 @@ button.train5-add-word-done:active:not(:disabled) {
   display: inline-flex;
   align-items: center;
   height: fit-content;
-  padding: 3px 10px;
+  padding: 6px 16px;
   border-radius: 999px;
   background: linear-gradient(160deg, #f3d98b, #d9b765);
   color: #1a1640;
   font-family: var(--font-heading);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -29066,8 +29066,8 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-instruction-label {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 700;
   color: #3a36a8;
 }
 .delf-ce-instruction-body {
