@@ -215,16 +215,28 @@ export function CheckboxGridExercise({
     const rowCell = detail?.cells.find((c) => c.rowId === row.id);
     if (!pointsVisible && !rowCell) return null;
     const fullText = formatPointsCountLocalized(row.points, lang);
-    // "do not show per-row points results in the checkbox_grid inside the
-    // CE block", п.1 — CE-картка (compactPoints=true) ніколи не показує
-    // статус/бал рядка ПІСЛЯ перевірки: завжди та сама нейтральна
-    // пілюля, що й ДО перевірки, незалежно від rowCell/статусу. Позначки
-    // правильно/неправильно лишаються на самих чекбоксах
-    // (renderCheckboxControl нижче) і в легенді під таблицею.
+    // "colour the per-row points pill in the CE block (variant B)" —
+    // CE-картка (compactPoints=true) ховає великий бейдж-результат
+    // (гілка нижче, поза compactPoints) і замість нього фарбує САМУ
+    // маленьку пілюлю зеленим (earned === макс, status "correct") чи
+    // рожевим (будь-який інший стан — "wrong" або проміжний "partial",
+    // той самий рожевий, без окремого третього кольору). Текст — лише
+    // earned ("0,5", без "sur"), повна фраза — в aria-label/title.
     if (compactPoints) {
+      if (!rowCell) {
+        return (
+          <span className="row-points-tab" style={{ position: "static" }} aria-label={fullText} title={fullText}>
+            {formatScoreLocalized(row.points, lang)}
+          </span>
+        );
+      }
+      const status = rowPointsTabStatus(rowCell.earnedPoints, row.points);
+      const colorClass = status === "correct" ? "row-points-tab--correct" : "row-points-tab--wrong";
+      const earnedText = formatScoreLocalized(rowCell.earnedPoints, lang);
+      const full = t("common.outOf", { a: earnedText, b: formatScoreLocalized(row.points, lang) });
       return (
-        <span className="row-points-tab" style={{ position: "static" }} aria-label={fullText} title={fullText}>
-          {formatScoreLocalized(row.points, lang)}
+        <span className={`row-points-tab ${colorClass}`} style={{ position: "static" }} aria-label={full} title={full}>
+          {earnedText}
         </span>
       );
     }

@@ -29563,26 +29563,45 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 /* Per-row бейдж балів ("0,5" тощо — checkbox-grid.tsx rowPointsTab,
    RowPointsTab compact=true у multiple_choice/true_false) — лише текст,
-   повна фраза в aria-label/title (компонентний шар, не тут); :not()
-   лишає пост-перевірочний вигляд (--correct/--partial/--wrong)
-   незайманим. */
-.delf-ce-questions-panel
-  .row-points-tab:not(.row-points-tab--correct):not(.row-points-tab--partial):not(.row-points-tab--wrong) {
-  background: #ece9fb;
-  border-color: #ece9fb;
-  color: #3a36a8;
+   повна фраза в aria-label/title (компонентний шар, не тут). Геометрія
+   (12px/500/padding 0 6px/radius 999px, успадкований від базового
+   .row-points-tab) — ОДНА й та сама для всіх трьох станів; лише колір
+   різниться (задача "colour the per-row points pill in the CE block,
+   variant B"): нейтральна лаванда ДО перевірки, зелена коли earned ==
+   макс (--correct), приглушена рожева в будь-якому іншому випадку
+   (--wrong — той самий клас і для "неправильно", і для проміжного
+   бала: compactPoints-гілка компонентів ніколи не емітить --partial). */
+.delf-ce-questions-panel .row-points-tab {
+  border: none;
   font-size: 12px;
   font-weight: 500;
   height: auto;
   line-height: 1.4;
-  padding: 0 5px;
+  padding: 0 6px;
 }
-.dark
-  .delf-ce-questions-panel
-  .row-points-tab:not(.row-points-tab--correct):not(.row-points-tab--partial):not(.row-points-tab--wrong) {
+.delf-ce-questions-panel .row-points-tab:not(.row-points-tab--correct):not(.row-points-tab--wrong) {
+  background: #ece9fb;
+  color: #3a36a8;
+}
+.delf-ce-questions-panel .row-points-tab--correct {
+  background: #e3f3e8;
+  color: #1f6b3d;
+}
+.delf-ce-questions-panel .row-points-tab--wrong {
+  background: #f6e4e2;
+  color: #9b4a44;
+}
+.dark .delf-ce-questions-panel .row-points-tab:not(.row-points-tab--correct):not(.row-points-tab--wrong) {
   background: #1d2468;
-  border-color: #1d2468;
   color: #f3d98b;
+}
+.dark .delf-ce-questions-panel .row-points-tab--correct {
+  background: #1f4d38;
+  color: #bdf0d0;
+}
+.dark .delf-ce-questions-panel .row-points-tab--wrong {
+  background: #4d2b33;
+  color: #f3c4be;
 }
 
 /* Підсумкова пілюля балів ("0 sur 2 points") і чіп-вердикт ("À revoir"

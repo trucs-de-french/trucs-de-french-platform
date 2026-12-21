@@ -542,18 +542,34 @@ export function RowPointsTab({
   compact?: boolean;
 }) {
   const { t, lang } = useT();
-  // "do not show per-row points results in the checkbox_grid inside the
-  // CE block", п.3 — CE-картка (compact=true) ніколи не показує статус/
-  // бал елемента ПІСЛЯ перевірки: завжди та сама нейтральна пілюля, що й
-  // ДО перевірки, незалежно від earned. Самі позначки правильно/
-  // неправильно лишаються на самому елементі (checkbox/картка варіанта),
-  // не тут.
+  // "colour the per-row points pill in the CE block (variant B)" — CE-
+  // картка (compact=true) ховає великий бейдж-результат ("✗ 0 sur 0,5",
+  // окрема гілка нижче) і замість нього фарбує САМУ маленьку пілюлю:
+  // зелена, коли earned дорівнює максимуму (status "correct"), рожева —
+  // у БУДЬ-ЯКОМУ іншому випадку ("wrong" або "partial" — проміжний бал
+  // тут навмисно ділить вигляд із "wrong", без окремого третього
+  // (амбер) кольору, якого ця CE-палітра не визначає). Текст пілюлі —
+  // лише earned ("0,5", без "sur"/плюса); повна фраза ("0,5 sur 0,5") —
+  // у aria-label/title, той самий i18n-ключ common.outOf, що велика
+  // гілка нижче.
   if (compact) {
-    const n = toRowPointsNum(possible);
-    const full = formatPointsCountLocalized(n, lang);
+    if (earned === undefined) {
+      const n = toRowPointsNum(possible);
+      const full = formatPointsCountLocalized(n, lang);
+      return (
+        <span className="row-points-tab" aria-label={full} title={full}>
+          {formatScoreLocalized(n, lang)}
+        </span>
+      );
+    }
+    const status = rowPointsTabStatus(earned, possible);
+    const colorClass = status === "correct" ? "row-points-tab--correct" : "row-points-tab--wrong";
+    const a = typeof earned === "number" ? formatScoreLocalized(earned, lang) : earned;
+    const b = typeof possible === "number" ? formatScoreLocalized(possible, lang) : possible;
+    const full = t("common.outOf", { a, b });
     return (
-      <span className="row-points-tab" aria-label={full} title={full}>
-        {formatScoreLocalized(n, lang)}
+      <span className={`row-points-tab ${colorClass}`} aria-label={full} title={full}>
+        {a}
       </span>
     );
   }
