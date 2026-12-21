@@ -29232,6 +29232,33 @@ button.train5-add-word-done:active:not(:disabled) {
   color: inherit;
 }
 
+/* presse: 2 колонки CSS-мультиколонки (scroll-bug root cause) — column-
+   count НЕ може розбити display:flex/grid контейнер по колонках (сам
+   контейнер — атомарна, нерозривна одиниця фрагментації для будь-якого
+   браузерного рушія); .delf-reading-panel усередині .delf-frame-prose є
+   САМЕ display:flex (колонка, для gap до необов'язкової картки "Додати
+   слово" — та завжди position:fixed, inset:0, тож цей gap візуально
+   ніколи й не застосовувався б, навіть у block-режимі). Без цього
+   override: увесь текст presse опинявся б в ОДНІЙ нерозривній колонці
+   (візуально 1 колонка замість 2) І змушував мультиколонковий контейнер
+   рахувати "ідеальну" висоту балансування для одного гігантського
+   нерозривного блока — саме категорія "column-count blocks with
+   unbounded height" із задачі "find the scroll bug root cause".
+   display:block тут повертає нормальний розривний текстовий потік, який
+   column-count може коректно розкласти на колонки з обмеженою висотою. */
+.delf-frame-presse-columns {
+  column-count: 1;
+  column-gap: 20px;
+}
+@media (min-width: 600px) {
+  .delf-frame-presse-columns {
+    column-count: 2;
+  }
+}
+.delf-frame-presse-columns .delf-reading-panel {
+  display: block;
+}
+
 /* Права колонка — без власної білої панелі, сидить просто на кремовому
    фоні картки (задача, п.5). */
 .delf-ce-questions-panel {

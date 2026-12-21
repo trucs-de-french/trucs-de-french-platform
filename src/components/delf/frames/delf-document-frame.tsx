@@ -387,7 +387,7 @@ function PresseFrame({ texte, titre, rubrique, notes, productId, sourceId, allow
           {chapeau}
         </p>
       )}
-      <div className="[column-count:1] min-[600px]:[column-count:2] [column-gap:20px]">
+      <div className="delf-frame-presse-columns">
         <Prose text={columns.join("\n\n")} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
       </div>
       {notes && (
