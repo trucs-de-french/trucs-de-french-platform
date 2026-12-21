@@ -8,6 +8,7 @@ import { DelfCourseTabs } from "./delf-course-tabs";
 import { DelfExamOverview } from "./delf-exam-overview";
 import { DelfTestGrid } from "./delf-test-grid";
 import { DelfMaterials } from "./delf-materials";
+import { DelfResourcesLibrary } from "./delf-resources-library";
 import { DelfExamensBlancs } from "./delf-examens-blancs";
 import { DelfRecommendations } from "./delf-recommendations";
 import { SCENE_CARD_CLASS } from "@/components/task-card-style";
@@ -123,9 +124,12 @@ export default async function CoursePage({
             lang={sidebarLang}
             overviewContent={<DelfExamOverview level={product.level} lang={sidebarLang} productId={productId} />}
             materialsContent={
-              <div className="delf-course-panel">
-                <DelfMaterials productId={productId} lang={sidebarLang} />
-              </div>
+              <>
+                <DelfResourcesLibrary productId={productId} level={product.level} lang={sidebarLang} />
+                <div className="delf-course-panel">
+                  <DelfMaterials productId={productId} lang={sidebarLang} />
+                </div>
+              </>
             }
             testsContent={<DelfTestGrid productId={productId} lang={sidebarLang} />}
             examensBlancsContent={<DelfExamensBlancs lang={sidebarLang} />}
