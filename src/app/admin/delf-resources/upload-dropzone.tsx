@@ -2,17 +2,16 @@
 
 import { useRef, useState, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { DELF_RESOURCE_BUCKET, DELF_RESOURCE_MAX_BYTES } from "@/lib/delf/resources-types";
 import { createFileRecord } from "./actions";
+import { validatePdfFile, uploadPdfToR2, isPdfUploadError } from "./pdf-upload-client";
 import { HINT_TEXT } from "@/lib/typography-styles";
 
-// Браузер -> Storage напряму (сесія викладача, teacher-політика на
-// storage.objects, 0086) — той самий принцип, що profile-card.tsx
-// (аватар): клієнт сам валідує тип/розмір ДО аплоаду, вставляє рядок лише
-// ПІСЛЯ успішного аплоаду (createFileRecord), і сам прибирає щойно
-// завантажений об'єкт, якщо вставка рядка провалилась — нічого
-// "наполовину" не лишається.
+// Браузер -> R2 напряму (презентована PUT-URL, pdf-upload-client.ts;
+// задача "move the file storage... to Cloudflare R2" — було Supabase
+// Storage, сесія викладача): клієнт сам валідує тип/розмір/перші байти ДО
+// аплоаду, вставляє рядок лише ПІСЛЯ успішного PUT (createFileRecord,
+// яка сама звіряє реальний розмір об'єкта в R2 і прибирає його, якщо
+// insert провалився) — нічого "наполовину" не лишається.
 export function UploadDropzone({ blockId, sectionId }: { blockId: string; sectionId: string | null }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -22,27 +21,21 @@ export function UploadDropzone({ blockId, sectionId }: { blockId: string; sectio
 
   async function handleFile(file: File) {
     setError(null);
-    const looksLikePdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-    if (!looksLikePdf) {
+    const invalid = await validatePdfFile(file);
+    if (invalid === "type") {
       setError("Дозволені лише файли PDF");
       return;
     }
-    if (file.size > DELF_RESOURCE_MAX_BYTES) {
+    if (invalid === "size") {
       setError("Файл завеликий. Максимум 20 МБ");
       return;
     }
 
     setBusy(true);
     try {
-      const supabase = createClient();
-      const fileId = crypto.randomUUID();
-      const storagePath = `${blockId}/${fileId}.pdf`;
-
-      const { error: uploadError } = await supabase.storage
-        .from(DELF_RESOURCE_BUCKET)
-        .upload(storagePath, file, { contentType: "application/pdf" });
-      if (uploadError) {
-        setError("Не вдалося завантажити файл");
+      const uploaded = await uploadPdfToR2(blockId, file);
+      if (isPdfUploadError(uploaded)) {
+        setError(uploaded.message);
         return;
       }
 
@@ -50,13 +43,11 @@ export function UploadDropzone({ blockId, sectionId }: { blockId: string; sectio
       const result = await createFileRecord({
         blockId,
         sectionId,
-        storagePath,
+        fileId: uploaded.fileId,
         fileName: file.name,
-        sizeBytes: file.size,
         titleUk,
       });
       if (!result.ok) {
-        await supabase.storage.from(DELF_RESOURCE_BUCKET).remove([storagePath]);
         setError(result.error);
         return;
       }

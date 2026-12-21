@@ -3,14 +3,21 @@
 import { revalidatePath } from "next/cache";
 import { requireTeacher } from "@/lib/auth/require-teacher";
 import {
-  DELF_RESOURCE_BUCKET,
   DELF_RESOURCE_ICONS,
   DELF_RESOURCE_LEVELS,
+  DELF_RESOURCE_MAX_BYTES,
   DELF_RESOURCE_SKILLS,
   type DelfResourceIcon,
   type DelfResourceLevel,
   type DelfResourceSkill,
 } from "@/lib/delf/resources-types";
+import {
+  createResourceUploadUrl,
+  createResourceDownloadUrl,
+  deleteResourceObject,
+  getResourceObjectSize,
+  resourceObjectKey,
+} from "@/lib/delf/resources-storage";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -135,13 +142,14 @@ export async function toggleBlockPublished(blockId: string, next: boolean): Prom
   return { ok: true };
 }
 
-// Видаляє блок: спершу всі об'єкти Storage цього блоку (повна папка
-// `{block_id}/`, через storage.list), потім сам рядок — cascade прибирає
-// delf_resource_sections/delf_resource_files самостійно. Провал видалення
-// одного об'єкта Storage НЕ блокує видалення решти/рядка (best-effort,
-// той самий принцип, що cleanupAvatarFolder) — осиротілий об'єкт у
-// приватному бакеті нешкідливий (жодна RLS-політика на нього вже не
-// вкаже), лише місце, тому помилка лише логується.
+// Видаляє блок: спершу СПИСОК шляхів усіх його об'єктів (read-only, поки
+// рядки ще існують — після delete рядків storage_path уже ніде прочитати),
+// потім сам рядок блоку (cascade прибирає delf_resource_sections/
+// delf_resource_files у БД самостійно), і лише ПІСЛЯ ЦЬОГО видаляє самі
+// об'єкти з R2 — той самий порядок "рядок спершу, об'єкт потім", що
+// deleteFile нижче. Провал видалення одного об'єкта R2 НЕ блокує решту —
+// best-effort, лише логування (задача, п.3): осиротілий об'єкт у
+// приватному бакеті без відповідного рядка БД нешкідливий, лише місце.
 export async function deleteBlock(blockId: string): Promise<ActionResult> {
   const session = await requireTeacher();
   if (!session) return { ok: false, error: NO_ACCESS };
@@ -151,17 +159,20 @@ export async function deleteBlock(blockId: string): Promise<ActionResult> {
     .from("delf_resource_files")
     .select("storage_path")
     .eq("block_id", blockId);
-
   const paths = (files ?? []).map((f) => f.storage_path as string);
-  if (paths.length > 0) {
-    const { error: removeError } = await supabase.storage.from(DELF_RESOURCE_BUCKET).remove(paths);
-    if (removeError) {
-      console.error(`deleteBlock: не вдалося видалити об'єкти Storage блоку ${blockId}:`, removeError.message);
-    }
-  }
 
   const { error } = await supabase.from("delf_resource_blocks").delete().eq("id", blockId);
   if (error) return { ok: false, error: error.message };
+
+  await Promise.all(
+    paths.map(async (path) => {
+      try {
+        await deleteResourceObject(path);
+      } catch (err) {
+        console.error(`deleteBlock: не вдалося видалити об'єкт R2 ${path}:`, err);
+      }
+    })
+  );
 
   revalidatePath(PATH);
   return { ok: true };
@@ -281,20 +292,52 @@ export type FileMetaInput = {
   levels: string[];
 };
 
-// Викликається ПІСЛЯ успішного браузерного аплоаду в Storage (upload-
-// dropzone.tsx) — лише вставляє рядок. title_uk за замовчуванням = оригінальна
-// назва файлу без розширення (клієнт передає її як titleUk).
+// Презентована PUT-URL для НОВОГО об'єкта — викликається teacher-
+// гейтованою дією ПЕРЕД тим, як браузер сам PUT'ить байти напряму в R2
+// (upload-dropzone.tsx): наш сервер ніколи не бачить самі байти файлу
+// (до 20 МБ — уникає ліміту тіла Server Action/Netlify Functions).
+// fileId тут — ЛИШЕ ідентифікатор ОБ'ЄКТА в ключі {block_id}/{file_id}.pdf,
+// не id майбутнього рядка БД (той рядок отримає ВЛАСНИЙ gen_random_uuid()
+// при insert у createFileRecord нижче, той самий принцип, що був і на
+// Supabase Storage).
+export async function getResourceUploadUrl(
+  blockId: string
+): Promise<{ ok: true; fileId: string; uploadUrl: string } | { ok: false; error: string }> {
+  const session = await requireTeacher();
+  if (!session) return { ok: false, error: NO_ACCESS };
+
+  const fileId = crypto.randomUUID();
+  try {
+    const { uploadUrl } = await createResourceUploadUrl(blockId, fileId);
+    return { ok: true, fileId, uploadUrl };
+  } catch (err) {
+    console.error("getResourceUploadUrl: не вдалося підписати URL", err);
+    return { ok: false, error: "Не вдалося підготувати завантаження" };
+  }
+}
+
+// Викликається ПІСЛЯ успішного браузерного PUT в R2 (upload-dropzone.tsx)
+// — звіряє, що об'єкт справді там і в межах ліміту (HEAD, НЕ довіряємо
+// клієнтському size), потім вставляє рядок. title_uk за замовчуванням =
+// оригінальна назва файлу без розширення (клієнт передає як titleUk).
 export async function createFileRecord(params: {
   blockId: string;
   sectionId: string | null;
-  storagePath: string;
+  fileId: string;
   fileName: string;
-  sizeBytes: number;
   titleUk: string;
 }): Promise<ActionResult> {
   const session = await requireTeacher();
   if (!session) return { ok: false, error: NO_ACCESS };
   const { supabase } = session;
+
+  const storagePath = resourceObjectKey(params.blockId, params.fileId);
+  const sizeBytes = await getResourceObjectSize(storagePath);
+  if (sizeBytes === null) return { ok: false, error: "Файл не знайдено у сховищі після завантаження" };
+  if (sizeBytes > DELF_RESOURCE_MAX_BYTES) {
+    await deleteResourceObject(storagePath).catch(() => {});
+    return { ok: false, error: "Файл завеликий. Максимум 20 МБ" };
+  }
 
   const { count } = await supabase
     .from("delf_resource_files")
@@ -305,14 +348,19 @@ export async function createFileRecord(params: {
     block_id: params.blockId,
     section_id: params.sectionId,
     title_uk: params.titleUk,
-    storage_path: params.storagePath,
+    storage_path: storagePath,
     file_name: params.fileName,
-    size_bytes: params.sizeBytes,
+    size_bytes: sizeBytes,
     skill: null,
     levels: [],
     position: count ?? 0,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    await deleteResourceObject(storagePath).catch((err) =>
+      console.error(`createFileRecord: не вдалося прибрати об'єкт ${storagePath} після провалу insert:`, err)
+    );
+    return { ok: false, error: error.message };
+  }
 
   revalidatePath(PATH);
   return { ok: true };
@@ -370,20 +418,30 @@ export async function moveFileToSection(fileId: string, sectionId: string | null
   return { ok: true };
 }
 
-// Замінити файл: клієнт уже завантажив НОВИЙ об'єкт (новий file id у шляху,
-// upload-dropzone.tsx) — тут оновлюємо рядок на нові storage_path/file_name/
-// size_bytes і видаляємо СТАРИЙ об'єкт. Якщо оновлення рядка провалилось,
-// новий об'єкт лишається в Storage (best-effort прибирання — не критично,
-// приватний бакет), рядок далі вказує на старий, робочий файл.
+// Замінити файл: клієнт уже PUT'нув НОВИЙ об'єкт у R2 (новий file id у
+// ключі, getResourceUploadUrl вище + upload-dropzone.tsx/file-row.tsx) —
+// порядок "новий об'єкт спершу, рядок, старий об'єкт насамкінець" (задача,
+// п.3): тут звіряємо реальний розмір нового об'єкта (HEAD, не довіряємо
+// клієнту), оновлюємо рядок, і лише ПІСЛЯ УСПІШНОГО update видаляємо
+// СТАРИЙ об'єкт. Якщо update провалився — прибираємо щойно завантажений
+// новий об'єкт (рядок далі вказує на старий, робочий файл).
 export async function replaceFileRecord(params: {
   fileId: string;
-  newStoragePath: string;
+  blockId: string;
+  newFileId: string;
   newFileName: string;
-  newSizeBytes: number;
 }): Promise<ActionResult> {
   const session = await requireTeacher();
   if (!session) return { ok: false, error: NO_ACCESS };
   const { supabase } = session;
+
+  const newStoragePath = resourceObjectKey(params.blockId, params.newFileId);
+  const newSizeBytes = await getResourceObjectSize(newStoragePath);
+  if (newSizeBytes === null) return { ok: false, error: "Новий файл не знайдено у сховищі після завантаження" };
+  if (newSizeBytes > DELF_RESOURCE_MAX_BYTES) {
+    await deleteResourceObject(newStoragePath).catch(() => {});
+    return { ok: false, error: "Файл завеликий. Максимум 20 МБ" };
+  }
 
   const { data: existing } = await supabase
     .from("delf_resource_files")
@@ -395,20 +453,21 @@ export async function replaceFileRecord(params: {
   const { error } = await supabase
     .from("delf_resource_files")
     .update({
-      storage_path: params.newStoragePath,
+      storage_path: newStoragePath,
       file_name: params.newFileName,
-      size_bytes: params.newSizeBytes,
+      size_bytes: newSizeBytes,
     })
     .eq("id", params.fileId);
   if (error) {
-    await supabase.storage.from(DELF_RESOURCE_BUCKET).remove([params.newStoragePath]);
+    await deleteResourceObject(newStoragePath).catch(() => {});
     return { ok: false, error: error.message };
   }
 
   if (oldPath) {
-    const { error: removeError } = await supabase.storage.from(DELF_RESOURCE_BUCKET).remove([oldPath]);
-    if (removeError) {
-      console.error(`replaceFileRecord: не вдалося видалити старий об'єкт ${oldPath}:`, removeError.message);
+    try {
+      await deleteResourceObject(oldPath);
+    } catch (err) {
+      console.error(`replaceFileRecord: не вдалося видалити старий об'єкт ${oldPath}:`, err);
     }
   }
 
@@ -431,11 +490,10 @@ export async function deleteFile(fileId: string): Promise<ActionResult> {
   if (error) return { ok: false, error: error.message };
 
   if (existing?.storage_path) {
-    const { error: removeError } = await supabase.storage
-      .from(DELF_RESOURCE_BUCKET)
-      .remove([existing.storage_path as string]);
-    if (removeError) {
-      console.error(`deleteFile: не вдалося видалити об'єкт ${existing.storage_path}:`, removeError.message);
+    try {
+      await deleteResourceObject(existing.storage_path as string);
+    } catch (err) {
+      console.error(`deleteFile: не вдалося видалити об'єкт ${existing.storage_path}:`, err);
     }
   }
 
@@ -470,17 +528,23 @@ export async function reorderFiles(
   return { ok: true };
 }
 
-// Короткоживуче (60с) підписане посилання для "Переглянути" — створюється
-// сесією самого викладача (не service role): Storage API сам звіряє RLS-
-// SELECT-політику "delf_resources_storage_teacher_all" (0086) для цього
-// об'єкта, тож тут жодної додаткової перевірки шляху не треба.
-export async function getFileViewUrl(storagePath: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+// Короткоживуче (60с) підписане посилання для "Переглянути" (inline, не
+// attachment — відкривається в новій вкладці, не завантажується) —
+// teacher-гейтована дія (R2 не має власної RLS-подібної перевірки на
+// об'єкт, на відміну від Supabase Storage раніше, тож перевірка ролі тут
+// ОБОВ'ЯЗКОВА, не опційна).
+export async function getFileViewUrl(
+  storagePath: string,
+  fileName: string
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const session = await requireTeacher();
   if (!session) return { ok: false, error: NO_ACCESS };
-  const { supabase } = session;
 
-  const { data, error } = await supabase.storage.from(DELF_RESOURCE_BUCKET).createSignedUrl(storagePath, 60);
-  if (error || !data) return { ok: false, error: error?.message ?? "Не вдалося створити посилання" };
-
-  return { ok: true, url: data.signedUrl };
+  try {
+    const url = await createResourceDownloadUrl(storagePath, fileName, "inline", 60);
+    return { ok: true, url };
+  } catch (err) {
+    console.error("getFileViewUrl: не вдалося підписати URL", err);
+    return { ok: false, error: "Не вдалося створити посилання" };
+  }
 }

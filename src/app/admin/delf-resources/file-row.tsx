@@ -5,10 +5,7 @@ import { useRouter } from "next/navigation";
 import { FileText, ChevronUp, ChevronDown, Eye, Replace, Trash2, Check } from "lucide-react";
 import { ConfirmForm } from "@/components/confirm-form";
 import { SubmitButton } from "@/components/submit-button";
-import { createClient } from "@/lib/supabase/client";
 import {
-  DELF_RESOURCE_BUCKET,
-  DELF_RESOURCE_MAX_BYTES,
   DELF_RESOURCE_LEVELS,
   DELF_RESOURCE_SKILLS,
   type DelfResourceFile,
@@ -18,6 +15,7 @@ import {
 } from "@/lib/delf/resources-types";
 import { levelsFromAndAbove, levelsSummary, formatFileSize } from "./level-helpers";
 import { updateFileMeta, moveFileToSection, replaceFileRecord, deleteFile, getFileViewUrl } from "./actions";
+import { validatePdfFile, uploadPdfToR2, isPdfUploadError } from "./pdf-upload-client";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
 import { INPUT_BORDER } from "@/lib/input-styles";
 
@@ -66,42 +64,36 @@ export function FileRow({
   }
 
   async function handleView() {
-    const result = await getFileViewUrl(file.storagePath);
+    const result = await getFileViewUrl(file.storagePath, file.fileName);
     if (result.ok) window.open(result.url, "_blank", "noopener,noreferrer");
     else setError(result.error);
   }
 
   async function handleReplace(newFile: File) {
     setError(null);
-    const looksLikePdf = newFile.type === "application/pdf" || /\.pdf$/i.test(newFile.name);
-    if (!looksLikePdf) {
+    const invalid = await validatePdfFile(newFile);
+    if (invalid === "type") {
       setError("Дозволені лише файли PDF");
       return;
     }
-    if (newFile.size > DELF_RESOURCE_MAX_BYTES) {
+    if (invalid === "size") {
       setError("Файл завеликий. Максимум 20 МБ");
       return;
     }
     setSaving(true);
     try {
-      const supabase = createClient();
-      const newFileId = crypto.randomUUID();
-      const newStoragePath = `${file.blockId}/${newFileId}.pdf`;
-      const { error: uploadError } = await supabase.storage
-        .from(DELF_RESOURCE_BUCKET)
-        .upload(newStoragePath, newFile, { contentType: "application/pdf" });
-      if (uploadError) {
-        setError("Не вдалося завантажити новий файл");
+      const uploaded = await uploadPdfToR2(file.blockId, newFile);
+      if (isPdfUploadError(uploaded)) {
+        setError(uploaded.message);
         return;
       }
       const result = await replaceFileRecord({
         fileId: file.id,
-        newStoragePath,
+        blockId: file.blockId,
+        newFileId: uploaded.fileId,
         newFileName: newFile.name,
-        newSizeBytes: newFile.size,
       });
       if (!result.ok) {
-        await supabase.storage.from(DELF_RESOURCE_BUCKET).remove([newStoragePath]);
         setError(result.error);
         return;
       }

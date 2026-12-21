@@ -37,7 +37,10 @@ export const DELF_RESOURCE_LEVELS: DelfResourceLevel[] = ["A1", "A2", "B1", "B2"
 export type DelfResourceSkill = "CO" | "CE" | "PE" | "PO";
 export const DELF_RESOURCE_SKILLS: DelfResourceSkill[] = ["CO", "CE", "PE", "PO"];
 
-export const DELF_RESOURCE_BUCKET = "delf-resources";
+// Назва бакета сховища НЕ тут — R2_DELF_RESOURCES_BUCKET (з дефолтом
+// "delf-resources") читається лише в src/lib/delf/resources-storage.ts
+// (сервер-лише): задача "move the file storage... to Cloudflare R2",
+// Supabase Storage для цього фічера більше не використовується.
 export const DELF_RESOURCE_MAX_BYTES = 20971520;
 
 export type DelfResourceBlock = {

@@ -76,3 +76,45 @@ export async function headR2Object(
   }
   return { size: Number(res.headers.get("content-length") || "0") };
 }
+
+// Підписаний GET (query-string, як buildPresignedUploadUrl вище) — для
+// приватних бакетів (задача "move DELF resources storage to R2"), де
+// браузер НІКОЛИ не отримує URL об'єкта напряму, лише короткоживуче
+// посилання з ResponseContentDisposition/ResponseContentType (S3 response-
+// header override params — R2 підтримує ті самі, що й S3). Параметри
+// йдуть у query ДО підпису (signQuery:true підписує саме ту URL, що вже
+// складена), той самий принцип, що X-Amz-Expires вище.
+export async function buildPresignedDownloadUrl(
+  bucket: string,
+  key: string,
+  options: { expiresInSeconds?: number; responseContentDisposition?: string; responseContentType?: string } = {}
+): Promise<string> {
+  const { client, endpoint } = getR2Client();
+  const expiresInSeconds = options.expiresInSeconds ?? 60;
+  const params = new URLSearchParams({ "X-Amz-Expires": String(expiresInSeconds) });
+  if (options.responseContentDisposition) {
+    params.set("ResponseContentDisposition", options.responseContentDisposition);
+  }
+  if (options.responseContentType) {
+    params.set("ResponseContentType", options.responseContentType);
+  }
+  const url = `${endpoint}/${bucket}/${key}?${params.toString()}`;
+
+  const signedRequest = await client.sign(new Request(url, { method: "GET" }), { aws: { signQuery: true } });
+  return signedRequest.url.toString();
+}
+
+// Пряме (не presigned) authenticated DELETE — сервер уже тримає секретний
+// ключ (той самий принцип, що headR2Object вище), жодного presigned URL
+// тут не треба: викликач завжди сервер (адмінські server actions/
+// обробники), ніколи браузер. 404 вважається успіхом (об'єкта й так уже
+// немає) — узгоджено з "якщо видалення об'єкта провалилось — лише
+// попередження в лог, рядок БД усе одно видаляється" у викликачів.
+export async function deleteR2Object(bucket: string, key: string): Promise<void> {
+  const { client, endpoint } = getR2Client();
+  const url = `${endpoint}/${bucket}/${key}`;
+  const res = await client.fetch(url, { method: "DELETE" });
+  if (!res.ok && res.status !== 404) {
+    throw new Error(`R2 DELETE ${bucket}/${key} впав: HTTP ${res.status}`);
+  }
+}

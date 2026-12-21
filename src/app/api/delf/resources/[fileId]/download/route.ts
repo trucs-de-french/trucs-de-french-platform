@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { DELF_RESOURCE_BUCKET } from "@/lib/delf/resources-types";
+import { createResourceDownloadUrl } from "@/lib/delf/resources-storage";
+
+export const runtime = "nodejs";
 
 // Завантаження PDF зі спільної бібліотеки DELF (delf_resource_files,
 // 0086) — сесійний клієнт студента/вчителя (НЕ service role): RLS сама
@@ -8,7 +10,10 @@ import { DELF_RESOURCE_BUCKET } from "@/lib/delf/resources-types";
 // is_teacher()). "Не знайдено чи не видно" -> ОДНАКОВА 404 в обох
 // випадках (жодного 403/401, що зрадило б саме існування рядка).
 // storage_path НІКОЛИ не йде в тіло відповіді напряму — лише як вхід у
-// createSignedUrl, короткоживуче (60с) посилання, на яке ми 302-редіректимо.
+// createResourceDownloadUrl (R2, @/lib/delf/resources-storage; задача
+// "move the file storage... to Cloudflare R2" — було Supabase Storage
+// createSignedUrl), короткоживуче (60с) посилання, на яке ми 302-
+// редіректимо.
 export async function GET(_request: Request, { params }: { params: Promise<{ fileId: string }> }) {
   const { fileId } = await params;
   const supabase = await createClient();
@@ -31,13 +36,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
     return new NextResponse(null, { status: 404 });
   }
 
-  const { data: signed, error: signError } = await supabase.storage
-    .from(DELF_RESOURCE_BUCKET)
-    .createSignedUrl(data.storage_path as string, 60, { download: data.file_name as string });
-
-  if (signError || !signed) {
+  try {
+    const signedUrl = await createResourceDownloadUrl(data.storage_path as string, data.file_name as string, "attachment", 60);
+    return NextResponse.redirect(signedUrl, { status: 302, headers: { "Cache-Control": "no-store" } });
+  } catch (err) {
+    console.error(`delf resources download: R2-підпис провалився для файлу ${fileId}:`, err);
     return new NextResponse(null, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
-
-  return NextResponse.redirect(signed.signedUrl, { status: 302, headers: { "Cache-Control": "no-store" } });
 }
