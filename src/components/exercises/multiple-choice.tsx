@@ -15,6 +15,7 @@ import { ChoiceQuestionCard } from "./choice-question-card";
 import { BUTTON_CHECK } from "@/lib/button-styles";
 import { EXERCISE_STACK, EXERCISE_BODY_ITEMS_GAP } from "@/lib/spacing";
 import { TaskResult, RowPointsTab } from "./task-result";
+import { ExplicationPill, type ExplicationToggle } from "./explication-pill";
 import { stillWrongIds, maxFailedAttempts, shownPracticeItemIds, prunePracticeResults } from "@/lib/exercises/error-review";
 import { practiceOptionDetail, practiceRowCorrect } from "@/lib/exercises/format-reveal-answer";
 import { PracticeAttemptFooter } from "./practice-attempt-footer";
@@ -102,6 +103,7 @@ export function MultipleChoiceExercise({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  explicationToggle,
 }: {
   taskId: string;
   config: MultipleChoicePublic;
@@ -126,6 +128,9 @@ export function MultipleChoiceExercise({
   // CheckConfirmBar (.delf-ce-confirm-*), велика кнопка "Перевірити"
   // ховається, доки бар підтвердження видимий.
   compactConfirm?: boolean;
+  // "add an Explication panel to the student CE exercise rows" —
+  // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
+  explicationToggle?: ExplicationToggle;
 }) {
   const { t, lang } = useT();
   function optionsCountWord(n: number): string {
@@ -1189,6 +1194,7 @@ export function MultipleChoiceExercise({
                   hintCount: detail?.items.filter((it) => it.hintUsed).length ?? 0,
                   reducesPoints: config.hintsReducePoints,
                 }}
+                extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
               >
                 {renderAnswersToggle(config.items, 0, detail?.items)}
               </TaskResult>

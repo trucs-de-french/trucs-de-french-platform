@@ -29720,6 +29720,71 @@ button.train5-add-word-done:active:not(:disabled) {
   line-height: 1.4;
 }
 
+/* Пілюля-тригер "Explication" (ExplicationPill, explication-pill.tsx —
+   задача "add an Explication panel to the student CE exercise rows",
+   stage 2/3: ЛИШЕ кнопка тут, сама панель — stage 3). Та сама висота/
+   padding/radius, що сусідні пілюлі в тому самому рядку (.points-pill-
+   gradient/.task-result-chip, обидва вище — 26px/2px 10px/999px); колір —
+   власний (не indigo-градієнт балів і не вердикт-градієнт) — контурна
+   indigo-кнопка закрита, залита indigo-ВІДКРИТА, той самий принцип, що
+   CheckConfirmBar-кнопки (check-confirm.tsx/.delf-ce-confirm-btn). */
+.delf-ce-explication-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #4b46da;
+  background: #ffffff;
+  color: #36329a;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.delf-ce-explication-pill:focus-visible {
+  outline: 2px solid #4b46da;
+  outline-offset: 2px;
+}
+.delf-ce-explication-pill--open {
+  border-color: transparent;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #ffffff;
+}
+.dark .delf-ce-explication-pill {
+  border-color: #f3d98b;
+  background: transparent;
+  color: #f3d98b;
+}
+.dark .delf-ce-explication-pill--open {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.dark .delf-ce-explication-pill:focus-visible {
+  outline-color: #f3d98b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-explication-pill {
+    border-color: #f3d98b;
+    background: transparent;
+    color: #f3d98b;
+  }
+  :root:not(.light) .delf-ce-explication-pill--open {
+    background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+    color: #1a1640;
+  }
+  :root:not(.light) .delf-ce-explication-pill:focus-visible {
+    outline-color: #f3d98b;
+  }
+}
+
 /* Кнопка "Перевірити" (задача "fix layout issues in the CE exercise
    rows", п.3) — той самий EXERCISE_STACK-рядок (flex flex-col gap-4
    md:gap-6, спільний для checkbox_grid/multiple_choice/true_false),

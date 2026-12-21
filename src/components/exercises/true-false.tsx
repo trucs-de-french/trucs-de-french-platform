@@ -10,6 +10,7 @@ import { frenchNbsp } from "@/lib/text/french-typography";
 import { BUTTON_CHECK } from "@/lib/button-styles";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { TaskResult, RowPointsTab } from "./task-result";
+import { ExplicationPill, type ExplicationToggle } from "./explication-pill";
 import { unevenPointsFlags } from "@/lib/exercises/uneven-points";
 import { headerPointsState } from "@/lib/exercises/header-points";
 import { EXERCISE_BODY_ITEMS_GAP } from "@/lib/spacing";
@@ -75,6 +76,7 @@ export function TrueFalseExercise({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  explicationToggle,
 }: {
   taskId: string;
   config: TrueFalsePublic;
@@ -105,6 +107,9 @@ export function TrueFalseExercise({
   // CheckConfirmBar (.delf-ce-confirm-*), велика кнопка "Перевірити"
   // ховається, доки бар підтвердження видимий.
   compactConfirm?: boolean;
+  // "add an Explication panel to the student CE exercise rows" —
+  // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
+  explicationToggle?: ExplicationToggle;
 }) {
   const { t, lang } = useT();
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
@@ -530,6 +535,7 @@ export function TrueFalseExercise({
                 correct={single.result.correct}
                 pointsEarned={single.result.pointsEarned}
                 pointsPossible={single.result.pointsPossible}
+                extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
               />
             )}
             {single.error && <p className="text-sm text-red-600 dark:text-red-400">{single.error}</p>}

@@ -208,6 +208,17 @@ export async function DelfTestTasks({
               allowAddWord
               isDelf
               lang={lang}
+              // "add an Explication panel to the student CE exercise
+              // rows" — той самий принцип, що allowAddWord вище: сьогодні
+              // це ЄДИНИЙ виклик-сайт, і він завжди рендериться або як
+              // entrainementContent усередині DelfModeTabs (Examen там —
+              // окрема текстова заглушка, цей піддерево взагалі НЕ
+              // монтується в Examen), або напряму на сторінці /try
+              // (пробний тест, без режимів узагалі). Коли реальний Examen
+              // blanc перевикористає цей самий рендер (коментар вище,
+              // "і (пізніше) для Examen blanc"), той виклик-сайт мусить
+              // передати тут "examen".
+              mode="entrainement"
             />
           </li>
         );

@@ -21,6 +21,7 @@ import type {
   GradeResult,
 } from "@/lib/exercises/types";
 import { isGradableTaskType } from "@/lib/exercises/gradable-types";
+import type { ExplicationToggle } from "./explication-pill";
 import { ExerciseErrorBoundary } from "./exercise-error-boundary";
 import { FillBlankExercise } from "./fill-blank";
 import { MultipleChoiceExercise } from "./multiple-choice";
@@ -57,6 +58,7 @@ export function ExerciseCard({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  explicationToggle,
 }: {
   taskId: string;
   type: string;
@@ -108,6 +110,10 @@ export function ExerciseCard({
   // checkbox_grid/multiple_choice/true_false, той самий дефолт-false
   // принцип, що compactHeader/compactPoints.
   compactConfirm?: boolean;
+  // "add an Explication panel to the student CE exercise rows" — лише
+  // checkbox_grid/multiple_choice/true_false, той самий дефолт-undefined
+  // принцип, що compactHeader/compactPoints/compactConfirm.
+  explicationToggle?: ExplicationToggle;
 }) {
   return (
     <ExerciseErrorBoundary>
@@ -124,6 +130,7 @@ export function ExerciseCard({
         compactPoints,
         compactPointsText,
         compactConfirm,
+        explicationToggle,
       })}
     </ExerciseErrorBoundary>
   );
@@ -142,6 +149,7 @@ function renderExerciseByType({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  explicationToggle,
 }: {
   taskId: string;
   type: string;
@@ -155,6 +163,7 @@ function renderExerciseByType({
   compactPoints?: boolean;
   compactPointsText?: string | null;
   compactConfirm?: boolean;
+  explicationToggle?: ExplicationToggle;
 }) {
   switch (type) {
     case "fill_blank":
@@ -207,6 +216,7 @@ function renderExerciseByType({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
+          explicationToggle={explicationToggle}
         />
       );
     case "word_choice":
@@ -258,6 +268,7 @@ function renderExerciseByType({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
+          explicationToggle={explicationToggle}
         />
       );
     case "matching":
@@ -368,6 +379,7 @@ function renderExerciseByType({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
+          explicationToggle={explicationToggle}
         />
       );
     case "chronological_order":

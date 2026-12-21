@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import { parseCeBlockText, parseInlineBold, type ParsedCeBlock } from "@/lib/delf/parse-ce-block";
@@ -63,18 +63,40 @@ export function DelfCeExerciseCard({
   allowAddWord,
   isDelf,
   lang,
+  // "add an Explication panel to the student CE exercise rows" — лише
+  // Entraînement показує пілюлю/панель (Examen НІКОЛИ, навіть прихованим
+  // DOM — компонент просто не отримує toggle-об'єкт нижче, нема що
+  // приховувати). Обов'язковий (без дефолту) проп — кожен виклик-сайт
+  // мусить явно вирішити, у якому режимі він перебуває; єдиний сьогоднішній
+  // виклик-сайт (delf-test-tasks.tsx) передає "entrainement" з коментарем,
+  // чому це коректно сьогодні.
+  mode,
 }: {
   rows: DelfCeRow[];
   productId: string;
   allowAddWord: boolean;
   isDelf: boolean;
   lang: UiLang;
+  mode: "entrainement" | "examen";
 }) {
   const parsedRows: (DelfCeRow & { parsed: ParsedCeBlock })[] = rows.map((r) => ({
     ...r,
     parsed: parseCeBlockText(r.group.content_text ?? ""),
   }));
   const header = parsedRows[0].parsed;
+
+  // Відстежуємо, які задачі вже перевірені (onResult спрацьовує рівно
+  // раз на реальну перевірку — той самий колбек, що TaskGroupBlock уже
+  // використовує для підсумку балів блоку, тут лише ДОДАТКОВИЙ споживач).
+  // openRowId — ID ЄДИНОГО рядка, чия панель зараз відкрита (локальний
+  // стан, ніде не зберігається); якщо колись з'явиться реальне
+  // скидання перевірки ("À revoir"), checkedTaskIds для тих задач
+  // спорожниться, пілюля того рядка зникне, а сам компонент-пілюля
+  // (явно умовно змонтований нижче) розмонтується й забере свій
+  // локальний стан — той самий ефект, що "панель закривається", без
+  // додаткового коду.
+  const [checkedTaskIds, setCheckedTaskIds] = useState<ReadonlySet<string>>(new Set());
+  const [openRowId, setOpenRowId] = useState<string | null>(null);
 
   return (
     <div className="delf-ce-block">
@@ -142,6 +164,15 @@ export function DelfCeExerciseCard({
         // отримують — пілюля показується рівно один раз на рядок.
         const rowPoints = rowMaxPoints(row.tasks);
         const rowPointsText = rowPoints > 0 ? t(lang, "delf.testPage.pointsSuffix", { n: rowPoints }) : null;
+        // Пілюля "Пояснення" (задача "add an Explication panel to the
+        // student CE exercise rows") — лише Entraînement, лише коли в
+        // групи є [[explication]], і лише коли УСІ задачі рядка вже
+        // перевірені; рендериться на ОСТАННІЙ задачі рядка нижче
+        // (taskIndex === row.tasks.length - 1), для рядка з одною
+        // задачею це та сама задача.
+        const rowAllChecked = row.tasks.every((task) => checkedTaskIds.has(task.id));
+        const rowShowsExplicationPill = mode === "entrainement" && row.parsed.explication.length > 0 && rowAllChecked;
+        const explicationPanelId = `explication-panel-${row.group.id}`;
         return (
           <div key={row.group.id} className={`delf-ce-row ${index > 0 ? "delf-ce-row--divider" : ""}`}>
             <div className="delf-ce-columns">
@@ -200,6 +231,19 @@ export function DelfCeExerciseCard({
                           compactPoints
                           compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
                           compactConfirm
+                          onResult={() =>
+                            setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
+                          }
+                          explicationToggle={
+                            taskIndex === row.tasks.length - 1 && rowShowsExplicationPill
+                              ? {
+                                  open: openRowId === row.group.id,
+                                  onToggle: () =>
+                                    setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id)),
+                                  panelId: explicationPanelId,
+                                }
+                              : undefined
+                          }
                         />
                       </div>
                     ))}

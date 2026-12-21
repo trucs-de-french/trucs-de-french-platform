@@ -21,6 +21,7 @@ import { BUTTON_CHECK } from "@/lib/button-styles";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { RESULT_MESSAGE_CLASS } from "./score-style";
 import { TaskResult, rowPointsTabStatus } from "./task-result";
+import { ExplicationPill, type ExplicationToggle } from "./explication-pill";
 import { PracticeAttemptFooter } from "./practice-attempt-footer";
 import { maskMissedCheckboxCells } from "@/lib/exercises/format-reveal-answer";
 import { useCheckConfirm, CheckConfirmBar } from "./check-confirm";
@@ -98,6 +99,7 @@ export function CheckboxGridExercise({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  explicationToggle,
 }: {
   taskId: string;
   config: CheckboxGridPublic;
@@ -122,6 +124,10 @@ export function CheckboxGridExercise({
   // CheckConfirmBar (.delf-ce-confirm-*), і велика кнопка "Перевірити"
   // ховається, доки бар підтвердження видимий (не обидві одночасно).
   compactConfirm?: boolean;
+  // "add an Explication panel to the student CE exercise rows" —
+  // передається ЛИШЕ на останню задачу рядка кластера (delf-ce-block.tsx),
+  // рендериться як третя пілюля поруч із балами/вердиктом у TaskResult.
+  explicationToggle?: ExplicationToggle;
 }) {
   const { t, lang } = useT();
   const unevenFlags = useMemo(() => unevenPointsFlags(config.rows.map((r) => r.points)), [config.rows]);
@@ -525,6 +531,7 @@ export function CheckboxGridExercise({
             correct={result.correct}
             pointsEarned={result.pointsEarned}
             pointsPossible={result.pointsPossible}
+            extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
           />
         )}
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}

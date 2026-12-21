@@ -105,6 +105,7 @@ export function TaskResult({
   hintSummary,
   onOpenChange,
   hideVerdictChip,
+  extraPill,
 }: {
   correct: boolean;
   pointsEarned?: number;
@@ -133,13 +134,19 @@ export function TaskResult({
   // пілюлю, якщо вона колись з'явиться) незмінним. Звичайна вправа не
   // передає цей проп узагалі — чип лишається як сьогодні.
   hideVerdictChip?: boolean;
+  // "add an Explication panel to the student CE exercise rows" — третя
+  // пілюля в тому самому рядку, що бали+вердикт (ExplicationPill,
+  // delf-ce-block.tsx через checkbox-grid.tsx/multiple-choice.tsx/
+  // true-false.tsx); undefined для всіх інших 20+ виклик-сайтів
+  // TaskResult — рядок лишається рівно таким самим, як сьогодні.
+  extraPill?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const { t, lang } = useT();
   const { tone, label, title } = statusTone(correct, pointsEarned, pointsPossible);
   const showToggle = !!children && !correct;
-  const showRow = pointsPossible !== undefined || !hideVerdictChip;
+  const showRow = pointsPossible !== undefined || !hideVerdictChip || !!extraPill;
 
   return (
     <div className={`flex w-full flex-col gap-3 ${className ?? ""}`.trim()}>
@@ -170,6 +177,7 @@ export function TaskResult({
               {label}
             </span>
           )}
+          {extraPill}
         </div>
       )}
 

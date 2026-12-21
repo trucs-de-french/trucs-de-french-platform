@@ -14,6 +14,7 @@ import { TASK_TYPES_WITH_VISIBLE_TITLE } from "@/lib/exercises/task-type-meta";
 import { getTaskBarText } from "@/lib/exercises/task-bar-text";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
+import type { ExplicationToggle } from "@/components/exercises/explication-pill";
 
 export type ExerciseTask = {
   id: string;
@@ -68,6 +69,7 @@ export function ExerciseBlock({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  explicationToggle,
 }: {
   task: ExerciseTask;
   // Опційний — для блоків (TaskGroupBlock), щоб рахувати живий підсумок
@@ -114,6 +116,12 @@ export function ExerciseBlock({
   // "fix appearance issues in the CE exercise card", п.3 — слім
   // CheckConfirmBar (.delf-ce-confirm-*) замість великої панелі.
   compactConfirm?: boolean;
+  // "add an Explication panel to the student CE exercise rows" —
+  // delf-ce-block.tsx передає це ЛИШЕ на ОСТАННЮ задачу рядка, і лише
+  // коли режим Entraînement, у групи є [[explication]], і УСІ задачі
+  // рядка вже перевірені; undefined -> пілюля (explication-pill.tsx)
+  // узагалі не монтується (не лише схована CSS).
+  explicationToggle?: ExplicationToggle;
 }) {
   const config = (task.config ?? {}) as LinkEmbedConfig;
   // Плашка типу (мокап "варіант 4") — рахується з СИРОГО task.config
@@ -177,6 +185,7 @@ export function ExerciseBlock({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
+          explicationToggle={explicationToggle}
         />
       )}
 
