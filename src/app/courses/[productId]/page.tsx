@@ -7,7 +7,6 @@ import { PreviewBanner, PreviewBlocked } from "@/components/preview-banner";
 import { DelfCourseTabs } from "./delf-course-tabs";
 import { DelfExamOverview } from "./delf-exam-overview";
 import { DelfTestGrid } from "./delf-test-grid";
-import { DelfMaterials } from "./delf-materials";
 import { DelfResourcesLibrary } from "./delf-resources-library";
 import { DelfExamensBlancs } from "./delf-examens-blancs";
 import { DelfRecommendations } from "./delf-recommendations";
@@ -123,14 +122,7 @@ export default async function CoursePage({
           <DelfCourseTabs
             lang={sidebarLang}
             overviewContent={<DelfExamOverview level={product.level} lang={sidebarLang} productId={productId} />}
-            materialsContent={
-              <>
-                <DelfResourcesLibrary productId={productId} level={product.level} lang={sidebarLang} />
-                <div className="delf-course-panel">
-                  <DelfMaterials productId={productId} lang={sidebarLang} />
-                </div>
-              </>
-            }
+            materialsContent={<DelfResourcesLibrary level={product.level} lang={sidebarLang} />}
             testsContent={<DelfTestGrid productId={productId} lang={sidebarLang} />}
             examensBlancsContent={<DelfExamensBlancs lang={sidebarLang} />}
             resultsContent={
