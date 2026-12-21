@@ -2,8 +2,8 @@
 
 import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
-import { DelfReadingText } from "./delf-reading-text";
 import { parseCeBlockText, type ParsedCeBlock } from "@/lib/delf/parse-ce-block";
+import { DelfDocumentFrame } from "@/components/delf/frames/delf-document-frame";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
@@ -20,22 +20,6 @@ export type DelfCeRow = {
   group: { id: string; content_text: string | null; points_mode: string };
   tasks: ExerciseTask[];
 };
-
-const DOCUMENT_TITLE_RE = /^(Document\s+\d+)\s*[—–-]\s*(.+)$/i;
-
-function renderDocumentTitle(title: string | null) {
-  if (!title) return null;
-  const m = title.match(DOCUMENT_TITLE_RE);
-  if (m) {
-    return (
-      <p className="delf-ce-doc-title">
-        <span className="delf-ce-doc-badge">{m[1]}</span>
-        <span>{m[2]}</span>
-      </p>
-    );
-  }
-  return <p className="delf-ce-doc-title">{title}</p>;
-}
 
 // "show the line only above the first task if they all share one
 // instruction, otherwise above each one" (п.7) — порівнюємо тип+сирі
@@ -111,10 +95,20 @@ export function DelfCeExerciseCard({
       {parsedRows.map((row, index) => (
         <div key={row.group.id} className={`delf-ce-row ${index > 0 ? "delf-ce-row--divider" : ""}`}>
           <div className="delf-ce-columns">
-            <div className="delf-ce-text-panel">
-              {renderDocumentTitle(row.parsed.title)}
-              <DelfReadingText text={row.parsed.body} productId={productId} sourceId={row.group.id} allowAddWord={allowAddWord} />
-              {row.parsed.notes && <p className="delf-ce-notes">{row.parsed.notes}</p>}
+            <div className={`delf-ce-text-panel ${row.parsed.frame ? "delf-ce-text-panel--framed" : ""}`}>
+              <DelfDocumentFrame
+                frame={row.parsed.frame}
+                texte={row.parsed.body}
+                titre={row.parsed.title}
+                sousTitre={row.parsed.sousTitre}
+                rubrique={row.parsed.rubrique}
+                etiquette={row.parsed.etiquette}
+                site={row.parsed.site}
+                notes={row.parsed.notes}
+                productId={productId}
+                sourceId={row.group.id}
+                allowAddWord={allowAddWord}
+              />
             </div>
 
             {row.tasks.length > 0 && (

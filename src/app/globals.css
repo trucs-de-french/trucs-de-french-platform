@@ -29164,6 +29164,76 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-ce-text-panel .delf-reading-text {
   color: #f2f0ff;
 }
+/* Коли рядок має тему оформлення (frame !== null) — DelfDocumentFrame сам
+   малює власне "паперове" обрамлення (рамка афіші/веб-бару/конверта
+   тощо); зовнішня 14px-padding панелі лише заважала б (подвійний відступ)
+   — тема сідає впритул до країв .delf-ce-text-panel, overflow:hidden
+   зрізає її прямі кути під той самий 10px border-radius панелі (задача
+   "add themed document frames", п.2/5). */
+.delf-ce-text-panel--framed {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Теми оформлення документа DELF CE (DelfDocumentFrame,
+   src/components/delf/frames/) — задача "add themed document frames to
+   the student CE reading block". --f-main/--f-soft — ЄДИНІ кольори, що
+   можуть вживати самі теми (крім фіксованих paper/ink нижче); 5 палітр,
+   обрані [[cadre:NAME:N]] (N 1-5, parseCeBlockText). Контраст білого
+   тексту на --f-main перевірено скриптом (WCAG AA 4.5:1) для всіх п'яти —
+   найгірший результат 5.41:1 (Terracotta), усі проходять без правок
+   кольору.
+     1 Forêt       #2f6b4f / #e6f2ea — 6.29:1
+     2 Océan       #1f5f99 / #e5f0fa — 6.66:1
+     3 Terracotta  #b4472f / #fbece6 — 5.41:1
+     4 Prune       #6b3a7d / #f1e7f5 — 8.31:1
+     5 Ocre        #8a5d0f / #f8efd6 — 5.75:1
+   "Паперовий" вигляд (background #ffffff/ink #1a1640) — ЗАВЖДИ, незалежно
+   від теми сайту (ні .dark-варіанту тут навмисно немає, задача п.2: "always
+   keep a light paper look in both light and dark themes"). */
+.delf-frame {
+  background: #ffffff;
+  color: #1a1640;
+  font-family: var(--font-body);
+  min-width: 0;
+}
+.delf-frame[data-palette="1"] {
+  --f-main: #2f6b4f;
+  --f-soft: #e6f2ea;
+}
+.delf-frame[data-palette="2"] {
+  --f-main: #1f5f99;
+  --f-soft: #e5f0fa;
+}
+.delf-frame[data-palette="3"] {
+  --f-main: #b4472f;
+  --f-soft: #fbece6;
+}
+.delf-frame[data-palette="4"] {
+  --f-main: #6b3a7d;
+  --f-soft: #f1e7f5;
+}
+.delf-frame[data-palette="5"] {
+  --f-main: #8a5d0f;
+  --f-soft: #f8efd6;
+}
+/* DelfReadingText усередині БУДЬ-ЯКОЇ теми — та сама нейтралізація
+   власної панелі/рамки, що .delf-ce-text-panel вище (тут — явно, щоб
+   DelfDocumentFrame лишався самодостатнім компонентом, не залежним від
+   того, що саме його обгортає). */
+.delf-frame-prose .delf-reading-panel,
+.delf-frame-prose .delf-reading-text {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.delf-frame-prose .delf-reading-text {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+  color: inherit;
+}
 
 /* Права колонка — без власної білої панелі, сидить просто на кремовому
    фоні картки (задача, п.5). */

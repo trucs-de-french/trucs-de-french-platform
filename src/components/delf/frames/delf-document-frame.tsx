@@ -1,0 +1,604 @@
+"use client";
+
+import { Fragment } from "react";
+import { Info } from "lucide-react";
+import { DelfReadingText } from "@/app/courses/[productId]/delf-reading-text";
+import type { CeFrame } from "@/lib/delf/parse-ce-block";
+import {
+  initialsFrom,
+  parseAnnonceContent,
+  parseCourrierContent,
+  parseEmailContent,
+  parseForumContent,
+  parseFormulaireContent,
+  parseInterviewContent,
+  parseLettreContent,
+  parseMenuContent,
+  parsePresseContent,
+  parseSmsContent,
+  parseTableauContent,
+  parseWebContent,
+} from "@/lib/delf/parse-frame-content";
+
+// Рамка-тема оформлення документа DELF CE (задача "add themed document
+// frames to the student CE reading block") — 15 тем, кожна в своїй
+// функції нижче, диспетчеризовані одним switch (дозволений варіант
+// "one file with a switch" із задачі). Сам текст для читання ЗАВЖДИ йде
+// крізь DelfReadingText (.delf-frame-prose обгортка нижче нейтралізує її
+// власну білу панель/рамку — усюди в рамках текст сидить просто на
+// "паперовому" фоні самої рамки, слова лишаються клікабельними, жоден
+// рядок ніколи не рендериться як картинка).
+//
+// frame === null -> та сама стара поведінка (назва документа + текст +
+// приписки), без жодної зміни для вже наявного контенту без [[cadre]].
+export function DelfDocumentFrame({
+  frame,
+  texte,
+  titre,
+  sousTitre,
+  rubrique,
+  etiquette,
+  site,
+  notes,
+  productId,
+  sourceId,
+  allowAddWord,
+}: {
+  frame: CeFrame | null;
+  texte: string;
+  titre: string | null;
+  sousTitre: string | null;
+  rubrique: string | null;
+  etiquette: string | null;
+  site: string | null;
+  notes: string | null;
+  productId: string;
+  sourceId: string;
+  allowAddWord: boolean;
+}) {
+  if (!frame) {
+    return (
+      <>
+        {renderPlainTitle(titre)}
+        <Prose text={texte} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+        {notes && <p className="delf-ce-notes">{notes}</p>}
+      </>
+    );
+  }
+
+  const common = { productId, sourceId, allowAddWord, titre, sousTitre, rubrique, etiquette, site, notes };
+
+  return (
+    <div className="delf-frame rounded-[10px]" data-palette={frame.palette}>
+      {frame.name === "affiche" && <AfficheFrame texte={texte} {...common} />}
+      {frame.name === "web" && <WebFrame texte={texte} {...common} />}
+      {frame.name === "email" && <EmailFrame texte={texte} {...common} />}
+      {frame.name === "sms" && <SmsFrame texte={texte} {...common} />}
+      {frame.name === "formulaire" && <FormulaireFrame texte={texte} {...common} />}
+      {frame.name === "carte" && <CarteFrame texte={texte} {...common} />}
+      {frame.name === "annonce" && <AnnonceFrame texte={texte} {...common} />}
+      {frame.name === "presse" && <PresseFrame texte={texte} {...common} />}
+      {frame.name === "interview" && <InterviewFrame texte={texte} {...common} />}
+      {frame.name === "tableau" && <TableauFrame texte={texte} {...common} />}
+      {frame.name === "panneau" && <PanneauFrame texte={texte} {...common} />}
+      {frame.name === "menu" && <MenuFrame texte={texte} {...common} />}
+      {frame.name === "forum" && <ForumFrame texte={texte} {...common} />}
+      {frame.name === "lettre" && <LettreFrame texte={texte} {...common} />}
+      {frame.name === "courrier" && <CourrierFrame texte={texte} {...common} />}
+    </div>
+  );
+}
+
+function renderPlainTitle(titre: string | null) {
+  if (!titre) return null;
+  const m = titre.match(/^(Document\s+\d+)\s*[—–-]\s*(.+)$/i);
+  if (m) {
+    return (
+      <p className="delf-ce-doc-title">
+        <span className="delf-ce-doc-badge">{m[1]}</span>
+        <span>{m[2]}</span>
+      </p>
+    );
+  }
+  return <p className="delf-ce-doc-title">{titre}</p>;
+}
+
+// Спільна обгортка для кожного фрагмента, що йде крізь DelfReadingText —
+// .delf-frame-prose (globals.css) нейтралізує власну панель/рамку
+// DelfReadingText, текст сідає просто на фон самої теми.
+function Prose({
+  text,
+  productId,
+  sourceId,
+  allowAddWord,
+}: {
+  text: string;
+  productId: string;
+  sourceId: string;
+  allowAddWord: boolean;
+}) {
+  return (
+    <div className="delf-frame-prose">
+      <DelfReadingText text={text} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+    </div>
+  );
+}
+
+type FrameCommonProps = {
+  productId: string;
+  sourceId: string;
+  allowAddWord: boolean;
+  titre: string | null;
+  sousTitre: string | null;
+  rubrique: string | null;
+  etiquette: string | null;
+  site: string | null;
+  notes: string | null;
+};
+
+// ---- affiche --------------------------------------------------------------
+function AfficheFrame({ texte, titre, sousTitre, notes, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  return (
+    <div className="border-2 rounded-[10px] overflow-hidden" style={{ borderColor: "var(--f-main)" }}>
+      <div className="px-3 py-2.5" style={{ background: "var(--f-main)" }}>
+        <p className="text-white text-[16px] font-medium leading-snug">{titre}</p>
+        {sousTitre && <p className="text-white/85 text-[13px] mt-0.5">{sousTitre}</p>}
+      </div>
+      <div className="p-3">
+        <Prose text={texte} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+      </div>
+      {notes && (
+        <div className="px-3 py-2 text-[13px]" style={{ background: "var(--f-soft)", color: "#5a5680" }}>
+          {notes}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- web --------------------------------------------------------------
+function WebFrame({ texte, titre, sousTitre, site, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const { body, buttonText } = parseWebContent(texte);
+  const brand = !sousTitre && site ? site : sousTitre;
+  return (
+    <div className="rounded-[10px] overflow-hidden border border-[#e4cf94]">
+      <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#ececf2]">
+        <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
+        <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
+        <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
+        {site && (
+          <span className="ml-2 inline-flex rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#5a5680] border border-[#e4cf94]">
+            {site}
+          </span>
+        )}
+      </div>
+      <div className="px-3 py-2" style={{ background: "var(--f-main)" }}>
+        <p className="text-white text-[13px] font-medium">{brand}</p>
+      </div>
+      <div className="p-3">
+        {titre && (
+          <p className="text-[17px] font-medium mb-2" style={{ color: "var(--f-main)" }}>
+            {titre}
+          </p>
+        )}
+        <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+        {buttonText && (
+          <span
+            role="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            className="mt-3 inline-flex rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-white select-none"
+            style={{ background: "var(--f-main)" }}
+          >
+            {buttonText}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---- email --------------------------------------------------------------
+function EmailFrame({ texte, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const { headers, body, initials } = parseEmailContent(texte);
+  return (
+    <div className="rounded-[10px] overflow-hidden">
+      <div className="flex items-start gap-2.5 p-3" style={{ background: "var(--f-soft)" }}>
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-medium"
+          style={{ background: "var(--f-soft)", color: "var(--f-main)", border: "1.5px solid var(--f-main)" }}
+        >
+          {initials}
+        </span>
+        <div className="min-w-0 flex flex-col gap-0.5">
+          {headers.map((h, i) => (
+            <p key={i} className="text-[13px] min-w-0 break-words">
+              <span className="font-medium" style={{ color: "var(--f-main)" }}>
+                {h.label} :{" "}
+              </span>
+              {h.value}
+            </p>
+          ))}
+        </div>
+      </div>
+      <div className="p-3">
+        <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+      </div>
+      <div className="h-1" style={{ background: "var(--f-main)" }} />
+    </div>
+  );
+}
+
+// ---- sms --------------------------------------------------------------
+function SmsFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const bubbles = parseSmsContent(texte);
+  const initials = titre ? initialsFrom(titre) : "";
+  return (
+    <div className="rounded-[10px] overflow-hidden">
+      <div className="flex items-center gap-2 px-3 py-2" style={{ background: "var(--f-main)" }}>
+        <span
+          className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-[11px] font-medium"
+          style={{ background: "#f3d98b", color: "#1a1640" }}
+        >
+          {initials}
+        </span>
+        <p className="text-white text-[14px] font-medium">{titre}</p>
+      </div>
+      <div className="flex flex-col gap-2 p-3" style={{ background: "#f4f4f8" }}>
+        {bubbles.map((b, i) => (
+          <div key={i} className={`flex ${b.direction === "out" ? "justify-end" : "justify-start"}`}>
+            <div
+              className="max-w-[85%] min-w-0 rounded-[12px] px-3 py-2 text-[14px] break-words"
+              style={
+                b.direction === "out"
+                  ? { background: "var(--f-soft)", color: "#1a1640" }
+                  : { background: "#ffffff", color: "#1a1640", border: "1px solid #e4e4ef" }
+              }
+            >
+              <div className="delf-frame-prose">
+                <DelfReadingText
+                  text={b.text}
+                  productId={productId}
+                  sourceId={`${sourceId}-sms-${i}`}
+                  allowAddWord={allowAddWord}
+                  sourceTitle={titre}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---- formulaire ---------------------------------------------------------
+function FormulaireFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const fields = parseFormulaireContent(texte);
+  return (
+    <div className="rounded-[10px] overflow-hidden border border-[#e4cf94]">
+      <div className="px-3 py-2" style={{ background: "var(--f-main)" }}>
+        <p className="text-white text-[14px] font-medium">{titre}</p>
+      </div>
+      <div className="flex flex-col gap-3 p-3">
+        {fields.map((f, i) => {
+          if (f.kind === "field") {
+            return (
+              <div key={i} className="flex flex-col gap-1">
+                <label className="text-[13px] font-medium" style={{ color: "#5a5680" }}>
+                  {f.label}
+                </label>
+                <div className="h-5 border-b" style={{ borderColor: "var(--f-main)" }} />
+              </div>
+            );
+          }
+          if (f.kind === "checkbox") {
+            return (
+              <div key={i} className="flex items-center gap-2">
+                <span className="h-[13px] w-[13px] shrink-0 rounded-[2px] border" style={{ borderColor: "var(--f-main)" }} />
+                <span className="text-[13px]">{f.label}</span>
+              </div>
+            );
+          }
+          if (f.kind === "button") {
+            return (
+              <span
+                key={i}
+                role="button"
+                aria-hidden="true"
+                tabIndex={-1}
+                className="self-start rounded-[6px] px-3 py-1.5 text-[13px] font-medium select-none"
+                style={{ background: "var(--f-soft)", color: "var(--f-main)", border: "1px solid var(--f-main)" }}
+              >
+                {f.label}
+              </span>
+            );
+          }
+          return (
+            <div key={i} className="delf-frame-prose">
+              <DelfReadingText text={f.text} productId={productId} sourceId={`${sourceId}-form-${i}`} allowAddWord={allowAddWord} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ---- carte --------------------------------------------------------------
+function CarteFrame({ texte, titre, sousTitre, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  return (
+    <div className="p-[3px] rounded-[10px]" style={{ background: "#fbf4ea", border: "1.5px solid var(--f-main)" }}>
+      <div className="rounded-[8px] p-4 text-center" style={{ border: "1px dashed var(--f-main)", background: "#fbf4ea" }}>
+        {sousTitre && (
+          <p className="text-[13px] font-medium mb-1" style={{ color: "var(--f-main)" }}>
+            {sousTitre}
+          </p>
+        )}
+        {titre && <p className="text-[18px] font-medium mb-3">{titre}</p>}
+        <div className="text-left">
+          <Prose text={texte} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- annonce ------------------------------------------------------------
+function AnnonceFrame({ texte, titre, etiquette, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const { body, contact } = parseAnnonceContent(texte);
+  return (
+    <div className="rounded-[10px] p-3" style={{ border: "1.5px dashed var(--f-main)" }}>
+      {etiquette && (
+        <span
+          className="inline-flex rounded-full px-2.5 py-0.5 text-[13px] text-white font-medium mb-2"
+          style={{ background: "var(--f-main)" }}
+        >
+          {etiquette}
+        </span>
+      )}
+      {titre && <p className="text-[15px] font-medium mb-2">{titre}</p>}
+      <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+      {contact && (
+        <p className="mt-2 rounded-[6px] px-2.5 py-1.5 text-[13px]" style={{ background: "var(--f-soft)", color: "#1a1640" }}>
+          Contact : {contact}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---- presse ------------------------------------------------------------
+function PresseFrame({ texte, titre, rubrique, notes, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const { chapeau, columns } = parsePresseContent(texte);
+  return (
+    <div className="p-3">
+      {rubrique && (
+        <p
+          className="inline-block text-[13px] font-medium pb-1 mb-2"
+          style={{ color: "var(--f-main)", borderBottom: "2px solid var(--f-main)" }}
+        >
+          {rubrique}
+        </p>
+      )}
+      {titre && <p className="font-serif text-[17px] font-bold mb-2">{titre}</p>}
+      {chapeau && (
+        <p className="italic text-[14px] mb-2" style={{ color: "#5a5680" }}>
+          {chapeau}
+        </p>
+      )}
+      <div className="[column-count:1] min-[600px]:[column-count:2] [column-gap:20px]">
+        <Prose text={columns.join("\n\n")} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+      </div>
+      {notes && (
+        <p className="mt-2 pt-2 text-[13px] border-t border-[#e4cf94]" style={{ color: "#5a5680" }}>
+          {notes}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---- interview ----------------------------------------------------------
+function InterviewFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const entries = parseInterviewContent(texte);
+  return (
+    <div className="p-3">
+      {titre && (
+        <p className="text-[13px] font-medium mb-2" style={{ color: "var(--f-main)" }}>
+          {titre}
+        </p>
+      )}
+      <div className="flex flex-col gap-2.5">
+        {entries.map((e, i) =>
+          e.kind === "qa" ? (
+            <Fragment key={i}>
+              <p
+                className="rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium"
+                style={{ background: "var(--f-soft)", color: "var(--f-main)" }}
+              >
+                {e.question}
+              </p>
+              <div className="delf-frame-prose pl-1">
+                <DelfReadingText text={e.answer} productId={productId} sourceId={`${sourceId}-qa-${i}`} allowAddWord={allowAddWord} />
+              </div>
+            </Fragment>
+          ) : (
+            <div key={i} className="delf-frame-prose">
+              <DelfReadingText text={e.text} productId={productId} sourceId={`${sourceId}-qa-${i}`} allowAddWord={allowAddWord} />
+            </div>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---- tableau ------------------------------------------------------------
+function TableauFrame({ texte, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const segments = parseTableauContent(texte);
+  return (
+    <div className="p-3 flex flex-col gap-3 min-w-0">
+      {segments.map((seg, i) =>
+        seg.kind === "table" ? (
+          <div key={i} className="min-w-0 overflow-x-auto">
+            <table className="w-full text-[14px] border-collapse" style={{ tableLayout: "fixed" }}>
+              <thead>
+                <tr>
+                  {seg.header.map((cell, ci) => (
+                    <th
+                      key={ci}
+                      className="text-left font-medium text-[13px] px-2 py-1.5 text-white break-words"
+                      style={{ background: "var(--f-main)", border: "1px solid #eee" }}
+                    >
+                      {cell}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {seg.rows.map((row, ri) => (
+                  <tr key={ri}>
+                    {row.map((cell, ci) => (
+                      <td key={ci} className="px-2 py-1.5 break-words align-top" style={{ border: "1px solid #eee" }}>
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div key={i} className="delf-frame-prose">
+            <DelfReadingText text={seg.text} productId={productId} sourceId={`${sourceId}-tbl-${i}`} allowAddWord={allowAddWord} />
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+// ---- panneau ------------------------------------------------------------
+function PanneauFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  return (
+    <div className="rounded-[10px] overflow-hidden" style={{ border: "2px solid var(--f-main)" }}>
+      <div className="flex items-center gap-2 px-3 py-2" style={{ background: "var(--f-main)" }}>
+        <Info size={16} aria-hidden="true" className="text-white shrink-0" />
+        <p className="text-white text-[14px] font-medium">{titre}</p>
+      </div>
+      <div className="p-3">
+        <Prose text={texte} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+      </div>
+    </div>
+  );
+}
+
+// ---- menu --------------------------------------------------------------
+function MenuFrame({ texte, titre }: FrameCommonProps & { texte: string }) {
+  const entries = parseMenuContent(texte);
+  return (
+    <div className="rounded-[10px] p-3" style={{ background: "var(--f-soft)", border: "1px solid var(--f-main)" }}>
+      {titre && (
+        <p className="font-serif text-[16px] font-bold text-center mb-3" style={{ color: "var(--f-main)" }}>
+          {titre}
+        </p>
+      )}
+      <div className="flex flex-col gap-1.5">
+        {entries.map((e, i) =>
+          e.kind === "heading" ? (
+            <p key={i} className="text-center text-[13px] font-medium mt-2" style={{ color: "var(--f-main)" }}>
+              {e.text}
+            </p>
+          ) : (
+            <div key={i} className="flex items-baseline gap-2 text-[14px]">
+              <span className="min-w-0 truncate">{e.label}</span>
+              <span className="flex-1 border-b border-dotted" style={{ borderColor: "var(--f-main)" }} />
+              <span className="shrink-0">{e.price}</span>
+            </div>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---- forum --------------------------------------------------------------
+function ForumFrame({ texte, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const posts = parseForumContent(texte);
+  return (
+    <div className="p-3 flex flex-col gap-3">
+      {posts.map((post, i) => (
+        <div
+          key={i}
+          className={`flex items-start gap-2 min-w-0 ${post.reply ? "ml-[18px] pl-2.5" : ""}`}
+          style={post.reply ? { borderLeft: "3px solid var(--f-main)" } : undefined}
+        >
+          <span
+            className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-[12px] font-medium"
+            style={{ background: "var(--f-soft)", color: "var(--f-main)" }}
+          >
+            {initialsFrom(post.author)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px]">
+              <span className="font-medium" style={{ color: "var(--f-main)" }}>
+                {post.author}
+              </span>
+              {post.date && <span style={{ color: "#5a5680" }}> · {post.date}</span>}
+            </p>
+            <div className="delf-frame-prose">
+              <DelfReadingText text={post.text} productId={productId} sourceId={`${sourceId}-post-${i}`} allowAddWord={allowAddWord} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---- lettre ------------------------------------------------------------
+function LettreFrame({ texte, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const { sender, recipient, objet, body } = parseLettreContent(texte);
+  return (
+    <div className="p-3 flex flex-col gap-2.5">
+      {sender && (
+        <p className="text-right text-[13px] whitespace-pre-line" style={{ color: "#5a5680" }}>
+          {sender}
+        </p>
+      )}
+      {recipient && (
+        <p className="text-[13px] whitespace-pre-line" style={{ color: "#5a5680" }}>
+          {recipient}
+        </p>
+      )}
+      {objet && (
+        <p className="text-[14px] font-bold" style={{ color: "var(--f-main)" }}>
+          Objet : {objet}
+        </p>
+      )}
+      <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+    </div>
+  );
+}
+
+// ---- courrier -----------------------------------------------------------
+function CourrierFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+  const { body, signature } = parseCourrierContent(texte);
+  return (
+    <div className="p-3">
+      <p
+        className="text-center font-serif text-[14px] font-bold py-1.5 mb-3"
+        style={{ borderTop: "3px double #1a1640", borderBottom: "1px solid #1a1640" }}
+      >
+        {titre}
+      </p>
+      <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+      {signature && (
+        <p className="text-right italic text-[13px] mt-2" style={{ color: "#5a5680" }}>
+          — {signature}
+        </p>
+      )}
+    </div>
+  );
+}
