@@ -28601,3 +28601,28 @@ button.train5-add-word-done:active:not(:disabled) {
 .admin-course-page button.task-sticky-pill--delf-danger:not(:disabled):hover {
   background: #f8ece9;
 }
+
+/* Адмінка "Матеріали DELF" (admin/delf-resources) - картки блок/підрозділ/
+   файл + кнопка видалення. Той самий приглушений рожево-бордовий
+   #9b4a44/#ddb6b2/#f8ece9, що вже є в task-sticky-pill--delf-danger вище
+   (та сама домовленість кольору), тут без .admin-course-page-скоупу -
+   ця сторінка не є редактором курсу, має власний top-level shell
+   (delf-resources/layout.tsx, admin-light-scope - завжди світла). */
+.delf-res-block-card {
+  border-radius: 16px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+}
+.delf-res-section-card {
+  border-radius: 14px;
+  border: 1.5px solid #ecdfb0;
+  background: #fcf8ec;
+}
+.delf-res-danger-btn {
+  border-color: #ddb6b2;
+  background: #f6e9e7;
+  color: #9b4a44;
+}
+.delf-res-danger-btn:not(:disabled):hover {
+  background: #f8ece9;
+}

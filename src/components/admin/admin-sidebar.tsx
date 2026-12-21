@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Trophy, StickyNote, ChevronLeft, type LucideIcon } from "lucide-react";
+import { BookOpen, Trophy, StickyNote, FolderOpen, ChevronLeft, type LucideIcon } from "lucide-react";
 import { PlatformWordmark } from "@/components/platform-wordmark";
 import { ThemePills } from "@/components/cabinet/theme-switch";
 import { CabinetSidebarProfile } from "@/components/cabinet/sidebar-profile";
@@ -11,6 +11,7 @@ export const ADMIN_NAV_ITEMS: { href: string; icon: LucideIcon; label: string }[
   { href: "/admin/courses", icon: BookOpen, label: "Курси" },
   { href: "/admin/achievements-preview", icon: Trophy, label: "Симулятор досягнень" },
   { href: "/admin/notes", icon: StickyNote, label: "Нотатки" },
+  { href: "/admin/delf-resources", icon: FolderOpen, label: "Матеріали DELF" },
 ];
 
 // Адмінський відповідник CabinetSidebar — ТІ САМІ компоненти/CSS-класи
