@@ -120,6 +120,12 @@ export function FileRow({
         </button>
 
         <div className="flex shrink-0 items-center gap-1">
+          <button type="button" onClick={() => onMove(-1)} disabled={!canMoveUp} aria-label="Перемістити вище" title="Вище" className={`${ICON_BTN} border-[#e4cf94] text-[#55546b] disabled:opacity-30`}>
+            <ChevronUp size={16} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => onMove(1)} disabled={!canMoveDown} aria-label="Перемістити нижче" title="Нижче" className={`${ICON_BTN} border-[#e4cf94] text-[#55546b] disabled:opacity-30`}>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
           <button
             type="button"
             onClick={() => setEditing((v) => !v)}
@@ -129,12 +135,6 @@ export function FileRow({
             className={`${ICON_BTN} ${editing ? "border-transparent bg-[#4540c8] text-white" : "border-[#c9c7f0] bg-[#eeedfb] text-[#2e2a9a]"}`}
           >
             <Pencil size={16} aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => onMove(-1)} disabled={!canMoveUp} aria-label="Перемістити вище" title="Вище" className={`${ICON_BTN} border-[#e4cf94] text-[#55546b] disabled:opacity-30`}>
-            <ChevronUp size={16} aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => onMove(1)} disabled={!canMoveDown} aria-label="Перемістити нижче" title="Нижче" className={`${ICON_BTN} border-[#e4cf94] text-[#55546b] disabled:opacity-30`}>
-            <ChevronDown size={16} aria-hidden="true" />
           </button>
           <button type="button" onClick={handleView} aria-label="Переглянути" title="Переглянути" className={`${ICON_BTN} border-[#c9c7f0] bg-[#eeedfb] text-[#2e2a9a]`}>
             <Eye size={16} aria-hidden="true" />
