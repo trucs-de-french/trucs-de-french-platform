@@ -96,6 +96,7 @@ export function CheckboxGridExercise({
   practice,
   compactHeader,
   compactPoints,
+  compactPointsText,
 }: {
   taskId: string;
   config: CheckboxGridPublic;
@@ -113,6 +114,9 @@ export function CheckboxGridExercise({
   // "refine the CE exercise row, variant A 50/50", п.6 — rowPointsTab
   // нижче показує лише число ("0,5"), повний текст — у aria-label/title.
   compactPoints?: boolean;
+  // "fix layout issues in the CE exercise rows", п.2 — пілюля суми
+  // балів РЯДКА кластера, на лінії інструкції (TaskPanelHeader).
+  compactPointsText?: string | null;
 }) {
   const { t, lang } = useT();
   const unevenFlags = useMemo(() => unevenPointsFlags(config.rows.map((r) => r.points)), [config.rows]);
@@ -402,6 +406,7 @@ export function CheckboxGridExercise({
           en: DEFAULT_TRANSLATION_EN.checkbox_grid,
         })}
         compactHeader={compactHeader}
+        compactPointsText={compactPointsText}
       />
 
       {renderGrid()}

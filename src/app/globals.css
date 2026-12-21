@@ -29121,11 +29121,11 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #f2f0ff;
 }
 
-/* Чипи-лейбли колонок "Текст"/"Запитання" (задача "refine the CE
-   exercise row, variant A 50/50", п.2) — ОДИН раз над першим рядком
-   кластера, та сама 50/50-сітка, що .delf-ce-columns нижче, щоб "Текст"
-   сидів рівно під лівим краєм лівої колонки, а "Запитання" — під лівим
-   краєм правої. */
+/* Чипи-лейбли колонок "Текст"/"Запитання" (задача "fix layout issues in
+   the CE exercise rows", п.1) — ОДИН раз над першим рядком кластера, та
+   сама 50/50-сітка, що .delf-ce-columns нижче; ОБИДВА чипи тепер на всю
+   ширину своєї колонки (не inline-пілюля скраю) — пілюлі балів тут
+   більше немає (переїхала на рядок інструкції кожної задачі, нижче). */
 .delf-ce-column-labels {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -29138,25 +29138,13 @@ button.train5-add-word-done:active:not(:disabled) {
     gap: 6px;
   }
 }
-/* Права клітинка лейблів — "Запитання" ліворуч, пілюля балів першого
-   рядка праворуч (той самий рядок, не окремий; задача, п.2). */
-.delf-ce-column-labels-right {
+.delf-ce-column-label {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-width: 0;
-  /* Задача "fix the position of the task points pill in the CE exercise
-     rows" — гарантована висота "пілюльної лінії" (32px), щоб вона ніколи
-     не зливалась із наступним рядком інструкції нижче, незалежно від
-     ширини в'юпорта. */
-  min-height: 32px;
-}
-.delf-ce-column-label {
-  display: inline-flex;
-  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 5px 10px;
   border-radius: 8px;
   background: #ece9fb;
   color: #3a36a8;
@@ -29168,10 +29156,10 @@ button.train5-add-word-done:active:not(:disabled) {
   background: #1d2468;
   color: #f3d98b;
 }
-/* Пілюля балів рядка (задача, п.2/4) — та сама indigo/gold 160deg-пара,
-   що .delf-ce-exercise-chip, лише дрібніша (окремий клас, не той самий
-   елемент: ця пілюля повторюється на кожному рядку кластера, чип "Exercice
-   N" — один раз на всю картку). */
+/* Пілюля балів рядка (задача, п.2) — та сама indigo/gold 160deg-пара, що
+   .delf-ce-exercise-chip, лише дрібніша; тепер живе НА рядку інструкції
+   кожної задачі (.task-panel-header-compact-row, перша задача кожного
+   рядка кластера — margin-left:auto там же), а не на окремій лінії. */
 .delf-ce-row-points-pill {
   display: inline-flex;
   align-items: center;
@@ -29191,22 +29179,6 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-ce-row-points-pill {
   background-image: linear-gradient(160deg, #f3d98b, #d9b765);
   color: #1a1640;
-}
-/* Пілюля балів рядків 2+ кластера — немає спільного рядка лейблів, тож
-   показується праворуч над самими картками запитань цього рядка, на
-   ВЛАСНІЙ лінії з гарантованою висотою (та сама 32px, що
-   .delf-ce-column-labels-right — рядок 0): задача "fix the position of
-   the task points pill in the CE exercise rows" — пілюля не повинна
-   ділити рядок з інструкцією (task-panel-header--compact) нижче за
-   жодної ширини; flex-end замість space-between — тут лише ОДНА
-   дитина (пілюля), space-between з одним елементом притиснув би його
-   до ПОЧАТКУ (ліворуч), не до кінця. */
-.delf-ce-row-points-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 32px;
-  margin-bottom: 8px;
 }
 
 /* Один рядок кластера = одна CE-група (текст зліва/запитання справа) —
@@ -29422,7 +29394,18 @@ button.train5-add-word-done:active:not(:disabled) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 4px 12px;
+}
+/* Пілюля балів (задача "fix layout issues in the CE exercise rows",
+   п.2) — повертається на рядок інструкції (ЛИШЕ перша задача кожного
+   рядка кластера, delf-ce-block.tsx передає текст пілюлі саме туди);
+   margin-left:auto притискає її до правого краю, доки є місце в рядку;
+   flex-wrap:wrap на батькові (вище) переносить її на новий рядок, якщо
+   не влазить, margin-left:auto лишає її притиснутою праворуч і там
+   теж — ніколи не ділить рядок з текстом інструкції впритул. */
+.task-panel-header-compact-row .delf-ce-row-points-pill {
+  margin-left: auto;
+  flex: none;
 }
 .task-panel-header--compact .task-panel-instruction-line {
   font-size: 14px;
@@ -29445,11 +29428,9 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #f2f0ff;
 }
 /* "white-space: nowrap from 1000px width and up; below 1000px wrapping
-   is allowed" (задача "refine the CE exercise row, variant A 50/50",
-   п.3) — без цього рядок інструкції, тепер єдиний елемент у
-   .task-panel-header-compact-row (пілюля балів переїхала на рівень
-   рядка кластера, delf-ce-block.tsx), переносився б довільно на вузькій
-   половині 50/50-колонки. */
+   is allowed" — лише сам текст інструкції (не пілюля поруч, та завжди
+   nowrap/flex:none вище, переноситься на новий рядок цілком через
+   flex-wrap на батькові, а не через цей рядковий перенос тексту). */
 @media (min-width: 1000px) {
   .task-panel-header--compact .task-panel-instruction-line {
     flex-wrap: nowrap;
@@ -29585,6 +29566,27 @@ button.train5-add-word-done:active:not(:disabled) {
   background: #1d2468;
   border-color: #1d2468;
   color: #f3d98b;
+}
+
+/* Кнопка "Перевірити" (задача "fix layout issues in the CE exercise
+   rows", п.3) — той самий EXERCISE_STACK-рядок (flex flex-col gap-4
+   md:gap-6, спільний для checkbox_grid/multiple_choice/true_false),
+   лише скорочений зазор УСЕРЕДИНІ кожної картки задачі (компактний CE-
+   блок, той самий дух, що решта цього файлу) — "unlayered б'є Tailwind-
+   утиліту" (відомий нюанс репо) дає один рядок замість двох (gap-4 +
+   md:gap-6) для обох ширин одразу. Права межа кнопки (і бару
+   підтвердження/результату поруч — .flex.flex-col.items-start.gap-2,
+   та сама обгортка до й після "Перевірити") — align-items:flex-end
+   замість flex-start: "justify-content: flex-end" із задачі буквально
+   не спрацював би тут (flex-col, його головна вісь — вертикальна, не
+   горизонтальна), align-items — той самий візуальний результат
+   (кнопка/бар притиснуті до правого краю колонки запитань) для
+   flex-col-контейнера. */
+.delf-ce-questions-panel .flex.flex-col.gap-4 {
+  gap: 10px;
+}
+.delf-ce-questions-panel .flex.flex-col.items-start.gap-2 {
+  align-items: flex-end;
 }
 
 /* Кремова пілюля "До всіх тестів DELF {рівень}" у рейці кабінету —

@@ -100,6 +100,7 @@ export function MultipleChoiceExercise({
   practice,
   compactHeader,
   compactPoints,
+  compactPointsText,
 }: {
   taskId: string;
   config: MultipleChoicePublic;
@@ -117,6 +118,9 @@ export function MultipleChoiceExercise({
   // "refine the CE exercise row, variant A 50/50", п.6 — pointsTab()
   // нижче показує лише число, повний текст — у aria-label/title.
   compactPoints?: boolean;
+  // "fix layout issues in the CE exercise rows", п.2 — пілюля суми
+  // балів РЯДКА кластера, на лінії інструкції (TaskPanelHeader).
+  compactPointsText?: string | null;
 }) {
   const { t, lang } = useT();
   function optionsCountWord(n: number): string {
@@ -1132,6 +1136,7 @@ export function MultipleChoiceExercise({
             : null
         }
         compactHeader={compactHeader}
+        compactPointsText={compactPointsText}
       />
 
       {!useBlocks ? (

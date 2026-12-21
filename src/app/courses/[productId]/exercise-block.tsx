@@ -66,6 +66,7 @@ export function ExerciseBlock({
   lang = "uk",
   compactHeader,
   compactPoints,
+  compactPointsText,
 }: {
   task: ExerciseTask;
   // Опційний — для блоків (TaskGroupBlock), щоб рахувати живий підсумок
@@ -105,6 +106,10 @@ export function ExerciseBlock({
   // принцип, що compactHeader — інші виклик-сайти не передають, нічого не
   // міняється.
   compactPoints?: boolean;
+  // "fix layout issues in the CE exercise rows", п.2 — готовий текст
+  // пілюлі суми балів РЯДКА (delf-ce-block.tsx передає його лише для
+  // першої задачі кожного рядка кластера).
+  compactPointsText?: string | null;
 }) {
   const config = (task.config ?? {}) as LinkEmbedConfig;
   // Плашка типу (мокап "варіант 4") — рахується з СИРОГО task.config
@@ -166,6 +171,7 @@ export function ExerciseBlock({
           isDelf={isDelf}
           compactHeader={compactHeader}
           compactPoints={compactPoints}
+          compactPointsText={compactPointsText}
         />
       )}
 

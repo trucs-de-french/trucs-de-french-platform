@@ -55,6 +55,7 @@ export function ExerciseCard({
   isDelf,
   compactHeader,
   compactPoints,
+  compactPointsText,
 }: {
   taskId: string;
   type: string;
@@ -96,6 +97,11 @@ export function ExerciseCard({
   // текст); лише checkbox_grid/multiple_choice/true_false, той самий
   // дефолт-false принцип, що compactHeader.
   compactPoints?: boolean;
+  // "fix layout issues in the CE exercise rows", п.2 — вже готовий текст
+  // пілюлі суми балів РЯДКА кластера (не цієї задачі) — лише для першої
+  // задачі кожного рядка (delf-ce-block.tsx), рендериться на лінії
+  // інструкції замість окремої лінії.
+  compactPointsText?: string | null;
 }) {
   return (
     <ExerciseErrorBoundary>
@@ -110,6 +116,7 @@ export function ExerciseCard({
         isDelf,
         compactHeader,
         compactPoints,
+        compactPointsText,
       })}
     </ExerciseErrorBoundary>
   );
@@ -126,6 +133,7 @@ function renderExerciseByType({
   isDelf,
   compactHeader,
   compactPoints,
+  compactPointsText,
 }: {
   taskId: string;
   type: string;
@@ -137,6 +145,7 @@ function renderExerciseByType({
   isDelf?: boolean;
   compactHeader?: "shown" | "hidden";
   compactPoints?: boolean;
+  compactPointsText?: string | null;
 }) {
   switch (type) {
     case "fill_blank":
@@ -187,6 +196,7 @@ function renderExerciseByType({
           isDelf={isDelf}
           compactHeader={compactHeader}
           compactPoints={compactPoints}
+          compactPointsText={compactPointsText}
         />
       );
     case "word_choice":
@@ -236,6 +246,7 @@ function renderExerciseByType({
           isDelf={isDelf}
           compactHeader={compactHeader}
           compactPoints={compactPoints}
+          compactPointsText={compactPointsText}
         />
       );
     case "matching":
@@ -344,6 +355,7 @@ function renderExerciseByType({
           isDelf={isDelf}
           compactHeader={compactHeader}
           compactPoints={compactPoints}
+          compactPointsText={compactPointsText}
         />
       );
     case "chronological_order":

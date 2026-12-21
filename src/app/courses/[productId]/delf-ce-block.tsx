@@ -104,58 +104,39 @@ export function DelfCeExerciseCard({
         </div>
       )}
 
+      {/* "Текст"/"Запитання" — обидва чипи на всю ширину своєї колонки
+          (задача "fix layout issues in the CE exercise rows", п.1);
+          пілюлі балів тут більше немає — вона тепер на лінії інструкції
+          кожного рядка (compactPointsText нижче, п.2). */}
       <div className="delf-ce-column-labels">
         <span className="delf-ce-column-label">
           <FileText size={16} aria-hidden="true" />
           {t(lang, "delf.testPage.textLabel")}
         </span>
-        <div className="delf-ce-column-labels-right">
-          <span className="delf-ce-column-label">
-            <ListChecks size={16} aria-hidden="true" />
-            {t(lang, "delf.testPage.questionsLabel")}
-          </span>
-          {/* Пілюля балів першого рядка — одразу тут, на тій самій лінії,
-              що "Запитання" (задача, п.2). Рядки 2+ (Exercice 1: 4 групи
-              в одному кластері) не мають спільного рядка лейблів, тож
-              для них — власна .delf-ce-row-points-row над картками
-              запитань, та сама пілюля. "Належить першій групі задач
-              рядка" = рахується з tasks ЦЬОГО рядка (кожен DelfCeRow —
-              рівно одна task_group, тож "перша група" й "уся група
-              рядка" тут одне й те саме; кілька карток усередині неї
-              дають ОДНУ пілюлю з сумою, "using the existing total"). */}
-          {rowMaxPoints(parsedRows[0].tasks) > 0 && (
-            <span className="delf-ce-row-points-pill">
-              {t(lang, "delf.testPage.pointsSuffix", { n: rowMaxPoints(parsedRows[0].tasks) })}
-            </span>
-          )}
-        </div>
+        <span className="delf-ce-column-label">
+          <ListChecks size={16} aria-hidden="true" />
+          {t(lang, "delf.testPage.questionsLabel")}
+        </span>
       </div>
 
-      {parsedRows.map((row, index) => (
-        <div key={row.group.id} className={`delf-ce-row ${index > 0 ? "delf-ce-row--divider" : ""}`}>
-          <div className="delf-ce-columns">
-            {row.parsed.frame ? (
-              // Тема оформлення (cadre) — сама собі контейнер (власна
-              // рамка/шапка, delf-document-frame.tsx), без зайвої білої
-              // панелі навколо (задача "three small appearance fixes",
-              // п.1): .delf-ce-text-panel тут узагалі не рендериться.
-              <DelfDocumentFrame
-                frame={row.parsed.frame}
-                texte={row.parsed.body}
-                titre={row.parsed.title}
-                sousTitre={row.parsed.sousTitre}
-                rubrique={row.parsed.rubrique}
-                etiquette={row.parsed.etiquette}
-                site={row.parsed.site}
-                notes={row.parsed.notes}
-                productId={productId}
-                sourceId={row.group.id}
-                allowAddWord={allowAddWord}
-              />
-            ) : (
-              <div className="delf-ce-text-panel">
+      {parsedRows.map((row, index) => {
+        // Пілюля суми балів РЯДКА (задача "fix layout issues in the CE
+        // exercise rows", п.2) — тепер на лінії інструкції першої задачі
+        // цього рядка (compactPointsText, TaskPanelHeader), а не на
+        // окремій лінії; задачі 2+ того самого рядка цей текст не
+        // отримують — пілюля показується рівно один раз на рядок.
+        const rowPoints = rowMaxPoints(row.tasks);
+        const rowPointsText = rowPoints > 0 ? t(lang, "delf.testPage.pointsSuffix", { n: rowPoints }) : null;
+        return (
+          <div key={row.group.id} className={`delf-ce-row ${index > 0 ? "delf-ce-row--divider" : ""}`}>
+            <div className="delf-ce-columns">
+              {row.parsed.frame ? (
+                // Тема оформлення (cadre) — сама собі контейнер (власна
+                // рамка/шапка, delf-document-frame.tsx), без зайвої білої
+                // панелі навколо (задача "three small appearance fixes",
+                // п.1): .delf-ce-text-panel тут узагалі не рендериться.
                 <DelfDocumentFrame
-                  frame={null}
+                  frame={row.parsed.frame}
                   texte={row.parsed.body}
                   titre={row.parsed.title}
                   sousTitre={row.parsed.sousTitre}
@@ -167,51 +148,48 @@ export function DelfCeExerciseCard({
                   sourceId={row.group.id}
                   allowAddWord={allowAddWord}
                 />
-              </div>
-            )}
-
-            {row.tasks.length > 0 && (
-              <div className="delf-ce-questions-panel">
-                {/* Рядки 2+ кластера (Exercice 1: 4 групи) не мають
-                    спільного рядка лейблів над собою — пілюля балів ЦЬОГО
-                    рядка йде тут, над його картками запитань (рядок 0 вже
-                    показав свою поруч із "Запитання" вище). Сама ЛІНІЯ
-                    (32px, delf-ce-row-points-row) рендериться БЕЗУМОВНО
-                    для index>0 — навіть коли пілюлі нема (rowMaxPoints
-                    === 0), вона лишається порожньою "буферною" лінією,
-                    щоб інструкція нижче ніколи не опинялась першим
-                    елементом панелі й не могла "зіллятись" із чимось
-                    вище за жодної ширини (задача "fix the position of
-                    the task points pill in the CE exercise rows"). */}
-                {index > 0 && (
-                  <div className="delf-ce-row-points-row">
-                    {rowMaxPoints(row.tasks) > 0 && (
-                      <span className="delf-ce-row-points-pill">
-                        {t(lang, "delf.testPage.pointsSuffix", { n: rowMaxPoints(row.tasks) })}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <div className="flex flex-col gap-8 md:gap-12">
-                  {row.tasks.map((task, taskIndex) => (
-                    <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
-                      <ExerciseBlock
-                        task={task}
-                        lang={lang}
-                        hidePoints={row.group.points_mode === "flat"}
-                        isDelf={isDelf}
-                        showPlaque={false}
-                        compactHeader={headerModeFor(row.tasks, taskIndex)}
-                        compactPoints
-                      />
-                    </div>
-                  ))}
+              ) : (
+                <div className="delf-ce-text-panel">
+                  <DelfDocumentFrame
+                    frame={null}
+                    texte={row.parsed.body}
+                    titre={row.parsed.title}
+                    sousTitre={row.parsed.sousTitre}
+                    rubrique={row.parsed.rubrique}
+                    etiquette={row.parsed.etiquette}
+                    site={row.parsed.site}
+                    notes={row.parsed.notes}
+                    productId={productId}
+                    sourceId={row.group.id}
+                    allowAddWord={allowAddWord}
+                  />
                 </div>
-              </div>
-            )}
+              )}
+
+              {row.tasks.length > 0 && (
+                <div className="delf-ce-questions-panel">
+                  <div className="flex flex-col gap-8 md:gap-12">
+                    {row.tasks.map((task, taskIndex) => (
+                      <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
+                        <ExerciseBlock
+                          task={task}
+                          lang={lang}
+                          hidePoints={row.group.points_mode === "flat"}
+                          isDelf={isDelf}
+                          showPlaque={false}
+                          compactHeader={headerModeFor(row.tasks, taskIndex)}
+                          compactPoints
+                          compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

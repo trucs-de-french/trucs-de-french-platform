@@ -73,6 +73,7 @@ export function TrueFalseExercise({
   practice,
   compactHeader,
   compactPoints,
+  compactPointsText,
 }: {
   taskId: string;
   config: TrueFalsePublic;
@@ -96,6 +97,9 @@ export function TrueFalseExercise({
   // "refine the CE exercise row, variant A 50/50", п.6 — RowPointsTab
   // нижче показує лише число, повний текст — у aria-label/title.
   compactPoints?: boolean;
+  // "fix layout issues in the CE exercise rows", п.2 — пілюля суми
+  // балів РЯДКА кластера, на лінії інструкції (TaskPanelHeader).
+  compactPointsText?: string | null;
 }) {
   const { t, lang } = useT();
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
@@ -477,6 +481,7 @@ export function TrueFalseExercise({
           en: DEFAULT_TRANSLATION_EN.true_false,
         })}
         compactHeader={compactHeader}
+        compactPointsText={compactPointsText}
       />
 
       {!useBlocks ? (

@@ -92,6 +92,7 @@ export function TaskPanelHeader({
   counter,
   rightContent,
   compactHeader,
+  compactPointsText,
 }: {
   // blockCount/activeBlock/onChangeBlock/isBlockChecked/labels/blockLabel —
   // пагінація блоків більше не рендериться тут (переїхала у вкладки,
@@ -140,6 +141,13 @@ export function TaskPanelHeader({
   // поведінка цього компонента, без жодної зміни для будь-якого іншого
   // виклик-сайту.
   compactHeader?: "shown" | "hidden";
+  // Задача "fix layout issues in the CE exercise rows", п.2 — вже
+  // готовий текст пілюлі суми балів РЯДКА кластера ("8 балів" тощо, не
+  // балів цієї конкретної задачі) — передається ЛИШЕ для першої задачі
+  // кожного рядка (delf-ce-block.tsx), рендериться на тій самій лінії,
+  // що інструкція (margin-left:auto, globals.css). Відсутній/null —
+  // пілюля тут не рендериться (решта задач рядка, чи рядок без балів).
+  compactPointsText?: string | null;
 }) {
   const safeText = instructionText ? frenchNbspHtml(sanitizeInstructionsHtml(instructionText)) : null;
   const safeSub = subInstructionText ? frenchNbspHtml(sanitizeInstructionsHtml(subInstructionText)) : null;
@@ -164,16 +172,16 @@ export function TaskPanelHeader({
 
   if (compactHeader === "hidden") return null;
   if (compactHeader === "shown") {
-    // Задача "refine the CE exercise row, variant A 50/50" п.3 — рядок
-    // балів більше НЕ тут (один підсумковий бал тепер один раз над усім
-    // рядком кластера, delf-ce-block.tsx); pointsText лишається
-    // обчисленим (викликачі й далі його передають), просто не рендериться
-    // в компактному режимі.
-    if (!showInstructionLine) return null;
+    // Задача "fix layout issues in the CE exercise rows", п.2 — пілюля
+    // суми балів РЯДКА (compactPointsText, не pointsText — той і далі
+    // лишається обчисленим, але тут не рендериться) повертається на цю
+    // лінію, праворуч від інструкції (margin-left:auto, globals.css).
+    if (!showInstructionLine && !compactPointsText) return null;
     return (
       <div className="task-panel-header task-panel-header--compact" data-task-header="">
         <div className="task-panel-header-compact-row">
-          <TaskInstructionLine fr={safeText} uk={safeSub} />
+          {showInstructionLine && <TaskInstructionLine fr={safeText} uk={safeSub} />}
+          {compactPointsText && <span className="delf-ce-row-points-pill">{compactPointsText}</span>}
         </div>
       </div>
     );
