@@ -26566,6 +26566,24 @@ button.train5-add-word-done:active:not(:disabled) {
     --error-review-card-bg: var(--cabinet-card-fill);
   }
 }
+/* Баг-фікс "document scrolls instead of only .cabinet-panel" — sr-only
+   input.peer (checkbox-grid.tsx, renderCheckboxControl) — position:absolute
+   (стандартний visually-hidden патерн), а жоден предок аж до .cg-grid-table
+   самого (role="row" — display:contents, без боксу, не може бути
+   позиціонованим предком) не мав position!=static: containing block
+   "перестрибував" через .cabinet-frame/.cabinet-panel (ті теж не
+   position:relative) просто до initial containing block (viewport) —
+   звідси реальна висота документа й дивергентний скрол, помітний лише
+   тепер, коли сторінка (50/50, рамки, картки вправ) стала набагато
+   довшою. position:relative тут — ЄДИНА зміна, що потрібна: .cg-grid-table
+   стає containing block для ВСІХ своїх абсолютних нащадків, не зачіпає
+   overflow/sticky (той самий scroll-контейнер для sticky шапки лишається
+   .cabinet-panel, це не overflow-властивість). Невинна для решти сторінок
+   із checkbox_grid — суто контейнер для власних абсолютних нащадків. */
+.cg-grid-table {
+  position: relative;
+}
+
 /* checkbox_grid (GRID_TABLE_CARD, checkbox-grid.tsx) не читає var(--card-bg)
    — свій hand-copied літерал rgba(120,150,235,0.12), трохи інша альфа за
    канонічний токен. Перейменувати на var(--card-bg) напряму в TSX

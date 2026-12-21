@@ -144,7 +144,14 @@ export default async function DelfTestPage({
             }}
           />
           <main className="cabinet-panel">
-            <div className="w-full">{testBody}</div>
+            {/* position:relative — захисна сітка (баг "document scrolls
+                instead of only .cabinet-panel"): будь-який абсолютно
+                позиціонований нащадок без власного ближчого позиціонованого
+                предка лишається всередині цієї обгортки (і так само
+                всередині .cabinet-panel), а не "перестрибує" через
+                .cabinet-frame/.cabinet-panel (ті не position:relative) до
+                initial containing block. */}
+            <div className="relative w-full">{testBody}</div>
           </main>
           <CabinetMobileTabBar lang={sidebarLang} />
         </div>
