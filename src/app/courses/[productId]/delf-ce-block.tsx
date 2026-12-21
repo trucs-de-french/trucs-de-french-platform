@@ -95,11 +95,26 @@ export function DelfCeExerciseCard({
           <Info size={14} aria-hidden="true" className="delf-ce-instruction-icon" />
           <div className="min-w-0">
             <p className="delf-ce-instruction-label">{t(lang, "delf.testPage.instructionLabel")}</p>
-            <p className="delf-ce-instruction-body">
-              {parseInlineBold(header.consigne).map((seg, i) =>
-                seg.bold ? <strong key={i}>{seg.text}</strong> : <Fragment key={i}>{seg.text}</Fragment>
-              )}
-            </p>
+            {/* "consigne panel spacing" — розбиваємо на абзаци за ПОРОЖНІМИ
+                рядками (не за кожним \n: один буллет-список лишається
+                ОДНИМ абзацем, кожен рядок усередині нього — й далі
+                окремий рядок через white-space:pre-line нижче), кожен
+                абзац — окремий <p> із margin-top 8px (CSS, сусідський
+                селектор) замість порожнього рядка, що раніше малювався
+                як повна пуста лінія всередині ОДНОГО <p> (white-
+                space:pre-wrap). Збережений текст (content_text) не
+                міняється — лише спосіб рендеру. */}
+            {header.consigne
+              .split(/\n[ \t]*\n+/)
+              .map((paragraph) => paragraph.trim())
+              .filter(Boolean)
+              .map((paragraph, i) => (
+                <p key={i} className="delf-ce-instruction-body">
+                  {parseInlineBold(paragraph).map((seg, j) =>
+                    seg.bold ? <strong key={j}>{seg.text}</strong> : <Fragment key={j}>{seg.text}</Fragment>
+                  )}
+                </p>
+              ))}
           </div>
         </div>
       )}

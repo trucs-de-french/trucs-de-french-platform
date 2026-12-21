@@ -28894,13 +28894,18 @@ button.train5-add-word-done:active:not(:disabled) {
     grid-template-columns: 1fr;
   }
 }
+/* Іконка+заголовок — ОДИН рядок (задача "mode cards: icon+title row"),
+   опис — окремим рядком нижче; align-items:flex-start (не center) —
+   якщо заголовок переноситься на телефоні (п. задачі "icon stays on
+   the first line next to it"), іконка лишається вгорі біля ПЕРШОГО
+   рядка тексту, а не з'їжджає у візуальний центр між двома рядками. */
 .delf-mode-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
   border-radius: 14px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   text-align: left;
   border: 1.5px solid #e4cf94;
   background: #fffdf7;
@@ -28913,14 +28918,24 @@ button.train5-add-word-done:active:not(:disabled) {
   outline: 2px solid #4540c8;
   outline-offset: 2px;
 }
+.delf-mode-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.delf-mode-card-icon {
+  flex-shrink: 0;
+}
 .delf-mode-card-title {
   font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 20px;
 }
 .delf-mode-card-desc {
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
   color: #5a5680;
 }
 .delf-mode-card--selected {
@@ -29107,7 +29122,14 @@ button.train5-add-word-done:active:not(:disabled) {
   font-size: 14px;
   line-height: 1.6;
   color: #1a1640;
-  white-space: pre-wrap;
+  white-space: pre-line;
+}
+/* "consigne panel spacing" — другий і кожен наступний абзац (<p> одразу
+   після іншого .delf-ce-instruction-body, delf-ce-block.tsx) отримує
+   margin-top 8px замість 2px (перший абзац лишає 2px — відступ від
+   лейбла "Consigne" над ним, не від іншого абзаца). */
+.delf-ce-instruction-body + .delf-ce-instruction-body {
+  margin-top: 8px;
 }
 .dark .delf-ce-instruction-panel {
   border-color: #3a44a0;

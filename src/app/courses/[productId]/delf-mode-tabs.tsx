@@ -41,8 +41,10 @@ export function DelfModeTabs({
               onClick={() => setTab(tabDef.value)}
               className={`delf-mode-card ${isActive ? "delf-mode-card--selected" : ""}`}
             >
-              <Icon size={18} aria-hidden="true" />
-              <span className="delf-mode-card-title">{tabDef.label}</span>
+              <span className="delf-mode-card-head">
+                <Icon size={28} strokeWidth={2} aria-hidden="true" className="delf-mode-card-icon" />
+                <span className="delf-mode-card-title">{tabDef.label}</span>
+              </span>
               <span className="delf-mode-card-desc">{t(lang, tabDef.descKey)}</span>
             </button>
           );
