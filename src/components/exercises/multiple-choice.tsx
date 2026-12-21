@@ -515,7 +515,7 @@ export function MultipleChoiceExercise({
     if (!rowHasTab(item, itemDetail)) return null;
     if (itemDetail) {
       const isCorrect = itemDetail.options.every((o) => o.correct === o.selected);
-      return <RowPointsTab earned={isCorrect ? item.points : 0} possible={item.points} />;
+      return <RowPointsTab earned={isCorrect ? item.points : 0} possible={item.points} compact={compactPoints} />;
     }
     return <RowPointsTab possible={item.points} compact={compactPoints} />;
   }

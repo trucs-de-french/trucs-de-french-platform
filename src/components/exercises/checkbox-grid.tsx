@@ -214,15 +214,21 @@ export function CheckboxGridExercise({
     if (!isDelf && !unevenById.get(row.id)) return null;
     const rowCell = detail?.cells.find((c) => c.rowId === row.id);
     if (!pointsVisible && !rowCell) return null;
+    const fullText = formatPointsCountLocalized(row.points, lang);
+    // "do not show per-row points results in the checkbox_grid inside the
+    // CE block", п.1 — CE-картка (compactPoints=true) ніколи не показує
+    // статус/бал рядка ПІСЛЯ перевірки: завжди та сама нейтральна
+    // пілюля, що й ДО перевірки, незалежно від rowCell/статусу. Позначки
+    // правильно/неправильно лишаються на самих чекбоксах
+    // (renderCheckboxControl нижче) і в легенді під таблицею.
+    if (compactPoints) {
+      return (
+        <span className="row-points-tab" style={{ position: "static" }} aria-label={fullText} title={fullText}>
+          {formatScoreLocalized(row.points, lang)}
+        </span>
+      );
+    }
     if (!rowCell) {
-      const fullText = formatPointsCountLocalized(row.points, lang);
-      if (compactPoints) {
-        return (
-          <span className="row-points-tab" style={{ position: "static" }} aria-label={fullText} title={fullText}>
-            {formatScoreLocalized(row.points, lang)}
-          </span>
-        );
-      }
       return (
         <span className="row-points-tab" style={{ position: "static" }}>
           {fullText}

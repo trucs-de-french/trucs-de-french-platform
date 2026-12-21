@@ -542,16 +542,24 @@ export function RowPointsTab({
   compact?: boolean;
 }) {
   const { t, lang } = useT();
+  // "do not show per-row points results in the checkbox_grid inside the
+  // CE block", п.3 — CE-картка (compact=true) ніколи не показує статус/
+  // бал елемента ПІСЛЯ перевірки: завжди та сама нейтральна пілюля, що й
+  // ДО перевірки, незалежно від earned. Самі позначки правильно/
+  // неправильно лишаються на самому елементі (checkbox/картка варіанта),
+  // не тут.
+  if (compact) {
+    const n = toRowPointsNum(possible);
+    const full = formatPointsCountLocalized(n, lang);
+    return (
+      <span className="row-points-tab" aria-label={full} title={full}>
+        {formatScoreLocalized(n, lang)}
+      </span>
+    );
+  }
   if (earned === undefined) {
     const n = toRowPointsNum(possible);
     const full = formatPointsCountLocalized(n, lang);
-    if (compact) {
-      return (
-        <span className="row-points-tab" aria-label={full} title={full}>
-          {formatScoreLocalized(n, lang)}
-        </span>
-      );
-    }
     return <span className="row-points-tab">{full}</span>;
   }
   const status = rowPointsTabStatus(earned, possible);
