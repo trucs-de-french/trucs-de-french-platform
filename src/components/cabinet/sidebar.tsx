@@ -53,7 +53,7 @@ export function CabinetSidebar({
   // тестів DELF {рівень}" + під ним приглушений рядок з номером тесту.
   // На сторінці самого курсу (де й так відкривається таб "Тести") цей
   // пункт не передається взагалі.
-  contextualItem?: { href: string; label: string; subLabel: string };
+  contextualItem?: { href: string; label: string; subLabel?: string };
 }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   // Реальний pathname — на сторінці сцени фільму (/courses/[productId]/
@@ -100,24 +100,28 @@ export function CabinetSidebar({
           <>
             <Link
               href={contextualItem.href}
-              className="cabinet-nav-item w-full"
+              className={`cabinet-nav-item cabinet-sidebar-contextual-link ${collapsed ? "w-full" : ""}`}
               aria-label={contextualItem.label}
             >
               {collapsed ? (
                 <span className="cabinet-rail-icon">
-                  <ArrowLeft size={22} aria-hidden="true" />
+                  <span className="cabinet-sidebar-contextual-circle">
+                    <ArrowLeft size={14} aria-hidden="true" />
+                  </span>
                 </span>
               ) : (
-                <ArrowLeft size={22} aria-hidden="true" />
+                <span className="cabinet-sidebar-contextual-circle">
+                  <ArrowLeft size={14} aria-hidden="true" />
+                </span>
               )}
-              {!collapsed && <span>{contextualItem.label}</span>}
+              {!collapsed && <span className="cabinet-sidebar-contextual-label">{contextualItem.label}</span>}
               {collapsed && (
                 <span className="cabinet-tooltip" role="tooltip">
                   {contextualItem.label}
                 </span>
               )}
             </Link>
-            {!collapsed && (
+            {!collapsed && contextualItem.subLabel && (
               <p className="cabinet-sidebar-contextual-sub text-xs">{contextualItem.subLabel}</p>
             )}
             <div className="cabinet-sidebar-divider my-2 border-t border-white/15" />

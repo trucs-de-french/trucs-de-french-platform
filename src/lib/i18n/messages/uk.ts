@@ -1166,6 +1166,18 @@ export const uk = {
   "delf.skillModal.close": "Закрити",
   "delf.skillModal.toTests": "До тестів",
   "delf.skillModal.closeAria": "Закрити вікно",
+
+  // Рестайлінг сторінки тесту (задача "restyle the student DELF test
+  // page") — картки режиму (Entraînement/Examen) і вміст CE-блоку
+  // (task-group-block.tsx/delf-ce-block.tsx, маркери [[consigne]]/
+  // [[titre]]/[[texte]]/[[notes]]/[[exercice:N:P]], parse-ce-block.ts).
+  "delf.testPage.modeEntrainementDesc": "Без таймера, з перевіркою відповідей",
+  "delf.testPage.modeExamenDesc": "Таймер, як на справжньому іспиті",
+  "delf.testPage.instructionLabel": "Завдання",
+  "delf.testPage.textLabel": "Текст",
+  "delf.testPage.questionsLabel": "Запитання",
+  "delf.testPage.exerciseChip": "Вправа {n}",
+  "delf.testPage.pointsSuffix": "{n} балів",
 } as const;
 
 export type MessageKey = keyof typeof uk;

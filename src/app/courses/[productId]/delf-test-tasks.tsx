@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { EXAM_SECTIONS, EXAM_SECTION_LABELS, type ExamSection } from "@/lib/delf/exam-structure";
+import { EXAM_SECTIONS, type ExamSection } from "@/lib/delf/exam-structure";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { TaskGroupBlock, type TaskGroupData } from "./task-group-block";
+import { DelfSectionTabs } from "./delf-section-tabs";
 import { GlassBlock } from "@/components/glass-block";
 import { H2_TO_CONTENT, EXERCISE_LIST_GAP, EXERCISE_STACK } from "@/lib/spacing";
 import { STUDENT_SECTION_HEADING } from "@/lib/typography-styles";
@@ -32,11 +34,13 @@ export async function DelfTestTasks({
   testNumber,
   lang = "uk",
   kind = "test",
+  level = null,
 }: {
   productId: string;
   testNumber: number;
   lang?: UiLang;
   kind?: "test" | "trial";
+  level?: string | null;
 }) {
   const supabase = await createClient();
   const [{ data: tasks }, { data: taskGroups }] = await Promise.all([
@@ -160,20 +164,23 @@ export async function DelfTestTasks({
     );
   }
 
+  // Пілюлі CO/CE/PE/PO (задача "restyle the student DELF test page", п.1/3)
+  // замінили колишній стос "<h2>CE — Compréhension écrite</h2>" над кожною
+  // секцією — contentBySection так само будується з rows по кожній секції,
+  // лише тепер як ReactNode-мапа для DelfSectionTabs (клієнтський
+  // перемикач видимості), а не прямий рендер одна секція під одною.
+  const contentBySection: Partial<Record<ExamSection, ReactNode>> = {};
+  for (const section of EXAM_SECTIONS) {
+    const sectionRows = bySection.get(section) ?? [];
+    if (sectionRows.length === 0) continue;
+    contentBySection[section] = (
+      <ul className={`${H2_TO_CONTENT} flex flex-col ${EXERCISE_LIST_GAP}`}>{sectionRows.map(renderRow)}</ul>
+    );
+  }
+
   return (
     <div className="mt-4 flex flex-col gap-8">
-      {EXAM_SECTIONS.map((section) => {
-        const sectionRows = bySection.get(section) ?? [];
-        if (sectionRows.length === 0) return null;
-        return (
-          <section key={section}>
-            <h2 className={STUDENT_SECTION_HEADING}>
-              {section} — {EXAM_SECTION_LABELS[section]}
-            </h2>
-            <ul className={`${H2_TO_CONTENT} flex flex-col ${EXERCISE_LIST_GAP}`}>{sectionRows.map(renderRow)}</ul>
-          </section>
-        );
-      })}
+      <DelfSectionTabs level={level} lang={lang} content={contentBySection} />
 
       {noSection.length > 0 && (
         <section>

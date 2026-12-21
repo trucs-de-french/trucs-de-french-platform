@@ -1133,4 +1133,12 @@ export const fr: Record<MessageKey, string> = {
   "delf.skillModal.close": "Fermer",
   "delf.skillModal.toTests": "Vers les tests",
   "delf.skillModal.closeAria": "Fermer la fenêtre",
+
+  "delf.testPage.modeEntrainementDesc": "Sans minuteur, avec correction des réponses",
+  "delf.testPage.modeExamenDesc": "Avec minuteur, comme à l'examen",
+  "delf.testPage.instructionLabel": "Consigne",
+  "delf.testPage.textLabel": "Texte",
+  "delf.testPage.questionsLabel": "Questions",
+  "delf.testPage.exerciseChip": "Exercice {n}",
+  "delf.testPage.pointsSuffix": "{n} points",
 };

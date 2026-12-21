@@ -89,13 +89,17 @@ export default async function DelfTestPage({
   const testBody = (
     <>
       {isPreviewing && <PreviewBanner productId={productId} />}
-      <h1 className={`mt-2 ${STUDENT_PAGE_TITLE}`}>
-        {product.title} — Тест {testNumber}
-      </h1>
+      <div className="cabinet-page-header-row">
+        <h1 className="cabinet-page-title">Тест {testNumber}</h1>
+        {product.level && <span className="delf-level-badge">{product.level}</span>}
+      </div>
 
       <DelfModeTabs
         level={product.level}
-        entrainementContent={<DelfTestTasks productId={productId} testNumber={testNumber} lang={lang} />}
+        lang={lang}
+        entrainementContent={
+          <DelfTestTasks productId={productId} testNumber={testNumber} lang={lang} level={product.level} />
+        }
       />
     </>
   );
@@ -131,11 +135,10 @@ export default async function DelfTestPage({
             contextualItem={{
               href: `/courses/${productId}?tab=tests`,
               label: t(sidebarLang, "delf.sidebar.backToTests", { level: product.level ?? "" }),
-              subLabel: t(sidebarLang, "delf.sidebar.testNumber", { n: testNumber }),
             }}
           />
           <main className="cabinet-panel">
-            <div className="mx-auto w-full max-w-2xl">{testBody}</div>
+            <div className="w-full">{testBody}</div>
           </main>
           <CabinetMobileTabBar lang={sidebarLang} />
         </div>
