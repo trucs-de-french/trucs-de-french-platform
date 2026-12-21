@@ -8,7 +8,7 @@ import type { UiLang } from "@/lib/ui/product-lang";
 import { Z_MODAL } from "@/lib/z-layers";
 import { EXAM_SECTION_LABELS, type ExamSection } from "@/lib/delf/exam-structure";
 import type { DelfLevel } from "@/lib/delf/evaluation-grids";
-import { getSkillDetail, skillText } from "@/lib/delf/skill-details";
+import { getSkillDetail, skillText, LABEL_FORMAT_QCM } from "@/lib/delf/skill-details";
 
 const SECTION_NAME_KEY: Record<ExamSection, MessageKey> = {
   CO: "delf.section.co",
@@ -123,7 +123,15 @@ export function SkillDetailModal({
           {detail.facts.map((fact, i) => (
             <div key={i} className="delf-skill-modal-fact">
               <p className="delf-skill-modal-fact-value">{skillText(fact.value, lang)}</p>
-              <p className="delf-skill-modal-fact-label">{skillText(fact.label, lang)}</p>
+              <p
+                className={
+                  fact.label === LABEL_FORMAT_QCM
+                    ? "delf-skill-modal-fact-label delf-skill-modal-fact-label--long"
+                    : "delf-skill-modal-fact-label"
+                }
+              >
+                {skillText(fact.label, lang)}
+              </p>
             </div>
           ))}
         </div>

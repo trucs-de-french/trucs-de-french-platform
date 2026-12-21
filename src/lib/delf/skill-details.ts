@@ -58,7 +58,7 @@ const LABEL_FORMAT: SkillLocalizedText = { uk: "формат", fr: "format", en:
 // Лейбл плитки формату лише для CO/CE (QCM) — довший за решту лейблів
 // навмисно (задача "small content change"), PE/PO лишаються на
 // короткому LABEL_FORMAT вище без змін.
-const LABEL_FORMAT_QCM: SkillLocalizedText = {
+export const LABEL_FORMAT_QCM: SkillLocalizedText = {
   uk: "запитання з декількома варіантами вибору",
   fr: "questions à choix multiples",
   en: "multiple-choice questions",
