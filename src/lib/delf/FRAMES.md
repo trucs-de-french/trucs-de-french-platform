@@ -1,0 +1,274 @@
+# DELF CE document frames — author reference
+
+A frame gives a CE reading document ("Document 1/2/3...") a themed look —
+a poster, a web page, a chat, a form, a menu, etc. — instead of a plain
+white panel. Frames are chosen with one marker line, written by hand in
+`content_text`; there is no admin picker yet.
+
+Everything below goes inside one CE task_group's `content_text`. Markers
+are case-insensitive, can appear in any order, and are never shown to the
+student.
+
+## Markers
+
+| Marker | Meaning |
+|---|---|
+| `[[exercice:N:P]]` | Exercise header (number N, points P) — shown once for the whole exercise card (first group of the cluster) |
+| `[[consigne]]` | Everything until the next marker → the instruction panel |
+| `[[cadre:NAME:N]]` | Frame NAME (see table below) + palette number N (1-5, default 1) |
+| `[[sous-titre]]` | Next line only — subtitle |
+| `[[rubrique]]` | Next line only — section label (presse) |
+| `[[etiquette]]` | Next line only — tag/category (annonce) |
+| `[[site]]` | Next line only — a domain, e.g. `atelier-mer.be` (web) |
+| `[[titre]]` | Next line only — document title |
+| `[[texte]]` | Everything until the next marker → the reading text (frame-specific grammar below applies to this field) |
+| `[[notes]]` | Everything after it → footnotes/source |
+
+`[[cadre]]` can appear in any group of an exercise cluster — each group
+row gets its own frame independently. A group with no `[[cadre...]]` (or
+an unknown NAME) renders as a plain white panel, exactly as before this
+feature existed.
+
+## Palettes
+
+Pick with `[[cadre:NAME:N]]`, N = 1 to 5:
+
+| N | Name | --f-main | --f-soft |
+|---|---|---|---|
+| 1 | Forêt | `#2f6b4f` | `#e6f2ea` |
+| 2 | Océan | `#1f5f99` | `#e5f0fa` |
+| 3 | Terracotta | `#b4472f` | `#fbece6` |
+| 4 | Prune | `#6b3a7d` | `#f1e7f5` |
+| 5 | Ocre | `#8a5d0f` | `#f8efd6` |
+
+White text on `--f-main` passes WCAG AA (≥4.5:1) for all five — worst case
+is Terracotta at 5.41:1.
+
+## The 15 frames
+
+### affiche — poster
+Header band (title + subtitle), plain body, soft footer band for notes.
+```
+[[titre]]
+Grand nettoyage de la plage
+[[sous-titre]]
+Samedi 14 juin, 9h-13h
+[[cadre:affiche:1]]
+[[texte]]
+Rejoignez les bénévoles pour la journée annuelle de nettoyage...
+[[notes]]
+Gants et sacs fournis sur place.
+```
+
+### web — web page
+Browser bar (dots + `[[site]]` domain pill), nav strip (brand = `[[site]]`
+if no `[[sous-titre]]`, otherwise `[[sous-titre]]`), hero heading from
+`[[titre]]`. Optional decorative button: a line `[bouton] Texte` anywhere
+in the text.
+```
+[[titre]]
+Réservez votre atelier
+[[site]]
+atelier-mer.be
+[[cadre:web:2]]
+[[texte]]
+Chaque samedi, venez apprendre à...
+[bouton] Je m'inscris
+```
+
+### email
+Leading lines `De :`, `À :`, `Objet :` become the header (avatar initials
+from `De :`); everything after is the body.
+```
+[[cadre:email:3]]
+[[texte]]
+De : Camille Dubois
+À : Les habitants du quartier
+Objet : Réunion de copropriété
+
+Bonjour à tous, la prochaine réunion aura lieu...
+```
+
+### sms — chat
+`[[titre]]` is the contact name. Each non-empty line of the text is a
+bubble: `> ` = incoming (left), `< ` = outgoing (right); a line with
+neither prefix also renders as incoming.
+```
+[[titre]]
+Léa
+[[cadre:sms:4]]
+[[texte]]
+> Tu es bien arrivée ?
+< Oui, le train avait du retard mais ça va
+> Super, à ce soir alors
+```
+
+### formulaire — form
+`[[titre]]` is the header band. A line ending with `:` → a labeled blank
+field; `[ ] Texte` → a checkbox row; `[bouton] Texte` → a button. Nothing
+is a real input.
+```
+[[titre]]
+Inscription à l'atelier
+[[cadre:formulaire:1]]
+[[texte]]
+Nom :
+Adresse e-mail :
+[ ] Je souhaite recevoir la newsletter
+[bouton] Envoyer
+```
+
+### carte — card (invitation-style)
+`[[sous-titre]]` above `[[titre]]`, centered, double border, warm paper
+background regardless of palette.
+```
+[[titre]]
+Vernissage
+[[sous-titre]]
+Vous êtes cordialement invité(e)
+[[cadre:carte:5]]
+[[texte]]
+Le 3 mars à 18h, galerie du centre-ville...
+```
+
+### annonce — classified ad
+`[[etiquette]]` is a small tag pill. The last line starting with
+`Contact :` is pulled onto its own strip.
+```
+[[titre]]
+Vélo à vendre
+[[etiquette]]
+Petites annonces
+[[cadre:annonce:1]]
+[[texte]]
+Vélo de ville, bon état, peu utilisé.
+Contact : 06 12 34 56 78
+```
+
+### presse — newspaper article
+`[[rubrique]]` is the section label. The first paragraph of the text is
+the chapeau (italic lead); the rest flows in two columns on wider screens.
+```
+[[titre]]
+La médiathèque fête ses 20 ans
+[[rubrique]]
+Culture
+[[cadre:presse:2]]
+[[texte]]
+La médiathèque municipale célèbre cette année deux décennies au service...
+
+Ouverte en 2004, elle a connu plusieurs agrandissements...
+
+Aujourd'hui, elle accueille plus de mille visiteurs par semaine...
+[[notes]]
+Source : journal municipal, mars 2024.
+```
+
+### interview
+Any paragraph whose first line ends with `?` is shown as a question +
+answer; other paragraphs render as plain text.
+```
+[[titre]]
+Rencontre avec une bénévole
+[[cadre:interview:3]]
+[[texte]]
+Depuis quand faites-vous du bénévolat ?
+Depuis cinq ans maintenant, j'ai commencé après ma retraite.
+
+Qu'est-ce qui vous plaît le plus ?
+Le contact avec les gens, sans aucun doute.
+```
+
+### tableau — table
+A line containing ` | ` is a table row (first such line = header). Lines
+without ` | ` become ordinary paragraphs before/after the table.
+```
+[[titre]]
+Horaires de la piscine
+[[cadre:tableau:2]]
+[[texte]]
+Jour | Matin | Après-midi
+Lundi | 7h-9h | 14h-18h
+Mardi | Fermé | 14h-20h
+```
+
+### panneau — information panel
+Header band with an info icon + `[[titre]]`, plain body.
+```
+[[titre]]
+Travaux sur la ligne 4
+[[cadre:panneau:1]]
+[[texte]]
+En raison de travaux, la ligne 4 sera interrompue...
+```
+
+### menu — restaurant menu
+`[[titre]]` centered. A line with ` | ` is an item (name | price) with a
+dotted leader; any other line is a centered heading.
+```
+[[titre]]
+Le Bistrot du Marché
+[[cadre:menu:5]]
+[[texte]]
+Entrées
+Soupe du jour | 5 €
+Salade de chèvre chaud | 8 €
+Plats
+Poulet rôti, frites | 14 €
+```
+
+### forum
+A line starting with `@` begins a post (`@Nom · date`, date optional); a
+line starting with `@@` begins an indented reply. Following lines (until
+the next `@`/`@@`) are that post's text.
+```
+[[titre]]
+Covoiturage ce week-end ?
+[[cadre:forum:4]]
+[[texte]]
+@Nadia · 10 mars
+Quelqu'un va à la foire samedi ? Je cherche une place dans une voiture.
+@@Karim · 10 mars
+Je pars de la gare à 9h, il reste de la place !
+```
+
+### lettre — formal letter
+First paragraph = sender (right-aligned), second = recipient, a line
+`Objet :` anywhere after that is highlighted in bold.
+```
+[[cadre:lettre:1]]
+[[texte]]
+Julien Mercier
+12 rue des Lilas, Lyon
+
+Service clientèle
+Société Immo+
+
+Objet : Demande de remboursement
+
+Madame, Monsieur, je me permets de vous écrire concernant...
+```
+
+### courrier — newsletter masthead
+`[[titre]]` is the masthead text (double top border). A final line
+starting with `— ` is shown as a signature.
+```
+[[titre]]
+La Gazette du Quartier — Mars 2024
+[[cadre:courrier:2]]
+[[texte]]
+Ce mois-ci, retrouvez toutes les nouvelles de votre quartier...
+— L'équipe de rédaction
+```
+
+## Notes for authors
+
+- A marker with an unrecognised NAME, or no `[[cadre...]]` at all, falls
+  back to the plain white reading panel — never an error, never hidden
+  text.
+- Any line that doesn't match a frame's expected grammar is still shown
+  (as a plain paragraph) — text is never silently dropped.
+- Word clicks and "add to dictionary" always work inside a frame, on every
+  piece of the actual reading text (headings/labels/metadata like `De :`,
+  table headers, menu prices are not clickable — they're document chrome,
+  not reading content).
