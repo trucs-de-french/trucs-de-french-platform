@@ -29616,15 +29616,17 @@ button.train5-add-word-done:active:not(:disabled) {
    Зірка (points-pill-star) — інлайн-SVG із власними width/height=14
    атрибутами (task-result.tsx); CSS width/height тут коректно
    перевизначає їх на 12px (властивість CSS завжди переважає presentation-
-   атрибут SVG). Вага тексту: пілюля балів — 500 (цифровий текст, не
-   емоційний акцент); сам чіп-вердикт лишається 700 (не 500) — це
-   єдиний елемент тут, що й досі несе смислове "виділення" (À revoir/
-   Parfait), просто вже не 800. */
+   атрибут SVG). Вага тексту (задача "fix the Verifier button cascade in
+   the CE exercise card", п.3) — 700 для ОБОХ: цифр пілюлі балів і слова
+   "points"/"бали", і самого чіп-вердикта — та сама пілюля (один-єдиний
+   клас .points-pill-gradient, без success/warn-варіантів) рендериться
+   однаково незалежно від того, чи вправа повністю правильна, тож
+   окремого success-правила тут не потрібно. */
 .delf-ce-questions-panel .points-pill-gradient {
   height: 26px;
   padding: 2px 10px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.4;
 }
 .delf-ce-questions-panel .points-pill-star {
@@ -29673,23 +29675,39 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-questions-panel .self-start.btn-check {
   align-self: flex-end;
 }
-/* Слімша/вужча кнопка "Перевірити" у CE-картці (задача "fix appearance
-   issues in the CE exercise card", п.2) — 36px замість 44px, padding
-   6px 18px замість padding-inline 22px (padding-shorthand тут
+/* Слімша/вужча кнопка "Перевірити" у CE-картці — 36px замість 44px,
+   padding 6px 18px замість padding-inline 22px (padding-shorthand тут
    перевизначає фізичні сторони, що раніше задавав padding-inline:22px
    у базовому .btn-check — тій самій властивості, логічна й фізична
    версії не конфліктують за специфічністю, лише за тим, яка властивість
-   застосована останньою з вищим пріоритетом), 14px/500 замість 15px/600,
+   застосована останньою з вищим пріоритетом), 14px/700 замість 15px/600,
    min-width:0 — кнопка знову сама стискається до тексту (~90-100px),
-   а не розтягується на STUDENT_BUTTON/.btn-check мінімум. Світлий
-   градієнт і тінь лишаються ті самі, що в базовому .btn-check (не
-   перевизначені нижче) — лише розмір і текстові метрики міняються тут. */
+   а не розтягується на STUDENT_BUTTON/.btn-check мінімум.
+   Градієнт/бордер (задача "fix the Verifier button cascade in the CE
+   exercise card", п.2) — РАНІШЕ (комент до цього правила) свідомо НЕ
+   перевизначав світлий градієнт/вагу шрифту, лишаючи базовий
+   .btn-check 135deg indigo/font-weight:600 — не через програш у
+   специфічності (сам клас-комбо .delf-ce-questions-panel
+   .self-start.btn-check і так переважає одиночний .btn-check і за
+   специфічністю, і за порядком у файлі, що й підтверджують усі інші
+   властивості цього самого правила — padding/font-size/min-height і
+   досі коректно застосовані). Світлого градієнта просто НІКОЛИ не було
+   в цьому правилі — тепер додано (160deg/#4b46da→#2f2c6b, border-box
+   background-clip, той самий прийом, що .delf-ce-row-points-pill), і
+   вага явно 700. !important ніде не знадобився — unlayered-клас і так
+   переважає Tailwind-утиліти незалежно від специфічності (відомий
+   нюанс репо), а цей клас-комбо специфічніший за сам .btn-check. */
 .delf-ce-questions-panel .self-start.btn-check {
   min-height: 36px;
   min-width: 0;
   padding: 6px 18px;
+  border: 1px solid transparent;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #ffffff;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 700;
   box-shadow: 0 2px 6px rgba(59, 54, 196, 0.22);
 }
 /* Темна тема — та сама заміна indigo -> gold, що решта CE-акцентів
@@ -29698,40 +29716,46 @@ button.train5-add-word-done:active:not(:disabled) {
    кнопок "Перевірити" сайту — свідомо не займаний тут). Hover/active
    повторені явно тут же: інакше базові .dark .btn-check:hover/:active
    (той самий indigo, вища специфічність через .dark+:not+:hover) знову
-   підмінили б колір при наведенні/натисканні. */
+   підмінили б колір при наведенні/натисканні. background-image (НЕ
+   background-shorthand) — shorthand скинув би background-origin/-clip:
+   border-box зі спільного правила вище назад на дефолтні (origin:
+   padding-box), і прозора 1px-рамка (border:1px solid transparent,
+   те саме спільне правило) показала б щілину навколо кнопки. */
 .dark .delf-ce-questions-panel .self-start.btn-check {
-  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
   color: #1a1640;
+  font-weight: 700;
   box-shadow: none;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .delf-ce-questions-panel .self-start.btn-check {
-    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    background-image: linear-gradient(160deg, #f3d98b, #d9b765);
     color: #1a1640;
+    font-weight: 700;
     box-shadow: none;
   }
 }
 @media (hover: hover) {
   .dark .delf-ce-questions-panel .self-start.btn-check:not(:disabled):hover {
-    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    background-image: linear-gradient(160deg, #f3d98b, #d9b765);
     filter: brightness(1.05);
     box-shadow: none;
   }
 }
 @media (hover: hover) and (prefers-color-scheme: dark) {
   :root:not(.light) .delf-ce-questions-panel .self-start.btn-check:not(:disabled):hover {
-    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    background-image: linear-gradient(160deg, #f3d98b, #d9b765);
     filter: brightness(1.05);
     box-shadow: none;
   }
 }
 .dark .delf-ce-questions-panel .self-start.btn-check:not(:disabled):active {
-  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
   box-shadow: none;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .delf-ce-questions-panel .self-start.btn-check:not(:disabled):active {
-    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    background-image: linear-gradient(160deg, #f3d98b, #d9b765);
     box-shadow: none;
   }
 }
