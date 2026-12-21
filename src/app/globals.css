@@ -28992,7 +28992,11 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #b9b6e8;
 }
 
-/* Двоколонкова картка DELF CE-блоку — delf-ce-block.tsx. */
+/* Картка кластера вправи DELF CE — delf-ce-block.tsx (DelfCeExerciseCard),
+   задача "refine the student DELF CE exercise block". Заголовок вправи +
+   consigne — ОДИН раз на всю картку (беруться з першої групи кластера);
+   нижче — один .delf-ce-row на кожну групу кластера (Exercices 2/3 —
+   кластер з одним рядком, виглядає як і раніше). */
 .delf-ce-block {
   display: flex;
   flex-direction: column;
@@ -29029,13 +29033,21 @@ button.train5-add-word-done:active:not(:disabled) {
   background-image: linear-gradient(160deg, #f3d98b, #d9b765);
   color: #1a1640;
 }
-.delf-ce-exercise-points {
+/* Пілюля балів вправи (задача, п.4) — замінює колишній приглушений текст
+   (.delf-ce-exercise-points, видалено разом із цим рефайном). */
+.delf-ce-points-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
   font-family: var(--font-body);
-  font-size: 12px;
-  color: #5a5680;
-}
-.dark .delf-ce-exercise-points {
-  color: #b9b6e8;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 .delf-ce-instruction-panel {
   display: flex;
@@ -29054,14 +29066,15 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-instruction-label {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 500;
   color: #3a36a8;
 }
 .delf-ce-instruction-body {
   margin: 2px 0 0;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.6;
   color: #1a1640;
   white-space: pre-wrap;
 }
@@ -29076,68 +29089,241 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-ce-instruction-body {
   color: #f2f0ff;
 }
+
+/* Чипи-лейбли колонок "Текст"/"Запитання" (задача, п.3) — ОДИН раз над
+   першим рядком кластера, вирівняні з двома колонками нижче. */
+.delf-ce-column-labels {
+  display: flex;
+  gap: 14px;
+}
+.delf-ce-column-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #ece9fb;
+  color: #3a36a8;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+}
+.dark .delf-ce-column-label {
+  background: #1d2468;
+  color: #f3d98b;
+}
+
+/* Один рядок кластера = одна CE-група (текст зліва/запитання справа) —
+   рядки 2+ розділені пунктирною лінією (задача, п.2). */
+.delf-ce-row--divider {
+  padding-top: 12px;
+  border-top: 1px dashed #e4cf94;
+}
+.dark .delf-ce-row--divider {
+  border-color: #2e3680;
+}
 .delf-ce-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
 }
 @media (max-width: 900px) {
   .delf-ce-columns {
     grid-template-columns: 1fr;
   }
 }
-.delf-ce-text-card,
-.delf-ce-questions-card {
+
+/* Ліва колонка — ОДНА біла панель (задача, п.5): жодної другої вкладеної
+   рамки навколо самого тексту — .delf-reading-text/-panel всередині неї
+   нейтралізовані нижче (скоуп лише тут, інші сторінки з DelfReadingText
+   не існує взагалі — компонент рендериться лише звідси). */
+.delf-ce-text-panel {
   min-width: 0;
-}
-.delf-ce-text-card {
   border-radius: 10px;
   border: 1px solid #e4cf94;
   background: #ffffff;
-  padding: 10px 12px;
+  padding: 14px;
 }
-.dark .delf-ce-text-card {
+.dark .delf-ce-text-panel {
   border-color: #2e3680;
   background: #0f1445;
 }
-.delf-ce-text-label,
-.delf-ce-questions-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 8px;
-  font-family: var(--font-heading);
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: #5a5680;
+.delf-ce-text-panel .delf-reading-panel,
+.delf-ce-text-panel .delf-reading-text {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
-.dark .delf-ce-text-label,
-.dark .delf-ce-questions-label {
-  color: #b9b6e0;
-}
-.delf-ce-reading-title {
-  margin: 0 0 8px;
-  font-family: var(--font-heading);
+.delf-ce-text-panel .delf-reading-text {
+  font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 700;
+  line-height: 1.6;
   color: #1a1640;
 }
-.dark .delf-ce-reading-title {
+.dark .delf-ce-text-panel .delf-reading-text {
   color: #f2f0ff;
 }
+
+/* Права колонка — без власної білої панелі, сидить просто на кремовому
+   фоні картки (задача, п.5). */
+.delf-ce-questions-panel {
+  min-width: 0;
+}
+
+/* Заголовок документа (задача, п.6): "Document N" — бейдж, решта —
+   звичайний заголовок; рядки БЕЗ збігу з /^Document\s+\d+\s*[—–-]\s*.+/
+   рендерять titre цілком як заголовок, без бейджа. */
+.delf-ce-doc-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.delf-ce-doc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #36329a;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dark .delf-ce-doc-badge {
+  background: #f3d98b;
+  color: #1a1640;
+}
+.delf-ce-doc-title > span:last-child {
+  font-family: var(--font-heading), sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  color: #1a1640;
+}
+.dark .delf-ce-doc-title > span:last-child {
+  color: #f2f0ff;
+}
+
 .delf-ce-notes {
   margin: 10px 0 0;
   padding-top: 8px;
   border-top: 1px solid #e4cf94;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 13px;
   color: #5a5680;
   white-space: pre-wrap;
 }
 .dark .delf-ce-notes {
   border-color: #2e3680;
   color: #b9b6e0;
+}
+
+/* Малий рядок замість великого заголовка+пілюлі балів над карткою задачі
+   (TaskPanelHeader, compactHeader="shown" — задача, п.7). Нові класи,
+   рендеряться ЛИШЕ тут (компактний режим — лише з delf-ce-block.tsx), тож
+   без ризику зачепити звичайний вигляд десь іще. */
+.task-panel-header--compact {
+  margin: 0;
+}
+.task-panel-header-compact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.task-panel-header--compact .task-panel-instruction-line {
+  font-size: 13px;
+  line-height: 1.5;
+  gap: 0 6px;
+}
+.task-panel-header--compact .task-panel-instruction-fr,
+.task-panel-header--compact .task-panel-instruction-uk,
+.task-panel-header--compact .task-panel-instruction-slash {
+  font-size: 13px;
+  font-weight: 400;
+  color: #5a5680;
+}
+.dark .task-panel-header--compact .task-panel-instruction-fr,
+.dark .task-panel-header--compact .task-panel-instruction-uk,
+.dark .task-panel-header--compact .task-panel-instruction-slash {
+  color: #b9b6e8;
+}
+.task-panel-points-plain {
+  flex-shrink: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  color: #5a5680;
+  white-space: nowrap;
+}
+.dark .task-panel-points-plain {
+  color: #b9b6e8;
+}
+
+/* Дрібніша типографіка усередині запитань CE-блоку (задача, п.8-9) —
+   скоуп .delf-ce-questions-panel, щоб жодна з трьох вправ (checkbox_grid/
+   multiple_choice/true_false) не змінилась деінде. Селектори за
+   комбінацією вже наявних Tailwind-утиліт (не чіпаємо самі компоненти) —
+   звичайні класи globals.css (поза @layer) тут природно переважають
+   Tailwind-утиліти незалежно від специфічності (відомий нюанс репо), тож
+   !important ніде нижче не потрібен. */
+.delf-ce-questions-panel [role="rowheader"] .text-sm.leading-snug,
+.delf-ce-questions-panel .text-sm.leading-snug {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.delf-ce-questions-panel .rounded-lg.border.text-center.text-base {
+  font-size: 14px;
+}
+.delf-ce-questions-panel [role="columnheader"] {
+  font-size: 12px;
+  font-weight: 500;
+  color: #5a5680;
+}
+.dark .delf-ce-questions-panel [role="columnheader"] {
+  color: #b9b6e8;
+}
+/* Гурток-номер рядка (задача, п.8: 20px, #36329a/gold, 11px номер) —
+   :not() виключає пост-перевірочні --correct/--incorrect стани (vocab_quiz
+   тощо) від перезапису — у трьох типів CE гурток їх ніколи не отримує, але
+   виключення лишає це явним, а не випадковим фактом сьогоднішньої
+   розмітки. */
+.delf-ce-questions-panel .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
+  width: 20px;
+  height: 20px;
+  background: #36329a;
+  color: #ffffff;
+  font-size: 11px;
+}
+.dark .delf-ce-questions-panel .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
+  background: #f3d98b;
+  color: #1a1640;
+}
+/* Per-row бейдж балів ("0,5" тощо, checkbox-grid.tsx rowPointsTab) — лише
+   ДО-перевірочний вигляд (:not виключає --correct/--partial/--wrong, щоб
+   не перезаписати колір результату після "Перевірити"). */
+.delf-ce-questions-panel
+  .row-points-tab:not(.row-points-tab--correct):not(.row-points-tab--partial):not(.row-points-tab--wrong) {
+  background: #ece9fb;
+  border-color: #ece9fb;
+  color: #3a36a8;
+  font-size: 12px;
+  font-weight: 700;
+  height: auto;
+  line-height: 1.5;
+  padding: 1px 6px;
+}
+.dark
+  .delf-ce-questions-panel
+  .row-points-tab:not(.row-points-tab--correct):not(.row-points-tab--partial):not(.row-points-tab--wrong) {
+  background: #222a6c;
+  border-color: #222a6c;
+  color: #f3d98b;
 }
 
 /* Кремова пілюля "До всіх тестів DELF {рівень}" у рейці кабінету —

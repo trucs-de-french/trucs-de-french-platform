@@ -5,6 +5,9 @@ import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { TaskGroupBlock, type TaskGroupData } from "./task-group-block";
 import { DelfSectionTabs } from "./delf-section-tabs";
+import { DelfCeExerciseCard } from "./delf-ce-block";
+import { parseCeBlockText } from "@/lib/delf/parse-ce-block";
+import { groupCeExercises } from "@/lib/delf/group-ce-exercises";
 import { GlassBlock } from "@/components/glass-block";
 import { H2_TO_CONTENT, EXERCISE_LIST_GAP, EXERCISE_STACK } from "@/lib/spacing";
 import { STUDENT_SECTION_HEADING } from "@/lib/typography-styles";
@@ -138,7 +141,7 @@ export async function DelfTestTasks({
     if (row.kind === "group") {
       return (
         <li key={`group-${row.group.id}`} id={`group-${row.group.id}`} className="scroll-mt-4">
-          <TaskGroupBlock group={row.group} tasks={row.members} isDelf productId={productId} allowAddWord />
+          <TaskGroupBlock group={row.group} tasks={row.members} isDelf />
         </li>
       );
     }
@@ -164,18 +167,71 @@ export async function DelfTestTasks({
     );
   }
 
+  // Групи, що є CE text-блоком (content_type="text", delf_section="CE") —
+  // кластеризуються в одну картку вправи (задача "refine the student DELF
+  // CE exercise block", п.1): нова вправа починається на кожній групі з
+  // маркером [[exercice]], кожна наступна група БЕЗ маркера приєднується
+  // до попередньої, доки не трапиться наступна з маркером (group-ce-
+  // exercises.ts). Застосовується лише до МАКСИМАЛЬНИХ ПІДРЯД ІДУЧИХ
+  // прогонів таких груп у відсортованому списку секції — звичайна задача
+  // чи CE-група іншого content_type (аудіо/відео, не очікується на
+  // практиці) перериває прогін і далі рендериться як завжди (renderRow),
+  // той самий рядок, що на всіх інших секціях.
+  function isCeTextGroupRow(row: Row): row is Extract<Row, { kind: "group" }> {
+    return row.kind === "group" && row.group.content_type === "text" && row.group.delf_section === "CE";
+  }
+
+  function renderCeSection(ceRows: Row[]): ReactNode {
+    const items: ReactNode[] = [];
+    let i = 0;
+    while (i < ceRows.length) {
+      const row = ceRows[i];
+      if (!isCeTextGroupRow(row)) {
+        items.push(renderRow(row));
+        i++;
+        continue;
+      }
+      const runStart = i;
+      while (i < ceRows.length && isCeTextGroupRow(ceRows[i])) i++;
+      const run = ceRows.slice(runStart, i) as Extract<Row, { kind: "group" }>[];
+      const withMarker = run.map((r) => ({
+        id: r.group.id,
+        hasExerciseMarker: parseCeBlockText(r.group.content_text ?? "").exercise !== null,
+        row: r,
+      }));
+      for (const cluster of groupCeExercises(withMarker)) {
+        items.push(
+          <li key={`ce-cluster-${cluster[0].id}`} id={`group-${cluster[0].id}`} className="scroll-mt-4">
+            <DelfCeExerciseCard
+              rows={cluster.map((c) => ({ group: c.row.group, tasks: c.row.members }))}
+              productId={productId}
+              allowAddWord
+              isDelf
+              lang={lang}
+            />
+          </li>
+        );
+      }
+    }
+    return <ul className={`${H2_TO_CONTENT} flex flex-col ${EXERCISE_LIST_GAP}`}>{items}</ul>;
+  }
+
   // Пілюлі CO/CE/PE/PO (задача "restyle the student DELF test page", п.1/3)
   // замінили колишній стос "<h2>CE — Compréhension écrite</h2>" над кожною
   // секцією — contentBySection так само будується з rows по кожній секції,
   // лише тепер як ReactNode-мапа для DelfSectionTabs (клієнтський
-  // перемикач видимості), а не прямий рендер одна секція під одною.
+  // перемикач видимості), а не прямий рендер одна секція під одною. CE —
+  // через renderCeSection (кластеризація вище), решта — як і раніше.
   const contentBySection: Partial<Record<ExamSection, ReactNode>> = {};
   for (const section of EXAM_SECTIONS) {
     const sectionRows = bySection.get(section) ?? [];
     if (sectionRows.length === 0) continue;
-    contentBySection[section] = (
-      <ul className={`${H2_TO_CONTENT} flex flex-col ${EXERCISE_LIST_GAP}`}>{sectionRows.map(renderRow)}</ul>
-    );
+    contentBySection[section] =
+      section === "CE" ? (
+        renderCeSection(sectionRows)
+      ) : (
+        <ul className={`${H2_TO_CONTENT} flex flex-col ${EXERCISE_LIST_GAP}`}>{sectionRows.map(renderRow)}</ul>
+      );
   }
 
   return (

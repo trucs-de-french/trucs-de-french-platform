@@ -1,93 +1,143 @@
 "use client";
 
-import { Info, FileText } from "lucide-react";
+import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import { DelfReadingText } from "./delf-reading-text";
-import { parseCeBlockText } from "@/lib/delf/parse-ce-block";
+import { parseCeBlockText, type ParsedCeBlock } from "@/lib/delf/parse-ce-block";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 
-// DELF CE text-блок (задача "restyle the student DELF test page", п.6) —
-// окрема картка з маркерами [[exercice:N:P]]/[[consigne]]/[[titre]]/
-// [[texte]]/[[notes]] у content_text (parse-ce-block.ts), двоколонковий
-// макет (текст зліва/запитання справа). Викликається з TaskGroupBlock
-// ЛИШЕ коли content_type="text" і delf_section="CE" — усі інші блоки
-// (CO/PE/PO, не-CE, аудіо/відео/embed) і далі йдуть старим шляхом у
-// самому task-group-block.tsx, без змін.
-//
-// consigne/titre/notes — ПЛАЗНИЙ текст (не HTML), той самий принцип, що
-// вже в DelfReadingText/body нижче (CE content_text ЗАВЖДИ рендериться як
-// текст, не dangerouslySetInnerHTML, — одне й те саме поле БД, один і той
-// самий спосіб читання для всіх його частин).
-export function DelfCeBlock({
-  group,
-  tasks,
+// DELF CE — картка ОДНОГО кластера вправи (задача "refine the student
+// DELF CE exercise block", п.1): кілька сусідніх task_groups ОДНІЄЇ вправи
+// (Document 1/2/3 тощо) тепер одна картка — заголовок вправи й панель
+// consigne беруться ЛИШЕ з ПЕРШОЇ групи кластера (rows[0]), кожна група
+// кластера — власний РЯДОК нижче (текст зліва/запитання справа). Сам
+// кластер рахує src/lib/delf/group-ce-exercises.ts, викликається з
+// delf-test-tasks.tsx (там видно всі сусідні CE-групи секції одразу, чого
+// TaskGroupBlock — один виклик на одну групу — не може).
+export type DelfCeRow = {
+  group: { id: string; content_text: string | null; points_mode: string };
+  tasks: ExerciseTask[];
+};
+
+const DOCUMENT_TITLE_RE = /^(Document\s+\d+)\s*[—–-]\s*(.+)$/i;
+
+function renderDocumentTitle(title: string | null) {
+  if (!title) return null;
+  const m = title.match(DOCUMENT_TITLE_RE);
+  if (m) {
+    return (
+      <p className="delf-ce-doc-title">
+        <span className="delf-ce-doc-badge">{m[1]}</span>
+        <span>{m[2]}</span>
+      </p>
+    );
+  }
+  return <p className="delf-ce-doc-title">{title}</p>;
+}
+
+// "show the line only above the first task if they all share one
+// instruction, otherwise above each one" (п.7) — порівнюємо тип+сирі
+// config.instructions (ДО фолбеку на DEFAULT_INSTRUCTIONS, той самий
+// рядок, що й передає сама задача в TaskPanelHeader) двох задач: однакові
+// -> той самий текст інструкції неодмінно вийде однаковим і в компоненті.
+function sameInstruction(a: ExerciseTask, b: ExerciseTask): boolean {
+  if (a.type !== b.type) return false;
+  const ai = (a.config as { instructions?: string } | null)?.instructions ?? null;
+  const bi = (b.config as { instructions?: string } | null)?.instructions ?? null;
+  return ai === bi;
+}
+
+function headerModeFor(tasks: ExerciseTask[], index: number): "shown" | "hidden" {
+  if (index === 0) return "shown";
+  return sameInstruction(tasks[0], tasks[index]) ? "hidden" : "shown";
+}
+
+export function DelfCeExerciseCard({
+  rows,
   productId,
   allowAddWord,
   isDelf,
   lang,
 }: {
-  group: { id: string; content_text: string | null; points_mode: string };
-  tasks: ExerciseTask[];
+  rows: DelfCeRow[];
   productId: string;
   allowAddWord: boolean;
   isDelf: boolean;
   lang: UiLang;
 }) {
-  const parsed = parseCeBlockText(group.content_text ?? "");
+  const parsedRows: (DelfCeRow & { parsed: ParsedCeBlock })[] = rows.map((r) => ({
+    ...r,
+    parsed: parseCeBlockText(r.group.content_text ?? ""),
+  }));
+  const header = parsedRows[0].parsed;
 
   return (
     <div className="delf-ce-block">
-      {parsed.exercise && (
+      {header.exercise && (
         <div className="delf-ce-block-header">
-          <span className="delf-ce-exercise-chip">{t(lang, "delf.testPage.exerciseChip", { n: parsed.exercise.n })}</span>
-          {parsed.exercise.points !== null && (
-            <span className="delf-ce-exercise-points">{t(lang, "delf.testPage.pointsSuffix", { n: parsed.exercise.points })}</span>
+          <span className="delf-ce-exercise-chip">{t(lang, "delf.testPage.exerciseChip", { n: header.exercise.n })}</span>
+          {header.exercise.points !== null && (
+            <span className="delf-ce-points-pill">
+              <Star size={14} aria-hidden="true" />
+              {t(lang, "delf.testPage.pointsSuffix", { n: header.exercise.points })}
+            </span>
           )}
         </div>
       )}
 
-      {parsed.consigne && (
+      {header.consigne && (
         <div className="delf-ce-instruction-panel">
           <Info size={14} aria-hidden="true" className="delf-ce-instruction-icon" />
           <div className="min-w-0">
             <p className="delf-ce-instruction-label">{t(lang, "delf.testPage.instructionLabel")}</p>
-            <p className="delf-ce-instruction-body">{parsed.consigne}</p>
+            <p className="delf-ce-instruction-body">{header.consigne}</p>
           </div>
         </div>
       )}
 
-      <div className="delf-ce-columns">
-        <div className="delf-ce-text-card">
-          <p className="delf-ce-text-label">
-            <FileText size={13} aria-hidden="true" />
-            <span>{t(lang, "delf.testPage.textLabel")}</span>
-          </p>
-          {parsed.title && <p className="delf-ce-reading-title">{parsed.title}</p>}
-          <DelfReadingText text={parsed.body} productId={productId} sourceId={group.id} allowAddWord={allowAddWord} />
-          {parsed.notes && <p className="delf-ce-notes">{parsed.notes}</p>}
-        </div>
-
-        {tasks.length > 0 && (
-          <div className="delf-ce-questions-card">
-            <p className="delf-ce-questions-label">{t(lang, "delf.testPage.questionsLabel")}</p>
-            <div className="flex flex-col gap-8 md:gap-12">
-              {tasks.map((task) => (
-                <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
-                  <ExerciseBlock
-                    task={task}
-                    lang={lang}
-                    hidePoints={group.points_mode === "flat"}
-                    isDelf={isDelf}
-                    showPlaque={false}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+      <div className="delf-ce-column-labels">
+        <span className="delf-ce-column-label">
+          <FileText size={16} aria-hidden="true" />
+          {t(lang, "delf.testPage.textLabel")}
+        </span>
+        <span className="delf-ce-column-label">
+          <ListChecks size={16} aria-hidden="true" />
+          {t(lang, "delf.testPage.questionsLabel")}
+        </span>
       </div>
+
+      {parsedRows.map((row, index) => (
+        <div key={row.group.id} className={`delf-ce-row ${index > 0 ? "delf-ce-row--divider" : ""}`}>
+          <div className="delf-ce-columns">
+            <div className="delf-ce-text-panel">
+              {renderDocumentTitle(row.parsed.title)}
+              <DelfReadingText text={row.parsed.body} productId={productId} sourceId={row.group.id} allowAddWord={allowAddWord} />
+              {row.parsed.notes && <p className="delf-ce-notes">{row.parsed.notes}</p>}
+            </div>
+
+            {row.tasks.length > 0 && (
+              <div className="delf-ce-questions-panel">
+                <div className="flex flex-col gap-8 md:gap-12">
+                  {row.tasks.map((task, taskIndex) => (
+                    <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
+                      <ExerciseBlock
+                        task={task}
+                        lang={lang}
+                        hidePoints={row.group.points_mode === "flat"}
+                        isDelf={isDelf}
+                        showPlaque={false}
+                        compactHeader={headerModeFor(row.tasks, taskIndex)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

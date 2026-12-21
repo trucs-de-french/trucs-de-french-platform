@@ -18,7 +18,6 @@ import { frenchNbspHtml } from "@/lib/text/french-typography";
 import { isBlankHtml } from "@/lib/html-text";
 import { contentBlockHasRenderableContent, taskHasRenderableContent } from "@/lib/exercises/task-visibility";
 import { collectVideoVocab, type VocabItem } from "@/lib/vocab";
-import { DelfCeBlock } from "./delf-ce-block";
 
 export type TaskGroupData = {
   id: string;
@@ -71,8 +70,6 @@ export function TaskGroupBlock({
   extraSharedContent = null,
   isDelf = false,
   sceneDialogue,
-  productId,
-  allowAddWord = false,
 }: {
   group: TaskGroupData;
   tasks: ExerciseTask[];
@@ -88,16 +85,6 @@ export function TaskGroupBlock({
   // окрему зовнішню рамку — інакше картка розпадалась би на дві, саме
   // той баг, що виправляє ця задача).
   extraSharedContent?: ReactNode;
-  // Потрібен лише для DELF CE (DelfReadingText -> SavedWordsProvider,
-  // sourceId=group.id) — film-сцени/матеріали цей пропс просто не
-  // передають, group.delf_section там завжди null, гілка нижче не
-  // спрацьовує.
-  productId?: string;
-  // Задача B.3 — "the reading component takes a prop that switches adding
-  // on or off": delf-test-tasks.tsx передає true лише в нетаймованому
-  // режимі проходження; за замовчуванням false (нічого не вмикає самовільно
-  // для викликачів, що про цю задачу не знають).
-  allowAddWord?: boolean;
 }) {
   const { lang, t } = useT();
 
@@ -114,26 +101,16 @@ export function TaskGroupBlock({
   // повторний.
   if (!hasSharedContent && visibleTasks.length === 0) return null;
 
-  // DELF CE text-блок (задача "restyle the student DELF test page", п.6) —
-  // окрема двоколонкова картка (delf-ce-block.tsx, маркери [[exercice]]/
-  // [[consigne]]/[[titre]]/[[texte]]/[[notes]]) ЗАМІСТЬ звичайного
-  // GlassBlock-макету нижче: мокап дає картці власну рамку/колір, тож
-  // вкладати її ще й у glass-панель означало б подвійне обрамлення. Усі
-  // інші випадки (CO/PE/PO, не-CE, аудіо/відео/embed) ідуть далі старим
-  // шляхом без жодної зміни.
-  if (group.content_type === "text" && group.delf_section === "CE" && productId) {
-    return (
-      <DelfCeBlock
-        group={group}
-        tasks={visibleTasks}
-        productId={productId}
-        allowAddWord={allowAddWord}
-        isDelf={isDelf}
-        lang={lang}
-      />
-    );
-  }
-
+  // DELF CE text-групи (delf_section==="CE") БІЛЬШЕ не доходять сюди —
+  // delf-test-tasks.tsx тепер кластерує сусідні CE-групи в одну картку
+  // вправи (DelfCeExerciseCard, delf-ce-block.tsx; груп-логіка —
+  // src/lib/delf/group-ce-exercises.ts) і рендерить їх напряму, ОМИНАЮЧИ
+  // TaskGroupBlock — кластеризація вимагає бачити ВСІ сусідні групи
+  // секції одразу, чого один виклик цього компонента (одна група за раз)
+  // не може. Усі інші випадки (CO/PE/PO, не-CE, аудіо/відео/embed, і сцени/
+  // матеріали, де delf_section завжди null) ідуть тим самим шляхом, що й
+  // завжди, без жодної зміни.
+  //
   // Підкладка (SHARED_CONTENT_PANEL) — лише навколо ТЕКСТОВОГО контенту:
   // аудіо/відео/embed мають власний вигляд (плеєр/iframe із власним фоном),
   // смуга+сірий фон навколо них були б зайвим подвійним обрамленням. Якщо
@@ -143,8 +120,6 @@ export function TaskGroupBlock({
   // не одна об'єднана, якщо в обох текст.
   const ownSharedContent = (
     <>
-      {/* delf_section==="CE" перехоплено раніше (DelfCeBlock) — сюди
-          доходить лише НЕ-CE текстовий контент. */}
       {group.content_type === "text" &&
         group.content_text?.trim() &&
         !isBlankHtml(group.content_text) && (
