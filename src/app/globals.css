@@ -28828,3 +28828,349 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-res-lib-download-btn:hover {
   background: rgba(243, 217, 139, 0.1);
 }
+
+/* ============================================================================
+   Рестайлінг сторінки тесту (задача "restyle the student DELF test page"):
+   рівневий бейдж поруч із заголовком, картки режиму (Entraînement/Examen),
+   пілюлі секцій CO/CE/PE/PO, двоколонкова картка CE-блоку, кремова пілюля
+   "назад" у рейці кабінету. Кольори/градієнти — ті самі токени, що вже в
+   .delf-course-tab/.delf-course-skill-tile/.cabinet-page-title вище в
+   цьому файлі (той самий indigo 160deg/gold 160deg дует, той самий
+   світлий #fffdf7/#e4cf94 і темний #141a52/#2e3680 дует карток).
+   ============================================================================ */
+
+.delf-level-badge {
+  display: inline-flex;
+  align-items: center;
+  height: fit-content;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Картки режиму (Entraînement/Examen), варіант 3 — delf-mode-tabs.tsx.
+   Той самий indigo/gold 160deg дует, що .delf-course-tab--active, лише
+   вертикальна картка з іконкою+описом, не пласка пілюля табів. */
+.delf-mode-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 767px) {
+  .delf-mode-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.delf-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  border-radius: 14px;
+  padding: 10px 14px;
+  text-align: left;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  color: #1a1640;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.delf-mode-card:focus-visible {
+  outline: 2px solid #4540c8;
+  outline-offset: 2px;
+}
+.delf-mode-card-title {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 14px;
+}
+.delf-mode-card-desc {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: #5a5680;
+}
+.delf-mode-card--selected {
+  border-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+}
+.delf-mode-card--selected .delf-mode-card-desc {
+  color: rgba(255, 255, 255, 0.85);
+}
+.dark .delf-mode-card {
+  border-color: #2e3680;
+  background: #141a52;
+  color: #f2f0ff;
+}
+.dark .delf-mode-card-desc {
+  color: #b9b6e8;
+}
+.dark .delf-mode-card--selected {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.dark .delf-mode-card--selected .delf-mode-card-desc {
+  color: rgba(26, 22, 64, 0.75);
+}
+.dark .delf-mode-card:focus-visible {
+  outline-color: #f3d98b;
+}
+
+/* Пілюлі секцій CO/CE/PE/PO — delf-section-tabs.tsx. */
+.delf-section-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.delf-section-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  color: #1a1640;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.delf-section-pill:disabled {
+  cursor: default;
+}
+.delf-section-pill:focus-visible {
+  outline: 2px solid #4540c8;
+  outline-offset: 2px;
+}
+.delf-section-pill--selected {
+  border-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+}
+.delf-section-pill--disabled {
+  border-style: dashed;
+  background: transparent;
+  color: #9a97b8;
+}
+.dark .delf-section-pill {
+  border-color: #2e3680;
+  background: #141a52;
+  color: #f2f0ff;
+}
+.dark .delf-section-pill--selected {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.dark .delf-section-pill--disabled {
+  color: #6f6ca0;
+}
+.dark .delf-section-pill:focus-visible {
+  outline-color: #f3d98b;
+}
+.delf-section-meta {
+  margin-top: 8px;
+  margin-bottom: 4px;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  color: #5a5680;
+}
+.dark .delf-section-meta {
+  color: #b9b6e8;
+}
+
+/* Двоколонкова картка DELF CE-блоку — delf-ce-block.tsx. */
+.delf-ce-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 14px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  padding: 12px;
+}
+.dark .delf-ce-block {
+  border-color: #2e3680;
+  background: #141a52;
+}
+.delf-ce-block-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.delf-ce-exercise-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dark .delf-ce-exercise-chip {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.delf-ce-exercise-points {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: #5a5680;
+}
+.dark .delf-ce-exercise-points {
+  color: #b9b6e8;
+}
+.delf-ce-instruction-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid #c9c4f0;
+  background: #ece9fb;
+  padding: 10px 12px;
+}
+.delf-ce-instruction-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #3a36a8;
+}
+.delf-ce-instruction-label {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  color: #3a36a8;
+}
+.delf-ce-instruction-body {
+  margin: 2px 0 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: #1a1640;
+  white-space: pre-wrap;
+}
+.dark .delf-ce-instruction-panel {
+  border-color: #3a44a0;
+  background: #1d2468;
+}
+.dark .delf-ce-instruction-icon,
+.dark .delf-ce-instruction-label {
+  color: #f3d98b;
+}
+.dark .delf-ce-instruction-body {
+  color: #f2f0ff;
+}
+.delf-ce-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .delf-ce-columns {
+    grid-template-columns: 1fr;
+  }
+}
+.delf-ce-text-card,
+.delf-ce-questions-card {
+  min-width: 0;
+}
+.delf-ce-text-card {
+  border-radius: 10px;
+  border: 1px solid #e4cf94;
+  background: #ffffff;
+  padding: 10px 12px;
+}
+.dark .delf-ce-text-card {
+  border-color: #2e3680;
+  background: #0f1445;
+}
+.delf-ce-text-label,
+.delf-ce-questions-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #5a5680;
+}
+.dark .delf-ce-text-label,
+.dark .delf-ce-questions-label {
+  color: #b9b6e0;
+}
+.delf-ce-reading-title {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1640;
+}
+.dark .delf-ce-reading-title {
+  color: #f2f0ff;
+}
+.delf-ce-notes {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #e4cf94;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: #5a5680;
+  white-space: pre-wrap;
+}
+.dark .delf-ce-notes {
+  border-color: #2e3680;
+  color: #b9b6e0;
+}
+
+/* Кремова пілюля "До всіх тестів DELF {рівень}" у рейці кабінету —
+   sidebar.tsx (CabinetSidebar.contextualItem). Та сама рейка лишається
+   вічно темною незалежно від теми сайту (.cabinet-nav-item), тож пілюля
+   не потребує окремого .dark-варіанту. */
+.cabinet-sidebar-contextual-link {
+  background: #f8f3e4;
+  color: #1a1640;
+  font-weight: 500;
+  border-radius: 999px;
+  padding: 6px 12px 6px 6px;
+  gap: 8px;
+  min-height: 0;
+  margin-right: 0;
+  white-space: normal;
+}
+.cabinet-sidebar-contextual-link:hover {
+  background: #f1e9ce;
+}
+.cabinet-sidebar-contextual-label {
+  white-space: normal;
+  line-height: 1.15;
+  text-align: left;
+}
+.cabinet-sidebar-contextual-circle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #36329a;
+  color: #f3d98b;
+}
