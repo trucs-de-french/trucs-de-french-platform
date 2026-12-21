@@ -3,13 +3,49 @@
 import { Fragment, useState } from "react";
 import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
+import { DelfReadingText } from "./delf-reading-text";
 import { parseCeBlockText, parseInlineBold, type ParsedCeBlock } from "@/lib/delf/parse-ce-block";
+import { computeExplicationHighlights } from "@/lib/delf/explication-highlights";
 import { DelfDocumentFrame } from "@/components/delf/frames/delf-document-frame";
 import { gradeAnswer } from "@/lib/exercises/grade";
 import { isGradableTaskType } from "@/lib/exercises/gradable-types";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
+
+// Текст запитання для одного пункту [[explication]] (задача "add an
+// Explication panel to the student CE exercise rows", п.3) — N рахується
+// ПОСЛІДОВНО через усі task-картки рядка в порядку показу: для
+// checkbox_grid — кожен РЯДОК таблиці окремо, для multiple_choice/
+// true_false (одноелементні в CE) — вся ЗАДАЧА як один пункт. Той самий
+// RAW task.config, що й сама вправа отримує ДО sanitizeConfigForStudent
+// (тут лише читаємо текст-мітку, не правильну відповідь).
+function explicationItemLabel(tasks: ExerciseTask[], n: number): string | null {
+  let counter = 0;
+  for (const task of tasks) {
+    const config = task.config as Record<string, unknown> | null;
+    if (task.type === "checkbox_grid") {
+      const rows = (config?.rows as { label?: string }[] | undefined) ?? [];
+      for (const row of rows) {
+        counter += 1;
+        if (counter === n) return row.label ?? null;
+      }
+    } else if (task.type === "multiple_choice") {
+      counter += 1;
+      if (counter === n) {
+        const items = (config?.items as { sentence?: string }[] | undefined) ?? [];
+        return items[0]?.sentence ?? null;
+      }
+    } else if (task.type === "true_false") {
+      counter += 1;
+      if (counter === n) {
+        const statements = (config?.statements as { text?: string }[] | undefined) ?? [];
+        return statements[0]?.text ?? null;
+      }
+    }
+  }
+  return null;
+}
 
 // Сума балів задач рядка (задача "refine the CE exercise row, variant A
 // 50/50", п.2/4: "the pill... using the existing total") — та сама
@@ -251,6 +287,97 @@ export function DelfCeExerciseCard({
                 </div>
               )}
             </div>
+
+            {/* Панель "Explication" (задача "add an Explication panel to
+                the student CE exercise rows") — під усім рядком (обидві
+                колонки), а не всередині .delf-ce-questions-panel: саме
+                тому стан відкриття живе тут (openRowId), а не в задачі,
+                що лише ТРИГЕРИТЬ його через explicationToggle вище. */}
+            {openRowId === row.group.id && (
+              <div id={explicationPanelId} className="delf-ce-explication-panel">
+                <div className="delf-ce-explication-grid">
+                  <div className="delf-ce-explication-col">
+                    <span className="delf-ce-column-label">{t(lang, "delf.testPage.annotatedTextLabel")}</span>
+                    {row.parsed.frame ? (
+                      <DelfDocumentFrame
+                        frame={row.parsed.frame}
+                        texte={row.parsed.body}
+                        titre={row.parsed.title}
+                        sousTitre={row.parsed.sousTitre}
+                        rubrique={row.parsed.rubrique}
+                        etiquette={row.parsed.etiquette}
+                        site={row.parsed.site}
+                        accroche={row.parsed.accroche}
+                        notes={row.parsed.notes}
+                        notesIcon={row.parsed.notesIcon}
+                        productId={productId}
+                        sourceId={`${row.group.id}-annotated`}
+                        allowAddWord={allowAddWord}
+                        textHighlights={computeExplicationHighlights(row.parsed.body, row.parsed.explication)}
+                        accrocheHighlights={
+                          row.parsed.accroche
+                            ? computeExplicationHighlights(row.parsed.accroche, row.parsed.explication)
+                            : undefined
+                        }
+                      />
+                    ) : (
+                      <div className="delf-ce-text-panel">
+                        <DelfDocumentFrame
+                          frame={null}
+                          texte={row.parsed.body}
+                          titre={row.parsed.title}
+                          sousTitre={row.parsed.sousTitre}
+                          rubrique={row.parsed.rubrique}
+                          etiquette={row.parsed.etiquette}
+                          site={row.parsed.site}
+                          accroche={row.parsed.accroche}
+                          notes={row.parsed.notes}
+                          notesIcon={row.parsed.notesIcon}
+                          productId={productId}
+                          sourceId={`${row.group.id}-annotated`}
+                          allowAddWord={allowAddWord}
+                          textHighlights={computeExplicationHighlights(row.parsed.body, row.parsed.explication)}
+                          accrocheHighlights={
+                            row.parsed.accroche
+                              ? computeExplicationHighlights(row.parsed.accroche, row.parsed.explication)
+                              : undefined
+                          }
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <div className="delf-ce-explication-col">
+                    <span className="delf-ce-column-label">{t(lang, "delf.testPage.whyLabel")}</span>
+                    <ul className="delf-ce-explication-list">
+                      {row.parsed.explication.map((item) => {
+                        const question = explicationItemLabel(row.tasks, item.n);
+                        return (
+                          <li key={item.n} className="delf-ce-explication-item">
+                            <span className="delf-ce-explication-badge" aria-hidden="true">
+                              {item.n}
+                            </span>
+                            <div className="min-w-0">
+                              {question && <p className="delf-ce-explication-question">{question}</p>}
+                              <span className="delf-ce-explication-answer-chip">
+                                {t(lang, "delf.testPage.explicationAnswer", { answer: item.answer })}
+                              </span>
+                              <div className="delf-ce-explication-explanation">
+                                <DelfReadingText
+                                  text={item.explanation}
+                                  productId={productId}
+                                  sourceId={`${row.group.id}-expl-${item.n}`}
+                                  allowAddWord={allowAddWord}
+                                />
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         );
       })}

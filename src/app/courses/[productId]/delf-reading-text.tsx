@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { tokenizePlainText } from "@/components/dictionary/plain-word-panel";
+import { Fragment, useMemo, useRef, useState } from "react";
+import { tokenizePlainText, type PlainToken } from "@/components/dictionary/plain-word-panel";
 import { SavedWordsProvider } from "@/components/dictionary/saved-words-provider";
 import { DelfAddWordCard } from "./delf-add-word-card";
+import type { ExplicationHighlightRange } from "@/lib/delf/explication-highlights";
 
 type SentenceSpan = { text: string; start: number; end: number };
 
@@ -31,6 +32,23 @@ function sentenceAtOffset(spans: SentenceSpan[], offset: number, fallback: strin
   return spans.find((s) => offset >= s.start && offset < s.end)?.text || fallback;
 }
 
+// Офсети [start,end) для КОЖНОГО токена (задача "add an Explication
+// panel to the student CE exercise rows", п.3) — tokenizePlainText дає
+// start лише для "word"-токенів (plain-word-panel.tsx), тут рахуємо
+// власний прохідний курсор для ВСІХ токенів (включно з "literal" —
+// пробіли/розділові знаки), щоб підсвітка охоплювала фразу суцільно,
+// без розривів на пробілах усередині неї.
+type TokenSpan = { tok: PlainToken; start: number; end: number };
+
+function tokenSpansOf(tokens: PlainToken[]): TokenSpan[] {
+  let cursor = 0;
+  return tokens.map((tok) => {
+    const start = cursor;
+    cursor += tok.text.length;
+    return { tok, start, end: cursor };
+  });
+}
+
 // Текст для читання DELF CE (задача A+B) — спільний для кількох завдань
 // блоку (task_groups.content_text, той самий блок, що вже "+ Блок" на
 // сторінці тесту), показаний ОДИН раз над ними (TaskGroupBlock). allowAddWord
@@ -46,15 +64,23 @@ export function DelfReadingText({
   sourceId,
   sourceTitle,
   allowAddWord,
+  highlightRanges,
 }: {
   text: string;
   productId: string;
   sourceId: string;
   sourceTitle?: string | null;
   allowAddWord: boolean;
+  // "add an Explication panel to the student CE exercise rows", п.3 —
+  // фрази-докази (EVIDENCE), підсвічені прямо в тексті, з номерною
+  // позначкою після кожної. Лише панель "Explication" передає це
+  // (delf-ce-block.tsx, через DelfDocumentFrame/Prose) — undefined для
+  // звичайного рендеру рядка (жодної зміни вигляду деінде).
+  highlightRanges?: ExplicationHighlightRange[];
 }) {
   const sentenceSpans = useMemo(() => splitIntoSentenceSpans(text), [text]);
   const tokens = useMemo(() => tokenizePlainText(text), [text]);
+  const tokenSpans = useMemo(() => tokenSpansOf(tokens), [tokens]);
   const containerRef = useRef<HTMLDivElement>(null);
   // Виставляється в handleSelectionEnd ПІСЛЯ реальної фрази-виділення —
   // наступний click окремого слова (той самий mouseup, що завершує drag,
@@ -87,8 +113,48 @@ export function DelfReadingText({
     setCard({ word: selected, context });
   }
 
+  // Рендерить один токен (клікабельне слово, якщо clickable===true, інакше
+  // звичайний текст), обгорнутий у <mark> підсвітки, якщо токен потрапляє в
+  // ОДИН із highlightRanges — і номерну позначку одразу ПІСЛЯ останнього
+  // токена цього діапазону. Спільна для обох гілок (allowAddWord true/
+  // false) нижче — clickable=false тут вимикає й onClick/onKeyDown, і сам
+  // role="button", не лише курсор/декорацію.
+  function renderToken({ tok, start, end }: TokenSpan, i: number, clickable: boolean) {
+    const range = highlightRanges?.find((r) => start < r.end && end > r.start);
+    const isWordClickable = clickable && tok.type === "word" && tok.clickable;
+    const content = isWordClickable ? (
+      <span
+        role="button"
+        tabIndex={0}
+        onClick={() => handleWordClick(tok.start, tok.text)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleWordClick(tok.start, tok.text);
+          }
+        }}
+        className="delf-reading-word"
+      >
+        {tok.text}
+      </span>
+    ) : (
+      <span>{tok.text}</span>
+    );
+    const isLastOfRange = !!range && (i === tokenSpans.length - 1 || tokenSpans[i + 1].start >= range.end);
+    return (
+      <Fragment key={i}>
+        {range ? <mark className="delf-reading-highlight">{content}</mark> : content}
+        {isLastOfRange && <sup className="delf-reading-highlight-badge">{range.n}</sup>}
+      </Fragment>
+    );
+  }
+
   if (!allowAddWord) {
-    return <div className="delf-reading-panel delf-reading-text">{text}</div>;
+    return (
+      <div className="delf-reading-panel delf-reading-text">
+        {tokenSpans.map((span, i) => renderToken(span, i, false))}
+      </div>
+    );
   }
 
   return (
@@ -101,27 +167,7 @@ export function DelfReadingText({
     >
       <div className="delf-reading-panel">
         <div ref={containerRef} className="delf-reading-text" onMouseUp={handleSelectionEnd} onTouchEnd={handleSelectionEnd}>
-          {tokens.map((tok, i) =>
-            tok.type === "word" && tok.clickable ? (
-              <span
-                key={i}
-                role="button"
-                tabIndex={0}
-                onClick={() => handleWordClick(tok.start, tok.text)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleWordClick(tok.start, tok.text);
-                  }
-                }}
-                className="delf-reading-word"
-              >
-                {tok.text}
-              </span>
-            ) : (
-              <span key={i}>{tok.text}</span>
-            )
-          )}
+          {tokenSpans.map((span, i) => renderToken(span, i, true))}
         </div>
 
         {card && (

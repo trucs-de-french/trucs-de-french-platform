@@ -1179,6 +1179,9 @@ export const uk = {
   "delf.testPage.exerciseChip": "Вправа {n}",
   "delf.testPage.pointsSuffix": "{n} балів",
   "delf.testPage.explicationPill": "Пояснення",
+  "delf.testPage.annotatedTextLabel": "Анотований текст",
+  "delf.testPage.whyLabel": "Чому так?",
+  "delf.testPage.explicationAnswer": "Відповідь: {answer}",
 
   // Заголовок сторінки тесту (задача "four small appearance fixes") —
   // мова продукту (products.ui_lang), той самий lang, що вже й картки

@@ -28408,6 +28408,40 @@ button.train5-add-word-done:active:not(:disabled) {
   text-decoration: none;
 }
 
+/* Підсвітка фрази-доказу (EVIDENCE) у "Текст анотований" панелі
+   "Explication" (DelfReadingText highlightRanges, задача "add an
+   Explication panel to the student CE exercise rows", п.3) — var() з
+   фолбеком: --f-main/--f-soft існують лише всередині .delf-frame[data-
+   palette] (тема оформлення), фолбек-кольори (#e5f0fa/#4b46da) — той
+   самий дует, що й Океан-палітра, для "без теми" чи affiche без
+   кастомної палітри. <mark> тут — лише семантика "виділене", власний
+   жовтий дефолт браузера прибрано повністю. */
+.delf-reading-highlight {
+  background: var(--f-soft, #e5f0fa);
+  color: inherit;
+  font-weight: 700;
+  border-radius: 3px;
+  box-shadow: inset 0 -2px 0 var(--f-main, #4b46da);
+  padding: 0;
+  margin: 0;
+}
+.delf-reading-highlight-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--f-main, #4b46da);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  vertical-align: text-top;
+  white-space: nowrap;
+}
+
 .delf-reading-overlay {
   position: fixed;
   inset: 0;
@@ -29221,6 +29255,117 @@ button.train5-add-word-done:active:not(:disabled) {
   .delf-ce-columns {
     grid-template-columns: 1fr;
   }
+}
+
+/* Панель "Explication" (задача "add an Explication panel to the student
+   CE exercise rows", stage 3/3) — під усім рядком (обидві колонки),
+   .delf-ce-row--divider вище вже дає gold-розділювач над НАСТУПНИМ
+   рядком, тут лише власний відступ зверху від .delf-ce-columns. 50/50
+   grid/gap/breakpoint — РІВНО ті самі, що .delf-ce-columns вище. */
+.delf-ce-explication-panel {
+  margin-top: 16px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1.5px solid #e4cf94;
+  background: #ffffff;
+  min-width: 0;
+}
+.dark .delf-ce-explication-panel {
+  background: #0f1445;
+  border-color: #2e3680;
+}
+.delf-ce-explication-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+@media (max-width: 900px) {
+  .delf-ce-explication-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.delf-ce-explication-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.delf-ce-explication-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.delf-ce-explication-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #efe3b8;
+}
+.delf-ce-explication-item:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.dark .delf-ce-explication-item {
+  border-top-color: #2e3680;
+}
+.delf-ce-explication-badge {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--f-main, #1f5f99);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+}
+.delf-ce-explication-question {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: #5a5680;
+}
+.dark .delf-ce-explication-question {
+  color: #b9b6e8;
+}
+.delf-ce-explication-answer-chip {
+  display: inline-flex;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #ece9fb;
+  color: #3a36a8;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.8;
+}
+.dark .delf-ce-explication-answer-chip {
+  background: #1d2468;
+  color: #f3d98b;
+}
+.delf-ce-explication-explanation .delf-reading-panel,
+.delf-ce-explication-explanation .delf-reading-text {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.delf-ce-explication-explanation .delf-reading-text {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.55;
+  color: #1a1640;
+}
+.dark .delf-ce-explication-explanation .delf-reading-text {
+  color: #f2f0ff;
 }
 
 /* Ліва колонка — ОДНА біла панель (задача, п.5): жодної другої вкладеної

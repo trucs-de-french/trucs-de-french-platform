@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { CalendarDays, Info, MapPin, Phone, type LucideIcon } from "lucide-react";
 import { DelfReadingText } from "@/app/courses/[productId]/delf-reading-text";
 import type { CeFrame, NotesIconType } from "@/lib/delf/parse-ce-block";
+import type { ExplicationHighlightRange } from "@/lib/delf/explication-highlights";
 import {
   initialsFrom,
   parseAnnonceContent,
@@ -45,6 +46,8 @@ export function DelfDocumentFrame({
   productId,
   sourceId,
   allowAddWord,
+  textHighlights,
+  accrocheHighlights,
 }: {
   frame: CeFrame | null;
   texte: string;
@@ -68,14 +71,54 @@ export function DelfDocumentFrame({
   productId: string;
   sourceId: string;
   allowAddWord: boolean;
+  // "add an Explication panel to the student CE exercise rows" — лише
+  // панель "Explication" (delf-ce-block.tsx) передає це, для СВОЄЇ
+  // окремої другої копії документа; рядкова (row's own) копія цей проп
+  // не отримує взагалі. Офсети — локальні щодо texte/accroche ОКРЕМО
+  // (не об'єднаного texteWithAccroche). Підтримується лише для "без
+  // теми" і для affiche — інші 14 тем самі парсять/перекроюють texte
+  // (parse-frame-content.ts) до непередбачуваних офсетів, тож підсвітка
+  // там НЕ застосовується (документ все одно рендериться коректно,
+  // просто без жовтих/зелених виділень); див. звіт задачі.
+  textHighlights?: ExplicationHighlightRange[];
+  accrocheHighlights?: ExplicationHighlightRange[];
 }) {
   const texteWithAccroche = accroche ? `${accroche}\n\n${texte}` : texte;
 
   if (!frame) {
+    if (!textHighlights && !accrocheHighlights) {
+      return (
+        <>
+          {renderPlainTitle(titre)}
+          <Prose text={texteWithAccroche} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+          {notes && <p className="delf-ce-notes">{notes}</p>}
+        </>
+      );
+    }
+    // Підсвітка потрібна — accroche/texte ОКРЕМИМИ Prose-викликами
+    // (не об'єднаним texteWithAccroche), щоб офсети кожного лишались
+    // локальними щодо свого власного рядка.
     return (
       <>
         {renderPlainTitle(titre)}
-        <Prose text={texteWithAccroche} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+        <div className="flex flex-col gap-3">
+          {accroche && (
+            <Prose
+              text={accroche}
+              productId={productId}
+              sourceId={`${sourceId}-accroche`}
+              allowAddWord={allowAddWord}
+              highlightRanges={accrocheHighlights}
+            />
+          )}
+          <Prose
+            text={texte}
+            productId={productId}
+            sourceId={sourceId}
+            allowAddWord={allowAddWord}
+            highlightRanges={textHighlights}
+          />
+        </div>
         {notes && <p className="delf-ce-notes">{notes}</p>}
       </>
     );
@@ -85,7 +128,15 @@ export function DelfDocumentFrame({
 
   return (
     <div className="delf-frame" data-palette={frame.palette}>
-      {frame.name === "affiche" && <AfficheFrame texte={texte} accroche={accroche} {...common} />}
+      {frame.name === "affiche" && (
+        <AfficheFrame
+          texte={texte}
+          accroche={accroche}
+          textHighlights={textHighlights}
+          accrocheHighlights={accrocheHighlights}
+          {...common}
+        />
+      )}
       {frame.name === "web" && <WebFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "email" && <EmailFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "sms" && <SmsFrame texte={texteWithAccroche} {...common} />}
@@ -126,30 +177,76 @@ function Prose({
   productId,
   sourceId,
   allowAddWord,
+  highlightRanges,
 }: {
   text: string;
   productId: string;
   sourceId: string;
   allowAddWord: boolean;
+  highlightRanges?: ExplicationHighlightRange[];
 }) {
   return (
     <div className="delf-frame-prose">
-      <DelfReadingText text={text} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+      <DelfReadingText
+        text={text}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        highlightRanges={highlightRanges}
+      />
     </div>
   );
 }
 
-// Розбиває texte на абзаци за ПОРОЖНІМИ рядками (задача "make the
-// affiche frame look like a real advertising leaflet", п.2) — кожен
+// Розбиває texte на абзаци за ПОРОЖНІМИ рядками, РАЗОМ із абсолютним
+// офсетом початку КОЖНОГО абзацу в ОРИГІНАЛЬНОМУ texte (задача "add an
+// Explication panel to the student CE exercise rows", п.3) — потрібно,
+// щоб локалізувати textHighlights (офсети щодо ВСЬОГО texte) під кожен
+// окремий абзац (офсети щодо лише цього абзацу, AfficheFrame нижче).
 // абзац лишає свої власні одиночні переноси рядків/буліти (DelfReadingText
 // сам рендерить white-space:pre-wrap, тут нічого додатково не ламаємо).
 // Без порожніх рядків у вхідному тексті — один абзац, той самий вигляд,
 // що й раніше (зворотна сумісність, п.3 задачі).
-function splitParagraphs(text: string): string[] {
-  return text
-    .split(/\n[ \t]*\n+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+type Paragraph = { text: string; start: number };
+
+function splitParagraphs(text: string): Paragraph[] {
+  const paragraphs: Paragraph[] = [];
+  const re = /\n[ \t]*\n+/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  function push(raw: string, rawStart: number) {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    paragraphs.push({ text: trimmed, start: rawStart + (raw.length - raw.trimStart().length) });
+  }
+  while ((match = re.exec(text))) {
+    push(text.slice(lastIndex, match.index), lastIndex);
+    lastIndex = match.index + match[0].length;
+  }
+  push(text.slice(lastIndex), lastIndex);
+  return paragraphs;
+}
+
+// Переносить textHighlights (офсети щодо ВСЬОГО texte) у ЛОКАЛЬНІ офсети
+// одного абзацу (AfficheFrame нижче) — лише ті діапазони, що реально
+// перетинають цей абзац; відсічені по межах абзацу (Math.max/min), щоб
+// фраза, що випадково перетнула межу двох абзаців (малоймовірно для
+// EVIDENCE, що описує суцільну фразу, але безпечно на випадок).
+function localizeHighlights(
+  ranges: ExplicationHighlightRange[] | undefined,
+  paragraphStart: number,
+  paragraphLength: number
+): ExplicationHighlightRange[] | undefined {
+  if (!ranges) return undefined;
+  const paragraphEnd = paragraphStart + paragraphLength;
+  const local = ranges
+    .filter((r) => r.start < paragraphEnd && r.end > paragraphStart)
+    .map((r) => ({
+      n: r.n,
+      start: Math.max(0, r.start - paragraphStart),
+      end: Math.min(paragraphLength, r.end - paragraphStart),
+    }));
+  return local.length > 0 ? local : undefined;
 }
 
 type FrameCommonProps = {
@@ -197,7 +294,14 @@ function AfficheFrame({
   productId,
   sourceId,
   allowAddWord,
-}: FrameCommonProps & { texte: string; accroche: string | null }) {
+  textHighlights,
+  accrocheHighlights,
+}: FrameCommonProps & {
+  texte: string;
+  accroche: string | null;
+  textHighlights?: ExplicationHighlightRange[];
+  accrocheHighlights?: ExplicationHighlightRange[];
+}) {
   const paragraphs = splitParagraphs(texte);
   const NotesIcon = notesIcon ? AFFICHE_NOTES_ICONS[notesIcon] : null;
   return (
@@ -214,16 +318,18 @@ function AfficheFrame({
               productId={productId}
               sourceId={`${sourceId}-accroche`}
               allowAddWord={allowAddWord}
+              highlightRanges={accrocheHighlights}
             />
           </div>
         )}
         {paragraphs.map((paragraph, i) => (
           <div key={i} className="delf-frame-prose delf-frame-affiche-paragraph">
             <DelfReadingText
-              text={paragraph}
+              text={paragraph.text}
               productId={productId}
               sourceId={`${sourceId}-p-${i}`}
               allowAddWord={allowAddWord}
+              highlightRanges={localizeHighlights(textHighlights, paragraph.start, paragraph.text.length)}
             />
           </div>
         ))}
