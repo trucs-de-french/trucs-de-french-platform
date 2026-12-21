@@ -23,7 +23,7 @@ student.
 | `[[accroche]]` | Next line only — the document's hook/slogan (affiche only; any other frame, or no frame at all, shows this line as a normal first paragraph of the reading text instead) |
 | `[[titre]]` | Next line only — document title |
 | `[[texte]]` | Everything until the next marker → the reading text (frame-specific grammar below applies to this field) |
-| `[[notes]]` | Everything after it → footnotes/source |
+| `[[notes]]` or `[[notes:TYPE]]` | Everything after it → footnotes/source. `TYPE` is optional (`calendrier`, `contact`, `lieu`, `info`) and is used only by the affiche frame to pick the footer-band icon — see below. An unknown/missing TYPE behaves exactly like plain `[[notes]]`, never an error. Every other frame ignores TYPE and keeps the small muted footnote style. |
 
 Inside `[[consigne]]` only, text between double asterisks is bold:
 `**like this**` → **like this**. Unmatched/unpaired `**` is left as plain
@@ -65,10 +65,24 @@ Header band (title + subtitle, unchanged). Body: an optional
 `[[texte]]` split into paragraphs on blank lines (each paragraph through
 its own `DelfReadingText` call, 8px gap between paragraphs, no empty
 rows — a `[[texte]]` with no blank line still renders as a single
-paragraph exactly as before). `[[notes]]` becomes a bottom footer band
-(palette soft background, palette-main bold text, a calendar icon on the
-left) instead of the small muted note style other frames use — nothing in
-the body is auto-highlighted (no bold/colour on prices, times, numbers).
+paragraph exactly as before) — nothing in the body is auto-highlighted
+(no bold/colour on prices, times, numbers).
+
+`[[notes]]` becomes a bottom footer band (palette soft background,
+palette-main bold text) instead of the small muted note style other
+frames use. The footer band is for practical small print only — booking
+info, opening days, contact, address — not for ordinary reading content.
+An optional type picks the icon shown at the left (16px, `aria-hidden`):
+
+| Type | Icon |
+|---|---|
+| `calendrier` | CalendarDays (dates/hours) |
+| `contact` | Phone |
+| `lieu` | MapPin (address) |
+| `info` | Info (anything else practical) |
+
+Plain `[[notes]]` (no type) shows no icon at all — the text just starts
+at the band's left padding.
 ```
 [[titre]]
 Grand nettoyage de la plage
@@ -81,8 +95,16 @@ Ensemble pour une plage propre !
 Rejoignez les bénévoles pour la journée annuelle de nettoyage...
 
 Rendez-vous à 9h devant la capitainerie, gants et sacs fournis.
+[[notes:calendrier]]
+Samedi 14 juin, 9h-13h — inscription sur place.
+```
+A second document reusing the same frame without a notes type:
+```
+[[cadre:affiche:2]]
+[[texte]]
+Venez découvrir notre nouvel atelier de réparation de vélos.
 [[notes]]
-Inscription gratuite, places limitées — contactez la mairie.
+Entrée libre, places limitées.
 ```
 
 ### web — web page

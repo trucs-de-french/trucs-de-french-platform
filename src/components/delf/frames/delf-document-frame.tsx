@@ -1,9 +1,9 @@
 "use client";
 
 import { Fragment } from "react";
-import { CalendarDays, Info } from "lucide-react";
+import { CalendarDays, Info, MapPin, Phone, type LucideIcon } from "lucide-react";
 import { DelfReadingText } from "@/app/courses/[productId]/delf-reading-text";
-import type { CeFrame } from "@/lib/delf/parse-ce-block";
+import type { CeFrame, NotesIconType } from "@/lib/delf/parse-ce-block";
 import {
   initialsFrom,
   parseAnnonceContent,
@@ -41,6 +41,7 @@ export function DelfDocumentFrame({
   site,
   accroche,
   notes,
+  notesIcon,
   productId,
   sourceId,
   allowAddWord,
@@ -59,6 +60,11 @@ export function DelfDocumentFrame({
   // (а не мовчки губимо рядок), той самий принцип, що п.1 задачі.
   accroche: string | null;
   notes: string | null;
+  // "make the affiche footer band optional and content-driven" — лише
+  // AfficheFrame вибирає іконку нижньої стрічки за цим; інші теми
+  // отримують його через {...common} нижче, але просто не читають
+  // (п.3 задачі — "they ignore notesIcon").
+  notesIcon: NotesIconType | null;
   productId: string;
   sourceId: string;
   allowAddWord: boolean;
@@ -75,7 +81,7 @@ export function DelfDocumentFrame({
     );
   }
 
-  const common = { productId, sourceId, allowAddWord, titre, sousTitre, rubrique, etiquette, site, notes };
+  const common = { productId, sourceId, allowAddWord, titre, sousTitre, rubrique, etiquette, site, notes, notesIcon };
 
   return (
     <div className="delf-frame" data-palette={frame.palette}>
@@ -156,6 +162,21 @@ type FrameCommonProps = {
   etiquette: string | null;
   site: string | null;
   notes: string | null;
+  // "make the affiche footer band optional and content-driven" — лише
+  // AfficheFrame нижче читає це; усі інші теми отримують проп (через
+  // {...common}, DelfDocumentFrame), але ігнорують (п.3 задачі).
+  notesIcon: NotesIconType | null;
+};
+
+// Іконка нижньої стрічки affiche за типом [[notes:TYPE]] — null (без типу
+// чи невідомий тип) означає БЕЗ іконки (п.2 задачі: "Remove the automatic
+// calendar icon for typed-less notes" — на відміну від commit 80b0c52,
+// де CalendarDays показувався завжди).
+const AFFICHE_NOTES_ICONS: Record<NotesIconType, LucideIcon> = {
+  calendrier: CalendarDays,
+  contact: Phone,
+  lieu: MapPin,
+  info: Info,
 };
 
 // ---- affiche --------------------------------------------------------------
@@ -172,11 +193,13 @@ function AfficheFrame({
   sousTitre,
   accroche,
   notes,
+  notesIcon,
   productId,
   sourceId,
   allowAddWord,
 }: FrameCommonProps & { texte: string; accroche: string | null }) {
   const paragraphs = splitParagraphs(texte);
+  const NotesIcon = notesIcon ? AFFICHE_NOTES_ICONS[notesIcon] : null;
   return (
     <div className="border-2 rounded-[10px] overflow-hidden" style={{ borderColor: "var(--f-main)" }}>
       <div className="px-3 py-2.5" style={{ background: "var(--f-main)" }}>
@@ -207,7 +230,7 @@ function AfficheFrame({
       </div>
       {notes && (
         <div className="delf-frame-affiche-footer">
-          <CalendarDays size={16} aria-hidden="true" className="delf-frame-affiche-footer-icon" />
+          {NotesIcon && <NotesIcon size={16} aria-hidden="true" className="delf-frame-affiche-footer-icon" />}
           <div className="delf-frame-prose delf-frame-affiche-footer-text">
             <DelfReadingText
               text={notes}

@@ -6,7 +6,12 @@
 //   [[consigne]]     — усе до наступного маркера йде в панель інструкції
 //   [[titre]]        — РІВНО один наступний рядок — назва тексту
 //   [[texte]]        — усе до наступного маркера — сам текст для читання
-//   [[notes]]        — усе після нього — приписки/джерело
+//   [[notes]]        — усе після нього — приписки/джерело; опційний тип
+//                      після двокрапки — [[notes:calendrier|contact|lieu|info]]
+//                      (задача "make the affiche footer band optional and
+//                      content-driven") — лише affiche вибирає за ним
+//                      іконку нижньої стрічки; інші теми й невідомий тип
+//                      поводяться так само, як просто [[notes]] (без типу)
 //   [[cadre:NAME:N]] — тема оформлення документа (frame) + палітра 1-5
 //   [[sous-titre]]   — РІВНО один наступний рядок
 //   [[rubrique]]     — РІВНО один наступний рядок
@@ -48,12 +53,20 @@ export type CeFrameName = (typeof CE_FRAME_NAMES)[number];
 
 export type CeFrame = { name: CeFrameName; palette: 1 | 2 | 3 | 4 | 5 };
 
+// Типи [[notes:TYPE]] (задача "make the affiche footer band optional and
+// content-driven") — лише affiche вибирає іконку нижньої стрічки за цим;
+// невідомий/відсутній тип -> notesIcon=null, та сама поведінка, що
+// звичайний [[notes]] без типу (НІКОЛИ не помилка).
+export const NOTES_ICON_TYPES = ["calendrier", "contact", "lieu", "info"] as const;
+export type NotesIconType = (typeof NOTES_ICON_TYPES)[number];
+
 export type ParsedCeBlock = {
   exercise: CeBlockExercise | null;
   consigne: string | null;
   title: string | null;
   body: string;
   notes: string | null;
+  notesIcon: NotesIconType | null;
   frame: CeFrame | null;
   sousTitre: string | null;
   rubrique: string | null;
@@ -80,6 +93,10 @@ function isCeFrameName(value: string): value is CeFrameName {
   return (CE_FRAME_NAMES as readonly string[]).includes(value);
 }
 
+function isNotesIconType(value: string): value is NotesIconType {
+  return (NOTES_ICON_TYPES as readonly string[]).includes(value);
+}
+
 // :N і :N:P (exercice) / :NAME:N (cadre) — усі частини опційні, крім NAME
 // самого cadre (без нього маркер просто не розпізнається взагалі —
 // лишається звичайним текстовим рядком, той самий graceful-fallback
@@ -92,6 +109,7 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
 
   let exercise: CeBlockExercise | null = null;
   let frame: CeFrame | null = null;
+  let notesIcon: NotesIconType | null = null;
   const buffers: Record<Region, string[]> = {
     consigne: [],
     texte: [],
@@ -131,6 +149,14 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
         continue;
       }
       current = key as Region;
+      if (key === "notes") {
+        const iconRaw = (match[2] ?? "").toLowerCase();
+        // Невідомий/відсутній тип -> null, "unknown type behaves as no
+        // type", п.1 задачі (явний overwrite на КОЖНОМУ [[notes...]], не
+        // лише на першому — той самий принцип "останній маркер виграє",
+        // що titre/sous-titre тощо, якби блок мав кілька [[notes]]).
+        notesIcon = isNotesIconType(iconRaw) ? iconRaw : null;
+      }
       singleLineLeft = SINGLE_LINE_REGIONS.includes(key as SingleLineRegion) ? 1 : 0;
       continue;
     }
@@ -157,6 +183,7 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
     title: single("titre"),
     body: buffers.texte.join("\n"),
     notes: buffers.notes.length > 0 ? buffers.notes.join("\n").trim() : null,
+    notesIcon,
     sousTitre: single("sous-titre"),
     rubrique: single("rubrique"),
     etiquette: single("etiquette"),
