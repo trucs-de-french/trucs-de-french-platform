@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, ChevronUp, ChevronDown, Eye, Replace, Trash2, Check } from "lucide-react";
+import { FileText, Pencil, ChevronUp, ChevronDown, Eye, Replace, Trash2, Check } from "lucide-react";
 import { ConfirmForm } from "@/components/confirm-form";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -13,7 +13,7 @@ import {
   type DelfResourceSection,
   type DelfResourceSkill,
 } from "@/lib/delf/resources-types";
-import { levelsFromAndAbove, levelsSummary, formatFileSize } from "./level-helpers";
+import { levelsFromAndAbove, levelsSummary, levelsDisplayText, formatFileSize } from "./level-helpers";
 import { updateFileMeta, moveFileToSection, replaceFileRecord, deleteFile, getFileViewUrl } from "./actions";
 import { validatePdfFile, uploadPdfToR2, isPdfUploadError } from "./pdf-upload-client";
 import { LABEL_TEXT, HINT_TEXT } from "@/lib/typography-styles";
@@ -115,11 +115,21 @@ export function FileRow({
           <span className="block truncate text-[14px] font-bold text-[#1a1640]">{file.titleUk}</span>
           <span className="block text-[12px] text-[#55546b]">
             {file.skill ? `${file.skill} · ` : ""}
-            {formatFileSize(file.sizeBytes)} · {levelsSummary(file.levels)}
+            {formatFileSize(file.sizeBytes)} · {levelsDisplayText(file.levels)}
           </span>
         </button>
 
         <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setEditing((v) => !v)}
+            aria-label="Редагувати файл"
+            title="Редагувати файл"
+            aria-pressed={editing}
+            className={`${ICON_BTN} ${editing ? "border-transparent bg-[#4540c8] text-white" : "border-[#c9c7f0] bg-[#eeedfb] text-[#2e2a9a]"}`}
+          >
+            <Pencil size={16} aria-hidden="true" />
+          </button>
           <button type="button" onClick={() => onMove(-1)} disabled={!canMoveUp} aria-label="Перемістити вище" title="Вище" className={`${ICON_BTN} border-[#e4cf94] text-[#55546b] disabled:opacity-30`}>
             <ChevronUp size={16} aria-hidden="true" />
           </button>
@@ -132,8 +142,8 @@ export function FileRow({
           <button
             type="button"
             onClick={() => replaceInputRef.current?.click()}
-            aria-label="Замінити файл"
-            title="Замінити файл"
+            aria-label="Замінити PDF новим файлом"
+            title="Замінити PDF новим файлом"
             className={`${ICON_BTN} border-[#c9c7f0] bg-[#eeedfb] text-[#2e2a9a]`}
           >
             <Replace size={16} aria-hidden="true" />
