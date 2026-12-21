@@ -29164,17 +29164,6 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-ce-text-panel .delf-reading-text {
   color: #f2f0ff;
 }
-/* Коли рядок має тему оформлення (frame !== null) — DelfDocumentFrame сам
-   малює власне "паперове" обрамлення (рамка афіші/веб-бару/конверта
-   тощо); зовнішня 14px-padding панелі лише заважала б (подвійний відступ)
-   — тема сідає впритул до країв .delf-ce-text-panel, overflow:hidden
-   зрізає її прямі кути під той самий 10px border-radius панелі (задача
-   "add themed document frames", п.2/5). */
-.delf-ce-text-panel--framed {
-  padding: 0;
-  overflow: hidden;
-}
-
 /* Теми оформлення документа DELF CE (DelfDocumentFrame,
    src/components/delf/frames/) — задача "add themed document frames to
    the student CE reading block". --f-main/--f-soft — ЄДИНІ кольори, що
@@ -29196,6 +29185,14 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
   font-family: var(--font-body);
   min-width: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  /* Задача "three small appearance fixes", п.1 — тема сама собі колонка
+     (.delf-ce-text-panel тут більше не рендериться), тож без цього вона
+     розтягнулась би на всю висоту grid-рядка (align-items:stretch —
+     дефолт .delf-ce-columns), лишаючи порожнє біле поле під коротким
+     документом, коли права колонка вища. */
+  align-self: start;
 }
 .delf-frame[data-palette="1"] {
   --f-main: #2f6b4f;
@@ -29301,37 +29298,50 @@ button.train5-add-word-done:active:not(:disabled) {
 .task-panel-header-compact-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 14px;
 }
 .task-panel-header--compact .task-panel-instruction-line {
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.4;
   gap: 0 6px;
 }
 .task-panel-header--compact .task-panel-instruction-fr,
 .task-panel-header--compact .task-panel-instruction-uk,
 .task-panel-header--compact .task-panel-instruction-slash {
-  font-size: 13px;
-  font-weight: 400;
-  color: #5a5680;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-align: left;
+  color: #1a1640;
 }
 .dark .task-panel-header--compact .task-panel-instruction-fr,
 .dark .task-panel-header--compact .task-panel-instruction-uk,
 .dark .task-panel-header--compact .task-panel-instruction-slash {
-  color: #b9b6e8;
+  color: #f2f0ff;
 }
-.task-panel-points-plain {
+/* Пілюля балів (задача "three small appearance fixes", п.3) — замінює
+   колишній плоский текст (.task-panel-points-plain, видалено). */
+.task-panel-points-pill {
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ece9fb;
+  color: #3a36a8;
   font-family: var(--font-body);
   font-size: 13px;
-  font-weight: 400;
-  color: #5a5680;
+  font-weight: 500;
   white-space: nowrap;
 }
-.dark .task-panel-points-plain {
-  color: #b9b6e8;
+.dark .task-panel-points-pill {
+  background: #1d2468;
+  color: #f3d98b;
 }
 
 /* Дрібніша типографіка усередині запитань CE-блоку (задача, п.8-9) —

@@ -95,7 +95,11 @@ export function DelfCeExerciseCard({
       {parsedRows.map((row, index) => (
         <div key={row.group.id} className={`delf-ce-row ${index > 0 ? "delf-ce-row--divider" : ""}`}>
           <div className="delf-ce-columns">
-            <div className={`delf-ce-text-panel ${row.parsed.frame ? "delf-ce-text-panel--framed" : ""}`}>
+            {row.parsed.frame ? (
+              // Тема оформлення (cadre) — сама собі контейнер (власна
+              // рамка/шапка, delf-document-frame.tsx), без зайвої білої
+              // панелі навколо (задача "three small appearance fixes",
+              // п.1): .delf-ce-text-panel тут узагалі не рендериться.
               <DelfDocumentFrame
                 frame={row.parsed.frame}
                 texte={row.parsed.body}
@@ -109,7 +113,23 @@ export function DelfCeExerciseCard({
                 sourceId={row.group.id}
                 allowAddWord={allowAddWord}
               />
-            </div>
+            ) : (
+              <div className="delf-ce-text-panel">
+                <DelfDocumentFrame
+                  frame={null}
+                  texte={row.parsed.body}
+                  titre={row.parsed.title}
+                  sousTitre={row.parsed.sousTitre}
+                  rubrique={row.parsed.rubrique}
+                  etiquette={row.parsed.etiquette}
+                  site={row.parsed.site}
+                  notes={row.parsed.notes}
+                  productId={productId}
+                  sourceId={row.group.id}
+                  allowAddWord={allowAddWord}
+                />
+              </div>
+            )}
 
             {row.tasks.length > 0 && (
               <div className="delf-ce-questions-panel">

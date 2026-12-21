@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Star } from "lucide-react";
 import { sanitizeInstructionsHtml } from "@/lib/sanitize-instructions-html";
 import { frenchNbspHtml } from "@/lib/text/french-typography";
 import { HintBulb } from "./hint-bulb";
@@ -169,7 +170,12 @@ export function TaskPanelHeader({
       <div className="task-panel-header task-panel-header--compact" data-task-header="">
         <div className="task-panel-header-compact-row">
           {showInstructionLine && <TaskInstructionLine fr={safeText} uk={safeSub} />}
-          {pointsText && <span className="task-panel-points-plain">{pointsText}</span>}
+          {pointsText && (
+            <span className="task-panel-points-pill">
+              <Star size={12} aria-hidden="true" />
+              {pointsText}
+            </span>
+          )}
         </div>
       </div>
     );

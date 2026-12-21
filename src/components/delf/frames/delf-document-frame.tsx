@@ -69,7 +69,7 @@ export function DelfDocumentFrame({
   const common = { productId, sourceId, allowAddWord, titre, sousTitre, rubrique, etiquette, site, notes };
 
   return (
-    <div className="delf-frame rounded-[10px]" data-palette={frame.palette}>
+    <div className="delf-frame" data-palette={frame.palette}>
       {frame.name === "affiche" && <AfficheFrame texte={texte} {...common} />}
       {frame.name === "web" && <WebFrame texte={texte} {...common} />}
       {frame.name === "email" && <EmailFrame texte={texte} {...common} />}
