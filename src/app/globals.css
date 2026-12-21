@@ -29585,6 +29585,41 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #f3d98b;
 }
 
+/* Підсумкова пілюля балів ("0 sur 2 points") і чіп-вердикт ("À revoir"
+   тощо) ПІСЛЯ перевірки (TaskResult.task-result-row, task-result.tsx) —
+   задача "match the summary pill/chip height to the top points pill in
+   the CE exercise card": та сама висота/padding/font, що
+   .delf-ce-row-points-pill (верхня пілюля на рядку інструкції) — 26px
+   замість 32px, 13px замість 14px. .points-pill-gradient/.task-result-
+   chip — СПІЛЬНІ класи (інші вправи/місця сайту їх теж використовують
+   на 32px/14px/800) — скоуп .delf-ce-questions-panel лишає їх незмінними
+   деінде. Колір/градієнт/тінь НЕ займані — лише розмір/типографіка.
+   Зірка (points-pill-star) — інлайн-SVG із власними width/height=14
+   атрибутами (task-result.tsx); CSS width/height тут коректно
+   перевизначає їх на 12px (властивість CSS завжди переважає presentation-
+   атрибут SVG). Вага тексту: пілюля балів — 500 (цифровий текст, не
+   емоційний акцент); сам чіп-вердикт лишається 700 (не 500) — це
+   єдиний елемент тут, що й досі несе смислове "виділення" (À revoir/
+   Parfait), просто вже не 800. */
+.delf-ce-questions-panel .points-pill-gradient {
+  height: 26px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.delf-ce-questions-panel .points-pill-star {
+  width: 12px;
+  height: 12px;
+}
+.delf-ce-questions-panel .task-result-chip {
+  height: 26px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 /* Кнопка "Перевірити" (задача "fix layout issues in the CE exercise
    rows", п.3) — той самий EXERCISE_STACK-рядок (flex flex-col gap-4
    md:gap-6, спільний для checkbox_grid/multiple_choice/true_false),
