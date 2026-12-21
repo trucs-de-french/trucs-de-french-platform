@@ -1113,6 +1113,10 @@ export const fr: Record<MessageKey, string> = {
   "delf.materials.category.phrases": "Phrases utiles",
   "delf.materials.category.sample": "Exemples commentés",
 
+  "delf.materials.library.download": "Télécharger",
+  "delf.materials.library.pdfCount": "{count} PDF",
+  "delf.materials.library.empty": "Les documents arriveront bientôt.",
+
   "delf.testGrid.lockedAria": "Test {n}, indisponible",
 
   "delf.examensBlancs.placeholder": "Simulation d'examen uniquement, bientôt disponible.",

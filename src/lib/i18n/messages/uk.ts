@@ -1137,6 +1137,14 @@ export const uk = {
   "delf.materials.category.phrases": "Корисні фрази",
   "delf.materials.category.sample": "Зразки з коментарями",
 
+  // Спільна бібліотека матеріалів DELF (delf_resource_blocks/_sections/
+  // _files, 0086) — ОКРЕМІ ключі від секцій category.* вище (старий
+  // контент public.materials лишається без змін, задача "student side of
+  // the shared DELF resources library").
+  "delf.materials.library.download": "Завантажити",
+  "delf.materials.library.pdfCount": "{count} PDF",
+  "delf.materials.library.empty": "Матеріали з'являться незабаром.",
+
   "delf.testGrid.lockedAria": "Тест {n}, недоступний",
 
   "delf.examensBlancs.placeholder": "Лише симуляція іспиту, незабаром.",

@@ -1,6 +1,13 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
-import type { DelfResourceBlock, DelfResourceFile, DelfResourceSection } from "./resources-types";
+import type {
+  DelfResourceBlock,
+  DelfResourceFile,
+  DelfResourceIcon,
+  DelfResourceLevel,
+  DelfResourceSection,
+  DelfResourceSkill,
+} from "./resources-types";
 
 type SupabaseSessionClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -125,4 +132,119 @@ export async function getResourceLibraryForAdmin(
     sections: sections.filter((s) => s.block_id === block.id).map(mapSection),
     files: files.filter((f) => f.block_id === block.id).map(mapFile),
   }));
+}
+
+// ============================================================================
+// Студентська сторона ("Матеріали" таб DELF-курсу) — задача "student side
+// of the shared DELF resources library". Навмисно вузький тип файлу: лише
+// id/назви/навичка/розмір/рівні, БЕЗ storage_path/file_name/block_id —
+// шлях у Storage НІКОЛИ не потрапляє в клієнтський бандл (п.7 задачі),
+// завантаження йде через окремий route handler за fileId.
+// ============================================================================
+
+export type StudentResourceFile = {
+  id: string;
+  titleUk: string;
+  titleFr: string | null;
+  titleEn: string | null;
+  skill: DelfResourceSkill | null;
+  sizeBytes: number;
+  levels: DelfResourceLevel[];
+};
+export type StudentResourceSection = {
+  id: string;
+  titleUk: string;
+  titleFr: string | null;
+  titleEn: string | null;
+  files: StudentResourceFile[];
+};
+export type StudentResourceBlock = {
+  id: string;
+  titleUk: string;
+  titleFr: string | null;
+  titleEn: string | null;
+  descriptionUk: string | null;
+  descriptionFr: string | null;
+  descriptionEn: string | null;
+  icon: DelfResourceIcon;
+  unsectionedFiles: StudentResourceFile[];
+  sections: StudentResourceSection[];
+};
+
+function toStudentFile(file: DelfResourceFile): StudentResourceFile {
+  return {
+    id: file.id,
+    titleUk: file.titleUk,
+    titleFr: file.titleFr,
+    titleEn: file.titleEn,
+    skill: file.skill,
+    sizeBytes: file.sizeBytes,
+    levels: file.levels,
+  };
+}
+
+// RLS (delf_resource_blocks_select/_files_select, 0086) уже обмежує рядки
+// is_published + enrollment/рівнем студента, але ТУТ фільтруємо ЩЕ РАЗ у
+// коді (задача, п.2) з двох причин: (а) вчитель бачить усе через
+// is_teacher() ALL-політику, і прев'ю вчителя має показувати РІВНО те, що
+// бачить студент, не чернетки; (б) RLS перевіряє "є бодай один delf-
+// enrollment із рівнем з файлу", а студент може мати кілька DELF-курсів
+// різних рівнів одночасно — на сторінці КОНКРЕТНОГО курсу має лишитись
+// лише рівень ЦЬОГО курсу (level тут — product.level курсу, що
+// переглядається, не всі рівні студента).
+export async function getPublishedResourceLibrary(
+  supabase: SupabaseSessionClient,
+  level: string | null
+): Promise<StudentResourceBlock[]> {
+  const [blocksRes, sectionsRes, filesRes] = await Promise.all([
+    supabase
+      .from("delf_resource_blocks")
+      .select("*")
+      .eq("is_published", true)
+      .order("position", { ascending: true }),
+    supabase.from("delf_resource_sections").select("*").order("position", { ascending: true }),
+    supabase
+      .from("delf_resource_files")
+      .select("*")
+      .eq("is_published", true)
+      .order("position", { ascending: true }),
+  ]);
+
+  const blocks = (blocksRes.data ?? []) as BlockRow[];
+  const sections = (sectionsRes.data ?? []) as SectionRow[];
+  const allFiles = (filesRes.data ?? []) as FileRow[];
+
+  const visibleFiles = allFiles.filter((f) => f.levels.length === 0 || (level !== null && f.levels.includes(level)));
+
+  const result: StudentResourceBlock[] = [];
+  for (const block of blocks) {
+    const blockFiles = visibleFiles.filter((f) => f.block_id === block.id);
+    if (blockFiles.length === 0) continue;
+
+    const unsectionedFiles = blockFiles.filter((f) => f.section_id === null).map(mapFile).map(toStudentFile);
+
+    const blockSections: StudentResourceSection[] = [];
+    for (const section of sections.filter((s) => s.block_id === block.id)) {
+      const sectionFiles = blockFiles.filter((f) => f.section_id === section.id).map(mapFile).map(toStudentFile);
+      if (sectionFiles.length === 0) continue;
+      const mapped = mapSection(section);
+      blockSections.push({ id: mapped.id, titleUk: mapped.titleUk, titleFr: mapped.titleFr, titleEn: mapped.titleEn, files: sectionFiles });
+    }
+
+    const mappedBlock = mapBlock(block);
+    result.push({
+      id: mappedBlock.id,
+      titleUk: mappedBlock.titleUk,
+      titleFr: mappedBlock.titleFr,
+      titleEn: mappedBlock.titleEn,
+      descriptionUk: mappedBlock.descriptionUk,
+      descriptionFr: mappedBlock.descriptionFr,
+      descriptionEn: mappedBlock.descriptionEn,
+      icon: mappedBlock.icon,
+      unsectionedFiles,
+      sections: blockSections,
+    });
+  }
+
+  return result;
 }

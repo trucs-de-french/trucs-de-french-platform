@@ -1111,6 +1111,10 @@ export const en: Record<MessageKey, string> = {
   "delf.materials.category.phrases": "Useful phrases",
   "delf.materials.category.sample": "Annotated samples",
 
+  "delf.materials.library.download": "Download",
+  "delf.materials.library.pdfCount": "{count} PDF",
+  "delf.materials.library.empty": "Documents will appear soon.",
+
   "delf.testGrid.lockedAria": "Test {n}, unavailable",
 
   "delf.examensBlancs.placeholder": "Exam simulation only, coming soon.",
