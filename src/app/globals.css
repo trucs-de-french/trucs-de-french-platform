@@ -29468,31 +29468,70 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-ce-questions-panel [role="columnheader"] {
   color: #b9b6e8;
 }
-/* Компактна таблиця (задача "refine the CE exercise row, variant A
-   50/50", п.6): перша колонка (критерії) забирає весь залишок ширини,
-   OUI/NON/бали — вузькі фіксовані 34px-колонки; стовпчиковий gap 2px;
-   жодного min-width понад саму колонку (table-колонки й так fr/px, не
-   фіксована ширина всієї таблиці) — немає горизонтального скролу від
-   360px. Лише md+ (ширше за це — твердження знову банер на всю ширину,
-   своя розкладка без потреби в компактних колонках чекбоксів). */
+/* Компактна таблиця (задача "fix the compact checkbox_grid table inside
+   the CE exercise card"): перша колонка (критерії) забирає весь залишок
+   ширини, OUI/NON — 40px, бали — 36px; стовпчиковий gap 4px; жодного
+   min-width понад саму колонку (стовпці й так fr/px, не фіксована
+   ширина всієї таблиці) — вузька колонка на 360px просто тисне на
+   криtеріїв-колонку (minmax(0,1fr) здатна стиснутись), не додає
+   горизонтальний скрол. Лише md+ (вужче — твердження банер на всю
+   ширину, без компактних колонок чекбоксів узагалі). */
 @media (min-width: 768px) {
   .delf-ce-questions-panel .cg-grid-table {
-    grid-template-columns: minmax(0, 1fr) repeat(var(--cb-cols), 34px) 34px;
-    column-gap: 2px;
+    grid-template-columns: minmax(0, 1fr) repeat(var(--cb-cols), 40px) 36px;
+    column-gap: 4px;
   }
 }
-.delf-ce-questions-panel .cg-grid-table [role="columnheader"],
-.delf-ce-questions-panel .cg-grid-table [role="gridcell"],
-.delf-ce-questions-panel .cg-grid-table [role="rowheader"] {
-  padding: 7px 8px;
+/* Висота рядка (задача, п.1) — РЕАЛЬНИЙ винуватець "рядки ~150px":
+   md:min-h-16 (64px) на [role="rowheader"] І на <label>, що огортає
+   кожен чекбокс (GRID_CELL_LABEL, checkbox-grid.tsx) — ДВА окремих
+   джерела forced min-height у ТІЙ САМІЙ grid-строчці; grid-рядок
+   розтягує (align-items:stretch, дефолт) УСІ клітинки рядка до
+   найвищої з них, тож навіть один 64px-мінімум на будь-якій клітинці
+   піднімав увесь рядок. Обнулення обох — ЄДИНЕ, що тут потрібно: після
+   цього рядок природно стискається до свого реального вмісту (один
+   рядок критерію ≈44px при padding 8px 10px/line-height 1.5, два рядки
+   ≈64px), без жодного explicit min-height/height. */
+.delf-ce-questions-panel .cg-grid-table [role="rowheader"],
+.delf-ce-questions-panel .cg-grid-table [role="gridcell"] > label {
+  min-height: 0;
 }
-/* OUI/NON чекбокси 18px/radius 5px — замінює md:30px/dark:34px і
-   rounded-md (6px) незалежно від теми (plain-клас тут природно переважає
-   над Tailwind dark:-утилітою, той самий принцип, що решта цього блоку). */
+.delf-ce-questions-panel .cg-grid-table [role="rowheader"] {
+  padding: 8px 10px;
+}
+.delf-ce-questions-panel .cg-grid-table [role="gridcell"] {
+  padding: 0;
+}
+/* OUI/NON header-клітинки (задача, п.2) — nowrap (інакше "OUI"/"NON"
+   переносяться буква за буквою у вузькій 40px-колонці), без padding
+   (сама ширина колонки й так тісна, кожен px тексту важить), by-letter
+   wrap — головна причина високого header-рядка. */
+.delf-ce-questions-panel .cg-grid-table [role="columnheader"] {
+  padding: 0;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+/* OUI/NON чекбокси 18px/radius 5px, центровані (задача, п.2) — замінює
+   md:30px/dark:34px і rounded-md (6px) незалежно від теми (plain-клас
+   тут природно переважає над Tailwind dark:-утилітою, той самий
+   принцип, що решта цього блоку); центрування вже дає
+   GRID_CELL_LABEL (flex items-center justify-center), тут лише розмір. */
 .delf-ce-questions-panel .cg-checkbox-box {
   width: 18px;
   height: 18px;
   border-radius: 5px;
+}
+/* Розділювачі рядків — ті самі, що й решта CE-блоку (задача, п.3: "stay
+   #efe3b8/dark #2e3680" — checkbox-grid.tsx поза CE малює їх нейтральним
+   сірим #e6e6f0/rgba(130,160,240,.2); тут приводимо до того самого
+   теплого gold-тону, що .delf-ce-row--divider/.delf-ce-text-panel). */
+.delf-ce-questions-panel .cg-grid-table [role="rowheader"],
+.delf-ce-questions-panel .cg-grid-table [role="gridcell"] {
+  border-top-color: #efe3b8;
+}
+.dark .delf-ce-questions-panel .cg-grid-table [role="rowheader"],
+.dark .delf-ce-questions-panel .cg-grid-table [role="gridcell"] {
+  border-top-color: #2e3680;
 }
 /* Гурток-номер рядка (задача, п.6: 18px, #36329a/gold, 11px номер) —
    :not() виключає пост-перевірочні --correct/--incorrect стани (vocab_quiz
