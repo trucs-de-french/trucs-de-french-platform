@@ -29455,13 +29455,19 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-questions-panel .rounded-lg.border.text-center.text-base {
   font-size: 14px;
 }
+/* OUI/NON — font-weight 700 замість 500 (задача "fix appearance issues
+   in the CE exercise card", п.1): колір теж приводимо до основного
+   чорнильного/gold-акценту (#1a1640/dark #f2f0ff) замість приглушеного
+   сірого — жирніший заголовок інакше читався б як той самий вагомий
+   текст, лише темнішого сірого, не як справжній акцент колонки. */
 .delf-ce-questions-panel [role="columnheader"] {
   font-size: 12px;
-  font-weight: 500;
-  color: #5a5680;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #1a1640;
 }
 .dark .delf-ce-questions-panel [role="columnheader"] {
-  color: #b9b6e8;
+  color: #f2f0ff;
 }
 /* Компактна таблиця (задача "fix the compact checkbox_grid table inside
    the CE exercise card"): перша колонка (критерії) забирає весь залишок
@@ -29574,19 +29580,135 @@ button.train5-add-word-done:active:not(:disabled) {
    лише скорочений зазор УСЕРЕДИНІ кожної картки задачі (компактний CE-
    блок, той самий дух, що решта цього файлу) — "unlayered б'є Tailwind-
    утиліту" (відомий нюанс репо) дає один рядок замість двох (gap-4 +
-   md:gap-6) для обох ширин одразу. Права межа кнопки (і бару
-   підтвердження/результату поруч — .flex.flex-col.items-start.gap-2,
-   та сама обгортка до й після "Перевірити") — align-items:flex-end
-   замість flex-start: "justify-content: flex-end" із задачі буквально
-   не спрацював би тут (flex-col, його головна вісь — вертикальна, не
-   горизонтальна), align-items — той самий візуальний результат
-   (кнопка/бар притиснуті до правого краю колонки запитань) для
-   flex-col-контейнера. */
+   md:gap-6) для обох ширин одразу. */
 .delf-ce-questions-panel .flex.flex-col.gap-4 {
   gap: 10px;
 }
+/* Права межа кнопки (і бару підтвердження/результату поруч —
+   .flex.flex-col.items-start.gap-2, та сама обгортка до й після
+   "Перевірити") — align-items:flex-end замість flex-start: "justify-
+   content: flex-end" із задачі буквально не спрацював би тут (flex-col,
+   його головна вісь — вертикальна, не горизонтальна).
+   ЧОМУ НЕ СПРАЦЮВАЛО РАНІШЕ (задача "fix appearance issues in the CE
+   exercise card", п.2): сама кнопка (checkbox-grid.tsx/multiple-
+   choice.tsx/true-false.tsx) несе Tailwind-клас self-start, тобто явний
+   align-self на елементі — align-self ЗАВЖДИ переважає align-items
+   батьківського flex-контейнера для ТОГО САМОГО елемента (не питання
+   специфічності селекторів — align-self і align-items це різні
+   властивості, align-self виграє за специфікацією). align-items:flex-end
+   на контейнері коректно зсуває вправо панель результату/CheckConfirmBar
+   (у них немає власного align-self), але для самої кнопки нічого не
+   міняв — її self-start і далі приколював до лівого краю. Фікс —
+   окреме правило на self-start.btn-check (сама кнопка "Перевірити"),
+   що перевизначає саме align-self, а не лише контейнерний
+   align-items. */
 .delf-ce-questions-panel .flex.flex-col.items-start.gap-2 {
   align-items: flex-end;
+}
+.delf-ce-questions-panel .self-start.btn-check {
+  align-self: flex-end;
+}
+
+/* Слім-бар "Незаповнено: N. Перевірити все одно?" (задача "fix
+   appearance issues in the CE exercise card", п.3, variant A мокапу) —
+   CheckConfirmBar з compact=true (check-confirm.tsx), замінює велику
+   .check-confirm-bar лише в CE-картці (click: CheckboxGridExercise/
+   MultipleChoiceExercise/TrueFalseExercise передають compactConfirm із
+   delf-ce-block.tsx). Класи самі по собі CE-скоуповані (delf-ce- префікс),
+   без прив'язки до предка — надійніше за .delf-ce-questions-panel .foo,
+   бо компонент рендерить їх лише тут. max-width:100% + flex-wrap на
+   самому барі — текст переноситься НАД кнопками на вузьких екранах
+   (360px), а не ламає рядок/не дає горизонтальний скрол. */
+.delf-ce-confirm-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #e4cf94;
+  background: #fbf3d9;
+}
+.dark .delf-ce-confirm-bar {
+  border-color: #3a44a0;
+  background: #1d2468;
+}
+.delf-ce-confirm-icon {
+  flex: none;
+  color: #8a5d0f;
+}
+.dark .delf-ce-confirm-icon {
+  color: #f3d98b;
+}
+.delf-ce-confirm-text {
+  margin: 0;
+  flex: 1;
+  min-width: 140px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: #1a1640;
+  overflow-wrap: anywhere;
+}
+.dark .delf-ce-confirm-text {
+  color: #f2f0ff;
+}
+.delf-ce-confirm-count {
+  color: #6b4a14;
+}
+.dark .delf-ce-confirm-count {
+  color: #f6dc8e;
+}
+.delf-ce-confirm-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.delf-ce-confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: filter 0.15s, background-color 0.15s;
+}
+.delf-ce-confirm-btn:focus-visible {
+  outline: 2px solid #4b46da;
+  outline-offset: 2px;
+}
+.delf-ce-confirm-btn--primary {
+  border: none;
+  background: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+}
+.delf-ce-confirm-btn--primary:hover {
+  filter: brightness(1.05);
+}
+.dark .delf-ce-confirm-btn--primary {
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.delf-ce-confirm-btn--secondary {
+  border: 1.5px solid #4b46da;
+  background: #ffffff;
+  color: #36329a;
+}
+.delf-ce-confirm-btn--secondary:hover {
+  background: rgba(75, 70, 218, 0.08);
+}
+.dark .delf-ce-confirm-btn--secondary {
+  border-color: #f3d98b;
+  background: transparent;
+  color: #f3d98b;
+}
+.dark .delf-ce-confirm-btn--secondary:hover {
+  background: rgba(243, 217, 139, 0.1);
 }
 
 /* Кремова пілюля "До всіх тестів DELF {рівень}" у рейці кабінету —

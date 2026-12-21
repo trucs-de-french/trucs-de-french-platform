@@ -56,6 +56,7 @@ export function ExerciseCard({
   compactHeader,
   compactPoints,
   compactPointsText,
+  compactConfirm,
 }: {
   taskId: string;
   type: string;
@@ -102,6 +103,11 @@ export function ExerciseCard({
   // задачі кожного рядка (delf-ce-block.tsx), рендериться на лінії
   // інструкції замість окремої лінії.
   compactPointsText?: string | null;
+  // "fix appearance issues in the CE exercise card", п.3 — слім
+  // CheckConfirmBar (.delf-ce-confirm-*) замість великої панелі; лише
+  // checkbox_grid/multiple_choice/true_false, той самий дефолт-false
+  // принцип, що compactHeader/compactPoints.
+  compactConfirm?: boolean;
 }) {
   return (
     <ExerciseErrorBoundary>
@@ -117,6 +123,7 @@ export function ExerciseCard({
         compactHeader,
         compactPoints,
         compactPointsText,
+        compactConfirm,
       })}
     </ExerciseErrorBoundary>
   );
@@ -134,6 +141,7 @@ function renderExerciseByType({
   compactHeader,
   compactPoints,
   compactPointsText,
+  compactConfirm,
 }: {
   taskId: string;
   type: string;
@@ -146,6 +154,7 @@ function renderExerciseByType({
   compactHeader?: "shown" | "hidden";
   compactPoints?: boolean;
   compactPointsText?: string | null;
+  compactConfirm?: boolean;
 }) {
   switch (type) {
     case "fill_blank":
@@ -197,6 +206,7 @@ function renderExerciseByType({
           compactHeader={compactHeader}
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
+          compactConfirm={compactConfirm}
         />
       );
     case "word_choice":
@@ -247,6 +257,7 @@ function renderExerciseByType({
           compactHeader={compactHeader}
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
+          compactConfirm={compactConfirm}
         />
       );
     case "matching":
@@ -356,6 +367,7 @@ function renderExerciseByType({
           compactHeader={compactHeader}
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
+          compactConfirm={compactConfirm}
         />
       );
     case "chronological_order":

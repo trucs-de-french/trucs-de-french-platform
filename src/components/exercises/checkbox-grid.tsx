@@ -97,6 +97,7 @@ export function CheckboxGridExercise({
   compactHeader,
   compactPoints,
   compactPointsText,
+  compactConfirm,
 }: {
   taskId: string;
   config: CheckboxGridPublic;
@@ -117,6 +118,10 @@ export function CheckboxGridExercise({
   // "fix layout issues in the CE exercise rows", п.2 — пілюля суми
   // балів РЯДКА кластера, на лінії інструкції (TaskPanelHeader).
   compactPointsText?: string | null;
+  // "fix appearance issues in the CE exercise card", п.3 — слім
+  // CheckConfirmBar (.delf-ce-confirm-*), і велика кнопка "Перевірити"
+  // ховається, доки бар підтвердження видимий (не обидві одночасно).
+  compactConfirm?: boolean;
 }) {
   const { t, lang } = useT();
   const unevenFlags = useMemo(() => unevenPointsFlags(config.rows.map((r) => r.points)), [config.rows]);
@@ -478,19 +483,22 @@ export function CheckboxGridExercise({
       <div className="flex flex-col gap-3">
         {!result ? (
           <div className="flex flex-col items-start gap-2">
-            <button
-              type="button"
-              onClick={() => checkConfirm.attemptCheck(unansweredRows, handleSubmit)}
-              disabled={pending}
-              className={`self-start ${BUTTON_CHECK}`}
-            >
-              {pending ? t("button.checking") : t("button.check")}
-            </button>
+            {!(compactConfirm && checkConfirm.confirming) && (
+              <button
+                type="button"
+                onClick={() => checkConfirm.attemptCheck(unansweredRows, handleSubmit)}
+                disabled={pending}
+                className={`self-start ${BUTTON_CHECK}`}
+              >
+                {pending ? t("button.checking") : t("button.check")}
+              </button>
+            )}
             {checkConfirm.confirming && (
               <CheckConfirmBar
                 unansweredCount={unansweredRows}
                 onConfirm={() => checkConfirm.confirmCheck(handleSubmit)}
                 onCancel={checkConfirm.cancelCheck}
+                compact={compactConfirm}
               />
             )}
           </div>

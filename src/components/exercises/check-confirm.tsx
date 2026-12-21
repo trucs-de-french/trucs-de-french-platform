@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AlertCircle } from "lucide-react";
 import { useT } from "@/lib/i18n/context";
 
 // Спільний хук "перевірити не все заповнено — підтвердити" для всіх
@@ -49,10 +50,17 @@ export function CheckConfirmBar({
   unansweredCount,
   onConfirm,
   onCancel,
+  compact,
 }: {
   unansweredCount: number;
   onConfirm: () => void;
   onCancel: () => void;
+  // "fix appearance issues in the CE exercise card", п.3 — слім CE-варіант
+  // (variant A мокапу) замість великої панелі; лише delf-ce-block.tsx
+  // передає true (ChecboxGridExercise/MultipleChoiceExercise/
+  // TrueFalseExercise прокидають без змін) — інші виклик-сайти цей проп
+  // не передають, звичайна панель нижче лишається без змін.
+  compact?: boolean;
 }) {
   const confirmRef = useRef<HTMLButtonElement>(null);
   const { t, lang } = useT();
@@ -60,7 +68,10 @@ export function CheckConfirmBar({
   // Фокус на "Перевірити" одразу при відкритті (панель з'являється під
   // кнопкою, яку щойно клікнули, — фокус має йти на ПЕРШУ дію всередині
   // панелі, не лишатись на кнопці, якої вже немає в потоці уваги). Esc —
-  // той самий шлях, що "Повернутися".
+  // той самий шлях, що "Повернутися". Ref лишається на самій кнопці
+  // "Перевірити" незалежно від того, де вона стоїть у розмітці (DOM-
+  // порядок у compact-варіанті інший — "Повернутися" першою, нижче), —
+  // useRef не залежить від позиції.
   useEffect(() => {
     confirmRef.current?.focus();
     function onKeyDown(e: KeyboardEvent) {
@@ -71,17 +82,41 @@ export function CheckConfirmBar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const message =
+    lang === "uk" ? (
+      <>
+        Незаповнено: <strong className={compact ? "delf-ce-confirm-count" : "check-confirm-count"}>{unansweredCount}</strong>.
+        Перевірити все одно?
+      </>
+    ) : (
+      t("checkConfirm.unansweredCount", { n: unansweredCount })
+    );
+
+  if (compact) {
+    return (
+      <div className="delf-ce-confirm-bar" role="alertdialog" aria-live="polite">
+        <AlertCircle size={18} aria-hidden="true" className="delf-ce-confirm-icon" />
+        <p className="delf-ce-confirm-text">{message}</p>
+        <div className="delf-ce-confirm-actions">
+          <button type="button" onClick={onCancel} className="delf-ce-confirm-btn delf-ce-confirm-btn--secondary">
+            {t("button.goBack")}
+          </button>
+          <button
+            ref={confirmRef}
+            type="button"
+            onClick={onConfirm}
+            className="delf-ce-confirm-btn delf-ce-confirm-btn--primary"
+          >
+            {t("button.check")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="check-confirm-bar" role="alertdialog" aria-live="polite">
-      <p className="check-confirm-text">
-        {lang === "uk" ? (
-          <>
-            Незаповнено: <strong className="check-confirm-count">{unansweredCount}</strong>. Перевірити все одно?
-          </>
-        ) : (
-          t("checkConfirm.unansweredCount", { n: unansweredCount })
-        )}
-      </p>
+      <p className="check-confirm-text">{message}</p>
       <div className="check-confirm-actions">
         <button
           ref={confirmRef}

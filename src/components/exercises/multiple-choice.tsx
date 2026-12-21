@@ -101,6 +101,7 @@ export function MultipleChoiceExercise({
   compactHeader,
   compactPoints,
   compactPointsText,
+  compactConfirm,
 }: {
   taskId: string;
   config: MultipleChoicePublic;
@@ -121,6 +122,10 @@ export function MultipleChoiceExercise({
   // "fix layout issues in the CE exercise rows", п.2 — пілюля суми
   // балів РЯДКА кластера, на лінії інструкції (TaskPanelHeader).
   compactPointsText?: string | null;
+  // "fix appearance issues in the CE exercise card", п.3 — слім
+  // CheckConfirmBar (.delf-ce-confirm-*), велика кнопка "Перевірити"
+  // ховається, доки бар підтвердження видимий.
+  compactConfirm?: boolean;
 }) {
   const { t, lang } = useT();
   function optionsCountWord(n: number): string {
@@ -1043,6 +1048,7 @@ export function MultipleChoiceExercise({
               unansweredCount={activeBlockUnanswered}
               onConfirm={() => blockCheckConfirm.confirmCheck(() => submitBlock(activeBlock))}
               onCancel={blockCheckConfirm.cancelCheck}
+              compact={compactConfirm}
             />
           )}
           {errMsg && <p className="text-sm text-red-600 dark:text-red-400">{errMsg}</p>}
@@ -1151,21 +1157,24 @@ export function MultipleChoiceExercise({
           <div className="flex flex-col gap-3">
             {!single.result ? (
               <div className="flex flex-col items-start gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    singleCheckConfirm.attemptCheck(config.items.length - answeredCount, submitSingle)
-                  }
-                  disabled={single.pending}
-                  className={`self-start ${BUTTON_CHECK}`}
-                >
-                  {single.pending ? t("button.checking") : t("button.check")}
-                </button>
+                {!(compactConfirm && singleCheckConfirm.confirming) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      singleCheckConfirm.attemptCheck(config.items.length - answeredCount, submitSingle)
+                    }
+                    disabled={single.pending}
+                    className={`self-start ${BUTTON_CHECK}`}
+                  >
+                    {single.pending ? t("button.checking") : t("button.check")}
+                  </button>
+                )}
                 {singleCheckConfirm.confirming && (
                   <CheckConfirmBar
                     unansweredCount={config.items.length - answeredCount}
                     onConfirm={() => singleCheckConfirm.confirmCheck(submitSingle)}
                     onCancel={singleCheckConfirm.cancelCheck}
+                    compact={compactConfirm}
                   />
                 )}
               </div>

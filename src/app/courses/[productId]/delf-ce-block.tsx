@@ -180,6 +180,7 @@ export function DelfCeExerciseCard({
                           compactHeader={headerModeFor(row.tasks, taskIndex)}
                           compactPoints
                           compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
+                          compactConfirm
                         />
                       </div>
                     ))}

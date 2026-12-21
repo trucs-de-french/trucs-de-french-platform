@@ -67,6 +67,7 @@ export function ExerciseBlock({
   compactHeader,
   compactPoints,
   compactPointsText,
+  compactConfirm,
 }: {
   task: ExerciseTask;
   // Опційний — для блоків (TaskGroupBlock), щоб рахувати живий підсумок
@@ -110,6 +111,9 @@ export function ExerciseBlock({
   // пілюлі суми балів РЯДКА (delf-ce-block.tsx передає його лише для
   // першої задачі кожного рядка кластера).
   compactPointsText?: string | null;
+  // "fix appearance issues in the CE exercise card", п.3 — слім
+  // CheckConfirmBar (.delf-ce-confirm-*) замість великої панелі.
+  compactConfirm?: boolean;
 }) {
   const config = (task.config ?? {}) as LinkEmbedConfig;
   // Плашка типу (мокап "варіант 4") — рахується з СИРОГО task.config
@@ -172,6 +176,7 @@ export function ExerciseBlock({
           compactHeader={compactHeader}
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
+          compactConfirm={compactConfirm}
         />
       )}
 
