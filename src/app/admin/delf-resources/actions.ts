@@ -326,10 +326,19 @@ export async function createFileRecord(params: {
   fileId: string;
   fileName: string;
   titleUk: string;
+  // Опційні пресети для масового завантаження (задача "bulk upload") —
+  // single-file виклики (upload-dropzone.tsx, старий шлях) їх просто не
+  // передають, тож behaviour лишається рівно тим самим (null/[]).
+  skill?: DelfResourceSkill | null;
+  levels?: DelfResourceLevel[];
 }): Promise<ActionResult> {
   const session = await requireTeacher();
   if (!session) return { ok: false, error: NO_ACCESS };
   const { supabase } = session;
+
+  if (params.skill !== undefined && params.skill !== null && !isSkill(params.skill)) {
+    return { ok: false, error: "Недійсна навичка" };
+  }
 
   const storagePath = resourceObjectKey(params.blockId, params.fileId);
   const sizeBytes = await getResourceObjectSize(storagePath);
@@ -339,6 +348,11 @@ export async function createFileRecord(params: {
     return { ok: false, error: "Файл завеликий. Максимум 20 МБ" };
   }
 
+  // Викликачі в пакеті (bulk-upload-helpers.ts) чекають на завершення
+  // ЦЬОГО insert, перш ніж викликати наступний у відсортованому порядку —
+  // count тут щоразу бачить уже вставлені рядки попередніх файлів пакету,
+  // тож position природно йде 0,1,2... у порядку файлів, без окремого
+  // параметра позиції.
   const { count } = await supabase
     .from("delf_resource_files")
     .select("id", { count: "exact", head: true })
@@ -351,8 +365,8 @@ export async function createFileRecord(params: {
     storage_path: storagePath,
     file_name: params.fileName,
     size_bytes: sizeBytes,
-    skill: null,
-    levels: [],
+    skill: params.skill ?? null,
+    levels: validLevels(params.levels ?? []),
     position: count ?? 0,
   });
   if (error) {
