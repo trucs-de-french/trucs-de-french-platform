@@ -29503,12 +29503,23 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-questions-panel .cg-grid-table [role="gridcell"] {
   padding: 0;
 }
-/* OUI/NON header-клітинки (задача, п.2) — nowrap (інакше "OUI"/"NON"
-   переносяться буква за буквою у вузькій 40px-колонці), без padding
-   (сама ширина колонки й так тісна, кожен px тексту важить), by-letter
-   wrap — головна причина високого header-рядка. */
+/* OUI/NON header-клітинки — nowrap (інакше "OUI"/"NON" переносяться
+   буква за буквою у вузькій 40px-колонці), by-letter wrap — головна
+   причина високого header-рядка. Висота рядка (задача "fix appearance
+   issues in the CE exercise card", п.1) — ~40px замість ~32px:
+   min-height 40px + padding 8px 10px (вертикальний центр), display:flex
+   center/center — надійніше за саме symmetric padding, бо не залежить
+   від фактичного line-height шрифту. Решта клітинок цього ж grid-рядка
+   (порожні заповнювачі над колонками твердження/балів) без власного
+   min-height природно розтягуються до тієї самої висоти (align-
+   items:stretch, дефолт grid), тож рядок лишається рівним по всій
+   ширині. */
 .delf-ce-questions-panel .cg-grid-table [role="columnheader"] {
-  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 10px;
   white-space: nowrap;
   letter-spacing: 0.02em;
 }
@@ -29607,6 +29618,68 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .delf-ce-questions-panel .self-start.btn-check {
   align-self: flex-end;
+}
+/* Слімша/вужча кнопка "Перевірити" у CE-картці (задача "fix appearance
+   issues in the CE exercise card", п.2) — 36px замість 44px, padding
+   6px 18px замість padding-inline 22px (padding-shorthand тут
+   перевизначає фізичні сторони, що раніше задавав padding-inline:22px
+   у базовому .btn-check — тій самій властивості, логічна й фізична
+   версії не конфліктують за специфічністю, лише за тим, яка властивість
+   застосована останньою з вищим пріоритетом), 14px/500 замість 15px/600,
+   min-width:0 — кнопка знову сама стискається до тексту (~90-100px),
+   а не розтягується на STUDENT_BUTTON/.btn-check мінімум. Світлий
+   градієнт і тінь лишаються ті самі, що в базовому .btn-check (не
+   перевизначені нижче) — лише розмір і текстові метрики міняються тут. */
+.delf-ce-questions-panel .self-start.btn-check {
+  min-height: 36px;
+  min-width: 0;
+  padding: 6px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 2px 6px rgba(59, 54, 196, 0.22);
+}
+/* Темна тема — та сама заміна indigo -> gold, що решта CE-акцентів
+   (.delf-ce-confirm-btn--primary тощо), а НЕ var(--btn-indigo) з
+   базового .dark .btn-check (той дає плаский indigo-фон для ВСІХ інших
+   кнопок "Перевірити" сайту — свідомо не займаний тут). Hover/active
+   повторені явно тут же: інакше базові .dark .btn-check:hover/:active
+   (той самий indigo, вища специфічність через .dark+:not+:hover) знову
+   підмінили б колір при наведенні/натисканні. */
+.dark .delf-ce-questions-panel .self-start.btn-check {
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-questions-panel .self-start.btn-check {
+    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    color: #1a1640;
+    box-shadow: none;
+  }
+}
+@media (hover: hover) {
+  .dark .delf-ce-questions-panel .self-start.btn-check:not(:disabled):hover {
+    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    filter: brightness(1.05);
+    box-shadow: none;
+  }
+}
+@media (hover: hover) and (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-questions-panel .self-start.btn-check:not(:disabled):hover {
+    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    filter: brightness(1.05);
+    box-shadow: none;
+  }
+}
+.dark .delf-ce-questions-panel .self-start.btn-check:not(:disabled):active {
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-questions-panel .self-start.btn-check:not(:disabled):active {
+    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    box-shadow: none;
+  }
 }
 
 /* Слім-бар "Незаповнено: N. Перевірити все одно?" (задача "fix
