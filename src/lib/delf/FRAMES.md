@@ -24,6 +24,7 @@ student.
 | `[[titre]]` | Next line only — document title |
 | `[[texte]]` | Everything until the next marker → the reading text (frame-specific grammar below applies to this field) |
 | `[[notes]]` or `[[notes:TYPE]]` | Everything after it → footnotes/source. `TYPE` is optional (`calendrier`, `contact`, `lieu`, `info`) and is used only by the affiche frame to pick the footer-band icon — see below. An unknown/missing TYPE behaves exactly like plain `[[notes]]`, never an error. Every other frame ignores TYPE and keeps the small muted footnote style. |
+| `[[explication]]` | Everything until the next marker → the answer key for the "Explication" panel (student CE exercise rows), one item per non-empty line — see below. Never shown as text. |
 
 Inside `[[consigne]]` only, text between double asterisks is bold:
 `**like this**` → **like this**. Unmatched/unpaired `**` is left as plain
@@ -40,6 +41,40 @@ Lisez le texte puis répondez aux questions.
 row gets its own frame independently. A group with no `[[cadre...]]` (or
 an unknown NAME) renders as a plain white panel, exactly as before this
 feature existed.
+
+## `[[explication]]` — the answer-key for the "Explication" panel
+
+One item per non-empty line, four parts separated by `" | "` (space,
+pipe, space — not a bare `|`, so a pipe inside the answer/explanation
+text itself doesn't get mistaken for the separator):
+
+```
+N | ANSWER | EVIDENCE | EXPLANATION
+```
+
+- `N` — the item's sequential number (1, 2, 3...) inside the group,
+  counting across the group's task cards in display order: for a
+  `checkbox_grid` that's the row number, for single-item
+  `multiple_choice`/`true_false` tasks it's the task's order.
+- `ANSWER` — a short correct-answer label, e.g. `OUI`, `NON`, `VRAI`,
+  `FAUX`, or a letter.
+- `EVIDENCE` — one or more exact substrings of the group's `[[texte]]`
+  (or `[[accroche]]`), separated by `" ;; "` (space, two semicolons,
+  space), used to highlight supporting phrases in the annotated text.
+  Spacing is trimmed on each phrase. A phrase not found in the text is
+  skipped silently.
+- `EXPLANATION` — one or two French sentences; this is French content,
+  never translated.
+
+A line without exactly four `" | "`-separated parts, or with a
+non-numeric `N`, is skipped silently — never an error. Parsed by the
+pure helper `parseExplication` (`src/lib/delf/parse-explication.ts`).
+
+```
+[[explication]]
+1 | VRAI | nettoyage annuelle de la plage | Le texte annonce explicitement un événement annuel de nettoyage.
+2 | FAUX | Gants et sacs fournis sur place | Les gants et sacs sont fournis ;; aucune inscription payante n'est mentionnée.
+```
 
 ## Palettes
 

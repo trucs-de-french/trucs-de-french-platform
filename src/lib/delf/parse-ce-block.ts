@@ -23,10 +23,18 @@
 //                      окремо; інші теми й "без теми" показують цей рядок
 //                      як звичайний перший абзац texte, DelfDocumentFrame
 //                      сам домальовує його назад у texte для них)
+//   [[explication]]  — усе до наступного маркера — пояснення правильних
+//                      відповідей (задача "add an Explication panel to
+//                      the student CE exercise rows"); сама внутрішня
+//                      граматика ("N | ANSWER | EVIDENCE | EXPLANATION"
+//                      на рядок) розбирається окремим чистим хелпером
+//                      parseExplication (./parse-explication.ts), не тут
 // Текст до першого маркера трактується як texte (той самий сенс, що й
 // старий формат без маркерів узагалі — зворотна сумісність: body тоді
 // дорівнює ВЕСЬ вхідний текст, byte-for-byte, як і раніше). Самі рядки-
 // маркери ніколи не потрапляють у жоден буфер.
+import { parseExplication, type ExplicationItem } from "./parse-explication";
+
 export type CeBlockExercise = { n: number; points: number | null };
 
 // 15 тем оформлення (DelfDocumentFrame, src/components/delf/frames/) —
@@ -73,12 +81,14 @@ export type ParsedCeBlock = {
   etiquette: string | null;
   site: string | null;
   accroche: string | null;
+  explication: ExplicationItem[];
 };
 
 // Регіони з рівно ОДНИМ наступним рядком (titre і 5 нових) — той самий
-// принцип, titreLinesLeft нижче узагальнений на всі шість.
+// принцип, titreLinesLeft нижче узагальнений на всі шість. explication —
+// БАГАТОрядковий регіон (як consigne/texte/notes), не входить сюди.
 type SingleLineRegion = "titre" | "sous-titre" | "rubrique" | "etiquette" | "site" | "accroche";
-type Region = "consigne" | "texte" | "notes" | SingleLineRegion;
+type Region = "consigne" | "texte" | "notes" | "explication" | SingleLineRegion;
 
 const SINGLE_LINE_REGIONS: readonly SingleLineRegion[] = [
   "titre",
@@ -102,7 +112,7 @@ function isNotesIconType(value: string): value is NotesIconType {
 // лишається звичайним текстовим рядком, той самий graceful-fallback
 // принцип, що й скрізь у цьому розборі).
 const MARKER_RE =
-  /^\s*\[\[\s*(exercice|consigne|titre|texte|notes|cadre|sous-titre|rubrique|etiquette|site|accroche)\s*(?::\s*([\w.]+)\s*(?::\s*([\d.]+)\s*)?)?\]\]\s*$/i;
+  /^\s*\[\[\s*(exercice|consigne|titre|texte|notes|cadre|sous-titre|rubrique|etiquette|site|accroche|explication)\s*(?::\s*([\w.]+)\s*(?::\s*([\d.]+)\s*)?)?\]\]\s*$/i;
 
 export function parseCeBlockText(raw: string): ParsedCeBlock {
   const lines = raw.split(/\r\n|\r|\n/);
@@ -120,6 +130,7 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
     etiquette: [],
     site: [],
     accroche: [],
+    explication: [],
   };
   let current: Region = "texte";
   // Регіони з рівно одним наступним рядком (SINGLE_LINE_REGIONS) — лише
@@ -189,6 +200,7 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
     etiquette: single("etiquette"),
     site: single("site"),
     accroche: single("accroche"),
+    explication: parseExplication(buffers.explication.join("\n")),
   };
 }
 
