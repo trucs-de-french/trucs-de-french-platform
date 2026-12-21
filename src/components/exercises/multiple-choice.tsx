@@ -99,6 +99,7 @@ export function MultipleChoiceExercise({
   isDelf,
   practice,
   compactHeader,
+  compactPoints,
 }: {
   taskId: string;
   config: MultipleChoicePublic;
@@ -113,6 +114,9 @@ export function MultipleChoiceExercise({
   practice?: MultipleChoicePracticeProps;
   // "refine the student DELF CE exercise block" — delf-ce-block.tsx.
   compactHeader?: "shown" | "hidden";
+  // "refine the CE exercise row, variant A 50/50", п.6 — pointsTab()
+  // нижче показує лише число, повний текст — у aria-label/title.
+  compactPoints?: boolean;
 }) {
   const { t, lang } = useT();
   function optionsCountWord(n: number): string {
@@ -504,7 +508,7 @@ export function MultipleChoiceExercise({
       const isCorrect = itemDetail.options.every((o) => o.correct === o.selected);
       return <RowPointsTab earned={isCorrect ? item.points : 0} possible={item.points} />;
     }
-    return <RowPointsTab possible={item.points} />;
+    return <RowPointsTab possible={item.points} compact={compactPoints} />;
   }
 
   // Шапка картки (бейдж номера + текст питання + підпис кількості

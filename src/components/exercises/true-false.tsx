@@ -72,6 +72,7 @@ export function TrueFalseExercise({
   isDelf,
   practice,
   compactHeader,
+  compactPoints,
 }: {
   taskId: string;
   config: TrueFalsePublic;
@@ -92,6 +93,9 @@ export function TrueFalseExercise({
   practice?: TrueFalsePracticeProps;
   // "refine the student DELF CE exercise block" — delf-ce-block.tsx.
   compactHeader?: "shown" | "hidden";
+  // "refine the CE exercise row, variant A 50/50", п.6 — RowPointsTab
+  // нижче показує лише число, повний текст — у aria-label/title.
+  compactPoints?: boolean;
 }) {
   const { t, lang } = useT();
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
@@ -212,7 +216,9 @@ export function TrueFalseExercise({
     const showTab = !hidePoints && (isDelf || unevenById.get(s.id)) && (pointsVisible || !!d);
     return (
       <div key={s.id} className="row-points-tab-wrap">
-        {showTab && <RowPointsTab earned={d ? (d.isCorrect ? d.points : 0) : undefined} possible={s.points} />}
+        {showTab && (
+          <RowPointsTab earned={d ? (d.isCorrect ? d.points : 0) : undefined} possible={s.points} compact={compactPoints} />
+        )}
         {/* pt умовний (showTab) — той самий принцип, що
             .row-points-tab-wrap--has-tab у globals.css (table-fill/
             drag-drop/chrono): рядок без вкладки балів не платить за її

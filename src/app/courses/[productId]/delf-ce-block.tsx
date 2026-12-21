@@ -5,9 +5,27 @@ import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import { parseCeBlockText, parseInlineBold, type ParsedCeBlock } from "@/lib/delf/parse-ce-block";
 import { DelfDocumentFrame } from "@/components/delf/frames/delf-document-frame";
+import { gradeAnswer } from "@/lib/exercises/grade";
+import { isGradableTaskType } from "@/lib/exercises/gradable-types";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
+
+// Сума балів задач рядка (задача "refine the CE exercise row, variant A
+// 50/50", п.2/4: "the pill... using the existing total") — та сама
+// формула, що resolveMaxPoints (src/app/admin/block-points.ts), узята тут
+// напряму з gradeAnswer/isGradableTaskType (чисті lib-функції), а НЕ
+// імпортом із block-points.ts: той файл сам імпортує
+// @/lib/supabase/server (серверний модуль), небезпечний для клієнтського
+// компонента.
+function taskMaxPoints(task: ExerciseTask): number {
+  if (!isGradableTaskType(task.type)) return 0;
+  return gradeAnswer(task.type, task.config ?? {}, []).pointsPossible ?? 0;
+}
+
+function rowMaxPoints(tasks: ExerciseTask[]): number {
+  return tasks.reduce((sum, task) => sum + taskMaxPoints(task), 0);
+}
 
 // DELF CE — картка ОДНОГО кластера вправи (задача "refine the student
 // DELF CE exercise block", п.1): кілька сусідніх task_groups ОДНІЄЇ вправи
@@ -91,10 +109,26 @@ export function DelfCeExerciseCard({
           <FileText size={16} aria-hidden="true" />
           {t(lang, "delf.testPage.textLabel")}
         </span>
-        <span className="delf-ce-column-label">
-          <ListChecks size={16} aria-hidden="true" />
-          {t(lang, "delf.testPage.questionsLabel")}
-        </span>
+        <div className="delf-ce-column-labels-right">
+          <span className="delf-ce-column-label">
+            <ListChecks size={16} aria-hidden="true" />
+            {t(lang, "delf.testPage.questionsLabel")}
+          </span>
+          {/* Пілюля балів першого рядка — одразу тут, на тій самій лінії,
+              що "Запитання" (задача, п.2). Рядки 2+ (Exercice 1: 4 групи
+              в одному кластері) не мають спільного рядка лейблів, тож
+              для них — власна .delf-ce-row-points-row над картками
+              запитань, та сама пілюля. "Належить першій групі задач
+              рядка" = рахується з tasks ЦЬОГО рядка (кожен DelfCeRow —
+              рівно одна task_group, тож "перша група" й "уся група
+              рядка" тут одне й те саме; кілька карток усередині неї
+              дають ОДНУ пілюлю з сумою, "using the existing total"). */}
+          {rowMaxPoints(parsedRows[0].tasks) > 0 && (
+            <span className="delf-ce-row-points-pill">
+              {t(lang, "delf.testPage.pointsSuffix", { n: rowMaxPoints(parsedRows[0].tasks) })}
+            </span>
+          )}
+        </div>
       </div>
 
       {parsedRows.map((row, index) => (
@@ -138,6 +172,17 @@ export function DelfCeExerciseCard({
 
             {row.tasks.length > 0 && (
               <div className="delf-ce-questions-panel">
+                {/* Рядки 2+ кластера (Exercice 1: 4 групи) не мають
+                    спільного рядка лейблів над собою — пілюля балів ЦЬОГО
+                    рядка йде тут, над його картками запитань (рядок 0 вже
+                    показав свою поруч із "Запитання" вище). */}
+                {index > 0 && rowMaxPoints(row.tasks) > 0 && (
+                  <div className="delf-ce-row-points-row">
+                    <span className="delf-ce-row-points-pill">
+                      {t(lang, "delf.testPage.pointsSuffix", { n: rowMaxPoints(row.tasks) })}
+                    </span>
+                  </div>
+                )}
                 <div className="flex flex-col gap-8 md:gap-12">
                   {row.tasks.map((task, taskIndex) => (
                     <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
@@ -148,6 +193,7 @@ export function DelfCeExerciseCard({
                         isDelf={isDelf}
                         showPlaque={false}
                         compactHeader={headerModeFor(row.tasks, taskIndex)}
+                        compactPoints
                       />
                     </div>
                   ))}

@@ -95,6 +95,7 @@ export function CheckboxGridExercise({
   isDelf,
   practice,
   compactHeader,
+  compactPoints,
 }: {
   taskId: string;
   config: CheckboxGridPublic;
@@ -109,6 +110,9 @@ export function CheckboxGridExercise({
   practice?: CheckboxGridPracticeProps;
   // "refine the student DELF CE exercise block" — delf-ce-block.tsx.
   compactHeader?: "shown" | "hidden";
+  // "refine the CE exercise row, variant A 50/50", п.6 — rowPointsTab
+  // нижче показує лише число ("0,5"), повний текст — у aria-label/title.
+  compactPoints?: boolean;
 }) {
   const { t, lang } = useT();
   const unevenFlags = useMemo(() => unevenPointsFlags(config.rows.map((r) => r.points)), [config.rows]);
@@ -202,9 +206,17 @@ export function CheckboxGridExercise({
     const rowCell = detail?.cells.find((c) => c.rowId === row.id);
     if (!pointsVisible && !rowCell) return null;
     if (!rowCell) {
+      const fullText = formatPointsCountLocalized(row.points, lang);
+      if (compactPoints) {
+        return (
+          <span className="row-points-tab" style={{ position: "static" }} aria-label={fullText} title={fullText}>
+            {formatScoreLocalized(row.points, lang)}
+          </span>
+        );
+      }
       return (
         <span className="row-points-tab" style={{ position: "static" }}>
-          {formatPointsCountLocalized(row.points, lang)}
+          {fullText}
         </span>
       );
     }

@@ -530,14 +530,29 @@ function RowPointsTabIcon({ status }: { status: RowPointsTabStatus }) {
 export function RowPointsTab({
   earned,
   possible,
+  compact = false,
 }: {
   earned?: string | number;
   possible: string | number;
+  // "refine the CE exercise row, variant A 50/50", п.6 — лише число
+  // ("0,5"), повний текст ("0,5 балів" тощо) — у aria-label/title, не
+  // видимий текст. Стосується лише цієї (без earned) гілки — до
+  // перевірки; торкнутися вже перевіреної (earned/possible з іконкою)
+  // гілки задача не просить.
+  compact?: boolean;
 }) {
   const { t, lang } = useT();
   if (earned === undefined) {
     const n = toRowPointsNum(possible);
-    return <span className="row-points-tab">{formatPointsCountLocalized(n, lang)}</span>;
+    const full = formatPointsCountLocalized(n, lang);
+    if (compact) {
+      return (
+        <span className="row-points-tab" aria-label={full} title={full}>
+          {formatScoreLocalized(n, lang)}
+        </span>
+      );
+    }
+    return <span className="row-points-tab">{full}</span>;
   }
   const status = rowPointsTabStatus(earned, possible);
   const a = typeof earned === "number" ? formatScoreLocalized(earned, lang) : earned;

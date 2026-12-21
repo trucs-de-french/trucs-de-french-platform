@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Star } from "lucide-react";
 import { sanitizeInstructionsHtml } from "@/lib/sanitize-instructions-html";
 import { frenchNbspHtml } from "@/lib/text/french-typography";
 import { HintBulb } from "./hint-bulb";
@@ -165,17 +164,16 @@ export function TaskPanelHeader({
 
   if (compactHeader === "hidden") return null;
   if (compactHeader === "shown") {
-    if (!showInstructionLine && !pointsText) return null;
+    // Задача "refine the CE exercise row, variant A 50/50" п.3 — рядок
+    // балів більше НЕ тут (один підсумковий бал тепер один раз над усім
+    // рядком кластера, delf-ce-block.tsx); pointsText лишається
+    // обчисленим (викликачі й далі його передають), просто не рендериться
+    // в компактному режимі.
+    if (!showInstructionLine) return null;
     return (
       <div className="task-panel-header task-panel-header--compact" data-task-header="">
         <div className="task-panel-header-compact-row">
-          {showInstructionLine && <TaskInstructionLine fr={safeText} uk={safeSub} />}
-          {pointsText && (
-            <span className="task-panel-points-pill">
-              <Star size={12} aria-hidden="true" />
-              {pointsText}
-            </span>
-          )}
+          <TaskInstructionLine fr={safeText} uk={safeSub} />
         </div>
       </div>
     );

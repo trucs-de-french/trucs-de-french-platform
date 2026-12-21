@@ -65,6 +65,7 @@ export function ExerciseBlock({
   // "uk" для старих виклик-сайтів, яких ще не торкнулись.
   lang = "uk",
   compactHeader,
+  compactPoints,
 }: {
   task: ExerciseTask;
   // Опційний — для блоків (TaskGroupBlock), щоб рахувати живий підсумок
@@ -98,6 +99,12 @@ export function ExerciseBlock({
   // змін для всіх інших виклик-сайтів (ExerciseCard/TaskPanelHeader, той
   // самий дефолт поведінки, коли проп не переданий взагалі).
   compactHeader?: "shown" | "hidden";
+  // "refine the CE exercise row, variant A 50/50", п.6 — per-item/per-row
+  // пілюля балів (RowPointsTab/checkbox-grid rowPointsTab) показує лише
+  // число, повний текст йде в aria-label/title. Той самий дефолт-false
+  // принцип, що compactHeader — інші виклик-сайти не передають, нічого не
+  // міняється.
+  compactPoints?: boolean;
 }) {
   const config = (task.config ?? {}) as LinkEmbedConfig;
   // Плашка типу (мокап "варіант 4") — рахується з СИРОГО task.config
@@ -158,6 +165,7 @@ export function ExerciseBlock({
           hidePoints={hidePoints}
           isDelf={isDelf}
           compactHeader={compactHeader}
+          compactPoints={compactPoints}
         />
       )}
 

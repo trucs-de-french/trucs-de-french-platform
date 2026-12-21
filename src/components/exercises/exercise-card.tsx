@@ -54,6 +54,7 @@ export function ExerciseCard({
   hidePoints,
   isDelf,
   compactHeader,
+  compactPoints,
 }: {
   taskId: string;
   type: string;
@@ -90,10 +91,26 @@ export function ExerciseCard({
   // multiple_choice/true_false (delf-ce-block.tsx); інші 16 типів цей проп
   // просто ніколи не отримують.
   compactHeader?: "shown" | "hidden";
+  // "refine the CE exercise row, variant A 50/50" — per-item/рядкова
+  // пілюля балів показує лише число (aria-label/title несуть повний
+  // текст); лише checkbox_grid/multiple_choice/true_false, той самий
+  // дефолт-false принцип, що compactHeader.
+  compactPoints?: boolean;
 }) {
   return (
     <ExerciseErrorBoundary>
-      {renderExerciseByType({ taskId, type, config, plaqueText, pointsVisible, onResult, hidePoints, isDelf, compactHeader })}
+      {renderExerciseByType({
+        taskId,
+        type,
+        config,
+        plaqueText,
+        pointsVisible,
+        onResult,
+        hidePoints,
+        isDelf,
+        compactHeader,
+        compactPoints,
+      })}
     </ExerciseErrorBoundary>
   );
 }
@@ -108,6 +125,7 @@ function renderExerciseByType({
   hidePoints,
   isDelf,
   compactHeader,
+  compactPoints,
 }: {
   taskId: string;
   type: string;
@@ -118,6 +136,7 @@ function renderExerciseByType({
   hidePoints?: boolean;
   isDelf?: boolean;
   compactHeader?: "shown" | "hidden";
+  compactPoints?: boolean;
 }) {
   switch (type) {
     case "fill_blank":
@@ -167,6 +186,7 @@ function renderExerciseByType({
           hidePoints={hidePoints}
           isDelf={isDelf}
           compactHeader={compactHeader}
+          compactPoints={compactPoints}
         />
       );
     case "word_choice":
@@ -215,6 +235,7 @@ function renderExerciseByType({
           hidePoints={hidePoints}
           isDelf={isDelf}
           compactHeader={compactHeader}
+          compactPoints={compactPoints}
         />
       );
     case "matching":
@@ -322,6 +343,7 @@ function renderExerciseByType({
           hidePoints={hidePoints}
           isDelf={isDelf}
           compactHeader={compactHeader}
+          compactPoints={compactPoints}
         />
       );
     case "chronological_order":

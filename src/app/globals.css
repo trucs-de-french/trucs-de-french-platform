@@ -28397,6 +28397,16 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-reading-word:focus-visible {
   background: rgba(243, 217, 139, 0.18);
 }
+/* Задача "refine the CE exercise row, variant A 50/50", п.7 — без
+   пунктирного підкреслення під словами в CE-блоці (кожна тема/звичайна
+   біла панель); курсор-рука і hover-підсвітка (вище) лишаються, клік/
+   додавання в словник не чіпається — лише текстова декорація. Два
+   селектори (0,2,0), оголошені ПІСЛЯ .dark-варіанта вище (теж 0,2,0) —
+   виграють каскадом порядку, без потреби дублювати .dark-комбінацію. */
+.delf-ce-text-panel .delf-reading-word,
+.delf-frame-prose .delf-reading-word {
+  text-decoration: none;
+}
 
 .delf-reading-overlay {
   position: fixed;
@@ -29038,13 +29048,16 @@ button.train5-add-word-done:active:not(:disabled) {
   display: inline-flex;
   align-items: center;
   height: 26px;
-  padding: 0 12px;
+  /* Задача "refine the CE exercise row, variant A 50/50", п.5 — той самий
+     font-size/font-weight/вертикальний padding, що .delf-ce-points-pill
+     поруч (14px/500/5px 12px), щоб текст обох не виглядав різномасштабним. */
+  padding: 5px 12px;
   border-radius: 999px;
   background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
   color: #ffffff;
-  font-family: var(--font-heading);
-  font-size: 12px;
-  font-weight: 700;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
   white-space: nowrap;
 }
 .dark .delf-ce-exercise-chip {
@@ -29108,11 +29121,31 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #f2f0ff;
 }
 
-/* Чипи-лейбли колонок "Текст"/"Запитання" (задача, п.3) — ОДИН раз над
-   першим рядком кластера, вирівняні з двома колонками нижче. */
+/* Чипи-лейбли колонок "Текст"/"Запитання" (задача "refine the CE
+   exercise row, variant A 50/50", п.2) — ОДИН раз над першим рядком
+   кластера, та сама 50/50-сітка, що .delf-ce-columns нижче, щоб "Текст"
+   сидів рівно під лівим краєм лівої колонки, а "Запитання" — під лівим
+   краєм правої. */
 .delf-ce-column-labels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+@media (max-width: 900px) {
+  .delf-ce-column-labels {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+/* Права клітинка лейблів — "Запитання" ліворуч, пілюля балів першого
+   рядка праворуч (той самий рядок, не окремий; задача, п.2). */
+.delf-ce-column-labels-right {
   display: flex;
-  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
 }
 .delf-ce-column-label {
   display: inline-flex;
@@ -29130,6 +29163,37 @@ button.train5-add-word-done:active:not(:disabled) {
   background: #1d2468;
   color: #f3d98b;
 }
+/* Пілюля балів рядка (задача, п.2/4) — та сама indigo/gold 160deg-пара,
+   що .delf-ce-exercise-chip, лише дрібніша (окремий клас, не той самий
+   елемент: ця пілюля повторюється на кожному рядку кластера, чип "Exercice
+   N" — один раз на всю картку). */
+.delf-ce-row-points-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dark .delf-ce-row-points-pill {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+/* Пілюля балів рядків 2+ кластера — немає спільного рядка лейблів, тож
+   показується праворуч над самими картками запитань цього рядка. */
+.delf-ce-row-points-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
 
 /* Один рядок кластера = одна CE-група (текст зліва/запитання справа) —
    рядки 2+ розділені пунктирною лінією (задача, п.2). */
@@ -29142,8 +29206,8 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .delf-ce-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
 }
 @media (max-width: 900px) {
   .delf-ce-columns {
@@ -29344,7 +29408,6 @@ button.train5-add-word-done:active:not(:disabled) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px 14px;
 }
 .task-panel-header--compact .task-panel-instruction-line {
@@ -29358,7 +29421,7 @@ button.train5-add-word-done:active:not(:disabled) {
   font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   text-align: left;
   color: #1a1640;
 }
@@ -29367,26 +29430,17 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .task-panel-header--compact .task-panel-instruction-slash {
   color: #f2f0ff;
 }
-/* Пілюля балів (задача "three small appearance fixes", п.3) — замінює
-   колишній плоский текст (.task-panel-points-plain, видалено). */
-.task-panel-points-pill {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #ece9fb;
-  color: #3a36a8;
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.dark .task-panel-points-pill {
-  background: #1d2468;
-  color: #f3d98b;
+/* "white-space: nowrap from 1000px width and up; below 1000px wrapping
+   is allowed" (задача "refine the CE exercise row, variant A 50/50",
+   п.3) — без цього рядок інструкції, тепер єдиний елемент у
+   .task-panel-header-compact-row (пілюля балів переїхала на рівень
+   рядка кластера, delf-ce-block.tsx), переносився б довільно на вузькій
+   половині 50/50-колонки. */
+@media (min-width: 1000px) {
+  .task-panel-header--compact .task-panel-instruction-line {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
 }
 
 /* Дрібніша типографіка усередині запитань CE-блоку (задача, п.8-9) —
@@ -29400,7 +29454,8 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-questions-panel .text-sm.leading-snug {
   font-family: var(--font-body);
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.5;
+  white-space: normal;
 }
 .delf-ce-questions-panel .rounded-lg.border.text-center.text-base {
   font-size: 14px;
@@ -29413,14 +29468,40 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-ce-questions-panel [role="columnheader"] {
   color: #b9b6e8;
 }
-/* Гурток-номер рядка (задача, п.8: 20px, #36329a/gold, 11px номер) —
+/* Компактна таблиця (задача "refine the CE exercise row, variant A
+   50/50", п.6): перша колонка (критерії) забирає весь залишок ширини,
+   OUI/NON/бали — вузькі фіксовані 34px-колонки; стовпчиковий gap 2px;
+   жодного min-width понад саму колонку (table-колонки й так fr/px, не
+   фіксована ширина всієї таблиці) — немає горизонтального скролу від
+   360px. Лише md+ (ширше за це — твердження знову банер на всю ширину,
+   своя розкладка без потреби в компактних колонках чекбоксів). */
+@media (min-width: 768px) {
+  .delf-ce-questions-panel .cg-grid-table {
+    grid-template-columns: minmax(0, 1fr) repeat(var(--cb-cols), 34px) 34px;
+    column-gap: 2px;
+  }
+}
+.delf-ce-questions-panel .cg-grid-table [role="columnheader"],
+.delf-ce-questions-panel .cg-grid-table [role="gridcell"],
+.delf-ce-questions-panel .cg-grid-table [role="rowheader"] {
+  padding: 7px 8px;
+}
+/* OUI/NON чекбокси 18px/radius 5px — замінює md:30px/dark:34px і
+   rounded-md (6px) незалежно від теми (plain-клас тут природно переважає
+   над Tailwind dark:-утилітою, той самий принцип, що решта цього блоку). */
+.delf-ce-questions-panel .cg-checkbox-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+/* Гурток-номер рядка (задача, п.6: 18px, #36329a/gold, 11px номер) —
    :not() виключає пост-перевірочні --correct/--incorrect стани (vocab_quiz
    тощо) від перезапису — у трьох типів CE гурток їх ніколи не отримує, але
    виключення лишає це явним, а не випадковим фактом сьогоднішньої
    розмітки. */
 .delf-ce-questions-panel .item-number-badge:not(.item-number-badge--correct):not(.item-number-badge--incorrect) {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   background: #36329a;
   color: #ffffff;
   font-size: 11px;
@@ -29429,25 +29510,27 @@ button.train5-add-word-done:active:not(:disabled) {
   background: #f3d98b;
   color: #1a1640;
 }
-/* Per-row бейдж балів ("0,5" тощо, checkbox-grid.tsx rowPointsTab) — лише
-   ДО-перевірочний вигляд (:not виключає --correct/--partial/--wrong, щоб
-   не перезаписати колір результату після "Перевірити"). */
+/* Per-row бейдж балів ("0,5" тощо — checkbox-grid.tsx rowPointsTab,
+   RowPointsTab compact=true у multiple_choice/true_false) — лише текст,
+   повна фраза в aria-label/title (компонентний шар, не тут); :not()
+   лишає пост-перевірочний вигляд (--correct/--partial/--wrong)
+   незайманим. */
 .delf-ce-questions-panel
   .row-points-tab:not(.row-points-tab--correct):not(.row-points-tab--partial):not(.row-points-tab--wrong) {
   background: #ece9fb;
   border-color: #ece9fb;
   color: #3a36a8;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   height: auto;
-  line-height: 1.5;
-  padding: 1px 6px;
+  line-height: 1.4;
+  padding: 0 5px;
 }
 .dark
   .delf-ce-questions-panel
   .row-points-tab:not(.row-points-tab--correct):not(.row-points-tab--partial):not(.row-points-tab--wrong) {
-  background: #222a6c;
-  border-color: #222a6c;
+  background: #1d2468;
+  border-color: #1d2468;
   color: #f3d98b;
 }
 
