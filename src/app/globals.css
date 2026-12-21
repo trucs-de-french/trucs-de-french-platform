@@ -29322,6 +29322,63 @@ button.train5-add-word-done:active:not(:disabled) {
   color: inherit;
 }
 
+/* affiche — гасло (accroche) у тілі документа, sans-serif/жирний/
+   акцентний колір палітри (задача "make the affiche frame look like a
+   real advertising leaflet"); .delf-frame-prose.delf-frame-affiche-
+   headline (3 класи разом, 0,3,0) переважає базове
+   .delf-frame-prose .delf-reading-text (0,2,0) незалежно від порядку
+   в файлі. */
+.delf-frame-prose.delf-frame-affiche-headline {
+  margin-bottom: 8px;
+}
+.delf-frame-prose.delf-frame-affiche-headline .delf-reading-text {
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--f-main);
+}
+/* affiche — абзаци texte (splitParagraphs, delf-document-frame.tsx):
+   8px між абзацами (сусідський селектор — останній абзац без зайвого
+   відступу знизу), кожен і далі 14px/1.6 через базове .delf-frame-prose
+   .delf-reading-text вище (не перевизначене тут). */
+.delf-frame-affiche-paragraph + .delf-frame-affiche-paragraph {
+  margin-top: 8px;
+}
+/* affiche — нижня стрічка-банер [[notes]] (задача, п.2) — замість
+   дрібного приглушеного тексту: фон/колір палітри, іконка-календар
+   зліва, текст крізь DelfReadingText (той самий принцип нейтралізації
+   .delf-reading-panel/-text, що .delf-frame-prose вище, своя копія —
+   інакше ЦЕЙ текст теж попав би під 14px/400 базового правила). */
+.delf-frame-affiche-footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--f-soft);
+}
+.delf-frame-affiche-footer-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--f-main);
+}
+.delf-frame-affiche-footer-text.delf-frame-prose .delf-reading-panel,
+.delf-frame-affiche-footer-text.delf-frame-prose .delf-reading-text {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.delf-frame-affiche-footer-text.delf-frame-prose .delf-reading-text {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--f-main);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* presse: 2 колонки CSS-мультиколонки (scroll-bug root cause) — column-
    count НЕ може розбити display:flex/grid контейнер по колонках (сам
    контейнер — атомарна, нерозривна одиниця фрагментації для будь-якого

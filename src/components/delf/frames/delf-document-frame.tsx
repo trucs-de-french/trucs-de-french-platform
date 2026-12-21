@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { Info } from "lucide-react";
+import { CalendarDays, Info } from "lucide-react";
 import { DelfReadingText } from "@/app/courses/[productId]/delf-reading-text";
 import type { CeFrame } from "@/lib/delf/parse-ce-block";
 import {
@@ -39,6 +39,7 @@ export function DelfDocumentFrame({
   rubrique,
   etiquette,
   site,
+  accroche,
   notes,
   productId,
   sourceId,
@@ -51,16 +52,24 @@ export function DelfDocumentFrame({
   rubrique: string | null;
   etiquette: string | null;
   site: string | null;
+  // "make the affiche frame look like a real advertising leaflet" —
+  // лише AfficheFrame показує це окремо (заголовок у тілі документа);
+  // будь-яка ІНША тема (і "без теми" нижче) просто не знає про accroche
+  // — тут домальовуємо його НАЗАД як звичайний перший абзац texteWithAccroche
+  // (а не мовчки губимо рядок), той самий принцип, що п.1 задачі.
+  accroche: string | null;
   notes: string | null;
   productId: string;
   sourceId: string;
   allowAddWord: boolean;
 }) {
+  const texteWithAccroche = accroche ? `${accroche}\n\n${texte}` : texte;
+
   if (!frame) {
     return (
       <>
         {renderPlainTitle(titre)}
-        <Prose text={texte} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+        <Prose text={texteWithAccroche} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
         {notes && <p className="delf-ce-notes">{notes}</p>}
       </>
     );
@@ -70,21 +79,21 @@ export function DelfDocumentFrame({
 
   return (
     <div className="delf-frame" data-palette={frame.palette}>
-      {frame.name === "affiche" && <AfficheFrame texte={texte} {...common} />}
-      {frame.name === "web" && <WebFrame texte={texte} {...common} />}
-      {frame.name === "email" && <EmailFrame texte={texte} {...common} />}
-      {frame.name === "sms" && <SmsFrame texte={texte} {...common} />}
-      {frame.name === "formulaire" && <FormulaireFrame texte={texte} {...common} />}
-      {frame.name === "carte" && <CarteFrame texte={texte} {...common} />}
-      {frame.name === "annonce" && <AnnonceFrame texte={texte} {...common} />}
-      {frame.name === "presse" && <PresseFrame texte={texte} {...common} />}
-      {frame.name === "interview" && <InterviewFrame texte={texte} {...common} />}
-      {frame.name === "tableau" && <TableauFrame texte={texte} {...common} />}
-      {frame.name === "panneau" && <PanneauFrame texte={texte} {...common} />}
-      {frame.name === "menu" && <MenuFrame texte={texte} {...common} />}
-      {frame.name === "forum" && <ForumFrame texte={texte} {...common} />}
-      {frame.name === "lettre" && <LettreFrame texte={texte} {...common} />}
-      {frame.name === "courrier" && <CourrierFrame texte={texte} {...common} />}
+      {frame.name === "affiche" && <AfficheFrame texte={texte} accroche={accroche} {...common} />}
+      {frame.name === "web" && <WebFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "email" && <EmailFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "sms" && <SmsFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "formulaire" && <FormulaireFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "carte" && <CarteFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "annonce" && <AnnonceFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "presse" && <PresseFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "interview" && <InterviewFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "tableau" && <TableauFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "panneau" && <PanneauFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "menu" && <MenuFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "forum" && <ForumFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "lettre" && <LettreFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "courrier" && <CourrierFrame texte={texteWithAccroche} {...common} />}
     </div>
   );
 }
@@ -124,6 +133,19 @@ function Prose({
   );
 }
 
+// Розбиває texte на абзаци за ПОРОЖНІМИ рядками (задача "make the
+// affiche frame look like a real advertising leaflet", п.2) — кожен
+// абзац лишає свої власні одиночні переноси рядків/буліти (DelfReadingText
+// сам рендерить white-space:pre-wrap, тут нічого додатково не ламаємо).
+// Без порожніх рядків у вхідному тексті — один абзац, той самий вигляд,
+// що й раніше (зворотна сумісність, п.3 задачі).
+function splitParagraphs(text: string): string[] {
+  return text
+    .split(/\n[ \t]*\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 type FrameCommonProps = {
   productId: string;
   sourceId: string;
@@ -137,7 +159,24 @@ type FrameCommonProps = {
 };
 
 // ---- affiche --------------------------------------------------------------
-function AfficheFrame({ texte, titre, sousTitre, notes, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+// "make the affiche frame look like a real advertising leaflet, variant B" —
+// accroche (гасло, якщо є) — заголовок ТІЛА документа (не шапки), 19px
+// sans-serif жирний, крізь DelfReadingText (слова й далі клікабельні);
+// texte — розбитий на абзаци (splitParagraphs вище), кожен крізь окремий
+// DelfReadingText-виклик; notes — нижня стрічка-банер замість дрібного
+// приглушеного тексту (інші теми з [[notes]] — зірочки-примітки — цієї
+// стрічки не чіпають, лише affiche).
+function AfficheFrame({
+  texte,
+  titre,
+  sousTitre,
+  accroche,
+  notes,
+  productId,
+  sourceId,
+  allowAddWord,
+}: FrameCommonProps & { texte: string; accroche: string | null }) {
+  const paragraphs = splitParagraphs(texte);
   return (
     <div className="border-2 rounded-[10px] overflow-hidden" style={{ borderColor: "var(--f-main)" }}>
       <div className="px-3 py-2.5" style={{ background: "var(--f-main)" }}>
@@ -145,11 +184,38 @@ function AfficheFrame({ texte, titre, sousTitre, notes, productId, sourceId, all
         {sousTitre && <p className="text-white/85 text-[13px] mt-0.5">{sousTitre}</p>}
       </div>
       <div className="p-3">
-        <Prose text={texte} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+        {accroche && (
+          <div className="delf-frame-prose delf-frame-affiche-headline">
+            <DelfReadingText
+              text={accroche}
+              productId={productId}
+              sourceId={`${sourceId}-accroche`}
+              allowAddWord={allowAddWord}
+            />
+          </div>
+        )}
+        {paragraphs.map((paragraph, i) => (
+          <div key={i} className="delf-frame-prose delf-frame-affiche-paragraph">
+            <DelfReadingText
+              text={paragraph}
+              productId={productId}
+              sourceId={`${sourceId}-p-${i}`}
+              allowAddWord={allowAddWord}
+            />
+          </div>
+        ))}
       </div>
       {notes && (
-        <div className="px-3 py-2 text-[13px]" style={{ background: "var(--f-soft)", color: "#5a5680" }}>
-          {notes}
+        <div className="delf-frame-affiche-footer">
+          <CalendarDays size={16} aria-hidden="true" className="delf-frame-affiche-footer-icon" />
+          <div className="delf-frame-prose delf-frame-affiche-footer-text">
+            <DelfReadingText
+              text={notes}
+              productId={productId}
+              sourceId={`${sourceId}-notes`}
+              allowAddWord={allowAddWord}
+            />
+          </div>
         </div>
       )}
     </div>

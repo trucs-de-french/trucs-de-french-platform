@@ -12,6 +12,12 @@
 //   [[rubrique]]     — РІВНО один наступний рядок
 //   [[etiquette]]    — РІВНО один наступний рядок
 //   [[site]]         — РІВНО один наступний рядок (домен, напр. atelier-mer.be)
+//   [[accroche]]     — РІВНО один наступний рядок (гасло/слоган документа,
+//                      задача "make the affiche frame look like a real
+//                      advertising leaflet" — лише affiche показує це
+//                      окремо; інші теми й "без теми" показують цей рядок
+//                      як звичайний перший абзац texte, DelfDocumentFrame
+//                      сам домальовує його назад у texte для них)
 // Текст до першого маркера трактується як texte (той самий сенс, що й
 // старий формат без маркерів узагалі — зворотна сумісність: body тоді
 // дорівнює ВЕСЬ вхідний текст, byte-for-byte, як і раніше). Самі рядки-
@@ -53,14 +59,22 @@ export type ParsedCeBlock = {
   rubrique: string | null;
   etiquette: string | null;
   site: string | null;
+  accroche: string | null;
 };
 
-// Регіони з рівно ОДНИМ наступним рядком (titre і 4 нові) — той самий
-// принцип, titreLinesLeft нижче узагальнений на всі п'ять.
-type SingleLineRegion = "titre" | "sous-titre" | "rubrique" | "etiquette" | "site";
+// Регіони з рівно ОДНИМ наступним рядком (titre і 5 нових) — той самий
+// принцип, titreLinesLeft нижче узагальнений на всі шість.
+type SingleLineRegion = "titre" | "sous-titre" | "rubrique" | "etiquette" | "site" | "accroche";
 type Region = "consigne" | "texte" | "notes" | SingleLineRegion;
 
-const SINGLE_LINE_REGIONS: readonly SingleLineRegion[] = ["titre", "sous-titre", "rubrique", "etiquette", "site"];
+const SINGLE_LINE_REGIONS: readonly SingleLineRegion[] = [
+  "titre",
+  "sous-titre",
+  "rubrique",
+  "etiquette",
+  "site",
+  "accroche",
+];
 
 function isCeFrameName(value: string): value is CeFrameName {
   return (CE_FRAME_NAMES as readonly string[]).includes(value);
@@ -71,7 +85,7 @@ function isCeFrameName(value: string): value is CeFrameName {
 // лишається звичайним текстовим рядком, той самий graceful-fallback
 // принцип, що й скрізь у цьому розборі).
 const MARKER_RE =
-  /^\s*\[\[\s*(exercice|consigne|titre|texte|notes|cadre|sous-titre|rubrique|etiquette|site)\s*(?::\s*([\w.]+)\s*(?::\s*([\d.]+)\s*)?)?\]\]\s*$/i;
+  /^\s*\[\[\s*(exercice|consigne|titre|texte|notes|cadre|sous-titre|rubrique|etiquette|site|accroche)\s*(?::\s*([\w.]+)\s*(?::\s*([\d.]+)\s*)?)?\]\]\s*$/i;
 
 export function parseCeBlockText(raw: string): ParsedCeBlock {
   const lines = raw.split(/\r\n|\r|\n/);
@@ -87,6 +101,7 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
     rubrique: [],
     etiquette: [],
     site: [],
+    accroche: [],
   };
   let current: Region = "texte";
   // Регіони з рівно одним наступним рядком (SINGLE_LINE_REGIONS) — лише
@@ -146,6 +161,7 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
     rubrique: single("rubrique"),
     etiquette: single("etiquette"),
     site: single("site"),
+    accroche: single("accroche"),
   };
 }
 

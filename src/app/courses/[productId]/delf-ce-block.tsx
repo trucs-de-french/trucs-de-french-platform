@@ -158,6 +158,7 @@ export function DelfCeExerciseCard({
                   rubrique={row.parsed.rubrique}
                   etiquette={row.parsed.etiquette}
                   site={row.parsed.site}
+                  accroche={row.parsed.accroche}
                   notes={row.parsed.notes}
                   productId={productId}
                   sourceId={row.group.id}
@@ -173,6 +174,7 @@ export function DelfCeExerciseCard({
                     rubrique={row.parsed.rubrique}
                     etiquette={row.parsed.etiquette}
                     site={row.parsed.site}
+                    accroche={row.parsed.accroche}
                     notes={row.parsed.notes}
                     productId={productId}
                     sourceId={row.group.id}

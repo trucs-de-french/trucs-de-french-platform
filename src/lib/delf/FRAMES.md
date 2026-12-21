@@ -20,6 +20,7 @@ student.
 | `[[rubrique]]` | Next line only — section label (presse) |
 | `[[etiquette]]` | Next line only — tag/category (annonce) |
 | `[[site]]` | Next line only — a domain, e.g. `atelier-mer.be` (web) |
+| `[[accroche]]` | Next line only — the document's hook/slogan (affiche only; any other frame, or no frame at all, shows this line as a normal first paragraph of the reading text instead) |
 | `[[titre]]` | Next line only — document title |
 | `[[texte]]` | Everything until the next marker → the reading text (frame-specific grammar below applies to this field) |
 | `[[notes]]` | Everything after it → footnotes/source |
@@ -58,17 +59,30 @@ is Terracotta at 5.41:1.
 ## The 15 frames
 
 ### affiche — poster
-Header band (title + subtitle), plain body, soft footer band for notes.
+Header band (title + subtitle, unchanged). Body: an optional
+`[[accroche]]` headline (19px sans-serif bold, palette-coloured, through
+`DelfReadingText` so its words stay clickable) comes first, then
+`[[texte]]` split into paragraphs on blank lines (each paragraph through
+its own `DelfReadingText` call, 8px gap between paragraphs, no empty
+rows — a `[[texte]]` with no blank line still renders as a single
+paragraph exactly as before). `[[notes]]` becomes a bottom footer band
+(palette soft background, palette-main bold text, a calendar icon on the
+left) instead of the small muted note style other frames use — nothing in
+the body is auto-highlighted (no bold/colour on prices, times, numbers).
 ```
 [[titre]]
 Grand nettoyage de la plage
 [[sous-titre]]
 Samedi 14 juin, 9h-13h
 [[cadre:affiche:1]]
+[[accroche]]
+Ensemble pour une plage propre !
 [[texte]]
 Rejoignez les bénévoles pour la journée annuelle de nettoyage...
+
+Rendez-vous à 9h devant la capitainerie, gants et sacs fournis.
 [[notes]]
-Gants et sacs fournis sur place.
+Inscription gratuite, places limitées — contactez la mairie.
 ```
 
 ### web — web page
