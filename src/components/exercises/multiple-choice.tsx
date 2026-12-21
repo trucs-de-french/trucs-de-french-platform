@@ -98,6 +98,7 @@ export function MultipleChoiceExercise({
   hidePoints,
   isDelf,
   practice,
+  compactHeader,
 }: {
   taskId: string;
   config: MultipleChoicePublic;
@@ -110,6 +111,8 @@ export function MultipleChoiceExercise({
   // від типових у цій вправі (unevenPointsFlags нижче).
   isDelf?: boolean;
   practice?: MultipleChoicePracticeProps;
+  // "refine the student DELF CE exercise block" — delf-ce-block.tsx.
+  compactHeader?: "shown" | "hidden";
 }) {
   const { t, lang } = useT();
   function optionsCountWord(n: number): string {
@@ -1124,6 +1127,7 @@ export function MultipleChoiceExercise({
             ? config.hintLegend?.[lang]?.trim() || hintExplanationText("multiple_choice", lang)
             : null
         }
+        compactHeader={compactHeader}
       />
 
       {!useBlocks ? (

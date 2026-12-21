@@ -64,6 +64,7 @@ export function ExerciseBlock({
   // мають його з useT() (task-group-block.tsx), передають явно; типово
   // "uk" для старих виклик-сайтів, яких ще не торкнулись.
   lang = "uk",
+  compactHeader,
 }: {
   task: ExerciseTask;
   // Опційний — для блоків (TaskGroupBlock), щоб рахувати живий підсумок
@@ -93,6 +94,10 @@ export function ExerciseBlock({
   // без plaqueText) — лише сама плашка типу гаситься.
   showPlaque?: boolean;
   lang?: UiLang;
+  // "refine the student DELF CE exercise block" (delf-ce-block.tsx) — без
+  // змін для всіх інших виклик-сайтів (ExerciseCard/TaskPanelHeader, той
+  // самий дефолт поведінки, коли проп не переданий взагалі).
+  compactHeader?: "shown" | "hidden";
 }) {
   const config = (task.config ?? {}) as LinkEmbedConfig;
   // Плашка типу (мокап "варіант 4") — рахується з СИРОГО task.config
@@ -152,6 +157,7 @@ export function ExerciseBlock({
           onResult={onResult}
           hidePoints={hidePoints}
           isDelf={isDelf}
+          compactHeader={compactHeader}
         />
       )}
 

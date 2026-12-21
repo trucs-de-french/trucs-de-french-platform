@@ -53,6 +53,7 @@ export function ExerciseCard({
   onResult,
   hidePoints,
   isDelf,
+  compactHeader,
 }: {
   taskId: string;
   type: string;
@@ -84,10 +85,15 @@ export function ExerciseCard({
   // нетиповими балами (unevenPointsFlags, uneven-points.ts), а загальний бал
   // задачі (PointsPill/TaskResult) показується завжди, незалежно від isDelf.
   isDelf?: boolean;
+  // "refine the student DELF CE exercise block" — одна мала інструкція/
+  // бали-рядок замість великого заголовка+пілюлі, лише для checkbox_grid/
+  // multiple_choice/true_false (delf-ce-block.tsx); інші 16 типів цей проп
+  // просто ніколи не отримують.
+  compactHeader?: "shown" | "hidden";
 }) {
   return (
     <ExerciseErrorBoundary>
-      {renderExerciseByType({ taskId, type, config, plaqueText, pointsVisible, onResult, hidePoints, isDelf })}
+      {renderExerciseByType({ taskId, type, config, plaqueText, pointsVisible, onResult, hidePoints, isDelf, compactHeader })}
     </ExerciseErrorBoundary>
   );
 }
@@ -101,6 +107,7 @@ function renderExerciseByType({
   onResult,
   hidePoints,
   isDelf,
+  compactHeader,
 }: {
   taskId: string;
   type: string;
@@ -110,6 +117,7 @@ function renderExerciseByType({
   onResult?: (result: GradeResult) => void;
   hidePoints?: boolean;
   isDelf?: boolean;
+  compactHeader?: "shown" | "hidden";
 }) {
   switch (type) {
     case "fill_blank":
@@ -158,6 +166,7 @@ function renderExerciseByType({
           onResult={onResult}
           hidePoints={hidePoints}
           isDelf={isDelf}
+          compactHeader={compactHeader}
         />
       );
     case "word_choice":
@@ -205,6 +214,7 @@ function renderExerciseByType({
           onResult={onResult}
           hidePoints={hidePoints}
           isDelf={isDelf}
+          compactHeader={compactHeader}
         />
       );
     case "matching":
@@ -311,6 +321,7 @@ function renderExerciseByType({
           onResult={onResult}
           hidePoints={hidePoints}
           isDelf={isDelf}
+          compactHeader={compactHeader}
         />
       );
     case "chronological_order":

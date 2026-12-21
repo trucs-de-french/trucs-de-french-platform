@@ -94,6 +94,7 @@ export function CheckboxGridExercise({
   hidePoints,
   isDelf,
   practice,
+  compactHeader,
 }: {
   taskId: string;
   config: CheckboxGridPublic;
@@ -106,6 +107,8 @@ export function CheckboxGridExercise({
   // від типових у цій вправі (unevenPointsFlags нижче).
   isDelf?: boolean;
   practice?: CheckboxGridPracticeProps;
+  // "refine the student DELF CE exercise block" — delf-ce-block.tsx.
+  compactHeader?: "shown" | "hidden";
 }) {
   const { t, lang } = useT();
   const unevenFlags = useMemo(() => unevenPointsFlags(config.rows.map((r) => r.points)), [config.rows]);
@@ -386,6 +389,7 @@ export function CheckboxGridExercise({
           uk: DEFAULT_INSTRUCTIONS.checkbox_grid.subInstruction,
           en: DEFAULT_TRANSLATION_EN.checkbox_grid,
         })}
+        compactHeader={compactHeader}
       />
 
       {renderGrid()}

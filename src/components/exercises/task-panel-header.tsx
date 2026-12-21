@@ -91,6 +91,7 @@ export function TaskPanelHeader({
   hintText,
   counter,
   rightContent,
+  compactHeader,
 }: {
   // blockCount/activeBlock/onChangeBlock/isBlockChecked/labels/blockLabel —
   // пагінація блоків більше не рендериться тут (переїхала у вкладки,
@@ -130,6 +131,15 @@ export function TaskPanelHeader({
   // інфо-рядку (зараз лише зум сітки word_search/crossword,
   // GridZoomControls) — відсутній, слот просто не рендериться.
   rightContent?: ReactNode;
+  // Задача "refine the student DELF CE exercise block", п.7 — великий
+  // заголовок + велика пілюля балів замінюються ОДНИМ малим рядком
+  // (інструкція зліва, бали простим текстом справа, без пілюлі/зірки) над
+  // карткою задачі всередині CE-блоку. "hidden" — рядок не рендериться
+  // взагалі (dedup: кілька задач блоку зі СПІЛЬНОЮ інструкцією показують
+  // рядок лише над першою, delf-ce-block.tsx). Відсутній — звичайна
+  // поведінка цього компонента, без жодної зміни для будь-якого іншого
+  // виклик-сайту.
+  compactHeader?: "shown" | "hidden";
 }) {
   const safeText = instructionText ? frenchNbspHtml(sanitizeInstructionsHtml(instructionText)) : null;
   const safeSub = subInstructionText ? frenchNbspHtml(sanitizeInstructionsHtml(subInstructionText)) : null;
@@ -151,6 +161,19 @@ export function TaskPanelHeader({
   if (hintText && hintText !== lastHintText) setLastHintText(hintText);
   const effectiveHintText = hintText ?? lastHintText;
   const showPillsRow = !!pointsText || !!effectiveHintText || !!counter || !!rightContent;
+
+  if (compactHeader === "hidden") return null;
+  if (compactHeader === "shown") {
+    if (!showInstructionLine && !pointsText) return null;
+    return (
+      <div className="task-panel-header task-panel-header--compact" data-task-header="">
+        <div className="task-panel-header-compact-row">
+          {showInstructionLine && <TaskInstructionLine fr={safeText} uk={safeSub} />}
+          {pointsText && <span className="task-panel-points-plain">{pointsText}</span>}
+        </div>
+      </div>
+    );
+  }
 
   if (!showInstructionLine && !showPillsRow) return null;
 

@@ -71,6 +71,7 @@ export function TrueFalseExercise({
   hidePoints,
   isDelf,
   practice,
+  compactHeader,
 }: {
   taskId: string;
   config: TrueFalsePublic;
@@ -89,6 +90,8 @@ export function TrueFalseExercise({
   // лише загальний бал поза DELF".
   isDelf?: boolean;
   practice?: TrueFalsePracticeProps;
+  // "refine the student DELF CE exercise block" — delf-ce-block.tsx.
+  compactHeader?: "shown" | "hidden";
 }) {
   const { t, lang } = useT();
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
@@ -467,6 +470,7 @@ export function TrueFalseExercise({
           uk: DEFAULT_INSTRUCTIONS.true_false.subInstruction,
           en: DEFAULT_TRANSLATION_EN.true_false,
         })}
+        compactHeader={compactHeader}
       />
 
       {!useBlocks ? (
