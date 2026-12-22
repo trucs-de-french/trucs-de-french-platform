@@ -29868,14 +29868,13 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 
 /* "presse frame article text" / "new CE exercise layout for single-
-   document clusters" — у "складеній" розкладці (і будь-де presse
-   рендериться на всю ширину картки — stackedColumns, delf-document-
-   frame.tsx) колонки рахуються ВІД ШИРИНИ КАРТКИ (той самий @container
-   delf-ce-stacked, що .delf-ce-questions-grid вище), а не вьюпорта:
-   700/1100px картки часто не збігаються з 600px вьюпорта вище (картка на
-   всю ширину сторінки — близько, але інша верстка — зі звуженою
-   внутрішньою панеллю — могла б розійтись). 3 рівні: 1 колонка <700px,
-   2 колонки 700-1099px, 3 колонки від 1100px. Складніший селектор
+   document clusters" / "presse frame small adjustments" — у "складеній"
+   розкладці (і будь-де presse рендериться на всю ширину картки —
+   stackedColumns, delf-document-frame.tsx) колонки рахуються ВІД
+   ШИРИНИ КАРТКИ (той самий @container delf-ce-stacked, що .delf-ce-
+   questions-grid вище), а не вьюпорта. 3 рівні: 1 колонка <600px, 2
+   колонки 600-899px, 3 колонки від 900px (занижено з 700/1100px —
+   "presse frame small adjustments", п.1). Складніший селектор
    (клас+атрибут предка + клас-модифікатор) переважає загальне
    (min-width:600px) правило вище своєю специфічністю завжди, коли обидва
    збігаються — порядок у файлі значення не має; це ЄДИНЕ місце, де
@@ -29886,13 +29885,13 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
   column-count: 1;
 }
-@container delf-ce-stacked (min-width: 700px) {
+@container delf-ce-stacked (min-width: 600px) {
   .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
     column-count: 2;
     column-gap: 32px;
   }
 }
-@container delf-ce-stacked (min-width: 1100px) {
+@container delf-ce-stacked (min-width: 900px) {
   .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
     column-count: 3;
     column-gap: 32px;
@@ -29900,8 +29899,9 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 /* Приписки (рядки, що починаються на "*") — ОКРЕМИЙ блок ПІСЛЯ
    .delf-frame-presse-columns--stacked (splitPresseFootnotes,
-   PresseFrame): "span both columns" — через те, що блок узагалі ПОЗА
-   багатоколонковим контейнером, а не column-span:all усередині нього. */
+   PresseFrame): роздільник (margin/border-top) лишається тут, на всю
+   ширину; самі приписки всередині (.delf-frame-presse-footnotes-columns)
+   тепер у СВОЇХ 2 колонках — "presse frame small adjustments", п.2. */
 .delf-frame-presse-footnotes {
   margin-top: 10px;
   padding-top: 10px;
@@ -29909,6 +29909,24 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .dark .delf-frame-presse-footnotes {
   border-top-color: #2e3680;
+}
+.delf-frame-presse-footnotes-columns {
+  column-count: 1;
+}
+@container delf-ce-stacked (min-width: 600px) {
+  .delf-frame-presse-footnotes-columns {
+    column-count: 2;
+    column-gap: 32px;
+  }
+}
+/* break-inside:avoid — одна приписка ніколи не розрізається між двома
+   колонками; margin-bottom — відступ між приписками В ОДНІЙ колонці
+   (у 2-колонковому режимі з 2 приписками це дає рівно "одна зліва, одна
+   справа", з 3 — "дві зліва (друга — під першою), одна справа", як і
+   просить задача: column-count заповнює колонки по черзі зверху вниз). */
+.delf-frame-presse-footnote-item {
+  break-inside: avoid;
+  margin-bottom: 8px;
 }
 
 /* Права колонка — без власної білої панелі, сидить просто на кремовому

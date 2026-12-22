@@ -634,17 +634,42 @@ function PresseFrame({
       {/* Приписки ("new CE exercise layout for single-document clusters",
           п.2: "stay at the bottom... and span both columns") — ОКРЕМИЙ
           блок ПІСЛЯ .delf-frame-presse-columns, поза багатоколонковим
-          потоком: "span both columns" тут досягається просто тим, що
-          цей блок узагалі не всередині column-count контейнера, а не
-          через column-span:all. */}
+          потоком основного тексту. "presse frame small adjustments", п.2
+          — усередині ЦЬОГО блоку приписки самі тепер лягають у 2 колонки
+          (окремий, вужчий column-count-контейнер, НЕ той самий, що
+          основний текст): кожна приписка — ОКРЕМИЙ Prose-виклик (власний
+          sourceId, щоб офсети слів не перетиналися) у своєму
+          break-inside:avoid блоці, щоб колонки не розрізали одну
+          приписку навпіл. footnotes тут (splitPresseFootnotes) за
+          побудовою складаються ЛИШЕ з абзаців, чий ПЕРШИЙ рядок починається
+          на "*" — захисний filter нижче на asterisk/plain лишень про всяк
+          випадок (жодного plain тут сьогодні бути не може), "plain" (якщо
+          раптом трапиться) рендериться одним Prose-блоком ПІСЛЯ колонок,
+          на всю ширину, як і просить задача. */}
       {stackedColumns && footnotes.length > 0 && (
         <div className="delf-frame-presse-footnotes">
-          <Prose
-            text={frenchNbsp(footnotes.join("\n\n"))}
-            productId={productId}
-            sourceId={`${sourceId}-footnotes`}
-            allowAddWord={allowAddWord}
-          />
+          <div className="delf-frame-presse-footnotes-columns">
+            {footnotes
+              .filter((f) => f.trim().startsWith("*"))
+              .map((f, i) => (
+                <div key={i} className="delf-frame-presse-footnote-item">
+                  <Prose
+                    text={frenchNbsp(f)}
+                    productId={productId}
+                    sourceId={`${sourceId}-footnotes-${i}`}
+                    allowAddWord={allowAddWord}
+                  />
+                </div>
+              ))}
+          </div>
+          {footnotes.some((f) => !f.trim().startsWith("*")) && (
+            <Prose
+              text={frenchNbsp(footnotes.filter((f) => !f.trim().startsWith("*")).join("\n\n"))}
+              productId={productId}
+              sourceId={`${sourceId}-footnotes-plain`}
+              allowAddWord={allowAddWord}
+            />
+          )}
         </div>
       )}
       {/* [[notes]] ("presse frame article text", п.2) — рядок на блок,
