@@ -86,6 +86,7 @@ export function TrueFalseExercise({
   stackedOnAnswered,
   explicationToggle,
   retryToggle,
+  onAnswerSubmit,
 }: {
   taskId: string;
   config: TrueFalsePublic;
@@ -139,6 +140,9 @@ export function TrueFalseExercise({
   // що multiple-choice.tsx: лише звичайний (не-stacked) рендер нижче
   // реально отримує цей проп сьогодні.
   retryToggle?: RetryToggle;
+  // "store DELF exercise attempts" — той самий коментар, що
+  // multiple-choice.tsx.
+  onAnswerSubmit?: (answer: unknown) => void;
 }) {
   const { t, lang } = useT();
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
@@ -174,7 +178,9 @@ export function TrueFalseExercise({
   const singleCheckConfirm = useCheckConfirm();
   const singleAnsweredCount = config.statements.filter((s) => answers[s.id] !== undefined).length;
   function submitSingle() {
-    single.submit(config.statements.map((s) => ({ id: s.id, value: answers[s.id] })));
+    const answer = config.statements.map((s) => ({ id: s.id, value: answers[s.id] }));
+    onAnswerSubmit?.(answer);
+    single.submit(answer);
   }
 
   useEffect(() => {

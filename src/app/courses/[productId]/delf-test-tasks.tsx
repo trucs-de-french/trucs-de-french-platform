@@ -222,6 +222,11 @@ export async function DelfTestTasks({
               // "і (пізніше) для Examen blanc"), той виклик-сайт мусить
               // передати тут "examen".
               mode="entrainement"
+              // "store DELF exercise attempts" — testNumber/kind
+              // цього ж виклику DelfTestTasks (власні пропи вище),
+              // потрібні лише для запису в delf_exercise_attempts.
+              testNumber={testNumber}
+              kind={kind}
             />
           </li>
         );

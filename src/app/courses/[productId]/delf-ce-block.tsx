@@ -22,6 +22,7 @@ import { ExplicationPill } from "@/components/exercises/explication-pill";
 import { RetryPill } from "@/components/exercises/retry-pill";
 import { useCheckConfirm } from "@/components/exercises/check-confirm";
 import { useCeRetryContext } from "./ce-retry-context";
+import { recordDelfUnitAttempt } from "./delf-attempt-actions";
 
 // Текст запитання для одного пункту [[explication]] (задача "add an
 // Explication panel to the student CE exercise rows", п.3) — N рахується
@@ -183,6 +184,14 @@ export function DelfCeExerciseCard({
   // виклик-сайт (delf-test-tasks.tsx) передає "entrainement" з коментарем,
   // чому це коректно сьогодні.
   mode,
+  // "store DELF exercise attempts" (п.1/2 задачі) — test_number/kind
+  // цього тесту (DelfTestTasks уже отримує їх як власні пропи) потрібні
+  // тут лише для запису рядка в delf_exercise_attempts
+  // (recordDelfUnitAttempt, delf-attempt-actions.ts) — сам рендер їх
+  // ніяк не використовує. section завжди "ce" (єдина секція, що ця
+  // картка взагалі обслуговує).
+  testNumber,
+  kind,
 }: {
   rows: DelfCeRow[];
   productId: string;
@@ -190,6 +199,8 @@ export function DelfCeExerciseCard({
   isDelf: boolean;
   lang: UiLang;
   mode: "entrainement" | "examen";
+  testNumber: number;
+  kind: string;
 }) {
   const parsedRows: (DelfCeRow & { parsed: ParsedCeBlock })[] = rows.map((r) => ({
     ...r,
@@ -235,6 +246,13 @@ export function DelfCeExerciseCard({
   // stackedOnAnswered, multiple-choice.tsx/true-false.tsx) — для
   // лічильника "Réponses : X sur N" у спільному блоці ДО перевірки.
   const [answeredTaskIds, setAnsweredTaskIds] = useState<ReadonlySet<string>>(new Set());
+  // "store DELF exercise attempts" — сирі answer КОЖНОЇ задачі (не
+  // GradeResult, не довіряємо вже порахованому) на момент її власного
+  // submitSingle()/handleSubmit() (onAnswerSubmit, multiple-choice.tsx/
+  // true-false.tsx/checkbox-grid.tsx) — recordUnitAttempt нижче пересилає
+  // ВСІ відомі наразі answer рядка в recordDelfUnitAttempt, що сам
+  // перераховує бали через gradeAnswer на сервері.
+  const [taskAnswers, setTaskAnswers] = useState<ReadonlyMap<string, unknown>>(new Map());
   // checkSignal — лічильник, що спільний блок інкрементує на клік
   // "Vérifier"/"Vérifier quand même"; кожна картка питання реагує на ЦЕ
   // через власний stackedCheckSignal-ефект і викликає свій submitSingle()
@@ -330,9 +348,51 @@ export function DelfCeExerciseCard({
       for (const id of taskIds) if (next.delete(id)) changed = true;
       return changed ? next : prev;
     });
+    setTaskAnswers((prev) => {
+      const next = new Map(prev);
+      let changed = false;
+      for (const id of taskIds) if (next.delete(id)) changed = true;
+      return changed ? next : prev;
+    });
     setOpenRowId((prev) => (prev === rowGroupId ? null : prev));
     setCheckSignal(0);
     setRowGeneration((prev) => ({ ...prev, [rowGroupId]: (prev[rowGroupId] ?? 0) + 1 }));
+  }
+
+  function handleTaskAnswerSubmit(taskId: string, answer: unknown) {
+    setTaskAnswers((prev) => {
+      const next = new Map(prev);
+      next.set(taskId, answer);
+      return next;
+    });
+  }
+
+  // "store DELF exercise attempts" (п.2) — ОДИН виклик recordDelfUnitAttempt
+  // на юніт (рядок), з УСІМА наразі відомими answer його задач
+  // (taskAnswers, накопичується через handleTaskAnswerSubmit — щоразу
+  // синхронно РАНІШЕ за відповідний onResult, бо single.submit(answer)
+  // сам асинхронний: onAnswerSubmit встигає задиспатчити setTaskAnswers
+  // задовго до того, як round-trip /api/exercises/check завершиться і
+  // викличе onResult нижче). Fire-and-forget — помилка (зокрема
+  // "таблиці ще нема", recordDelfUnitAttempt сама ковтає 42P01) НІКОЛИ
+  // не повинна зламати сам перебіг перевірки студента.
+  function recordUnitAttempt(row: (typeof parsedRows)[number]) {
+    const tasks = row.tasks
+      .filter((task) => taskAnswers.has(task.id))
+      .map((task) => ({ taskId: task.id, answer: taskAnswers.get(task.id) }));
+    if (tasks.length === 0) return;
+    recordDelfUnitAttempt({
+      productId,
+      kind,
+      testNumber,
+      section: "ce",
+      exerciseNumber: header.exercise?.n ?? 0,
+      unitKey: row.group.id,
+      mode: mode === "entrainement" ? "training" : "exam",
+      tasks,
+    }).catch(() => {
+      // best-effort — див. коментар вище
+    });
   }
 
   function renderTextBlock(row: (typeof parsedRows)[number], sourceId: string, stackedColumns?: boolean) {
@@ -686,13 +746,25 @@ export function DelfCeExerciseCard({
                   stackedHideFooter
                   stackedCheckSignal={checkSignal}
                   stackedOnAnswered={(answered) => handleTaskAnsweredChange(task.id, answered)}
+                  onAnswerSubmit={(answer) => handleTaskAnswerSubmit(task.id, answer)}
                   onResult={(result) => {
+                    const isNewCheck = !checkedTaskIds.has(task.id);
                     setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)));
                     setTaskResults((prev) => {
                       const next = new Map(prev);
                       next.set(task.id, result);
                       return next;
                     });
+                    // "store DELF exercise attempts" — лише на СПРАВЖНІЙ
+                    // перехід "не перевірено -> перевірено" (isNewCheck,
+                    // рахується ДО setState, через поточний checkedTaskIds
+                    // у замиканні): onResult-ефект у multiple-choice.tsx/
+                    // true-false.tsx перевиконується на КОЖНУ зміну
+                    // ідентичності onResult (існуючий deps-масив ефекту),
+                    // не лише на реальний новий результат — без цього
+                    // guard'а один клік "Vérifier" міг би записати в
+                    // delf_exercise_attempts кілька зайвих рядків.
+                    if (isNewCheck) recordUnitAttempt(row);
                   }}
                 />
               </div>
@@ -737,9 +809,12 @@ export function DelfCeExerciseCard({
                             compactPoints
                             compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
                             compactConfirm
-                            onResult={() =>
-                              setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
-                            }
+                            onAnswerSubmit={(answer) => handleTaskAnswerSubmit(task.id, answer)}
+                            onResult={() => {
+                              const isNewCheck = !checkedTaskIds.has(task.id);
+                              setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)));
+                              if (isNewCheck) recordUnitAttempt(row);
+                            }}
                             explicationToggle={explicationToggleForCheckboxTask(task)}
                           />
                         </div>
@@ -864,9 +939,12 @@ export function DelfCeExerciseCard({
                             compactPoints
                             compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
                             compactConfirm
-                            onResult={() =>
-                              setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
-                            }
+                            onAnswerSubmit={(answer) => handleTaskAnswerSubmit(task.id, answer)}
+                            onResult={() => {
+                              const isNewCheck = !checkedTaskIds.has(task.id);
+                              setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)));
+                              if (isNewCheck) recordUnitAttempt(row);
+                            }}
                             explicationToggle={
                               isLastTask && rowShowsExplicationPill
                                 ? {

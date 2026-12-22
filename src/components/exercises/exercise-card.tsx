@@ -68,6 +68,7 @@ export function ExerciseCard({
   stackedOnAnswered,
   explicationToggle,
   retryToggle,
+  onAnswerSubmit,
 }: {
   taskId: string;
   type: string;
@@ -147,6 +148,9 @@ export function ExerciseCard({
   // онклік, панель не торкається (delf-ce-block.tsx сам вирішує, що
   // саме скинути).
   retryToggle?: RetryToggle;
+  // "store DELF exercise attempts" — лише checkbox_grid/multiple_choice/
+  // true_false, той самий дефолт-undefined принцип, що retryToggle.
+  onAnswerSubmit?: (answer: unknown) => void;
 }) {
   return (
     <ExerciseErrorBoundary>
@@ -172,6 +176,7 @@ export function ExerciseCard({
         stackedOnAnswered,
         explicationToggle,
         retryToggle,
+        onAnswerSubmit,
       })}
     </ExerciseErrorBoundary>
   );
@@ -199,6 +204,7 @@ function renderExerciseByType({
   stackedOnAnswered,
   explicationToggle,
   retryToggle,
+  onAnswerSubmit,
 }: {
   taskId: string;
   type: string;
@@ -221,6 +227,7 @@ function renderExerciseByType({
   stackedOnAnswered?: (answered: boolean) => void;
   explicationToggle?: ExplicationToggle;
   retryToggle?: RetryToggle;
+  onAnswerSubmit?: (answer: unknown) => void;
 }) {
   switch (type) {
     case "fill_blank":
@@ -282,6 +289,7 @@ function renderExerciseByType({
           stackedOnAnswered={stackedOnAnswered}
           explicationToggle={explicationToggle}
           retryToggle={retryToggle}
+          onAnswerSubmit={onAnswerSubmit}
         />
       );
     case "word_choice":
@@ -342,6 +350,7 @@ function renderExerciseByType({
           stackedOnAnswered={stackedOnAnswered}
           explicationToggle={explicationToggle}
           retryToggle={retryToggle}
+          onAnswerSubmit={onAnswerSubmit}
         />
       );
     case "matching":
@@ -454,6 +463,7 @@ function renderExerciseByType({
           compactConfirm={compactConfirm}
           explicationToggle={explicationToggle}
           retryToggle={retryToggle}
+          onAnswerSubmit={onAnswerSubmit}
         />
       );
     case "chronological_order":

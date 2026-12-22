@@ -102,6 +102,7 @@ export function CheckboxGridExercise({
   compactConfirm,
   explicationToggle,
   retryToggle,
+  onAnswerSubmit,
 }: {
   taskId: string;
   config: CheckboxGridPublic;
@@ -134,6 +135,9 @@ export function CheckboxGridExercise({
   // Explication у тому самому рядку пілюль (п.A.2, Exercice 1); той
   // самий дефолт-undefined принцип, що explicationToggle вище.
   retryToggle?: RetryToggle;
+  // "store DELF exercise attempts" — той самий коментар, що
+  // multiple-choice.tsx.
+  onAnswerSubmit?: (answer: unknown) => void;
 }) {
   const { t, lang } = useT();
   const unevenFlags = useMemo(() => unevenPointsFlags(config.rows.map((r) => r.points)), [config.rows]);
@@ -330,6 +334,7 @@ export function CheckboxGridExercise({
       rowId: row.id,
       columnIds: Array.from(answers[row.id] ?? []),
     }));
+    onAnswerSubmit?.(answer);
     submit(answer);
   }
 

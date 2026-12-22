@@ -113,6 +113,7 @@ export function MultipleChoiceExercise({
   stackedOnAnswered,
   explicationToggle,
   retryToggle,
+  onAnswerSubmit,
 }: {
   taskId: string;
   config: MultipleChoicePublic;
@@ -172,6 +173,12 @@ export function MultipleChoiceExercise({
   // delf-ce-block.tsx-ів власний RetryPill у спільному Verify Block,
   // не через цю картку) — лише звичайний (не-stacked) рендер нижче.
   retryToggle?: RetryToggle;
+  // "store DELF exercise attempts" — викликається РІВНО там, де
+  // single.submit(answer) (submitSingle нижче), з ТИМ САМИМ сирим
+  // answer, щоб delf-ce-block.tsx міг переслати його на recordDelfUnit
+  // Attempt (delf-attempt-actions.ts) для серверного перерахунку
+  // балів юніта — без довіри вже-порахованому GradeResult.
+  onAnswerSubmit?: (answer: unknown) => void;
 }) {
   const { t, lang } = useT();
   function optionsCountWord(n: number): string {
@@ -226,13 +233,13 @@ export function MultipleChoiceExercise({
   const detail = single.result?.detail as MultipleChoiceDetail | undefined;
   const singleCheckConfirm = useCheckConfirm();
   function submitSingle() {
-    single.submit(
-      config.items.map((it) => ({
-        itemId: it.id,
-        selected: selections[it.id] ?? [],
-        hintUsed: hintShown.has(it.id),
-      }))
-    );
+    const answer = config.items.map((it) => ({
+      itemId: it.id,
+      selected: selections[it.id] ?? [],
+      hintUsed: hintShown.has(it.id),
+    }));
+    onAnswerSubmit?.(answer);
+    single.submit(answer);
   }
 
   // "single verify block for the stacked DELF CE exercises" — живий
