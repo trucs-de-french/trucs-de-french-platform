@@ -27681,6 +27681,302 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #e8e6fb;
 }
 
+/* "build the DELF Results tab" — зведення (п.2: "X з N" завершено/
+   складено/середній бал) + фільтр-чипи над таблицею "Тести". Той
+   самий .delf-skill-chip вигляд (delf-section-tabs.tsx), лише свій
+   клас — той потрібен лише разом із власним layout-рядком там. */
+.delf-results-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.delf-results-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  color: #1a1640;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dark .delf-results-summary-chip {
+  background: #141a52;
+  border-color: #2e3680;
+  color: #f3d98b;
+}
+.delf-results-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.delf-results-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  color: #1a1640;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.delf-results-filter-chip--active {
+  border-color: transparent;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  background-origin: border-box;
+  background-clip: border-box;
+  color: #ffffff;
+}
+.dark .delf-results-filter-chip {
+  background: #141a52;
+  border-color: #2e3680;
+  color: #f3d98b;
+}
+.dark .delf-results-filter-chip--active {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+
+/* Таблиця рядків "Тести"/"Вправи" — container query (не viewport),
+   рядок — CSS grid-колонки на широкому контейнері, стек label:value на
+   вузькому (задача: "no horizontal scroll: each table row becomes a
+   card"). .delf-results-row--exercises — ІНША кількість колонок
+   (Вправа/Спроб/Бал/Переглянути), той самий клас-контейнер/стек-логіка. */
+.delf-results-table {
+  container-type: inline-size;
+  container-name: delf-results-table;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.delf-results-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 0.7fr)) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+}
+.delf-results-row--exercises {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.delf-results-row--head {
+  border: none;
+  background: transparent;
+  padding: 0 14px;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  color: #5a5680;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.dark .delf-results-row {
+  border-color: #2e3680;
+  background: #141a52;
+}
+.dark .delf-results-row--head {
+  color: #b9b6e8;
+}
+.delf-results-cell {
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: #1a1640;
+  overflow-wrap: anywhere;
+}
+.dark .delf-results-cell {
+  color: #f2f0ff;
+}
+.delf-results-cell--status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.delf-results-cell--action {
+  display: flex;
+  justify-content: flex-end;
+}
+@container delf-results-table (max-width: 640px) {
+  .delf-results-row--head {
+    display: none;
+  }
+  .delf-results-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .delf-results-cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .delf-results-cell::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-weight: 700;
+    color: #5a5680;
+  }
+  .dark .delf-results-cell::before {
+    color: #b9b6e8;
+  }
+  .delf-results-cell--action {
+    justify-content: flex-end;
+  }
+}
+
+.delf-results-status-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.delf-results-status--passed {
+  background: #e3f3df;
+  color: #1f6b2e;
+}
+.delf-results-status--failed {
+  background: #fbe4e4;
+  color: #a3271f;
+}
+.delf-results-status--progress {
+  background: #fff6d6;
+  color: #6b4a14;
+}
+.dark .delf-results-status--passed {
+  background: rgba(78, 201, 123, 0.18);
+  color: #8fe3a8;
+}
+.dark .delf-results-status--failed {
+  background: rgba(230, 100, 90, 0.18);
+  color: #f0a79e;
+}
+.dark .delf-results-status--progress {
+  background: rgba(243, 217, 139, 0.15);
+  color: #f3d98b;
+}
+.delf-results-exam-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid #4b46da;
+  color: #36329a;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dark .delf-results-exam-tag {
+  border-color: #f3d98b;
+  color: #f3d98b;
+}
+
+.delf-results-empty {
+  margin: 8px 0 0;
+  color: #5a5680;
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.dark .delf-results-empty {
+  color: #b9b6e8;
+}
+
+.delf-results-test-selector {
+  display: block;
+  margin: 10px 0;
+}
+.delf-results-test-select {
+  width: 100%;
+  max-width: 360px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid #e4cf94;
+  background: #fffdf7;
+  color: #1a1640;
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.dark .delf-results-test-select {
+  background: #141a52;
+  border-color: #2e3680;
+  color: #f2f0ff;
+}
+
+.delf-results-previous-score {
+  margin-right: 6px;
+  color: #8a8aa0;
+  font-size: 13px;
+  text-decoration: line-through;
+}
+.dark .delf-results-previous-score {
+  color: #8d8ab8;
+}
+.delf-results-latest-score {
+  font-weight: 700;
+}
+
+.delf-results-view-link {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid #4b46da;
+  color: #36329a;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.delf-results-view-link:hover {
+  background: rgba(75, 70, 218, 0.08);
+}
+.dark .delf-results-view-link {
+  border-color: #f3d98b;
+  color: #f3d98b;
+}
+.dark .delf-results-view-link:hover {
+  background: rgba(243, 217, 139, 0.1);
+}
+
+.delf-results-recommendations {
+  margin-top: 28px;
+}
+.delf-results-section-heading {
+  margin: 0 0 10px;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1640;
+}
+.dark .delf-results-section-heading {
+  color: #f5efd6;
+}
+
 .delf-course-card {
   border-radius: 14px;
   border: 1px solid #e4cf94;
