@@ -29525,8 +29525,14 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-stacked-text:not([data-frame="presse"]) {
   max-width: 72ch;
 }
+/* "ce question cards chips", п.4 — .delf-ce-row не оголошує власний
+   flex/gap (діти лишаються в нормальному блоковому потоці, кожен зі
+   своїм margin); margin-bottom тут і дає 12px між лавандовою смужкою
+   "Запитання" і першими картками в обох колонках нижче (раніше — 0,
+   лише margin-top:4px зверху цього самого чипа). */
 .delf-ce-stacked-questions-label {
   margin-top: 4px;
+  margin-bottom: 12px;
 }
 /* "corrective prompt for the stacked CE layout" — замінює колишню CSS-
    grid-сітку з auto-placement (.delf-ce-questions-grid/-question-span,
