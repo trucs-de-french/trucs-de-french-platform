@@ -22,9 +22,22 @@
    ОС. Без фолбеку "система" завжди резолвиться в explicit .dark/.light
    клас самим theme-script.tsx/useTheme (синхронно, до першого фарбування
    на звичайному завантаженні) — єдина точка, де "система" перетворюється
-   на конкретний клас, як і попросили. */
+   на конкретний клас, як і попросили.
+
+   :not(:where(.admin-light-scope, .admin-light-scope *)) — адмінка
+   (/admin/**, обгортка в admin/layout.tsx має клас .admin-light-scope)
+   editorial-light-only (задача "admin is light theme only... fix it so
+   every admin page stays light whatever the OS or student theme is"):
+   типографічні/колірні ролі з dark:-варіантами (H2_TEXT/HINT_TEXT
+   typography-styles.ts, TASK_TYPE_COLORS task-type-meta.ts) СПІЛЬНІ зі
+   студентськими сторінками (crossword.tsx/word-search.tsx/
+   task-type-icon-badge.tsx теж їх використовують) — не можна просто
+   прибрати dark: із самих констант, не зламавши студентську темну тему.
+   Винятковий :not() тут — 0 специфічність (аргумент :where() всередині),
+   як і решта селектора, тож нічого не змінює в специфічності самого
+   dark:-варіанта, лише звужує, ЯКІ елементи він матче. */
 @custom-variant dark {
-  &:where(.dark, .dark *) {
+  &:where(.dark, .dark *):not(:where(.admin-light-scope, .admin-light-scope *)) {
     @slot;
   }
 }

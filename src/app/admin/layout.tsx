@@ -35,8 +35,15 @@ export default async function AdminLayout({
   // жодного sidebar). Спільного "верхнього nav" для всієї адмінки немає;
   // цей layout лишається ЛИШЕ guard'ом (role==="teacher") + вузьким
   // max-w-4xl контейнером для сторінок без власного full-bleed shell.
+  //
+  // admin-light-scope — єдина точка, де адмінка (завжди світла, незалежно
+  // від студентської теми/ОС) гейтує Tailwind dark:-варіанти (globals.css
+  // @custom-variant dark виключає нащадків цього класу). Усі сторінки
+  // /admin/** — нащадки ЦЬОГО div (навіть full-bleed breakout-и лишаються
+  // в DOM-дереві {children}), тож одна правка тут покриває всю адмінку, а
+  // не лише цю сторінку тесту.
   return (
-    <div className="mx-auto w-full max-w-4xl p-6">
+    <div className="admin-light-scope mx-auto w-full max-w-4xl p-6">
       {children}
     </div>
   );

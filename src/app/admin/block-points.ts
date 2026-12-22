@@ -1,11 +1,14 @@
 // Максимум балів блоку для адмінки — рахується СЕРВЕРНО, без проходження
 // студентом вправи (на відміну від TaskGroupBlock, який підсумовує реальні
-// GradeResult після перевірки). Кожна з 13 gradeXxx-функцій у grade.ts вже
-// рахує pointsPossible ВИКЛЮЧНО з config (answer впливає лише на
-// pointsEarned/correct) — тож замість дублювання per-type формул тут просто
-// проганяємо gradeAnswer з порожньою відповіддю (безпечно для всіх 13 типів:
-// .map()/індексація на [] не падає) і беремо лише pointsPossible.
-import { gradeAnswer } from "@/lib/exercises/grade";
+// GradeResult після перевірки). totalPointsPossibleForTask (scene-summary.ts)
+// — той самий знаменник-хелпер, що вже рахує pointsPossible сценового BILAN
+// без gradeAnswer і без відповіді студента; раніше тут напряму викликався
+// gradeAnswer(type, config, []).pointsPossible, що для multiple_choice/
+// true_false/matching/reorder/open_answer/table_fill (типів, що скоупують
+// pointsPossible за items, присутніми у ВІДПОВІДІ — з answer=[] це завжди 0)
+// давало 0 балів, хоча checkbox_grid (рахує по config.rows напряму,
+// незалежно від answer) працював випадково правильно.
+import { totalPointsPossibleForTask } from "@/lib/exercises/scene-summary";
 import { isGradableTaskType } from "@/lib/exercises/gradable-types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -13,7 +16,7 @@ type Supa = Awaited<ReturnType<typeof createClient>>;
 
 export function resolveMaxPoints(type: string, config: Record<string, unknown> | null): number {
   if (!isGradableTaskType(type)) return 0;
-  return gradeAnswer(type, config ?? {}, []).pointsPossible ?? 0;
+  return totalPointsPossibleForTask(type, config);
 }
 
 export type GroupPointsInput = { points_mode?: string; flat_points?: number | null };
