@@ -92,7 +92,7 @@ export async function DelfTestGrid({ productId, lang }: { productId: string; lan
   };
 
   return (
-    <div className="delf-course-panel">
+    <div className="delf-course-panel delf-course-test-panel">
       <div className="delf-course-test-grid">
         {Array.from({ length: TOTAL_TESTS }, (_, i) => i + 1).map((n) => {
           const { status, avg } = statusFor(n);
@@ -101,15 +101,15 @@ export async function DelfTestGrid({ productId, lang }: { productId: string; lan
           if (status === "locked") {
             return (
               <div key={n} className={cardClassName} aria-label={t(lang, "delf.testGrid.lockedAria", { n })}>
-                <Lock size={14} aria-hidden="true" />
-                <span>{n}</span>
+                <Lock size={14} className="delf-course-test-lock" aria-hidden="true" />
+                <span className="delf-course-test-num">{n}</span>
               </div>
             );
           }
 
           return (
             <Link key={n} href={`/courses/${productId}/tests/${n}`} className={cardClassName}>
-              <span>{n}</span>
+              <span className="delf-course-test-num">{n}</span>
               {avg !== undefined && <span className="delf-course-test-score">{Math.round(avg)}%</span>}
             </Link>
           );

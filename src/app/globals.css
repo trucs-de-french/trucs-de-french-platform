@@ -28765,6 +28765,44 @@ button.train5-add-word-done:active:not(:disabled) {
   font-size: 11px;
   font-weight: 500;
 }
+@media (max-width: 639px) {
+  /* Задача "30 test tiles too small on phones (6 columns, ~40px each)" —
+     раніше нижче sm сітка керувалась ЛИШЕ @container-запитом вище (480/
+     360px ШИРИНИ КОНТЕЙНЕРА, не viewport): на типових телефонних
+     viewport (~375-414px) .delf-course-test-grid (сам контейнер) усе ще
+     ширший за 480px (padding панелі тоді 18px), тож @container ще НЕ
+     спрацьовувала і лишалось базове 6×~40px. Цей блок — звичайний
+     viewport media query (sm=640px, та сама межа, що вже skill-modal-
+     фікс), стоїть ПІСЛЯ @container-блоків вище — та сама специфічність
+     (один клас), тож на телефоні завжди перекриває їх каскадом; на
+     планшеті/десктопі (viewport ≥640px) @container лишається чинною для
+     вузького контейнера (напр. drawer кабінету) — не займаємось нею,
+     "tablet must stay exactly as it is".
+     .delf-course-test-panel/-num/-lock — нові класи лише для таргетингу
+     (delf-test-grid.tsx), жодних нових кольорів/бордерів/станів — ті
+     лишаються basic-правилами вище (.delf-course-test-card--*). */
+  .delf-course-test-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .delf-course-test-card {
+    aspect-ratio: auto;
+    width: 100%;
+    height: 70px;
+    border-radius: 14px;
+    gap: 3px;
+  }
+  .delf-course-test-num {
+    font-size: 20px;
+  }
+  .delf-course-test-lock {
+    width: 15px;
+    height: 15px;
+  }
+  .delf-course-test-panel {
+    padding: 14px;
+  }
+}
 
 /* Examens blancs — 5 заблоковані картки, статична секція (ще не
    реалізована функціональність, задача прямо каже "no migrations"). */
