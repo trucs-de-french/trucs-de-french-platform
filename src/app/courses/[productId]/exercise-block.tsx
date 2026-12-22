@@ -70,6 +70,7 @@ export function ExerciseBlock({
   compactPointsText,
   compactConfirm,
   hideRowPointsTab,
+  stackedOptionBadge,
   explicationToggle,
 }: {
   task: ExerciseTask;
@@ -121,6 +122,11 @@ export function ExerciseBlock({
   // true_false (delf-ce-block.tsx, нова "складена" розкладка); undefined
   // для всіх інших виклик-сайтів/типів, нічого не міняється.
   hideRowPointsTab?: boolean;
+  // "restyle the question cards in the stacked DELF CE question list",
+  // п.3 — лише multiple_choice (ExerciseCard/renderExerciseByType нижче
+  // не передає його в true_false/checkbox_grid); undefined для всіх
+  // інших виклик-сайтів/типів.
+  stackedOptionBadge?: boolean;
   // "add an Explication panel to the student CE exercise rows" —
   // delf-ce-block.tsx передає це ЛИШЕ на ОСТАННЮ задачу рядка, і лише
   // коли режим Entraînement, у групи є [[explication]], і УСІ задачі
@@ -191,6 +197,7 @@ export function ExerciseBlock({
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
           hideRowPointsTab={hideRowPointsTab}
+          stackedOptionBadge={stackedOptionBadge}
           explicationToggle={explicationToggle}
         />
       )}

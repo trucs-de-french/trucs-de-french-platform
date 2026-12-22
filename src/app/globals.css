@@ -29586,38 +29586,28 @@ button.train5-add-word-done:active:not(:disabled) {
   grid-template-columns: 1fr;
 }
 
-/* "fix three visible bugs in the stacked CE question list", п.3 — РАНІШЕ
-   .delf-ce-unit-card узагалі не мав власного вигляду: заголовок
-   (.delf-ce-unit-header, сусід ExerciseBlock-виводу) малювався НАД
-   білою карткою, а не ВСЕРЕДИНІ неї — білий бокс завжди був ЛИШЕ
-   внутрішнім wrapper'ом задачі (ITEM_CARD_WRAP/.glass-item-card),
-   окремим DOM-елементом. Тепер .delf-ce-unit-card САМ стає тим білим
-   боксом (ті самі --glass-item-* токени, що .glass-item-card — уже
-   theme-aware, нового .dark-правила не потрібно), а внутрішній wrapper
-   (обидва варіанти — true_false, multiple_choice) нейтралізується до
-   прозорого — заголовок і тіло задачі тепер в ОДНІЙ видимій картці. */
+/* "restyle the question cards in the stacked DELF CE question list" —
+   REPLACES the whole .delf-ce-unit-card visual design from the two
+   earlier fixes (889ce2b and its follow-up): card frame, question
+   block, options, true/false segmented control, footer, dark theme.
+   The outer wrapper is the single white card; both inner component
+   wrappers (ITEM_CARD_WRAP for multiple_choice, .glass-item-card for
+   true_false) are neutralized to transparent so the header lives
+   visually inside the same box — same mechanism as the previous fix,
+   values changed to match this task's spec. */
 .delf-ce-unit-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   overflow: hidden;
-  border-radius: var(--glass-item-radius, 10px);
-  border: var(--glass-item-border-width, 1px) solid var(--glass-item-border-color, var(--glass-item-border));
-  box-shadow: var(--glass-item-shadow);
-  background: var(--glass-card-bg-gradient, var(--glass-item-bg));
+  border-radius: 14px;
+  border: 1.5px solid #e4cf94;
+  background: #ffffff;
 }
-.delf-ce-unit-card .glass-item-card {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  border-radius: 0;
+.dark .delf-ce-unit-card {
+  border-color: #2e3680;
+  background: #141a52;
 }
-/* Той самий прийом для multiple_choice — ITEM_CARD_WRAP (answer-card-
-   style.ts) не має окремого класу, лише комбо Tailwind-утиліт; glass-
-   gold-edge+glass-card-shadow РАЗОМ зустрічаються в цьому файлі лише на
-   ОДНОМУ рівні (сам ITEM_CARD_WRAP) — картинкові опції/плитки нижче
-   всередині мають glass-gold-edge БЕЗ glass-card-shadow, тож цей парний
-   селектор їх не зачіпає. */
+.delf-ce-unit-card .glass-item-card,
 .delf-ce-unit-card .glass-gold-edge.glass-card-shadow {
   background: transparent;
   border: 0;
@@ -29625,23 +29615,31 @@ button.train5-add-word-done:active:not(:disabled) {
   border-radius: 0;
 }
 
-/* Заголовок картки question unit (задача, п.3) — номер+інструкція+бали,
-   замінює і стару лавандову вкладку-кутик (.row-points-tab, прибрана
-   через hideRowPointsTab у multiple-choice.tsx/true-false.tsx), і
-   TaskPanelHeader (compactHeader="hidden" завжди на цих картках). */
+/* Question block (п.1) — .delf-ce-unit-header (ряд 1: номер+caption+
+   пілюля) і, ОКРЕМИМ DOM-вузлом одразу під ним, сам текст питання/
+   твердження (ряд 2) — MC: header-div з renderQuestionHeader (id
+   "mc-q-..." на <p>); TF: statement-wrapper div усередині .glass-item-
+   card. Обидва вузли дістають ТОЙ САМИЙ фон/padding — без спільної
+   обгортки (її нема в DOM, ряд 1 рендериться delf-ce-block.tsx, ряд 2
+   — дочірнім компонентом) вони лягають суцільною смугою просто тому, що
+   сидять один під одним із тим самим кольором і без зазору між ними. */
 .delf-ce-unit-header {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px 0;
+  padding: 10px 12px 0;
+  background: #fbf5e3;
+}
+.dark .delf-ce-unit-header {
+  background: #1b2266;
 }
 .delf-ce-unit-number {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
   color: #ffffff;
@@ -29653,70 +29651,258 @@ button.train5-add-word-done:active:not(:disabled) {
   background-image: linear-gradient(160deg, #f3d98b, #d9b765);
   color: #1a1640;
 }
+/* caption — sentence case (НЕ uppercase, задача, п.1 явно це міняє
+   порівняно з попередньою версією цього правила). */
 .delf-ce-unit-caption {
   flex: 1;
   min-width: 0;
   font-family: var(--font-heading);
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.2px;
+  font-weight: 400;
   line-height: 1.25;
   color: #5a5680;
 }
 .dark .delf-ce-unit-caption {
   color: #a9a5d6;
 }
+/* Пілюля балів (.delf-ce-row-points-pill, delf-ce-block.tsx) лишається
+   тим самим спільним класом — flex-shrink:0 там уже є, тож вона завжди
+   лишається видимою справа в цьому ряду. */
 
-/* "fix three visible bugs in the stacked CE question list", п.2 — РЕАЛЬНА
-   причина "one letter per line": .glass-item-card (true-false.tsx,
-   renderStatement) лишається md:flex-row/md:justify-between на
-   десктопі (та сама картка, що раніше просто сиділа у вузькій 50/50-
-   колонці, де flex-row ніколи не вмикався на практиці) — statement-
-   обгортка має flex-1 + min-w-0 (навмисно, щоб довгий текст МІГ
-   стискатись за потреби), а кнопки-рядок нижче тепер примусово
-   width:100% (наступне правило) — у flex-row ОБИДВАflex-items ділять
-   один рядок, тож statement програє конкуренцію за ширину й стискається
-   до мінімуму (min-w-0 дозволяє це аж до "по літері на рядок"). Фікс —
-   сам .glass-item-card ЗАВЖДИ flex-column усередині .delf-ce-unit-card
-   (скасовує md:flex-row/md:items-center/md:justify-between незалежно
-   від viewport, той самий механізм "unlayered CSS переважає Tailwind-
-   утиліту, включно з її @media-варіантом" — CLAUDE.md), statement і
-   кнопки стають ДВОМА окремими рядками один під одним, жоден не ділить
-   ширину з іншим. */
-.delf-ce-unit-card .glass-item-card {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
+/* Ряд 2 — сам текст питання/твердження, той самий фон, що ряд 1, 8px
+   нижче (margin на самому блоці, не gap на предку — предка-обгортки
+   нема), bottom-border закриває "question block". MC: header-div
+   renderQuestionHeader (flex items-start gap-2.5 pt-3 px-3 pb-3 —
+   hasTab завжди false тут, hideRowPointsTab; інший paddingClass
+   узагалі не трапляється). TF: statement-wrapper (flex min-w-0 flex-1
+   items-start gap-2.5). */
+.delf-ce-unit-card .flex.items-start.gap-2\.5.pt-3.px-3.pb-3,
+.delf-ce-unit-card .flex.min-w-0.flex-1.items-start.gap-2\.5 {
+  margin-top: 8px;
+  padding: 0 12px 10px;
+  background: #fbf5e3;
+  border-bottom: 1.5px solid #e4cf94;
 }
-/* Те саме "по літері на рядок" додатково форсував би [overflow-wrap:
-   anywhere] (true-false.tsx, span тексту твердження) навіть після
-   фіксу вище — задача, п.2, явно забороняє break-all/overflow-wrap:
-   anywhere тут; break-words (overflow-wrap:break-word, звичайний
-   перенос лише задовгих слів) лишається. */
+.dark .delf-ce-unit-card .flex.items-start.gap-2\.5.pt-3.px-3.pb-3,
+.dark .delf-ce-unit-card .flex.min-w-0.flex-1.items-start.gap-2\.5 {
+  background: #1b2266;
+  border-bottom-color: #2e3680;
+}
+/* Сам текст питання/твердження — serif, 16/700/1.4, ink (задача, п.1).
+   MC: <p id="mc-q-...">; TF: <span style={color:var(--glass-text)}> —
+   інлайн-стиль має найвищий пріоритет у звичайному каскаді, тому саме
+   тут потрібен !important, аби колір узагалі міг змінитись. Той самий
+   overflow-wrap:anywhere->break-word фікс, що вже був для TF (п.2
+   попередньої задачі), застосований тепер і до MC — той самий принцип
+   ("never overflow-wrap anywhere" у картці question unit), симетрично. */
+.delf-ce-unit-card p[id^="mc-q-"],
 .delf-ce-unit-card .glass-item-card span.\[overflow-wrap\:anywhere\] {
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
   overflow-wrap: break-word;
+  color: #1a1640 !important;
+}
+.dark .delf-ce-unit-card p[id^="mc-q-"],
+.dark .delf-ce-unit-card .glass-item-card span.\[overflow-wrap\:anywhere\] {
+  color: #f5efd6 !important;
 }
 
-/* Задача, п.5 — кнопки "Vrai"/"Faux" на всю ширину картки question unit
-   (не в інших місцях, де рендериться true_false — скоуп лише на
-   .delf-ce-unit-card): та сама пара кнопок true-false.tsx (grid-cols-2/
-   md:flex), лише розмір/ширина; колір/рамка/стан "вибрано"/"перевірено"
-   лишаються класом trueFalseOptionClass, цей override їх не займає. */
+/* "no empty vertical space" (п.2) — EXERCISE_STACK (flex flex-col gap-4
+   md:gap-6, spacing.ts) — та сама константа на БОТХ multiple-choice.tsx
+   і true-false.tsx власних обгорток — лишає 16-24px порожнечі між
+   пулом/рядком відповідей і футером "Перевірити" нижче; тут — 8px. */
+.delf-ce-unit-card .flex.flex-col.gap-4.md\:gap-6 {
+  gap: 8px;
+}
+
+/* Multiple choice options (п.3) — POOL_CLASS (answer-card-style.ts):
+   власний сірий inset-фон/border-top/великий padding прибрано (кожна
+   плитка тепер сама собі фон), gap 8px->6px, невеликий padding замість
+   нього. .grid — POOL_CLASS єдиний серед нащадків зі СПІЛЬНОЮ grid-
+   розкладкою+role тут (ITEM_CARD_WRAP теж іноді має role="group", але
+   без .grid — уточнення рятує від колізії, той самий принцип, що
+   коментар нижче про [role="radiogroup"/"group"] вище файлом). */
+.delf-ce-unit-card [role="radiogroup"].grid,
+.delf-ce-unit-card [role="group"].grid {
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border-top: 0;
+  background: transparent;
+}
+/* TILE_BASE (answer-card-style.ts) — glass-gap-shadow унікальний для
+   самої плитки-відповіді в цьому дереві (не для бейджа-індикатора
+   всередині, не для ITEM_CARD_WRAP); min-height:0 скасовує min-h-12
+   (48px) — та сама "empty vertical space" причина, п.2. */
+.delf-ce-unit-card .glass-gap-shadow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: transparent;
+  background: #f6f4fd;
+  color: #1a1640;
+  font-size: 14px;
+}
+.dark .delf-ce-unit-card .glass-gap-shadow {
+  background: #1d2468;
+  color: #f2f0ff;
+}
+/* 24px квадратний бейдж-літера (п.3) — замінює радіо-гурток/чекбокс-
+   квадрат; структурний селектор (прямий <span aria-hidden> усередині
+   плитки-кнопки) — байдужий до того, яку саме indicatorClassName
+   порахував tileIndicatorClass() (та лавандова/зелена/червона логіка
+   точки й так більше не читається, badge завжди один вигляд — задача,
+   п.5: "the badge stays white with indigo letter" незалежно від стану). */
+.delf-ce-unit-card .glass-gap-shadow > span[aria-hidden] {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #ffffff;
+  border: 1.5px solid #b9b3f0;
+  color: #36329a;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+}
+/* Стани плитки (п.5) — chipClass() у multiple-choice.tsx (4 комбо-
+   класи, вище за специфічністю за самотній .glass-gap-shadow вище, той
+   самий unlayered-but-ordinary cascade — не шар-механізм, обидва
+   правила мої власні). */
+.delf-ce-unit-card .glass-gap-shadow.border-indigo-500.bg-indigo-100.text-indigo-700 {
+  border-color: transparent;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  background-color: transparent;
+  color: #ffffff;
+}
+.dark .delf-ce-unit-card .glass-gap-shadow.border-indigo-500.bg-indigo-100.text-indigo-700 {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.delf-ce-unit-card .glass-gap-shadow.border-green-500.bg-green-50 {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+.dark .delf-ce-unit-card .glass-gap-shadow.border-green-500.bg-green-50 {
+  border-color: #4ade80;
+  background: rgba(34, 197, 94, 0.18);
+  color: #bbf7d0;
+}
+/* "muted rose" (п.5) — замінює червоний Tailwind-стан wrong; те саме
+   значення скрізь, де рендериться "неправильно" в цій картці (тут —
+   обрана-але-неправильна плитка MC). */
+.delf-ce-unit-card .glass-gap-shadow.border-red-500.bg-red-50 {
+  border-color: #9b4a44;
+  background: #fbefed;
+  color: #9b4a44;
+}
+.dark .delf-ce-unit-card .glass-gap-shadow.border-red-500.bg-red-50 {
+  border-color: #c98f89;
+  background: rgba(155, 74, 68, 0.28);
+  color: #e8bdb8;
+}
+
+/* True/false segmented control (п.4) — та сама пара кнопок true-
+   false.tsx (grid-cols-2/md:flex, фікс "one letter per line" з
+   попередньої задачі лишається незмінним, не чіпається), тепер як
+   трек+2 кнопки замість просто "2 flex:1 кнопки". */
 .delf-ce-unit-card .grid.grid-cols-2.gap-2.md\:flex.md\:w-auto.md\:shrink-0 {
   display: flex;
-  gap: 10px;
-  width: 100%;
-  padding: 0 12px 12px;
+  gap: 4px;
+  width: auto;
+  margin: 0 12px 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #ece9fb;
+}
+.dark .delf-ce-unit-card .grid.grid-cols-2.gap-2.md\:flex.md\:w-auto.md\:shrink-0 {
+  background: #1d2468;
 }
 .delf-ce-unit-card .grid.grid-cols-2.gap-2.md\:flex.md\:w-auto.md\:shrink-0 button {
   flex: 1;
   width: auto;
   min-height: 44px;
   text-align: center;
-  font-size: 16px;
-  font-weight: 500;
-  border-radius: 10px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 700;
+}
+/* Стани сегментів (п.5) — glass-answer-btn/--selected/--neutral
+   (trueFalseOptionClass) уже var()-based (теми лишень перевизначають
+   токени); тут пишу фінальні значення напряму — простіше й надійніше за
+   пошук/перевизначення кожного --glass-answer-* токена окремо. */
+.delf-ce-unit-card .glass-answer-btn {
+  background: #ffffff;
+  border: none;
+  color: #36329a;
+}
+.dark .delf-ce-unit-card .glass-answer-btn {
+  background: #242b78;
+  color: #f2f0ff;
+}
+.delf-ce-unit-card .glass-answer-btn--selected {
+  background: linear-gradient(160deg, #4b46da, #2f2c6b);
+  border: none;
+  color: #ffffff;
+}
+.dark .delf-ce-unit-card .glass-answer-btn--selected {
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.delf-ce-unit-card .glass-answer-btn--neutral {
+  background: #ffffff;
+  border: none;
+  color: #36329a;
+  opacity: 0.7;
+}
+.dark .delf-ce-unit-card .glass-answer-btn--neutral {
+  background: #242b78;
+  color: #f2f0ff;
+  opacity: 0.7;
+}
+.delf-ce-unit-card .border-green-500.bg-green-50.text-green-900 {
+  background: #f0fdf4;
+  border-color: #22c55e;
+  color: #14532d;
+}
+.dark .delf-ce-unit-card .border-green-500.bg-green-50.text-green-900 {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: #4ade80;
+  color: #bbf7d0;
+}
+.delf-ce-unit-card .border-red-500.bg-red-50.text-red-900 {
+  background: #fbefed;
+  border-color: #9b4a44;
+  color: #9b4a44;
+}
+.dark .delf-ce-unit-card .border-red-500.bg-red-50.text-red-900 {
+  background: rgba(155, 74, 68, 0.28);
+  border-color: #c98f89;
+  color: #e8bdb8;
+}
+
+/* Footer "Перевірити"/результат (п.6) — ТОЙ САМИЙ "flex flex-col gap-3"
+   вузол в обох exercise-компонентах, тепер із 12px внутрішнім padding
+   і притиснутий управо; menший, компактніший .btn-check — лише в
+   .delf-ce-unit-card (інші місця з BUTTON_CHECK/.btn-check незмінні). */
+.delf-ce-unit-card .flex.flex-col.gap-3 {
+  padding: 12px;
+}
+.delf-ce-unit-card .flex.flex-col.items-start.gap-2 {
+  align-items: flex-end;
+}
+.delf-ce-unit-card .self-start.btn-check {
+  align-self: flex-end;
+  min-height: 0;
+  padding: 7px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 /* Панель "Explication" (задача "add an Explication panel to the student

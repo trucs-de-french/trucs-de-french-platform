@@ -60,7 +60,19 @@ function explicationItemLabel(tasks: ExerciseTask[], n: number): string | null {
 // компонента.
 function taskMaxPoints(task: ExerciseTask): number {
   if (!isGradableTaskType(task.type)) return 0;
-  return gradeAnswer(task.type, task.config ?? {}, []).pointsPossible ?? 0;
+  // "restyle the question cards in the stacked DELF CE question list",
+  // п.8 — РЕАЛЬНА причина пілюля була відсутня: multiple_choice/
+  // true_false рахують `pointsPossible` ЛИШЕ на items/statements, що
+  // реально прийшли у answer (scopedItems/scopedStatements, grade.ts) —
+  // з порожнім `[]`, яким викликає ця функція, це завжди 0. checkbox_grid
+  // (і більшість інших типів) рахує pointsPossible на ВЕСЬ config
+  // незалежно від answer, тож там цього бага не було. `totalPointsPossible`
+  // — ОКРЕМЕ поле GradeResult, документоване як "ЗАВЖДИ повний
+  // pointsPossible вправи" (types.ts) саме для цього випадку; не всі типи
+  // його повертають (checkbox_grid — ні), тож фолбек на pointsPossible
+  // лишає чинну поведінку для них незмінною.
+  const result = gradeAnswer(task.type, task.config ?? {}, []);
+  return result.totalPointsPossible ?? result.pointsPossible ?? 0;
 }
 
 function rowMaxPoints(tasks: ExerciseTask[]): number {
@@ -448,6 +460,7 @@ export function DelfCeExerciseCard({
                   compactPoints
                   compactConfirm
                   hideRowPointsTab
+                  stackedOptionBadge={task.type === "multiple_choice"}
                   onResult={() =>
                     setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
                   }

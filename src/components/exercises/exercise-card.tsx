@@ -59,6 +59,7 @@ export function ExerciseCard({
   compactPointsText,
   compactConfirm,
   hideRowPointsTab,
+  stackedOptionBadge,
   explicationToggle,
 }: {
   taskId: string;
@@ -114,6 +115,9 @@ export function ExerciseCard({
   // "corrective prompt for the stacked CE layout" — лише multiple_choice/
   // true_false (не checkbox_grid, те лишається незмінним).
   hideRowPointsTab?: boolean;
+  // "restyle the question cards in the stacked DELF CE question list",
+  // п.3 — лише multiple_choice (not true_false/checkbox_grid).
+  stackedOptionBadge?: boolean;
   // "add an Explication panel to the student CE exercise rows" — лише
   // checkbox_grid/multiple_choice/true_false, той самий дефолт-undefined
   // принцип, що compactHeader/compactPoints/compactConfirm.
@@ -135,6 +139,7 @@ export function ExerciseCard({
         compactPointsText,
         compactConfirm,
         hideRowPointsTab,
+        stackedOptionBadge,
         explicationToggle,
       })}
     </ExerciseErrorBoundary>
@@ -155,6 +160,7 @@ function renderExerciseByType({
   compactPointsText,
   compactConfirm,
   hideRowPointsTab,
+  stackedOptionBadge,
   explicationToggle,
 }: {
   taskId: string;
@@ -170,6 +176,7 @@ function renderExerciseByType({
   compactPointsText?: string | null;
   compactConfirm?: boolean;
   hideRowPointsTab?: boolean;
+  stackedOptionBadge?: boolean;
   explicationToggle?: ExplicationToggle;
 }) {
   switch (type) {
@@ -224,6 +231,7 @@ function renderExerciseByType({
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
           hideRowPointsTab={hideRowPointsTab}
+          stackedOptionBadge={stackedOptionBadge}
           explicationToggle={explicationToggle}
         />
       );

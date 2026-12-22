@@ -104,6 +104,7 @@ export function MultipleChoiceExercise({
   compactPointsText,
   compactConfirm,
   hideRowPointsTab,
+  stackedOptionBadge,
   explicationToggle,
 }: {
   taskId: string;
@@ -134,6 +135,14 @@ export function MultipleChoiceExercise({
   // розкладка (delf-ce-block.tsx) передає це — задача отримує власний
   // заголовок-картку з пілюлею балів (.delf-ce-unit-header) замість неї.
   hideRowPointsTab?: boolean;
+  // "restyle the question cards in the stacked DELF CE question list",
+  // п.3 — замінює радіо-гурток+"A) "-префікс у тексті на 24px квадратний
+  // бейдж із літерою (indicatorContent), а text лишається без префіксу
+  // (stripOptionLetterPrefix без повторного optionDisplayText). Лише
+  // "складена" розкладка передає це — усі інші виклик-сайти (word_choice,
+  // 50/50-розкладка, не-DELF вправи) лишаються з колишнім
+  // checkmark+"A) "-текстом, незмінно.
+  stackedOptionBadge?: boolean;
   // "add an Explication panel to the student CE exercise rows" —
   // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
   explicationToggle?: ExplicationToggle;
@@ -633,8 +642,12 @@ export function MultipleChoiceExercise({
               onClick: () => toggle(item.id, o.id, item.multiple),
               tileClassName: chipClass(item.id, o.id, itemDetail),
               indicatorClassName: tileIndicatorClass(item.id, o.id, itemDetail),
-              indicatorContent: chosen ? <Check size={12} className="text-white" aria-hidden /> : null,
-              label: optionDisplayText(o.text, idx),
+              indicatorContent: stackedOptionBadge
+                ? optionLetter(idx)
+                : chosen
+                  ? <Check size={12} className="text-white" aria-hidden />
+                  : null,
+              label: stackedOptionBadge ? stripOptionLetterPrefix(o.text) : optionDisplayText(o.text, idx),
             };
           })}
           />
