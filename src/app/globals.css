@@ -32935,6 +32935,244 @@ button.train5-add-word-done:active:not(:disabled) {
   }
 }
 
+/* Задача "make information visually different from buttons" — ≥640px
+   ЛИШЕ (телефон — .cg-phone-… та .delf-ce-questions-panel-правила вище,
+   уже плоскі теги з іншими кольорами, тут НЕ займані: усе нижче або
+   нова @media (min-width:640px), або (де торкаємось базового
+   правила) властивість, яку phone-скоуп і так повністю перевизначає
+   своїми значеннями — ризику для телефону нема ніде).
+   A. Інформація (бали/тривалість заголовка, бали/вердикт рядка
+   результату й verify-block) — пласкі теги: без рамки/градієнта/тіні,
+   cursor:default, без hover. Фон #f0e9d4/#0a0e38 — ОКРІМ заголовка:
+   там навколишній фон (.cabinet-panel, --surface-1) У ТЕМНІЙ темі й
+   так дорівнює #0a0e38 (globals.css, var(--surface-1)) — та сама
+   пілюля стала б невидимою на ньому, тож темний фон ЛИШЕ заголовка —
+   #141a52 (глибший рядок нижче, після перевірки коду/токенів).
+   B. Дії (Refaire le test/Refaire/Explication/Astuce) — суцільні
+   пілюлі (999px) із hover/focus-visible (Astuce раніше не мала жодного
+   стану наведення — додано тут). Refaire-тип переходить з
+   indigo/лавандового заливання на 1px контур; Astuce — з контурної
+   білої/золотого градієнта-відкрито на завжди-залиту indigo/gold;
+   Explication — з градієнта на суцільний колір. "Keep open/pressed
+   states" — іконка Lightbulb/ChevronUp (JS-рівень, dictionary-hint.tsx)
+   лишається незайманою; колір іконки Astuce тепер color:inherit
+   (підхоплює WHITE/#1a1640 тексту пілюлі замість старого окремого
+   #c79a2e, видимий на новому заливанні в обох станах open/closed).
+   C. ~18px між тегами й кнопками рядка результату — .task-result-row
+   отримує gap:18px, а .task-result-info-group/-actions-group стають
+   СПРАВЖНІМИ flex-контейнерами (не display:contents) лише тут, зі
+   своїм меншим gap усередині кожної групи. */
+@media (min-width: 640px) {
+  /* A1 — заголовок DELF (delf-section-tabs.tsx, "25 points"/"45 min"). */
+  .delf-skill-chip {
+    height: auto;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: none;
+    background: #f0e9d4;
+    color: #1a1640;
+    cursor: default;
+  }
+  .delf-skill-chip-icon {
+    color: #8a6d1f;
+  }
+  .dark .delf-skill-chip {
+    /* #141a52, НЕ #0a0e38 — ambient .cabinet-panel дорівнює саме
+       #0a0e38 у темній темі (var(--surface-1)), пілюля була б
+       невидимою на ньому тим самим кольором. */
+    background: #141a52;
+    color: #e8e9fb;
+  }
+  .dark .delf-skill-chip-icon {
+    color: #f3d98b;
+  }
+
+  /* A2 — бали/вердикт рядка результату (checkbox_grid/multiple_choice/
+     true_false) і verify-block (Exercice 2/3), обидва всередині
+     .delf-ce-questions-panel; фон тут #0a0e38 коректно темніший за
+     .delf-ce-block/.delf-ce-verify-block, що їх огортають (#141a52/
+     var(--delf-doc-bg) #12133f) — невидимості нема. */
+  .delf-ce-questions-panel .points-pill-gradient,
+  .delf-ce-questions-panel .task-result-chip {
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    height: auto;
+    background-image: none;
+    box-shadow: none;
+    cursor: default;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .delf-ce-questions-panel .points-pill-gradient {
+    background: #f0e9d4;
+    color: #1a1640;
+  }
+  .dark .delf-ce-questions-panel .points-pill-gradient {
+    background: #0a0e38;
+    color: #e8e9fb;
+  }
+  .delf-ce-questions-panel .points-pill-star {
+    width: 12px;
+    height: 12px;
+    fill: #8a6d1f;
+  }
+  .dark .delf-ce-questions-panel .points-pill-star {
+    fill: #f3d98b;
+  }
+  .delf-ce-questions-panel .task-result-chip,
+  .delf-ce-questions-panel .task-result-chip--error,
+  .delf-ce-questions-panel .task-result-chip--warn,
+  .delf-ce-questions-panel .task-result-chip--success {
+    background: #f0e9d4;
+  }
+  .dark .delf-ce-questions-panel .task-result-chip,
+  .dark .delf-ce-questions-panel .task-result-chip--error,
+  .dark .delf-ce-questions-panel .task-result-chip--warn,
+  .dark .delf-ce-questions-panel .task-result-chip--success {
+    background: #0a0e38;
+  }
+  .delf-ce-questions-panel .task-result-chip--error {
+    color: #9b4a44;
+  }
+  .dark .delf-ce-questions-panel .task-result-chip--error {
+    color: #f0a3ad;
+  }
+  .delf-ce-questions-panel .task-result-chip--warn {
+    color: #7a5a0a;
+  }
+  .dark .delf-ce-questions-panel .task-result-chip--warn {
+    color: #f3d98b;
+  }
+  .delf-ce-questions-panel .task-result-chip--success {
+    color: #2e6b4f;
+  }
+  .dark .delf-ce-questions-panel .task-result-chip--success {
+    color: #8ce8bd;
+  }
+  .delf-ce-questions-panel .task-result-chip-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  /* B — Refaire le test (заголовок)/Refaire (рядок результату): з
+     заливки на 1px контур, прозорий фон в обох темах. */
+  .delf-ce-retry-test-btn,
+  .delf-ce-retry-pill {
+    border: 1px solid #2f2c6b;
+    background: transparent;
+    color: #2f2c6b;
+  }
+  .delf-ce-retry-test-btn:hover,
+  .delf-ce-retry-pill:hover {
+    background: rgba(47, 44, 107, 0.08);
+  }
+  .dark .delf-ce-retry-test-btn,
+  .dark .delf-ce-retry-pill {
+    border-color: #f3d98b;
+    background: transparent;
+    color: #f3d98b;
+  }
+  .dark .delf-ce-retry-test-btn:hover,
+  .dark .delf-ce-retry-pill:hover {
+    background: rgba(243, 217, 139, 0.1);
+  }
+
+  /* B — Explication: з градієнта на суцільний колір (той самий, що
+     вже телефон, лише коректно теж для ≥640px — токени без дублю
+     вийшло б лише переносом у спільне правило, тут свідомо залишено
+     окремим, щоб не займати phone-скоуп). */
+  .delf-ce-explication-pill {
+    background-image: none;
+    background: #f3d98b;
+    color: #1a1640;
+  }
+  .delf-ce-explication-pill:hover {
+    background-image: none;
+    background: #ecd078;
+  }
+  .dark .delf-ce-explication-pill {
+    background-image: none;
+    background: #e6c973;
+    color: #1a1640;
+  }
+  .dark .delf-ce-explication-pill:hover {
+    background-image: none;
+    background: #d9b765;
+  }
+
+  /* B — Astuce: з контурної білої (закрито)/indigo-градієнта
+     (відкрито) на завжди-залиту indigo (світла)/gold (темна) —
+     "keep open state" через саму іконку (Lightbulb/ChevronUp,
+     dictionary-hint.tsx), не через колір пілюлі; іконка color:inherit
+     замість окремого #c79a2e — підхоплює текстовий колір пілюлі
+     (видима і на indigo, і на gold). Hover/focus-visible — раніше не
+     було жодного стану наведення взагалі. */
+  .delf-dict-hint-pill,
+  .delf-dict-hint-pill--open {
+    border-color: transparent;
+    background-image: none;
+    background: #4b46da;
+    color: #ffffff;
+  }
+  .delf-dict-hint-pill:hover,
+  .delf-dict-hint-pill--open:hover {
+    background-image: none;
+    background: #3f3ac4;
+  }
+  .delf-dict-hint-pill:focus-visible {
+    outline: 2px solid #4b46da;
+    outline-offset: 2px;
+  }
+  .delf-dict-hint-pill-icon,
+  .delf-dict-hint-pill--open .delf-dict-hint-pill-icon {
+    color: inherit;
+  }
+  .dark .delf-dict-hint-pill,
+  .dark .delf-dict-hint-pill--open {
+    background-image: none;
+    background: #e6c973;
+    color: #1a1640;
+  }
+  .dark .delf-dict-hint-pill:hover,
+  .dark .delf-dict-hint-pill--open:hover {
+    background-image: none;
+    background: #d9b765;
+  }
+  .dark .delf-dict-hint-pill:focus-visible {
+    outline-color: #f3d98b;
+  }
+  .dark .delf-dict-hint-pill-icon,
+  .dark .delf-dict-hint-pill--open .delf-dict-hint-pill-icon {
+    color: inherit;
+  }
+
+  /* C — ~18px між тегами (task-result-info-group) і кнопками
+     (task-result-actions-group) рядка результату — обидві групи
+     стають справжніми flex-контейнерами лише тут (НЕ
+     flex-basis:100% — на відміну від телефону, тут вони НЕ мусять
+     розходитись по окремих рядках, лише мати більший gap між собою,
+     перенесення лишається природним через успадкований flex-wrap на
+     .task-result-row). */
+  .delf-ce-questions-panel .task-result-row,
+  .delf-ce-verify-result .task-result-row {
+    gap: 18px;
+  }
+  .delf-ce-questions-panel .task-result-info-group,
+  .delf-ce-questions-panel .task-result-actions-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .delf-ce-questions-panel .task-result-info-group {
+    gap: 10px;
+  }
+  .delf-ce-questions-panel .task-result-actions-group {
+    gap: 8px;
+  }
+}
+
 /* Кремова пілюля "До всіх тестів DELF {рівень}" у рейці кабінету —
    sidebar.tsx (CabinetSidebar.contextualItem). Та сама рейка лишається
    вічно темною незалежно від теми сайту (.cabinet-nav-item), тож пілюля
