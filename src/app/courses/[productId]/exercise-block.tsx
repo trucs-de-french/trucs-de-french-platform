@@ -80,6 +80,7 @@ export function ExerciseBlock({
   explicationToggle,
   retryToggle,
   onAnswerSubmit,
+  initialResult,
 }: {
   task: ExerciseTask;
   // Опційний — для блоків (TaskGroupBlock), щоб рахувати живий підсумок
@@ -153,6 +154,8 @@ export function ExerciseBlock({
   retryToggle?: RetryToggle;
   // "store DELF exercise attempts" — той самий дефолт-undefined принцип.
   onAnswerSubmit?: (answer: unknown) => void;
+  // "restore the latest attempt of each unit" — той самий дефолт-undefined.
+  initialResult?: GradeResult;
 }) {
   const config = (task.config ?? {}) as LinkEmbedConfig;
   // Плашка типу (мокап "варіант 4") — рахується з СИРОГО task.config
@@ -226,6 +229,7 @@ export function ExerciseBlock({
           explicationToggle={explicationToggle}
           retryToggle={retryToggle}
           onAnswerSubmit={onAnswerSubmit}
+          initialResult={initialResult}
         />
       )}
 

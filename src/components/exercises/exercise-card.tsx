@@ -69,6 +69,7 @@ export function ExerciseCard({
   explicationToggle,
   retryToggle,
   onAnswerSubmit,
+  initialResult,
 }: {
   taskId: string;
   type: string;
@@ -151,6 +152,9 @@ export function ExerciseCard({
   // "store DELF exercise attempts" — лише checkbox_grid/multiple_choice/
   // true_false, той самий дефолт-undefined принцип, що retryToggle.
   onAnswerSubmit?: (answer: unknown) => void;
+  // "restore the latest attempt of each unit" — лише checkbox_grid/
+  // multiple_choice/true_false, той самий дефолт-undefined принцип.
+  initialResult?: GradeResult;
 }) {
   return (
     <ExerciseErrorBoundary>
@@ -177,6 +181,7 @@ export function ExerciseCard({
         explicationToggle,
         retryToggle,
         onAnswerSubmit,
+        initialResult,
       })}
     </ExerciseErrorBoundary>
   );
@@ -205,6 +210,7 @@ function renderExerciseByType({
   explicationToggle,
   retryToggle,
   onAnswerSubmit,
+  initialResult,
 }: {
   taskId: string;
   type: string;
@@ -228,6 +234,7 @@ function renderExerciseByType({
   explicationToggle?: ExplicationToggle;
   retryToggle?: RetryToggle;
   onAnswerSubmit?: (answer: unknown) => void;
+  initialResult?: GradeResult;
 }) {
   switch (type) {
     case "fill_blank":
@@ -290,6 +297,7 @@ function renderExerciseByType({
           explicationToggle={explicationToggle}
           retryToggle={retryToggle}
           onAnswerSubmit={onAnswerSubmit}
+          initialResult={initialResult}
         />
       );
     case "word_choice":
@@ -351,6 +359,7 @@ function renderExerciseByType({
           explicationToggle={explicationToggle}
           retryToggle={retryToggle}
           onAnswerSubmit={onAnswerSubmit}
+          initialResult={initialResult}
         />
       );
     case "matching":
@@ -464,6 +473,7 @@ function renderExerciseByType({
           explicationToggle={explicationToggle}
           retryToggle={retryToggle}
           onAnswerSubmit={onAnswerSubmit}
+          initialResult={initialResult}
         />
       );
     case "chronological_order":

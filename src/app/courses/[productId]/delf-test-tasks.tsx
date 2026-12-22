@@ -49,6 +49,33 @@ export async function DelfTestTasks({
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  // "restore the latest attempt of each unit" (п.3 задачі) — лише
+  // Entraînement (цей компонент сьогодні ЗАВЖДИ рендерить CE-піддерево
+  // як entrainementContent, Examen тут — окрема заглушка; коли реальний
+  // Examen blanc колись перевикористає цей самий рендер, той виклик-
+  // сайт муситиме НЕ запитувати це взагалі). "If the table does not
+  // exist yet, the test page must keep working as today" — `error` тут
+  // просто ігнорується (42P01 на ще незастосовану міграцію чи БУДЬ-яка
+  // інша причина), `attempts` лишається null, restoredUnits нижче —
+  // порожня мапа, нуль видимих змін для сторінки.
+  const { data: attempts } = user
+    ? await supabase
+        .from("delf_exercise_attempts")
+        .select("unit_key, answers, created_at")
+        .eq("user_id", user.id)
+        .eq("product_id", productId)
+        .eq("kind", kind)
+        .eq("test_number", testNumber)
+        .eq("section", "ce")
+        .order("created_at", { ascending: false })
+        .returns<{ unit_key: string; answers: Record<string, unknown>; created_at: string }[]>()
+    : { data: null };
+  // Рядки вже відсортовані created_at desc -> ПЕРШЕ входження кожного
+  // unit_key і є "latest attempt of each unit" (п.3).
+  const restoredUnits = new Map<string, Record<string, unknown>>();
+  for (const a of attempts ?? []) {
+    if (!restoredUnits.has(a.unit_key)) restoredUnits.set(a.unit_key, a.answers ?? {});
+  }
   const [{ data: tasks }, { data: taskGroups }] = await Promise.all([
     supabase
       .from("tasks")
@@ -227,6 +254,7 @@ export async function DelfTestTasks({
               // потрібні лише для запису в delf_exercise_attempts.
               testNumber={testNumber}
               kind={kind}
+              restoredUnits={restoredUnits}
             />
           </li>
         );

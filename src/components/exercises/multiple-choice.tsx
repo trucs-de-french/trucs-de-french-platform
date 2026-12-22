@@ -114,6 +114,7 @@ export function MultipleChoiceExercise({
   explicationToggle,
   retryToggle,
   onAnswerSubmit,
+  initialResult,
 }: {
   taskId: string;
   config: MultipleChoicePublic;
@@ -179,6 +180,14 @@ export function MultipleChoiceExercise({
   // Attempt (delf-attempt-actions.ts) для серверного перерахунку
   // балів юніта — без довіри вже-порахованому GradeResult.
   onAnswerSubmit?: (answer: unknown) => void;
+  // "restore the latest attempt of each unit" (DELF CE, Entraînement
+  // only) — ОДНОРАЗОВО (lazy useState нижче) засіває `selections` і
+  // `single.result` з РАНІШЕ порахованого GradeResult (delf-ce-block.tsx
+  // рахує його сам, через gradeAnswer на збереженому сирому answer —
+  // ТУТ жодного нового submit/network-запиту, "no double saving").
+  // Ретрай ремаунтить картку з НОВИМ key, не передаючи цей проп —
+  // повертається звичайний пустий стан.
+  initialResult?: GradeResult;
 }) {
   const { t, lang } = useT();
   function optionsCountWord(n: number): string {
@@ -196,7 +205,15 @@ export function MultipleChoiceExercise({
   const anyItemPointsShown = isDelf || unevenFlags.some(Boolean);
   const itemsGapClass = anyItemPointsShown ? "gap-[22px]" : EXERCISE_BODY_ITEMS_GAP;
 
-  const [selections, setSelections] = useState<Record<string, string[]>>({});
+  const [selections, setSelections] = useState<Record<string, string[]>>(() => {
+    const detail = initialResult?.detail as MultipleChoiceDetail | undefined;
+    if (!detail) return {};
+    const seeded: Record<string, string[]> = {};
+    for (const item of detail.items) {
+      seeded[item.id] = item.options.filter((o) => o.selected).map((o) => o.id);
+    }
+    return seeded;
+  });
   // Клік по картинці варіанта — вже дія вправи (вибір), тому збільшення
   // винесене в окрему іконку-лупу в кутку (ImageZoomBadge), а не на весь
   // клік по мініатюрі.
@@ -229,7 +246,7 @@ export function MultipleChoiceExercise({
 
   // ==== Гілка ≤5 питань (незмінна поведінка) ====
   const router = useRouter();
-  const single = useExerciseCheck(taskId);
+  const single = useExerciseCheck(taskId, initialResult);
   const detail = single.result?.detail as MultipleChoiceDetail | undefined;
   const singleCheckConfirm = useCheckConfirm();
   function submitSingle() {

@@ -103,6 +103,7 @@ export function CheckboxGridExercise({
   explicationToggle,
   retryToggle,
   onAnswerSubmit,
+  initialResult,
 }: {
   taskId: string;
   config: CheckboxGridPublic;
@@ -138,6 +139,9 @@ export function CheckboxGridExercise({
   // "store DELF exercise attempts" — той самий коментар, що
   // multiple-choice.tsx.
   onAnswerSubmit?: (answer: unknown) => void;
+  // "restore the latest attempt of each unit" — той самий коментар, що
+  // multiple-choice.tsx.
+  initialResult?: GradeResult;
 }) {
   const { t, lang } = useT();
   const unevenFlags = useMemo(() => unevenPointsFlags(config.rows.map((r) => r.points)), [config.rows]);
@@ -146,8 +150,19 @@ export function CheckboxGridExercise({
     config.rows.forEach((r, i) => m.set(r.id, unevenFlags[i]));
     return m;
   }, [config.rows, unevenFlags]);
-  const [answers, setAnswers] = useState<Record<string, Set<string>>>({});
-  const { submit, pending, result, error } = useExerciseCheck(taskId);
+  const [answers, setAnswers] = useState<Record<string, Set<string>>>(() => {
+    const detail = initialResult?.detail as CheckboxGridDetail | undefined;
+    if (!detail) return {};
+    const seeded: Record<string, Set<string>> = {};
+    for (const cell of detail.cells) {
+      if (!cell.studentChecked) continue;
+      const set = seeded[cell.rowId] ?? new Set<string>();
+      set.add(cell.columnId);
+      seeded[cell.rowId] = set;
+    }
+    return seeded;
+  });
+  const { submit, pending, result, error } = useExerciseCheck(taskId, initialResult);
   const singleDetail = result?.detail as CheckboxGridDetail | undefined;
   const uid = useId();
   // Задача "Exercises: show the unanswered-items confirmation before

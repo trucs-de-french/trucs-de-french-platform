@@ -192,6 +192,16 @@ export function DelfCeExerciseCard({
   // картка взагалі обслуговує).
   testNumber,
   kind,
+  // "restore the latest attempt of each unit" (п.3 задачі) —
+  // unit_key (row.group.id) -> {task_id: raw answer} з delf_test-
+  // tasks.tsx (серверний запит, latest рядок на unit_key, "latest
+  // attempt" через created_at desc). undefined — немає жодного
+  // відновленого юніта (нова таблиця не застосована, спроб іще не
+  // було, або mode !== "entrainement" — викликач просто не передає
+  // проп у цьому випадку). "Do not restore anything into an Examen
+  // run" — ПОДВІЙНА гарантія: нижче ще й явно перевіряється
+  // mode === "entrainement" перед будь-яким використанням.
+  restoredUnits,
 }: {
   rows: DelfCeRow[];
   productId: string;
@@ -199,6 +209,7 @@ export function DelfCeExerciseCard({
   isDelf: boolean;
   lang: UiLang;
   mode: "entrainement" | "examen";
+  restoredUnits?: ReadonlyMap<string, Record<string, unknown>>;
   testNumber: number;
   kind: string;
 }) {
@@ -227,7 +238,39 @@ export function DelfCeExerciseCard({
   // (явно умовно змонтований нижче) розмонтується й забере свій
   // локальний стан — той самий ефект, що "панель закривається", без
   // додаткового коду.
-  const [checkedTaskIds, setCheckedTaskIds] = useState<ReadonlySet<string>>(new Set());
+  // "restore the latest attempt of each unit" (п.3 задачі) — рахує
+  // ОДИН раз (лінива ініціалізація useState нижче, НЕ useEffect — щоб
+  // перший же рендер уже показував відновлений стан, без проміжного
+  // "порожнього" кадру) усі 4 бухгалтерські useState одразу з
+  // restoredUnits: mode !== "entrainement" чи відсутній проп -> усе
+  // порожнє, як і сьогодні. gradeAnswer тут — та сама чиста lib-функція,
+  // що вже викликає taskMaxPoints нижче (цей файл і так клієнтський і
+  // вже отримує сирий task.config для неї).
+  function computeRestoredSeed() {
+    const checked = new Set<string>();
+    const results = new Map<string, GradeResult>();
+    const answered = new Set<string>();
+    const answers = new Map<string, unknown>();
+    if (mode !== "entrainement" || !restoredUnits) return { checked, results, answered, answers };
+    for (const row of parsedRows) {
+      const unitAnswers = restoredUnits.get(row.group.id);
+      if (!unitAnswers) continue;
+      for (const task of row.tasks) {
+        const raw = unitAnswers[task.id];
+        if (raw === undefined || !isGradableTaskType(task.type)) continue;
+        const result = gradeAnswer(task.type, (task.config ?? {}) as Record<string, unknown>, raw);
+        checked.add(task.id);
+        results.set(task.id, result);
+        answered.add(task.id);
+        answers.set(task.id, raw);
+      }
+    }
+    return { checked, results, answered, answers };
+  }
+
+  const [checkedTaskIds, setCheckedTaskIds] = useState<ReadonlySet<string>>(
+    () => computeRestoredSeed().checked
+  );
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   // "single verify block for the stacked DELF CE exercises" — замінює
   // колишні openItemN/toggleExplicationItem/scroll-ефект (одна пілюля на
@@ -241,18 +284,24 @@ export function DelfCeExerciseCard({
   // taskResults — результат КОЖНОЇ задачі (не лише факт "перевірено",
   // checkedTaskIds вище) — потрібен спільному блоку "Vérifier", щоб
   // порахувати СУМАРНИЙ бал усіх питань рядка (п.6 задачі).
-  const [taskResults, setTaskResults] = useState<ReadonlyMap<string, GradeResult>>(new Map());
+  const [taskResults, setTaskResults] = useState<ReadonlyMap<string, GradeResult>>(
+    () => computeRestoredSeed().results
+  );
   // answeredTaskIds — живий "відповідь є/немає" на кожну задачу (через
   // stackedOnAnswered, multiple-choice.tsx/true-false.tsx) — для
   // лічильника "Réponses : X sur N" у спільному блоці ДО перевірки.
-  const [answeredTaskIds, setAnsweredTaskIds] = useState<ReadonlySet<string>>(new Set());
+  const [answeredTaskIds, setAnsweredTaskIds] = useState<ReadonlySet<string>>(
+    () => computeRestoredSeed().answered
+  );
   // "store DELF exercise attempts" — сирі answer КОЖНОЇ задачі (не
   // GradeResult, не довіряємо вже порахованому) на момент її власного
   // submitSingle()/handleSubmit() (onAnswerSubmit, multiple-choice.tsx/
   // true-false.tsx/checkbox-grid.tsx) — recordUnitAttempt нижче пересилає
   // ВСІ відомі наразі answer рядка в recordDelfUnitAttempt, що сам
   // перераховує бали через gradeAnswer на сервері.
-  const [taskAnswers, setTaskAnswers] = useState<ReadonlyMap<string, unknown>>(new Map());
+  const [taskAnswers, setTaskAnswers] = useState<ReadonlyMap<string, unknown>>(
+    () => computeRestoredSeed().answers
+  );
   // checkSignal — лічильник, що спільний блок інкрементує на клік
   // "Vérifier"/"Vérifier quand même"; кожна картка питання реагує на ЦЕ
   // через власний stackedCheckSignal-ефект і викликає свій submitSingle()
@@ -288,6 +337,13 @@ export function DelfCeExerciseCard({
   // нової reset-API там — найнадійніший спосіб "повернутись у
   // невідповідений стан" (п.A.3), не додаючи reset-гілку в кожен тип.
   const [rowGeneration, setRowGeneration] = useState<Record<string, number>>({});
+  // "restore the latest attempt of each unit" (п.3 задачі) — рядки, чий
+  // restoredUnits-запис явно СКИНУТО цієї сесії (clearRowState/"Refaire
+  // le test" нижче): initialResult для задач такого рядка більше НІКОЛИ
+  // не рахується з restoredUnits, навіть якщо сам пропс не змінився —
+  // інакше ретрай ремаунтив би картку (rowGeneration) просто НАЗАД у
+  // старий відновлений стан (initialResult знову був би тим самим).
+  const [clearedRowIds, setClearedRowIds] = useState<ReadonlySet<string>>(new Set());
 
   // Міст до DelfSectionTabs (ce-retry-context.tsx) — ОДИН на всю
   // картку (не на рядок): "Refaire le test" (п.B) мусить скинути УСІ
@@ -318,6 +374,11 @@ export function DelfCeExerciseCard({
     setRowGeneration((prev) => {
       const next = { ...prev };
       for (const r of rows) next[r.group.id] = (next[r.group.id] ?? 0) + 1;
+      return next;
+    });
+    setClearedRowIds((prev) => {
+      const next = new Set(prev);
+      for (const r of rows) next.add(r.group.id);
       return next;
     });
   }
@@ -357,6 +418,7 @@ export function DelfCeExerciseCard({
     setOpenRowId((prev) => (prev === rowGroupId ? null : prev));
     setCheckSignal(0);
     setRowGeneration((prev) => ({ ...prev, [rowGroupId]: (prev[rowGroupId] ?? 0) + 1 }));
+    setClearedRowIds((prev) => (prev.has(rowGroupId) ? prev : new Set(prev).add(rowGroupId)));
   }
 
   function handleTaskAnswerSubmit(taskId: string, answer: unknown) {
@@ -393,6 +455,21 @@ export function DelfCeExerciseCard({
     }).catch(() => {
       // best-effort — див. коментар вище
     });
+  }
+
+  // "restore the latest attempt of each unit" — РЯДКОВИЙ gate
+  // (clearedRowIds): той самий restoredUnits-пропс лишається незмінним
+  // усю сесію, тож без цього gate ретрай (rowGeneration-ремаунт) просто
+  // відновив би ТОЙ САМИЙ старий стан одразу знову. Викликається на
+  // КОЖЕН рендер (не лише раз, на відміну від computeRestoredSeed() —
+  // ця функція живить лише initialResult ОКРЕМОЇ картки-дитини, яка й
+  // сама використає значення лише у ВЛАСНІЙ лінивій ініціалізації при
+  // своєму монтуванні/ремаунті).
+  function computeInitialResult(row: (typeof parsedRows)[number], task: ExerciseTask): GradeResult | undefined {
+    if (mode !== "entrainement" || !restoredUnits || clearedRowIds.has(row.group.id)) return undefined;
+    const raw = restoredUnits.get(row.group.id)?.[task.id];
+    if (raw === undefined || !isGradableTaskType(task.type)) return undefined;
+    return gradeAnswer(task.type, (task.config ?? {}) as Record<string, unknown>, raw);
   }
 
   function renderTextBlock(row: (typeof parsedRows)[number], sourceId: string, stackedColumns?: boolean) {
@@ -747,6 +824,7 @@ export function DelfCeExerciseCard({
                   stackedCheckSignal={checkSignal}
                   stackedOnAnswered={(answered) => handleTaskAnsweredChange(task.id, answered)}
                   onAnswerSubmit={(answer) => handleTaskAnswerSubmit(task.id, answer)}
+                  initialResult={computeInitialResult(row, task)}
                   onResult={(result) => {
                     const isNewCheck = !checkedTaskIds.has(task.id);
                     setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)));
@@ -810,6 +888,7 @@ export function DelfCeExerciseCard({
                             compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
                             compactConfirm
                             onAnswerSubmit={(answer) => handleTaskAnswerSubmit(task.id, answer)}
+                            initialResult={computeInitialResult(row, task)}
                             onResult={() => {
                               const isNewCheck = !checkedTaskIds.has(task.id);
                               setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)));
@@ -940,6 +1019,7 @@ export function DelfCeExerciseCard({
                             compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
                             compactConfirm
                             onAnswerSubmit={(answer) => handleTaskAnswerSubmit(task.id, answer)}
+                            initialResult={computeInitialResult(row, task)}
                             onResult={() => {
                               const isNewCheck = !checkedTaskIds.has(task.id);
                               setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)));

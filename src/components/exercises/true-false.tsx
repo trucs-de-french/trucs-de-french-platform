@@ -87,6 +87,7 @@ export function TrueFalseExercise({
   explicationToggle,
   retryToggle,
   onAnswerSubmit,
+  initialResult,
 }: {
   taskId: string;
   config: TrueFalsePublic;
@@ -143,9 +144,20 @@ export function TrueFalseExercise({
   // "store DELF exercise attempts" — той самий коментар, що
   // multiple-choice.tsx.
   onAnswerSubmit?: (answer: unknown) => void;
+  // "restore the latest attempt of each unit" — той самий коментар, що
+  // multiple-choice.tsx.
+  initialResult?: GradeResult;
 }) {
   const { t, lang } = useT();
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const [answers, setAnswers] = useState<Record<string, boolean>>(() => {
+    const detail = initialResult?.detail as TrueFalseDetail | undefined;
+    if (!detail) return {};
+    const seeded: Record<string, boolean> = {};
+    for (const s of detail.statements) {
+      if (s.studentAnswer !== null) seeded[s.id] = s.studentAnswer;
+    }
+    return seeded;
+  });
 
   // Картки (твердження) — поріг блоку CARD_BLOCK_MAX=5, той самий принцип,
   // що word-choice.tsx/multiple-choice.tsx (exercise-blocks.ts, перша хвиля
@@ -173,7 +185,7 @@ export function TrueFalseExercise({
 
   // ==== Гілка ≤5 твердженнь (незмінна поведінка) ====
   const router = useRouter();
-  const single = useExerciseCheck(taskId);
+  const single = useExerciseCheck(taskId, initialResult);
   const detail = single.result?.detail as TrueFalseDetail | undefined;
   const singleCheckConfirm = useCheckConfirm();
   const singleAnsweredCount = config.statements.filter((s) => answers[s.id] !== undefined).length;
