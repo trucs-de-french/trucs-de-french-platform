@@ -31600,7 +31600,7 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .dark .cg-phone-card {
   border-color: #2e3680;
-  background: #141a52;
+  background: #1b2161;
 }
 .cg-phone-card-head {
   display: flex;
@@ -31616,20 +31616,26 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
 }
 .dark .cg-phone-card-text {
-  color: #e8e6fb;
+  color: #f4f1e6;
 }
-/* Бал рядка праворуч угорі картки (задача, п.4) — "0,5 / 0,5"/"0 / 0,5",
-   лише після перевірки (anyCell undefined до того — checkbox-grid.tsx
-   не рендерить цей <span> узагалі, не лише ховає CSS-ом); колишня
-   окрема "0"-пілюля під текстом критерію (row-points-tab, md:hidden)
-   більше не рендериться на телефоні взагалі — вона була частиною
-   renderGrid(), який тепер тут не монтується. */
+/* Бал рядка праворуч угорі картки (checkbox-grid.tsx, phoneScoreNode) —
+   ДО перевірки нейтральний "0,5" (--neutral, задача п.3), ПІСЛЯ —
+   "0,5 / 0,5"/"0 / 0,5" зеленим/рожевим (задача, п.4); колишня окрема
+   "0"-пілюля під текстом критерію (row-points-tab, md:hidden) більше не
+   рендериться на телефоні взагалі — вона була частиною renderGrid(),
+   який тепер тут не монтується. */
 .cg-phone-score {
   flex-shrink: 0;
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+}
+.cg-phone-score--neutral {
+  color: #5a5680;
+}
+.dark .cg-phone-score--neutral {
+  color: #f3d98b;
 }
 .cg-phone-score--correct {
   color: #2e6b4f;
@@ -31677,7 +31683,7 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .cg-phone-btn {
   border-color: #2e3680;
   background: #12133f;
-  color: #b9bbe6;
+  color: #d5d7f5;
 }
 .cg-phone-btn--neutral {
   border-color: #e4cf94;
@@ -31687,16 +31693,17 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .cg-phone-btn--neutral {
   border-color: #2e3680;
   background: #12133f;
-  color: #b9bbe6;
+  color: #d5d7f5;
 }
-/* Вибрано, ДО перевірки (задача, п.2) — той самий колір в обох темах. */
+/* Вибрано, ДО перевірки (задача, п.3) — той самий фон/текст в обох
+   темах, лише бордер розрізняє теми (видимий на темному фоні картки). */
 .cg-phone-btn--selected {
   border-color: transparent;
   background: #4b46da;
   color: #ffffff;
 }
 .dark .cg-phone-btn--selected {
-  border-color: transparent;
+  border-color: #8f8bff;
   background: #4b46da;
   color: #ffffff;
 }
@@ -31727,7 +31734,7 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #2e6b4f;
 }
 .dark .cg-phone-btn--missed {
-  border-color: #8ce8bd;
+  border-color: #3ecf8e;
   color: #8ce8bd;
 }
 
@@ -31767,22 +31774,42 @@ button.train5-add-word-done:active:not(:disabled) {
   font-weight: 700;
   line-height: 1.4;
 }
-/* Задача "replace the table look on phones", п.6 — 4 пілюлі
-   (бали+вердикт+Explication+Refaire, TaskResult.task-result-row) у 2×2
-   сітку рівної ширини замість flex-wrap рядка. Скоуп .delf-ce-
-   questions-panel — лише тут ВСЕРЕДИНІ рендериться TaskResult цієї
-   задачі (checkbox-grid.tsx), ExplicationPill/RetryPill — Fragment
-   (<>...</>) у extraPill не створює власного DOM-вузла, тож обидві
-   кнопки — такі самі прямі flex/grid-діти .task-result-row, що й пілюля
-   балів/чіп-вердикт (> * нижче матчить усі 2-4, скільки їх зараз є). */
+/* Задача "replace the table look on phones", п.6/7 — Exercice 1 ЛИШЕ
+   (.delf-ce-block[data-layout="grid"] — isStacked===false рівно для
+   нестекованих кластерів, delf-ce-block.tsx; Exercices 2/3 —
+   data-layout="stacked", цей селектор їх не матче, навіть якби колись
+   містили checkbox_grid-задачу в тому самому .delf-ce-questions-panel):
+   4 пілюлі (бали+вердикт+Explication+Refaire, TaskResult.task-result-
+   row) у 2×2 сітку рівної ширини замість flex-wrap рядка.
+   ExplicationPill/RetryPill — Fragment (<>...</>) у extraPill не
+   створює власного DOM-вузла, тож обидві кнопки — такі самі прямі
+   flex/grid-діти .task-result-row, що й пілюля балів/чіп-вердикт
+   (> * нижче матчить усі 2-4, скільки їх зараз є).
+   "Vérifier" — суцільна full-width пілюля під картками: .self-start.btn-
+   check несе Tailwind self-start (align-self), що завжди переважає
+   align-items контейнера (той самий нюанс, що коментар вище по файлу
+   про .flex.flex-col.items-start.gap-2/.self-start.btn-check) — тут
+   обидва перевизначені на stretch, а сама кнопка дістає width:100% і
+   border-radius:999px (справжня "pill", а не наявний 10px-радіус
+   компактної CE-кнопки). Поведінка (checkConfirm.attemptCheck/
+   handleSubmit) не чіпається — лише розмір/форма. */
 @media (max-width: 639px) {
-  .delf-ce-questions-panel .task-result-row {
+  .delf-ce-block[data-layout="grid"] .delf-ce-questions-panel .task-result-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .delf-ce-questions-panel .task-result-row > * {
+  .delf-ce-block[data-layout="grid"] .delf-ce-questions-panel .task-result-row > * {
     width: 100%;
+    justify-content: center;
+  }
+  .delf-ce-block[data-layout="grid"] .delf-ce-questions-panel .flex.flex-col.items-start.gap-2 {
+    align-items: stretch;
+  }
+  .delf-ce-block[data-layout="grid"] .delf-ce-questions-panel .self-start.btn-check {
+    align-self: stretch;
+    width: 100%;
+    border-radius: 999px;
     justify-content: center;
   }
 }

@@ -466,16 +466,34 @@ export function CheckboxGridExercise({
   // показувалось на "мобільному" (<768px, md:-утиліти всередині
   // renderGrid), тепер замість цього показує ЦЕЙ блок, і бачить його
   // лише планшет/десктоп (≥640px), де renderGrid() і так не змінювався.
+  // Бал у правому верхньому куті телефонної картки (задача, п.3/4) — ТА
+  // САМА видимість, що rowPointsTab() вище (hidePoints/isDelf+uneven/
+  // pointsVisible), лише інший формат: ДО перевірки — просто "0,5"
+  // (нейтральний колір), ПІСЛЯ — "0,5 / 0,5" (зелений/рожевий), замість
+  // "0,5 бали"/значка-check-check/X, що rowPointsTab показує на
+  // планшеті/десктопі.
+  function phoneScoreNode(row: CheckboxGridPublic["rows"][number]) {
+    if (hidePoints) return null;
+    if (!isDelf && !unevenById.get(row.id)) return null;
+    const rowCell = detail?.cells.find((c) => c.rowId === row.id);
+    if (rowCell) {
+      const status = rowPointsTabStatus(rowCell.earnedPoints, rowCell.points);
+      const cls = status === "correct" ? "cg-phone-score--correct" : "cg-phone-score--wrong";
+      return (
+        <span className={`cg-phone-score ${cls}`}>
+          {formatScoreLocalized(rowCell.earnedPoints, lang)}&nbsp;/&nbsp;{formatScoreLocalized(rowCell.points, lang)}
+        </span>
+      );
+    }
+    if (!pointsVisible) return null;
+    return <span className="cg-phone-score cg-phone-score--neutral">{formatScoreLocalized(row.points, lang)}</span>;
+  }
+
   function renderPhoneCards() {
     return (
       <div className="flex flex-col gap-2 sm:hidden">
         {config.rows.map((row, index) => {
           const stmtId = `${uid}phone-stmt-${row.id}`;
-          // Усі клітинки того самого рядка несуть ОДНАКОВІ row-level
-          // points/earnedPoints (grade.ts gradeCheckboxGrid) — досить
-          // ЯКОЇСЬ однієї клітинки рядка, щоб дістати бал усього рядка.
-          const anyCell = detail?.cells.find((c) => c.rowId === row.id);
-          const scoreStatus = anyCell ? rowPointsTabStatus(anyCell.earnedPoints, anyCell.points) : null;
           return (
             <div key={row.id} className="cg-phone-card">
               <div className="cg-phone-card-head">
@@ -485,13 +503,7 @@ export function CheckboxGridExercise({
                 <span id={stmtId} className="cg-phone-card-text">
                   {frenchNbsp(row.label)}
                 </span>
-                {anyCell && (
-                  <span
-                    className={`cg-phone-score ${scoreStatus === "correct" ? "cg-phone-score--correct" : "cg-phone-score--wrong"}`}
-                  >
-                    {formatScoreLocalized(anyCell.earnedPoints, lang)}&nbsp;/&nbsp;{formatScoreLocalized(anyCell.points, lang)}
-                  </span>
-                )}
+                {phoneScoreNode(row)}
               </div>
               <div className="cg-phone-card-buttons" role="radiogroup" aria-labelledby={stmtId}>
                 {config.columns.map((c) => {
