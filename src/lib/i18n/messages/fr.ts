@@ -1210,8 +1210,8 @@ export const fr: Record<MessageKey, string> = {
   "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
   // Confirmation du "Refaire" par tâche/rangée (RetryPill,
   // retry-pill.tsx, à côté d'Explication) - réinitialise une seule
-  // tâche/rangée, pas tout le CE.
-  "delf.testPage.retryRowConfirm": "Refaire effacera vos réponses de cette tâche. Continuer ?",
+  // tâche/rangée, pas tout le CE. Sans point d'exclamation.
+  "delf.testPage.retryRowConfirm": "Vos réponses à cette activité seront effacées.",
   "delf.testPage.annotatedTextLabel": "Texte annoté",
   "delf.testPage.whyLabel": "Pourquoi ?",
   "delf.testPage.explicationAnswer": "Réponse : {answer}",

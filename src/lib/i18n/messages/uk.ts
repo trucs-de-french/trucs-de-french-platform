@@ -1248,8 +1248,9 @@ export const uk = {
   // Підтвердження пер-задачного/пер-рядкового "Refaire" (RetryPill,
   // retry-pill.tsx, поруч із Explication — на відміну від
   // retryTestConfirm вище, це лише ОДНА задача/рядок, не весь CE) —
-  // та сама французька-в-усіх-мовах умова, що retryTestLabel/retryPill.
-  "delf.testPage.retryRowConfirm": "Refaire effacera vos réponses de cette tâche. Continuer ?",
+  // тут, на відміну від retryTestLabel/retryPill, СПРАВЖНІЙ переклад
+  // (задача дає різні рядки для uk/fr/en), без знаку оклику.
+  "delf.testPage.retryRowConfirm": "Ваші відповіді на це завдання буде скинуто.",
   "delf.testPage.annotatedTextLabel": "Анотований текст",
   "delf.testPage.whyLabel": "Чому так?",
   "delf.testPage.explicationAnswer": "Відповідь: {answer}",

@@ -1205,9 +1205,10 @@ export const en: Record<MessageKey, string> = {
   "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
   // Confirmation for the per-task/per-row "Refaire" (RetryPill,
   // retry-pill.tsx, next to Explication - unlike retryTestConfirm
-  // above, this resets only one task/row, not all of CE) - same
-  // French-in-every-language convention as retryTestLabel/retryPill.
-  "delf.testPage.retryRowConfirm": "Refaire effacera vos réponses de cette tâche. Continuer ?",
+  // above, this resets only one task/row, not all of CE) - unlike
+  // retryTestLabel/retryPill, a REAL translation here (the task gave
+  // distinct uk/fr/en strings), no exclamation mark.
+  "delf.testPage.retryRowConfirm": "Your answers to this activity will be cleared.",
   "delf.testPage.annotatedTextLabel": "Annotated text",
   "delf.testPage.whyLabel": "Why?",
   "delf.testPage.explicationAnswer": "Answer: {answer}",

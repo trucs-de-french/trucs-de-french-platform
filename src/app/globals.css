@@ -32063,6 +32063,98 @@ button.train5-add-word-done:active:not(:disabled) {
   }
 }
 
+/* Інлайн-рядок підтвердження "Refaire" (задача "confirm before
+   per-task Refaire resets", п.3) — планшет/десктоп (≥640px; елемент
+   узагалі не монтується на телефоні — там RetryConfirmDialog,
+   retry-pill.tsx — тож без власного медіа-запиту). Рендериться як ЩЕ
+   ОДНА дитина .task-result-row (RetryPill, retry-pill.tsx) — width:100%
+   форсує власний рядок через наявний flex-wrap:wrap на
+   .task-result-row (той самий трюк, що .delf-skill-name{flex:1 1 100%}
+   у заголовку DELF), тож це звичайний потік (не absolute/popover):
+   наступна задача зсувається вниз, gap:12px .task-result-row дає
+   відступ зверху автоматично, без жодного додаткового margin. */
+.delf-ce-retry-row {
+  flex: 1 1 100%;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid #d9b765;
+  background: #f8f3e4;
+  color: #1a1640;
+}
+.dark .delf-ce-retry-row {
+  border-color: #3a43a0;
+  background: #1e2466;
+  color: #f4f1e6;
+}
+.delf-ce-retry-row-icon {
+  flex-shrink: 0;
+  color: #8a5d0f;
+}
+.dark .delf-ce-retry-row-icon {
+  color: #f3d98b;
+}
+.delf-ce-retry-row-text {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.delf-ce-retry-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.delf-ce-retry-row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.delf-ce-retry-row-btn:focus-visible {
+  outline: 2px solid #4b46da;
+  outline-offset: 2px;
+}
+.dark .delf-ce-retry-row-btn:focus-visible {
+  outline-color: #f3d98b;
+}
+.delf-ce-retry-row-btn--secondary {
+  border: 1px solid #d9b765;
+  background: transparent;
+  color: #1a1640;
+}
+.dark .delf-ce-retry-row-btn--secondary {
+  border-color: #3a43a0;
+  background: transparent;
+  color: #f4f1e6;
+}
+.delf-ce-retry-row-btn--primary {
+  border: 1px solid transparent;
+  background: #4b46da;
+  color: #ffffff;
+}
+.dark .delf-ce-retry-row-btn--primary {
+  background: #e6c973;
+  color: #1a1640;
+}
+
 /* Кнопка "Refaire le test" (задача "add retry controls to the DELF CE
    test page", п.B) — на рейці "Compréhension écrite", ліворуч від
    Astuce (.delf-dict-hint-pill, 28px) — та сама висота для візуальної

@@ -14,9 +14,21 @@ import { createContext, useContext } from "react";
 // rows[0].group.id), чи в НЬОГО є хоч один перевірений task — звідси
 // DelfSectionTabs рахує, чи показувати кнопку взагалі ("visible only
 // when at least one exercise or document is checked").
+//
+// openRetryId/setOpenRetryId — задача "confirm before per-task Refaire
+// resets" (п.6 "only one inline row open at a time"): усі пер-задачні
+// RetryPill (retry-pill.tsx) на сторінці ділять ОДИН спільний "хто
+// зараз відкритий" (useId() кожного інстансу — унікальний ідентифікатор,
+// порівнюється з openRetryId), тож відкриття підтвердження на одній
+// задачі автоматично закриває будь-яку іншу вже відкриту. RetryPill
+// лишається коректним і БЕЗ цього контексту (null, локальний useState-
+// фолбек) — технічно живе в generic components/exercises/, не лише в
+// DELF CE.
 export type CeRetryContextValue = {
   resetAllSignal: number;
   reportChecked: (cardId: string, anyChecked: boolean) => void;
+  openRetryId: string | null;
+  setOpenRetryId: (id: string | null) => void;
 };
 
 export const CeRetryContext = createContext<CeRetryContextValue | null>(null);

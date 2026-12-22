@@ -62,6 +62,10 @@ export function DelfSectionTabs({
   const [checkedCardIds, setCheckedCardIds] = useState<ReadonlySet<string>>(new Set());
   const [resetAllSignal, setResetAllSignal] = useState(0);
   const [confirmingRetryAll, setConfirmingRetryAll] = useState(false);
+  // "confirm before per-task Refaire resets", п.6 — "only one inline
+  // row open at a time": один id на всю сторінку, усі RetryPill
+  // (retry-pill.tsx) порівнюють свій власний useId() із цим значенням.
+  const [openRetryId, setOpenRetryId] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const isPhone = useIsPhoneViewport();
 
@@ -76,8 +80,10 @@ export function DelfSectionTabs({
     });
   }, []);
   const ceRetryValue = useMemo(
-    () => ({ resetAllSignal, reportChecked }),
-    [resetAllSignal, reportChecked]
+    () => ({ resetAllSignal, reportChecked, openRetryId, setOpenRetryId }),
+    [resetAllSignal, reportChecked, openRetryId]
+    // setOpenRetryId (useState setter) — стабільна ідентичність, не
+    // потребує deps-запису (той самий принцип, що reportChecked вище).
   );
 
   function handleRetryAllConfirm() {
