@@ -32019,20 +32019,20 @@ button.train5-add-word-done:active:not(:disabled) {
   display: none;
 }
 
-/* Задача "competence header pills wrap over three rows on phone" —
-   <640px: заголовок навички (.delf-skill-name) на власному повному рядку,
-   одразу під ним ОДИН ряд із усіх чотирьох пілюль (бали, тривалість,
-   Refaire, Astuce), з гарантованим фолбеком "два ряди по дві" (ніколи
-   одна пілюля-сирота), якщо якась мова все одно не влазить при 360px.
-   .delf-skill-info-left { display: contents } "розгортає" title +
-   .delf-skill-chips-group у прямих flex-дітей .delf-skill-info-row —
-   .delf-skill-info-right лишається ЗВИЧАЙНИМ (не contents) блоком, тож
-   title/chips-group/info-right рухаються як ТРИ атомарні одиниці:
-   title форсовано бере весь рядок (flex-basis:100%, типовий flex-wrap
-   трюк), а chips-group (2 чипи) та info-right (1-2 кнопки) або влазять
-   в один наступний рядок разом, або (якщо ні) переносяться КОЖЕН цілим
-   блоком — ніколи не розділяючи свою власну пару навпіл. Десктоп/планшет
-   (без цього медіа-запиту) лишаються на старій 2-групній розкладці. */
+/* Задача "make info and actions clearly different" — замінює розкладку
+   eb8f6c1 ("усі чотири пілюлі в один/два ряди") на ТРИ чіткі ряди:
+   1) заголовок навички (.delf-skill-name, той самий трюк, що раніше —
+      flex-basis:100%); 2) бали+тривалість ПЛОСКИМ текстом, без
+      рамки/фону/пілюлі (не клікабельний вигляд); 3) Refaire+Astuce —
+      компактні пілюлі (32px видима висота, тап-зона 40px через ::after,
+      не реальний розмір). .delf-skill-info-left { display: contents }
+      і далі "розгортає" title + .delf-skill-chips-group у прямих
+      flex-дітей .delf-skill-info-row — .delf-skill-info-right
+      лишається звичайним (не contents) блоком; на відміну від eb8f6c1
+      (де chips-group і info-right МОГЛИ ще влізти в один спільний
+      другий рядок як фолбек), тепер усі ТРИ отримують flex:1 1 100% —
+      кожен безумовно бере свій ОКРЕМИЙ рядок. Десктоп/планшет (без
+      цього медіа-запиту) лишаються на старій 2-групній розкладці. */
 @media (max-width: 639px) {
   .delf-skill-info-row {
     justify-content: flex-start;
@@ -32041,27 +32041,87 @@ button.train5-add-word-done:active:not(:disabled) {
   .delf-skill-info-left {
     display: contents;
   }
-  .delf-skill-name {
+  .delf-skill-name,
+  .delf-skill-chips-group,
+  .delf-skill-info-right {
     flex: 1 1 100%;
     width: 100%;
   }
-  .delf-skill-chips-group,
+  /* Ряд 2 — плоский текст (іконки знову видимі — старе
+     .delf-skill-chip-icon{display:none} прибрано), без рамки/фону. */
+  .delf-skill-chips-group {
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
+  .delf-skill-chip {
+    height: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    gap: 6px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 400;
+    color: #5a5680;
+    cursor: default;
+  }
+  .dark .delf-skill-chip {
+    color: #b9bbe6;
+  }
+  /* Ряд 3 — компактні пілюлі, ширина за контентом (inline-flex без
+     flex-grow — як і раніше); тап-зона 40px через ::after (inset:-4px
+     навколо 32px видимої висоти = 40px реальної зони дотику, без
+     зростання самої пілюлі). */
   .delf-skill-info-right {
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 8px;
   }
-  .delf-skill-chip,
-  .delf-dict-hint-pill,
-  .delf-ce-retry-test-btn {
-    height: 40px;
-    min-height: 40px;
+  .delf-ce-retry-test-btn,
+  .delf-dict-hint-pill {
+    position: relative;
+    height: 32px;
+    min-height: 32px;
     box-sizing: border-box;
-    padding: 0 8px;
+    padding: 0 14px;
     gap: 6px;
     font-size: 13px;
   }
-  .delf-skill-chip-icon {
-    display: none;
+  .delf-ce-retry-test-btn::after,
+  .delf-dict-hint-pill::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  .delf-ce-retry-test-btn {
+    border-color: #d9b765;
+    background: #ffffff;
+    color: #1a1640;
+  }
+  .dark .delf-ce-retry-test-btn {
+    border-color: #f3d98b;
+    background: transparent;
+    color: #f3d98b;
+  }
+  .delf-dict-hint-pill,
+  .delf-dict-hint-pill--open {
+    border-color: transparent;
+    background: #f3d98b;
+    background-image: none;
+    color: #1a1640;
+  }
+  .delf-dict-hint-pill-icon,
+  .delf-dict-hint-pill--open .delf-dict-hint-pill-icon {
+    color: #1a1640;
+  }
+  .dark .delf-dict-hint-pill,
+  .dark .delf-dict-hint-pill--open {
+    background: #e6c973;
+    background-image: none;
+    color: #1a1640;
+  }
+  .dark .delf-dict-hint-pill-icon,
+  .dark .delf-dict-hint-pill--open .delf-dict-hint-pill-icon {
+    color: #1a1640;
   }
   .delf-ce-retry-test-btn-full {
     display: none;
@@ -32069,6 +32129,93 @@ button.train5-add-word-done:active:not(:disabled) {
   .delf-ce-retry-test-btn-short {
     display: inline;
   }
+}
+
+/* Діалог підтвердження "Refaire le test" на телефоні (задача "retake
+   confirmation on phones" — RetryConfirmDialog, delf-section-tabs.tsx).
+   Рендериться ЛИШЕ коли isPhone (JS, не CSS-гейт) — ці правила свідомо
+   БЕЗ власного медіа-запиту, той самий принцип, що вже .cg-phone-*
+   (checkbox-grid.tsx): елементи просто ніколи не трапляються в DOM на
+   ≥640px. */
+.delf-retry-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(4, 6, 28, 0.65);
+}
+.delf-retry-dialog-panel {
+  width: calc(100% - 36px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  border-radius: 18px;
+  border: 1.5px solid #d9b765;
+  background: #fffdf7;
+  color: #1a1640;
+  text-align: center;
+}
+.dark .delf-retry-dialog-panel {
+  border-color: #3a43a0;
+  background: #1e2466;
+  color: #f4f1e6;
+}
+.delf-retry-dialog-icon {
+  color: #8a5d0f;
+}
+.dark .delf-retry-dialog-icon {
+  color: #f3d98b;
+}
+.delf-retry-dialog-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.delf-retry-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.delf-retry-dialog-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.delf-retry-dialog-btn:focus-visible {
+  outline: 2px solid #4b46da;
+  outline-offset: 2px;
+}
+.dark .delf-retry-dialog-btn:focus-visible {
+  outline-color: #f3d98b;
+}
+.delf-retry-dialog-btn--primary {
+  border: 1.5px solid transparent;
+  background: #f3d98b;
+  color: #1a1640;
+}
+.delf-retry-dialog-btn--secondary {
+  border: 1.5px solid #d9b765;
+  background: transparent;
+  color: #1a1640;
+}
+.dark .delf-retry-dialog-btn--secondary {
+  border-color: #f3d98b;
+  color: #f3d98b;
 }
 
 /* Кнопка "Перевірити" (задача "fix layout issues in the CE exercise
