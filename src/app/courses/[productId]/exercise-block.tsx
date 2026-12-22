@@ -15,6 +15,7 @@ import { getTaskBarText } from "@/lib/exercises/task-bar-text";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import type { ExplicationToggle } from "@/components/exercises/explication-pill";
+import type { RetryToggle } from "@/components/exercises/retry-pill";
 
 export type ExerciseTask = {
   id: string;
@@ -77,6 +78,7 @@ export function ExerciseBlock({
   stackedCheckSignal,
   stackedOnAnswered,
   explicationToggle,
+  retryToggle,
 }: {
   task: ExerciseTask;
   // Опційний — для блоків (TaskGroupBlock), щоб рахувати живий підсумок
@@ -144,6 +146,10 @@ export function ExerciseBlock({
   // рядка вже перевірені; undefined -> пілюля (explication-pill.tsx)
   // узагалі не монтується (не лише схована CSS).
   explicationToggle?: ExplicationToggle;
+  // "add retry controls to the DELF CE test page" — ті самі лише
+  // checkbox_grid/multiple_choice/true_false, той самий дефолт-undefined
+  // принцип, що explicationToggle (той самий коментар — ExerciseCard).
+  retryToggle?: RetryToggle;
 }) {
   const config = (task.config ?? {}) as LinkEmbedConfig;
   // Плашка типу (мокап "варіант 4") — рахується з СИРОГО task.config
@@ -215,6 +221,7 @@ export function ExerciseBlock({
           stackedCheckSignal={stackedCheckSignal}
           stackedOnAnswered={stackedOnAnswered}
           explicationToggle={explicationToggle}
+          retryToggle={retryToggle}
         />
       )}
 

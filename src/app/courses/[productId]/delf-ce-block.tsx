@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import { DelfReadingText } from "./delf-reading-text";
@@ -19,7 +19,9 @@ import type { UiLang } from "@/lib/ui/product-lang";
 import type { GradeResult } from "@/lib/exercises/types";
 import { TaskResult } from "@/components/exercises/task-result";
 import { ExplicationPill } from "@/components/exercises/explication-pill";
+import { RetryPill } from "@/components/exercises/retry-pill";
 import { useCheckConfirm } from "@/components/exercises/check-confirm";
+import { useCeRetryContext } from "./ce-retry-context";
 
 // Текст запитання для одного пункту [[explication]] (задача "add an
 // Explication panel to the student CE exercise rows", п.3) — N рахується
@@ -255,6 +257,82 @@ export function DelfCeExerciseCard({
       else next.delete(taskId);
       return next;
     });
+  }
+
+  // "add retry controls to the DELF CE test page" (задача, п.A/B/C).
+  //
+  // rowGeneration — "покоління" КОЖНОГО рядка (document/exercice) цієї
+  // картки, по group.id; ретрай бʼє лише свій рядок інкрементом цього
+  // лічильника — key нижче (`${task.id}-${generation}`) змушує React
+  // ПОВНІСТЮ розмонтувати й замонтувати задачу заново, скидаючи ВЕСЬ її
+  // власний внутрішній стан (selections/answers/single.result у
+  // multiple-choice.tsx/true-false.tsx/checkbox-grid.tsx) без жодної
+  // нової reset-API там — найнадійніший спосіб "повернутись у
+  // невідповідений стан" (п.A.3), не додаючи reset-гілку в кожен тип.
+  const [rowGeneration, setRowGeneration] = useState<Record<string, number>>({});
+
+  // Міст до DelfSectionTabs (ce-retry-context.tsx) — ОДИН на всю
+  // картку (не на рядок): "Refaire le test" (п.B) мусить скинути УСІ
+  // Exercice 1/2/3 одразу, а картка мусить повідомити, чи в НЕЇ є хоч
+  // щось перевірене (для видимості самої кнопки вище).
+  const ceRetry = useCeRetryContext();
+  const cardId = rows[0]?.group.id ?? "";
+
+  useEffect(() => {
+    ceRetry?.reportChecked(cardId, checkedTaskIds.size > 0);
+  }, [ceRetry, cardId, checkedTaskIds]);
+
+  // "Adjusting state when a prop changes" (офіційний React-патерн, не
+  // useEffect — setState у тілі useEffect на реакцію на пропс-сигнал
+  // дає "cascading renders"-попередження, react-hooks/set-state-in-
+  // effect): порівнюємо ПОТОЧНИЙ resetAllSignal із ОСТАННІМ застосованим
+  // прямо під час рендеру — React комітить обидва оновлення РАЗОМ, без
+  // проміжного кадру.
+  const resetAllSignal = ceRetry?.resetAllSignal ?? 0;
+  const [lastAppliedResetSignal, setLastAppliedResetSignal] = useState(resetAllSignal);
+  if (resetAllSignal !== lastAppliedResetSignal) {
+    setLastAppliedResetSignal(resetAllSignal);
+    setCheckedTaskIds(new Set());
+    setTaskResults(new Map());
+    setAnsweredTaskIds(new Set());
+    setOpenRowId(null);
+    setCheckSignal(0);
+    setRowGeneration((prev) => {
+      const next = { ...prev };
+      for (const r of rows) next[r.group.id] = (next[r.group.id] ?? 0) + 1;
+      return next;
+    });
+  }
+
+  // Ретрай ОДНОГО рядка (document/exercice) — п.A.1/A.2: закриває його
+  // Explication-панель (лише якщо вона була відкрита саме на ньому),
+  // забирає його задачі з checkedTaskIds/taskResults/answeredTaskIds,
+  // обнуляє checkSignal (ніяк не впливає на grid-рядки без
+  // stackedCheckSignal — проп там просто нікому не переданий) і бʼє
+  // generation цього рядка (ремаунт його задач, п. вище).
+  function clearRowState(rowGroupId: string, rowTasks: ExerciseTask[]) {
+    const taskIds = new Set(rowTasks.map((task) => task.id));
+    setCheckedTaskIds((prev) => {
+      const next = new Set(prev);
+      let changed = false;
+      for (const id of taskIds) if (next.delete(id)) changed = true;
+      return changed ? next : prev;
+    });
+    setTaskResults((prev) => {
+      const next = new Map(prev);
+      let changed = false;
+      for (const id of taskIds) if (next.delete(id)) changed = true;
+      return changed ? next : prev;
+    });
+    setAnsweredTaskIds((prev) => {
+      const next = new Set(prev);
+      let changed = false;
+      for (const id of taskIds) if (next.delete(id)) changed = true;
+      return changed ? next : prev;
+    });
+    setOpenRowId((prev) => (prev === rowGroupId ? null : prev));
+    setCheckSignal(0);
+    setRowGeneration((prev) => ({ ...prev, [rowGroupId]: (prev[rowGroupId] ?? 0) + 1 }));
   }
 
   function renderTextBlock(row: (typeof parsedRows)[number], sourceId: string, stackedColumns?: boolean) {
@@ -586,8 +664,9 @@ export function DelfCeExerciseCard({
             const number = taskIdToN.get(task.id) ?? fallbackNumber;
             const points = taskMaxPoints(task);
             const pointsText = points > 0 ? formatPointsCountLocalized(points, lang) : null;
+            const generationKey = `${task.id}-${rowGeneration[row.group.id] ?? 0}`;
             return (
-              <div key={task.id} id={`task-${task.id}`} className="scroll-mt-4">
+              <div key={generationKey} id={`task-${task.id}`} className="scroll-mt-4">
                 <ExerciseBlock
                   task={task}
                   lang={lang}
@@ -645,8 +724,9 @@ export function DelfCeExerciseCard({
                         compactPointsText/explicationToggle. */}
                     {checkboxTasks.map((task) => {
                       const taskIndex = row.tasks.indexOf(task);
+                      const generationKey = `${task.id}-${rowGeneration[row.group.id] ?? 0}`;
                       return (
-                        <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
+                        <div key={generationKey} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
                           <ExerciseBlock
                             task={task}
                             lang={lang}
@@ -732,7 +812,19 @@ export function DelfCeExerciseCard({
                                 pointsPossible={verifyBlockPointsPossible}
                                 className="delf-ce-verify-result"
                                 extraPill={
-                                  verifyBlockExplicationToggle && <ExplicationPill {...verifyBlockExplicationToggle} />
+                                  <>
+                                    {verifyBlockExplicationToggle && (
+                                      <ExplicationPill {...verifyBlockExplicationToggle} />
+                                    )}
+                                    {/* "add retry controls to the DELF CE
+                                        test page", п.A.1 — "Refaire"
+                                        одразу після Explication, у ТОМУ
+                                        САМОМУ рядку; безумовно (навіть
+                                        без [[explication]] у рядку
+                                        взагалі) — цей рядок уже існує
+                                        лише коли allQuestionTasksChecked. */}
+                                    <RetryPill onRetry={() => clearRowState(row.group.id, row.tasks)} />
+                                  </>
                                 }
                               />
                             )}
@@ -757,34 +849,53 @@ export function DelfCeExerciseCard({
               {row.tasks.length > 0 && (
                 <div className="delf-ce-questions-panel">
                   <div className="flex flex-col gap-8 md:gap-12">
-                    {row.tasks.map((task, taskIndex) => (
-                      <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
-                        <ExerciseBlock
-                          task={task}
-                          lang={lang}
-                          hidePoints={row.group.points_mode === "flat"}
-                          isDelf={isDelf}
-                          showPlaque={false}
-                          compactHeader={headerModeFor(row.tasks, taskIndex)}
-                          compactPoints
-                          compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
-                          compactConfirm
-                          onResult={() =>
-                            setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
-                          }
-                          explicationToggle={
-                            taskIndex === row.tasks.length - 1 && rowShowsExplicationPill
-                              ? {
-                                  open: openRowId === row.group.id,
-                                  onToggle: () =>
-                                    setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id)),
-                                  panelId: explicationPanelId,
-                                }
-                              : undefined
-                          }
-                        />
-                      </div>
-                    ))}
+                    {row.tasks.map((task, taskIndex) => {
+                      const generationKey = `${task.id}-${rowGeneration[row.group.id] ?? 0}`;
+                      const isLastTask = taskIndex === row.tasks.length - 1;
+                      return (
+                        <div key={generationKey} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
+                          <ExerciseBlock
+                            task={task}
+                            lang={lang}
+                            hidePoints={row.group.points_mode === "flat"}
+                            isDelf={isDelf}
+                            showPlaque={false}
+                            compactHeader={headerModeFor(row.tasks, taskIndex)}
+                            compactPoints
+                            compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
+                            compactConfirm
+                            onResult={() =>
+                              setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
+                            }
+                            explicationToggle={
+                              isLastTask && rowShowsExplicationPill
+                                ? {
+                                    open: openRowId === row.group.id,
+                                    onToggle: () =>
+                                      setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id)),
+                                    panelId: explicationPanelId,
+                                  }
+                                : undefined
+                            }
+                            // "add retry controls to the DELF CE test
+                            // page", п.A.2 — "Refaire" ПІСЛЯ Explication
+                            // у тому самому рядку пілюль, незалежно від
+                            // того, чи є в документі [[explication]]
+                            // взагалі (на відміну від Explication вище,
+                            // тут нема rowShowsExplicationPill-умови) —
+                            // лише "останній task уже перевірений" (той
+                            // самий слот пілюль, інакше йому нема де
+                            // з'явитись — TaskResult рендерить пілюлі
+                            // лише ПІСЛЯ власної перевірки цього task).
+                            retryToggle={
+                              isLastTask && checkedTaskIds.has(task.id)
+                                ? { onRetry: () => clearRowState(row.group.id, row.tasks) }
+                                : undefined
+                            }
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

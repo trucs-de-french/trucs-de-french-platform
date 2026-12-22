@@ -1152,6 +1152,14 @@ export const fr: Record<MessageKey, string> = {
   "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
   "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
   "delf.testPage.stackedCheckAnyway": "Vérifier quand même",
+  // "add retry controls to the DELF CE test page" — ідентичний
+  // французький текст у uk/fr/en (той самий принцип, що stackedAnswersCount
+  // вище): retryPill — пер-документна пілюля (п.A), retryTestLabel —
+  // кнопка на рейці секції + підтверджуюча дія (п.B), retryTestConfirm —
+  // текст слім-бару підтвердження.
+  "delf.testPage.retryPill": "Refaire",
+  "delf.testPage.retryTestLabel": "Refaire le test",
+  "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
   "delf.testPage.annotatedTextLabel": "Texte annoté",
   "delf.testPage.whyLabel": "Pourquoi ?",
   "delf.testPage.explicationAnswer": "Réponse : {answer}",

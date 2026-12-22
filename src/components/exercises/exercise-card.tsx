@@ -22,6 +22,7 @@ import type {
 } from "@/lib/exercises/types";
 import { isGradableTaskType } from "@/lib/exercises/gradable-types";
 import type { ExplicationToggle } from "./explication-pill";
+import type { RetryToggle } from "./retry-pill";
 import { ExerciseErrorBoundary } from "./exercise-error-boundary";
 import { FillBlankExercise } from "./fill-blank";
 import { MultipleChoiceExercise } from "./multiple-choice";
@@ -66,6 +67,7 @@ export function ExerciseCard({
   stackedCheckSignal,
   stackedOnAnswered,
   explicationToggle,
+  retryToggle,
 }: {
   taskId: string;
   type: string;
@@ -138,6 +140,13 @@ export function ExerciseCard({
   // checkbox_grid/multiple_choice/true_false, той самий дефолт-undefined
   // принцип, що compactHeader/compactPoints/compactConfirm.
   explicationToggle?: ExplicationToggle;
+  // "add retry controls to the DELF CE test page" — ОДИН пер-рядковий
+  // "Refaire" (RetryPill) поряд з Explication у тому самому рядку
+  // пілюль; той самий дефолт-undefined принцип, що explicationToggle, і
+  // ТІ САМІ 3 типи (checkbox_grid/multiple_choice/true_false) — лише
+  // онклік, панель не торкається (delf-ce-block.tsx сам вирішує, що
+  // саме скинути).
+  retryToggle?: RetryToggle;
 }) {
   return (
     <ExerciseErrorBoundary>
@@ -162,6 +171,7 @@ export function ExerciseCard({
         stackedCheckSignal,
         stackedOnAnswered,
         explicationToggle,
+        retryToggle,
       })}
     </ExerciseErrorBoundary>
   );
@@ -188,6 +198,7 @@ function renderExerciseByType({
   stackedCheckSignal,
   stackedOnAnswered,
   explicationToggle,
+  retryToggle,
 }: {
   taskId: string;
   type: string;
@@ -209,6 +220,7 @@ function renderExerciseByType({
   stackedCheckSignal?: number;
   stackedOnAnswered?: (answered: boolean) => void;
   explicationToggle?: ExplicationToggle;
+  retryToggle?: RetryToggle;
 }) {
   switch (type) {
     case "fill_blank":
@@ -269,6 +281,7 @@ function renderExerciseByType({
           stackedCheckSignal={stackedCheckSignal}
           stackedOnAnswered={stackedOnAnswered}
           explicationToggle={explicationToggle}
+          retryToggle={retryToggle}
         />
       );
     case "word_choice":
@@ -328,6 +341,7 @@ function renderExerciseByType({
           stackedCheckSignal={stackedCheckSignal}
           stackedOnAnswered={stackedOnAnswered}
           explicationToggle={explicationToggle}
+          retryToggle={retryToggle}
         />
       );
     case "matching":
@@ -439,6 +453,7 @@ function renderExerciseByType({
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
           explicationToggle={explicationToggle}
+          retryToggle={retryToggle}
         />
       );
     case "chronological_order":

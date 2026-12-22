@@ -16,6 +16,7 @@ import { BUTTON_CHECK } from "@/lib/button-styles";
 import { EXERCISE_STACK, EXERCISE_BODY_ITEMS_GAP } from "@/lib/spacing";
 import { TaskResult, RowPointsTab } from "./task-result";
 import { ExplicationPill, type ExplicationToggle } from "./explication-pill";
+import { RetryPill, type RetryToggle } from "./retry-pill";
 import { stillWrongIds, maxFailedAttempts, shownPracticeItemIds, prunePracticeResults } from "@/lib/exercises/error-review";
 import { practiceOptionDetail, practiceRowCorrect } from "@/lib/exercises/format-reveal-answer";
 import { PracticeAttemptFooter } from "./practice-attempt-footer";
@@ -111,6 +112,7 @@ export function MultipleChoiceExercise({
   stackedCheckSignal,
   stackedOnAnswered,
   explicationToggle,
+  retryToggle,
 }: {
   taskId: string;
   config: MultipleChoicePublic;
@@ -164,6 +166,12 @@ export function MultipleChoiceExercise({
   // "add an Explication panel to the student CE exercise rows" —
   // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
   explicationToggle?: ExplicationToggle;
+  // "add retry controls to the DELF CE test page" — ТОЙ САМИЙ дефолт-
+  // undefined принцип, що explicationToggle; для stackedCard=true цей
+  // проп сьогодні НІКОЛИ не передається (Exercice 2/3 ретраять через
+  // delf-ce-block.tsx-ів власний RetryPill у спільному Verify Block,
+  // не через цю картку) — лише звичайний (не-stacked) рендер нижче.
+  retryToggle?: RetryToggle;
 }) {
   const { t, lang } = useT();
   function optionsCountWord(n: number): string {
@@ -1365,7 +1373,14 @@ export function MultipleChoiceExercise({
                   hintCount: detail?.items.filter((it) => it.hintUsed).length ?? 0,
                   reducesPoints: config.hintsReducePoints,
                 }}
-                extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
+                extraPill={
+                  explicationToggle || retryToggle ? (
+                    <>
+                      {explicationToggle && <ExplicationPill {...explicationToggle} />}
+                      {retryToggle && <RetryPill {...retryToggle} />}
+                    </>
+                  ) : undefined
+                }
               >
                 {renderAnswersToggle(config.items, 0, detail?.items)}
               </TaskResult>

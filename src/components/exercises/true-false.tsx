@@ -11,6 +11,7 @@ import { BUTTON_CHECK } from "@/lib/button-styles";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { TaskResult, RowPointsTab } from "./task-result";
 import { ExplicationPill, type ExplicationToggle } from "./explication-pill";
+import { RetryPill, type RetryToggle } from "./retry-pill";
 import { unevenPointsFlags } from "@/lib/exercises/uneven-points";
 import { headerPointsState } from "@/lib/exercises/header-points";
 import { EXERCISE_BODY_ITEMS_GAP } from "@/lib/spacing";
@@ -84,6 +85,7 @@ export function TrueFalseExercise({
   stackedCheckSignal,
   stackedOnAnswered,
   explicationToggle,
+  retryToggle,
 }: {
   taskId: string;
   config: TrueFalsePublic;
@@ -133,6 +135,10 @@ export function TrueFalseExercise({
   // "add an Explication panel to the student CE exercise rows" —
   // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
   explicationToggle?: ExplicationToggle;
+  // "add retry controls to the DELF CE test page" — той самий коментар,
+  // що multiple-choice.tsx: лише звичайний (не-stacked) рендер нижче
+  // реально отримує цей проп сьогодні.
+  retryToggle?: RetryToggle;
 }) {
   const { t, lang } = useT();
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
@@ -667,7 +673,14 @@ export function TrueFalseExercise({
                 correct={single.result.correct}
                 pointsEarned={single.result.pointsEarned}
                 pointsPossible={single.result.pointsPossible}
-                extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
+                extraPill={
+                  explicationToggle || retryToggle ? (
+                    <>
+                      {explicationToggle && <ExplicationPill {...explicationToggle} />}
+                      {retryToggle && <RetryPill {...retryToggle} />}
+                    </>
+                  ) : undefined
+                }
               />
             )}
             {single.error && <p className="text-sm text-red-600 dark:text-red-400">{single.error}</p>}

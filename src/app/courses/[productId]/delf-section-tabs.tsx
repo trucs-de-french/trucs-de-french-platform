@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Headphones, BookOpen, Pencil, Mic, Target, Clock, type LucideIcon } from "lucide-react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { AlertCircle, Headphones, BookOpen, Pencil, Mic, RotateCcw, Target, Clock, type LucideIcon } from "lucide-react";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, EXAM_STRUCTURE, type ExamSection } from "@/lib/delf/exam-structure";
 import type { DelfLevel } from "@/lib/delf/evaluation-grids";
 import { t, type MessageKey } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
 import { useDictionaryHint, DictionaryHintPill, DictionaryHintCard } from "./dictionary-hint";
+import { CeRetryContext } from "./ce-retry-context";
 
 // Той самий набір іконок, що вже в "Огляді іспиту" (delf-exam-overview.tsx,
 // SECTION_ICON) — навмисний невеликий дублікат (4 рядки), щоб не чіпати
@@ -49,6 +50,46 @@ export function DelfSectionTabs({
   const [active, setActive] = useState<ExamSection | null>(available[0] ?? null);
   const hint = useDictionaryHint(userId);
 
+  // "add retry controls to the DELF CE test page", п.B — "Refaire le
+  // test" рейтингує ЧЕРЕЗ CeRetryContext (ce-retry-context.tsx), бо
+  // кожен DelfCeExerciseCard (Exercice 1/2/3 — ОКРЕМІ інстанси того
+  // самого компонента) опиняється ГЛИБОКО всередині content["CE"] —
+  // ReactNode, зібраний на сервері (delf-test-tasks.tsx), непрозорий
+  // для цього клієнтського компонента, окрім як через контекст.
+  // checkedCardIds — хто з них повідомив "у мене є хоч щось перевірене"
+  // (reportChecked); кнопка видима, лише коли це множина непорожня.
+  const [checkedCardIds, setCheckedCardIds] = useState<ReadonlySet<string>>(new Set());
+  const [resetAllSignal, setResetAllSignal] = useState(0);
+  const [confirmingRetryAll, setConfirmingRetryAll] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const reportChecked = useCallback((cardId: string, anyChecked: boolean) => {
+    setCheckedCardIds((prev) => {
+      const has = prev.has(cardId);
+      if (has === anyChecked) return prev;
+      const next = new Set(prev);
+      if (anyChecked) next.add(cardId);
+      else next.delete(cardId);
+      return next;
+    });
+  }, []);
+  const ceRetryValue = useMemo(
+    () => ({ resetAllSignal, reportChecked }),
+    [resetAllSignal, reportChecked]
+  );
+
+  function handleRetryAllConfirm() {
+    setConfirmingRetryAll(false);
+    setResetAllSignal((n) => n + 1);
+    // "scrolls to the start of the exercises" — ця картка (а не кожен
+    // document/exercice всередині content["CE"], непрозорих звідси) є
+    // "початком вправ" з погляду цього компонента: рейка CO/CE/PE/PO +
+    // рядок "Compréhension écrite" прямо над усіма вправами.
+    const reduceMotion =
+      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    rootRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }
+
   if (available.length === 0) return null;
 
   const selected = active && available.includes(active) ? active : available[0];
@@ -64,8 +105,10 @@ export function DelfSectionTabs({
     : null;
   const pointsText = `25 ${t(lang, "delf.section.pointsLabel")}`;
 
+  const showRetryAll = selected === "CE" && checkedCardIds.size > 0;
+
   return (
-    <div>
+    <div ref={rootRef}>
       <div className="delf-section-pill-row" role="tablist">
         {EXAM_SECTIONS.map((section) => {
           const Icon = SECTION_ICON[section];
@@ -104,12 +147,51 @@ export function DelfSectionTabs({
             </span>
           )}
         </div>
-        <DictionaryHintPill lang={lang} open={hint.open} onToggle={hint.toggle} panelId={hint.panelId} />
+        {/* "add retry controls to the DELF CE test page", п.B — ліворуч
+            від Astuce, видима лише на CE і лише коли хоч щось у секції
+            перевірено (checkedCardIds). Той самий слім-бар-патерн, що
+            delf-ce-confirm-bar (check-confirm.tsx): кнопка замінюється
+            баром підтвердження "на місці", без модалки/оверлею. */}
+        <div className="delf-skill-info-right">
+          {showRetryAll &&
+            (confirmingRetryAll ? (
+              <div className="delf-ce-confirm-bar" role="alertdialog" aria-live="polite">
+                <AlertCircle size={16} aria-hidden="true" className="delf-ce-confirm-icon" />
+                <p className="delf-ce-confirm-text">{t(lang, "delf.testPage.retryTestConfirm")}</p>
+                <div className="delf-ce-confirm-actions">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingRetryAll(false)}
+                    className="delf-ce-confirm-btn delf-ce-confirm-btn--secondary"
+                  >
+                    {t(lang, "button.goBack")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRetryAllConfirm}
+                    className="delf-ce-confirm-btn delf-ce-confirm-btn--primary"
+                  >
+                    {t(lang, "delf.testPage.retryTestLabel")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingRetryAll(true)}
+                className="delf-ce-retry-test-btn"
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                {t(lang, "delf.testPage.retryTestLabel")}
+              </button>
+            ))}
+          <DictionaryHintPill lang={lang} open={hint.open} onToggle={hint.toggle} panelId={hint.panelId} />
+        </div>
       </div>
 
       {hint.open && <DictionaryHintCard lang={lang} panelId={hint.panelId} onClose={hint.close} />}
 
-      {content[selected]}
+      <CeRetryContext.Provider value={ceRetryValue}>{content[selected]}</CeRetryContext.Provider>
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { EXERCISE_STACK } from "@/lib/spacing";
 import { RESULT_MESSAGE_CLASS } from "./score-style";
 import { TaskResult, rowPointsTabStatus } from "./task-result";
 import { ExplicationPill, type ExplicationToggle } from "./explication-pill";
+import { RetryPill, type RetryToggle } from "./retry-pill";
 import { PracticeAttemptFooter } from "./practice-attempt-footer";
 import { maskMissedCheckboxCells } from "@/lib/exercises/format-reveal-answer";
 import { useCheckConfirm, CheckConfirmBar } from "./check-confirm";
@@ -100,6 +101,7 @@ export function CheckboxGridExercise({
   compactPointsText,
   compactConfirm,
   explicationToggle,
+  retryToggle,
 }: {
   taskId: string;
   config: CheckboxGridPublic;
@@ -128,6 +130,10 @@ export function CheckboxGridExercise({
   // передається ЛИШЕ на останню задачу рядка кластера (delf-ce-block.tsx),
   // рендериться як третя пілюля поруч із балами/вердиктом у TaskResult.
   explicationToggle?: ExplicationToggle;
+  // "add retry controls to the DELF CE test page" — RetryPill поряд з
+  // Explication у тому самому рядку пілюль (п.A.2, Exercice 1); той
+  // самий дефолт-undefined принцип, що explicationToggle вище.
+  retryToggle?: RetryToggle;
 }) {
   const { t, lang } = useT();
   const unevenFlags = useMemo(() => unevenPointsFlags(config.rows.map((r) => r.points)), [config.rows]);
@@ -536,7 +542,14 @@ export function CheckboxGridExercise({
             correct={result.correct}
             pointsEarned={result.pointsEarned}
             pointsPossible={result.pointsPossible}
-            extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
+            extraPill={
+              explicationToggle || retryToggle ? (
+                <>
+                  {explicationToggle && <ExplicationPill {...explicationToggle} />}
+                  {retryToggle && <RetryPill {...retryToggle} />}
+                </>
+              ) : undefined
+            }
           />
         )}
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}

@@ -1146,6 +1146,11 @@ export const en: Record<MessageKey, string> = {
   "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
   "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
   "delf.testPage.stackedCheckAnyway": "Vérifier quand même",
+  // "add retry controls to the DELF CE test page" — ідентичний
+  // французький текст у uk/fr/en (той самий принцип, що fr.ts).
+  "delf.testPage.retryPill": "Refaire",
+  "delf.testPage.retryTestLabel": "Refaire le test",
+  "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
   "delf.testPage.annotatedTextLabel": "Annotated text",
   "delf.testPage.whyLabel": "Why?",
   "delf.testPage.explicationAnswer": "Answer: {answer}",
