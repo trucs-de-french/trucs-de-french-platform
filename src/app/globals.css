@@ -28408,6 +28408,29 @@ button.train5-add-word-done:active:not(:disabled) {
   text-decoration: none;
 }
 
+/* "restyle the CE Explication panel", п.1 — без пунктирного підкреслення
+   під словами в УСІЙ панелі "Explication" (і ліва анотована колонка, і
+   права з поясненнями) — той самий принцип, що п.7 вище, лише інший
+   скоуп (.delf-ce-explication-panel, а не .delf-ce-text-panel/.delf-
+   frame-prose). Клік/курсор-рука не займані — лише декорація; hover/
+   focus-visible — своя лавандова підсвітка (не indigo-тонована, як
+   базова .delf-reading-word:hover вище) — (0,3,0) переважає базову
+   (0,2,0) незалежно від порядку у файлі. Підсвітка EVIDENCE
+   (.delf-reading-highlight, box-shadow inset) — ОКРЕМИЙ елемент/клас,
+   цим правилом не займана. */
+.delf-ce-explication-panel .delf-reading-word {
+  text-decoration: none;
+}
+.delf-ce-explication-panel .delf-reading-word:hover,
+.delf-ce-explication-panel .delf-reading-word:focus-visible {
+  background: #ece9fb;
+  outline: none;
+}
+.dark .delf-ce-explication-panel .delf-reading-word:hover,
+.dark .delf-ce-explication-panel .delf-reading-word:focus-visible {
+  background: #1d2468;
+}
+
 /* Підсвітка фрази-доказу (EVIDENCE) у "Текст анотований" панелі
    "Explication" (DelfReadingText highlightRanges, задача "add an
    Explication panel to the student CE exercise rows", п.3) — var() з
@@ -29316,8 +29339,8 @@ button.train5-add-word-done:active:not(:disabled) {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
   background: var(--f-main, #1f5f99);
   color: #ffffff;
@@ -29325,15 +29348,22 @@ button.train5-add-word-done:active:not(:disabled) {
   font-size: 11px;
   font-weight: 700;
 }
+/* Ієрархія правої колонки (задача "restyle the CE Explication panel",
+   п.3) — питання/критерій тепер головний акцент (16px/500/#1a1640, НЕ
+   приглушений і НЕ 600/700-жирний), пояснення — навпаки, прибране на
+   другий план (13px/400/#7a7699) — обернено до попереднього вигляду
+   (питання було приглушене 13px/500 кольором, пояснення — повновагове
+   14px/#1a1640). */
 .delf-ce-explication-question {
   margin: 0 0 4px;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 500;
-  color: #5a5680;
+  line-height: 1.35;
+  color: #1a1640;
 }
 .dark .delf-ce-explication-question {
-  color: #b9b6e8;
+  color: #f5efd6;
 }
 .delf-ce-explication-answer-chip {
   display: inline-flex;
@@ -29360,12 +29390,13 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .delf-ce-explication-explanation .delf-reading-text {
   font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.55;
-  color: #1a1640;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #7a7699;
 }
 .dark .delf-ce-explication-explanation .delf-reading-text {
-  color: #f2f0ff;
+  color: #a9a5d6;
 }
 
 /* Ліва колонка — ОДНА біла панель (задача, п.5): жодної другої вкладеної
