@@ -7892,6 +7892,26 @@ button.scene-bar:active .scene-bar-toggle {
     box-shadow: none;
   }
 }
+/* "Presque" DELF verdict pill, лише темна тема — замість того самого
+   золотого градієнта, що "Explication" (п'ять вище), приглушена
+   бурштинова статус-пілюля: #3a3018/#f3d98b, без градієнта/бордера/
+   тіні. Скоуп — .delf-ce-questions-panel, той самий предок, що вже
+   покриває ОБИДВА явно названі місця (рядки документів Exercice 1 ТА
+   блок "Vérifier" Exercice 2/3) — "Parfait"/"À revoir" (--success/
+   --error) і non-DELF вживання .task-result-chip--warn цим правилом
+   не зачіпані. */
+.dark .delf-ce-questions-panel .task-result-chip--warn {
+  background: #3a3018;
+  color: #f3d98b;
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--warn {
+    background: #3a3018;
+    color: #f3d98b;
+    box-shadow: none;
+  }
+}
 
 .task-result-row-pill {
   display: inline-flex;
