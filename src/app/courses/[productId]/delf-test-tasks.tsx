@@ -46,6 +46,9 @@ export async function DelfTestTasks({
   level?: string | null;
 }) {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const [{ data: tasks }, { data: taskGroups }] = await Promise.all([
     supabase
       .from("tasks")
@@ -247,7 +250,7 @@ export async function DelfTestTasks({
 
   return (
     <div className="mt-4 flex flex-col gap-8">
-      <DelfSectionTabs level={level} lang={lang} content={contentBySection} />
+      <DelfSectionTabs level={level} lang={lang} content={contentBySection} userId={user?.id ?? null} />
 
       {noSection.length > 0 && (
         <section>

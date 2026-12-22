@@ -1144,6 +1144,13 @@ export const en: Record<MessageKey, string> = {
   "delf.testPage.whyLabel": "Why?",
   "delf.testPage.explicationAnswer": "Answer: {answer}",
 
+  "delf.testPage.dictHintPill": "Tip",
+  "delf.testPage.dictHintTitle": "Dictionary",
+  "delf.testPage.dictHintBody":
+    "Click any word in the exercise text to see its translation and add it to your dictionary.",
+  "delf.testPage.dictHintAddToDictionary": "Add to dictionary",
+  "delf.testPage.dictHintCloseAria": "Close the tip",
+
   "delf.testPage.titleTest": "Test {n}",
   "delf.testPage.titleExamenBlanc": "Mock exam {n}",
   "delf.testPage.titleTrial": "Trial test {n}",

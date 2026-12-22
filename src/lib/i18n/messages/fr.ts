@@ -1146,6 +1146,13 @@ export const fr: Record<MessageKey, string> = {
   "delf.testPage.whyLabel": "Pourquoi ?",
   "delf.testPage.explicationAnswer": "Réponse : {answer}",
 
+  "delf.testPage.dictHintPill": "Astuce",
+  "delf.testPage.dictHintTitle": "Dictionnaire",
+  "delf.testPage.dictHintBody":
+    "Cliquez sur n’importe quel mot du texte des exercices pour voir sa traduction et l’ajouter à votre dictionnaire.",
+  "delf.testPage.dictHintAddToDictionary": "Ajouter au dictionnaire",
+  "delf.testPage.dictHintCloseAria": "Fermer l’astuce",
+
   "delf.testPage.titleTest": "Test {n}",
   "delf.testPage.titleExamenBlanc": "Examen blanc {n}",
   "delf.testPage.titleTrial": "Test d'essai {n}",

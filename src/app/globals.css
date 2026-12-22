@@ -29092,6 +29092,221 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #b9b6e8;
 }
 
+/* Рядок зведення навички (задача "restyle the skill info line and add a
+   dictionary hint") — замінив колишній плоский .delf-section-meta текст
+   (лишається вище для будь-яких інших викликів; тут дублюється layout
+   своїми класами, щоб не чіпати стару розмітку). */
+.delf-skill-info-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.delf-skill-info-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.delf-skill-name {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #1a1640;
+}
+.dark .delf-skill-name {
+  color: #f5efd6;
+}
+.delf-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #fffdf7;
+  border: 1.5px solid #e4cf94;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: #3a36a8;
+  white-space: nowrap;
+}
+.delf-skill-chip-icon {
+  color: #c79a2e;
+  flex-shrink: 0;
+}
+.dark .delf-skill-chip {
+  background: #141a52;
+  border-color: #2e3680;
+  color: #f3d98b;
+}
+.dark .delf-skill-chip-icon {
+  color: #f3d98b;
+}
+
+/* Пілюля-перемикач підказки про словник — dictionary-hint.tsx. */
+.delf-dict-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #fffdf7;
+  border: 1.5px solid #e4cf94;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1640;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.delf-dict-hint-pill-icon {
+  color: #c79a2e;
+  flex-shrink: 0;
+}
+.dark .delf-dict-hint-pill {
+  background: #141a52;
+  border-color: #2e3680;
+  color: #f3d98b;
+}
+.delf-dict-hint-pill--open {
+  border-color: transparent;
+  background-origin: border-box;
+  background-clip: border-box;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+}
+.delf-dict-hint-pill--open .delf-dict-hint-pill-icon {
+  color: #f3d98b;
+}
+.dark .delf-dict-hint-pill--open {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.dark .delf-dict-hint-pill--open .delf-dict-hint-pill-icon {
+  color: #1a1640;
+}
+
+/* Картка підказки про словник — нормальний потік під .delf-skill-info-row
+   (окремий блок, не overlay, без transform-анімацій). */
+.delf-dict-hint-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fffdf7;
+  border: 1.5px solid #e4cf94;
+}
+.dark .delf-dict-hint-card {
+  background: #141a52;
+  border-color: #2e3680;
+}
+.delf-dict-hint-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #f3d98b;
+  color: #1a1640;
+}
+.dark .delf-dict-hint-badge {
+  background: #f3d98b;
+  color: #1a1640;
+}
+.delf-dict-hint-middle {
+  flex: 1;
+  min-width: 0;
+}
+.delf-dict-hint-title {
+  margin: 0 0 4px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1640;
+}
+.dark .delf-dict-hint-title {
+  color: #f5efd6;
+}
+.delf-dict-hint-body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  color: #1a1640;
+}
+.dark .delf-dict-hint-body {
+  color: #f5efd6;
+}
+.delf-dict-hint-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.delf-dict-hint-example-sentence {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #efe3b8;
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: #1a1640;
+}
+.dark .delf-dict-hint-example-sentence {
+  background: #0f1445;
+  border-color: #2e3680;
+  color: #f5efd6;
+}
+.delf-dict-hint-example-word {
+  background: #ece9fb;
+  border-radius: 3px;
+}
+.dark .delf-dict-hint-example-word {
+  background: #1d2468;
+}
+.delf-dict-hint-add-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ece9fb;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3a36a8;
+  white-space: nowrap;
+}
+.dark .delf-dict-hint-add-chip {
+  background: #1d2468;
+  color: #f3d98b;
+}
+.delf-dict-hint-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: #5a5680;
+  cursor: pointer;
+}
+.dark .delf-dict-hint-close {
+  color: #a9a5d6;
+}
+
 /* Картка кластера вправи DELF CE — delf-ce-block.tsx (DelfCeExerciseCard),
    задача "refine the student DELF CE exercise block". Заголовок вправи +
    consigne — ОДИН раз на всю картку (беруться з першої групи кластера);

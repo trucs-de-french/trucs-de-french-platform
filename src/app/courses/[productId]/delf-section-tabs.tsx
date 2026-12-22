@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Headphones, BookOpen, Pencil, Mic, type LucideIcon } from "lucide-react";
+import { Headphones, BookOpen, Pencil, Mic, Target, Clock, type LucideIcon } from "lucide-react";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, EXAM_STRUCTURE, type ExamSection } from "@/lib/delf/exam-structure";
 import type { DelfLevel } from "@/lib/delf/evaluation-grids";
 import { t, type MessageKey } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
+import { useDictionaryHint, DictionaryHintPill, DictionaryHintCard } from "./dictionary-hint";
 
 // Той самий набір іконок, що вже в "Огляді іспиту" (delf-exam-overview.tsx,
 // SECTION_ICON) — навмисний невеликий дублікат (4 рядки), щоб не чіпати
@@ -37,13 +38,16 @@ export function DelfSectionTabs({
   level,
   lang,
   content,
+  userId,
 }: {
   level: string | null;
   lang: UiLang;
   content: Partial<Record<ExamSection, ReactNode>>;
+  userId: string | null;
 }) {
   const available = EXAM_SECTIONS.filter((section) => content[section] != null);
   const [active, setActive] = useState<ExamSection | null>(available[0] ?? null);
+  const hint = useDictionaryHint(userId);
 
   if (available.length === 0) return null;
 
@@ -59,7 +63,6 @@ export function DelfSectionTabs({
       : t(lang, "delf.section.duration", { minutes: timing.minutes[selected] })
     : null;
   const pointsText = `25 ${t(lang, "delf.section.pointsLabel")}`;
-  const metaText = [title, pointsText, durationText].filter(Boolean).join(" · ");
 
   return (
     <div>
@@ -87,7 +90,24 @@ export function DelfSectionTabs({
         })}
       </div>
 
-      {metaText && <p className="delf-section-meta">{metaText}</p>}
+      <div className="delf-skill-info-row">
+        <div className="delf-skill-info-left">
+          <span className="delf-skill-name">{title}</span>
+          <span className="delf-skill-chip">
+            <Target size={15} aria-hidden="true" className="delf-skill-chip-icon" />
+            {pointsText}
+          </span>
+          {durationText && (
+            <span className="delf-skill-chip">
+              <Clock size={15} aria-hidden="true" className="delf-skill-chip-icon" />
+              {durationText}
+            </span>
+          )}
+        </div>
+        <DictionaryHintPill lang={lang} open={hint.open} onToggle={hint.toggle} panelId={hint.panelId} />
+      </div>
+
+      {hint.open && <DictionaryHintCard lang={lang} panelId={hint.panelId} onClose={hint.close} />}
 
       {content[selected]}
     </div>

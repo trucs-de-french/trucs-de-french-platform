@@ -1183,6 +1183,16 @@ export const uk = {
   "delf.testPage.whyLabel": "Чому так?",
   "delf.testPage.explicationAnswer": "Відповідь: {answer}",
 
+  // Підказка про словник над секціями CO/CE/PE/PO (задача "restyle the
+  // skill info line and add a dictionary hint") — пілюля-перемикач і
+  // картка під нею, dictionary-hint.tsx.
+  "delf.testPage.dictHintPill": "Підказка",
+  "delf.testPage.dictHintTitle": "Словник",
+  "delf.testPage.dictHintBody":
+    "Натисніть на будь-яке слово в тексті завдань, і ви побачите переклад та зможете додати слово до свого словника.",
+  "delf.testPage.dictHintAddToDictionary": "Додати до словника",
+  "delf.testPage.dictHintCloseAria": "Закрити підказку",
+
   // Заголовок сторінки тесту (задача "four small appearance fixes") —
   // мова продукту (products.ui_lang), той самий lang, що вже й картки
   // режиму/пілюлі на цій сторінці, НЕ мова профілю рейки. titleTrial —
