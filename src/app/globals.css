@@ -31806,12 +31806,12 @@ button.train5-add-word-done:active:not(:disabled) {
   text-align: center;
 }
 .dark .delf-ce-verify-block {
-  background: #1b2266;
+  background: var(--delf-doc-bg);
   border: 0.5px solid #d9b765;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .delf-ce-verify-block {
-    background: #1b2266;
+    background: var(--delf-doc-bg);
     border: 0.5px solid #d9b765;
   }
 }
