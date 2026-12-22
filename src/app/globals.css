@@ -30142,7 +30142,7 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .delf-ce-unit-segment {
   min-height: 40px;
-  border: none;
+  border: 1.5px solid transparent;
   border-radius: 9px;
   background: #ffffff;
   color: #36329a;
@@ -30168,18 +30168,22 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
 }
 .delf-ce-unit-segment--correct {
+  border-color: #22c55e;
   background: #f0fdf4;
   color: #14532d;
 }
 .dark .delf-ce-unit-segment--correct {
+  border-color: #4ade80;
   background: rgba(34, 197, 94, 0.18);
   color: #bbf7d0;
 }
 .delf-ce-unit-segment--wrong {
+  border-color: #9b4a44;
   background: #fbefed;
   color: #9b4a44;
 }
 .dark .delf-ce-unit-segment--wrong {
+  border-color: #c98f89;
   background: rgba(155, 74, 68, 0.28);
   color: #e8bdb8;
 }
