@@ -759,7 +759,7 @@ function PresseFrame({
         )}
         {titre && <p className="font-serif mb-2 delf-frame-article-title">{titre}</p>}
         {chapeau && (
-          <p className="italic mb-2 delf-frame-standfirst" style={{ color: "var(--f-secondary, #5a5680)" }}>
+          <p className="mb-2 delf-frame-standfirst" style={{ color: "var(--f-secondary, #5a5680)" }}>
             {frenchNbsp(chapeau)}
           </p>
         )}
@@ -807,7 +807,7 @@ function PresseFrame({
       )}
       {titre && <p className="font-serif mb-2 delf-frame-article-title">{titre}</p>}
       {chapeau && (
-        <p className="italic mb-2 delf-frame-standfirst" style={{ color: "var(--f-secondary, #5a5680)" }}>
+        <p className="mb-2 delf-frame-standfirst" style={{ color: "var(--f-secondary, #5a5680)" }}>
           {frenchNbsp(chapeau.text)}
         </p>
       )}
@@ -900,7 +900,7 @@ function InterviewFrame({
             e.kind === "qa" ? (
               <Fragment key={i}>
                 <p
-                  className="rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium"
+                  className="rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium delf-frame-interview-question"
                   style={{ background: "var(--f-soft)", color: "var(--f-accent, var(--f-main))" }}
                 >
                   {e.question}
@@ -941,7 +941,7 @@ function InterviewFrame({
           e.kind === "qa" ? (
             <Fragment key={i}>
               <div
-                className="delf-frame-prose rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium"
+                className="delf-frame-prose rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium delf-frame-interview-question"
                 style={{ background: "var(--f-soft)", color: "var(--f-accent, var(--f-main))" }}
               >
                 <DelfReadingText

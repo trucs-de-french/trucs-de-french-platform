@@ -30527,6 +30527,35 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-frame[data-frame="interview"] {
   border: 1.5px solid #4a53a8;
 }
+/* "DELF article documents" — лише темна тема: тіло presse/interview
+   (абзаци через .delf-frame-prose .delf-reading-text { color:inherit },
+   і InterviewFrame-відповіді тим самим шляхом) — #f6f6fc замість
+   спільного --f-ink (#efe8d2), СКОУП лише ці два data-frame (не всі 15
+   тем — задача явно "presse and interview"). Title (--f-main/--f-
+   accent свій локальний колір), standfirst/приписки (--f-secondary
+   локально перевизначений НА ЦИХ елементах — їхній inline var()
+   читає ВЛАСНИЙ скоуп раніше за цей, інакше не чіпаний) і підсвітка
+   EVIDENCE (.delf-reading-highlight, власний колір напряму на
+   елементі) лишаються — усі ТРИ мають свій прямий або локально-
+   перевизначений колір на самому елементі/найближчому предку, що
+   завжди переважає цей, ширший, предковий колір. */
+.dark .delf-frame[data-frame="presse"],
+.dark .delf-frame[data-frame="interview"] {
+  color: #f6f6fc;
+}
+/* InterviewFrame — question-чип (лавандовий бейдж над відповіддю)
+   читає колір через var(--f-accent, var(--f-main)) ІНЛАЙН-стилем
+   (delf-document-frame.tsx) — інлайн переважає БУДЬ-яке звичайне CSS-
+   правило кольору на тому самому елементі, тож щойно наведений
+   предковий `color` тут не допоміг би. .delf-frame-interview-question —
+   свій локальний --f-accent (той самий трюк, що --f-main на
+   .delf-frame-interview-title вище): інлайн var() на ЦЬОМУ елементі
+   читає його раніше за палітровий --f-accent (.dark .delf-frame[data-
+   palette] вище), DelfReadingText-відповідь усередині offset-aware
+   чипа успадковує той самий колір (color:inherit). */
+.dark .delf-frame-interview-question {
+  --f-accent: #f6f6fc;
+}
 /* InterviewFrame — titre читається через var(--f-main) навіть у
    світлій темі (акцентний колір, не "ink", на відміну від
    PresseFrame, де titre взагалі без кольору) — задача явно просить
