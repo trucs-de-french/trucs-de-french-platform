@@ -232,6 +232,18 @@ export function CheckboxGridExercise({
     });
   }
 
+  // Телефонні картки (renderPhoneCards нижче) — задача "replace the
+  // table look on phones": вибір ОДНОГО стовпця на рядок (radio, не
+  // checkbox) — замінює весь Set рядка рівно на [columnId], а не
+  // toggle (toggleCell вище, для renderGrid()/планшета+десктопа,
+  // незмінний). "Scoring and answer logic unchanged" — grade.ts і далі
+  // рахує СЕРЕДИНУ будь-якого answers[row.id] незалежно від того, скільки
+  // стовпців у ньому; на телефоні ця функція просто гарантує, що там
+  // ніколи не опиниться більш ніж один.
+  function selectRadioForRow(rowId: string, columnId: string) {
+    setAnswers((prev) => ({ ...prev, [rowId]: new Set([columnId]) }));
+  }
+
   // Компактна лавандова вкладка балів рядка — той самий вигляд
   // (.row-points-tab/--correct/--partial/--wrong), що RowPointsTab
   // (task-result.tsx), але statically позиціонована (не абсолютний
@@ -444,6 +456,100 @@ export function CheckboxGridExercise({
     );
   }
 
+  // Картки для телефону (<640px, задача "replace the table look on
+  // phones") — геть іншу розмітку, не рефлоу тієї самої таблиці: без
+  // шапки OUI/NON, без клітинок-смуг, одна картка на критерій (номер +
+  // текст [+ бал після перевірки] зверху, два (чи більше — columns.map,
+  // хоча ця вправа завжди рівно OUI/NON) рівноширокі radio-кнопки знизу).
+  // renderGrid() вище лишається БАЙТОВО незмінним — лише видимий тепер
+  // від sm (640px), а не від самого початку: усе, що там уже й так
+  // показувалось на "мобільному" (<768px, md:-утиліти всередині
+  // renderGrid), тепер замість цього показує ЦЕЙ блок, і бачить його
+  // лише планшет/десктоп (≥640px), де renderGrid() і так не змінювався.
+  function renderPhoneCards() {
+    return (
+      <div className="flex flex-col gap-2 sm:hidden">
+        {config.rows.map((row, index) => {
+          const stmtId = `${uid}phone-stmt-${row.id}`;
+          // Усі клітинки того самого рядка несуть ОДНАКОВІ row-level
+          // points/earnedPoints (grade.ts gradeCheckboxGrid) — досить
+          // ЯКОЇСЬ однієї клітинки рядка, щоб дістати бал усього рядка.
+          const anyCell = detail?.cells.find((c) => c.rowId === row.id);
+          const scoreStatus = anyCell ? rowPointsTabStatus(anyCell.earnedPoints, anyCell.points) : null;
+          return (
+            <div key={row.id} className="cg-phone-card">
+              <div className="cg-phone-card-head">
+                <span className="item-number-badge" aria-label={t("aria.row", { n: index + 1 })}>
+                  {index + 1}
+                </span>
+                <span id={stmtId} className="cg-phone-card-text">
+                  {frenchNbsp(row.label)}
+                </span>
+                {anyCell && (
+                  <span
+                    className={`cg-phone-score ${scoreStatus === "correct" ? "cg-phone-score--correct" : "cg-phone-score--wrong"}`}
+                  >
+                    {formatScoreLocalized(anyCell.earnedPoints, lang)}&nbsp;/&nbsp;{formatScoreLocalized(anyCell.points, lang)}
+                  </span>
+                )}
+              </div>
+              <div className="cg-phone-card-buttons" role="radiogroup" aria-labelledby={stmtId}>
+                {config.columns.map((c) => {
+                  const checked = answers[row.id]?.has(c.id) ?? false;
+                  const cell = detail?.cells.find((cc) => cc.rowId === row.id && cc.columnId === c.id);
+                  let stateClass = "cg-phone-btn--neutral";
+                  let icon: React.ReactNode = null;
+                  let stateText = "";
+                  if (cell) {
+                    if (cell.studentChecked && cell.correctChecked) {
+                      stateClass = "cg-phone-btn--correct";
+                      icon = <Check strokeWidth={3} size={15} aria-hidden="true" />;
+                      stateText = t("cbg.stateCorrectAria");
+                    } else if (cell.studentChecked && !cell.correctChecked) {
+                      stateClass = "cg-phone-btn--wrong";
+                      icon = <X strokeWidth={3} size={15} aria-hidden="true" />;
+                      stateText = t("cbg.stateWrongAria");
+                    } else if (!cell.studentChecked && cell.correctChecked) {
+                      stateClass = "cg-phone-btn--missed";
+                      icon = <Check strokeWidth={3} size={15} aria-hidden="true" />;
+                      stateText = t("cbg.stateMissedAria");
+                    }
+                  } else if (checked) {
+                    stateClass = "cg-phone-btn--selected";
+                  }
+                  const descId = `${uid}phone-desc-${row.id}-${c.id}`;
+                  return (
+                    <label key={c.id} className="cg-phone-btn-label">
+                      <input
+                        type="radio"
+                        name={`${uid}phone-radio-${row.id}`}
+                        className="sr-only"
+                        aria-label={c.label}
+                        aria-describedby={stateText ? descId : undefined}
+                        checked={checked}
+                        onChange={() => selectRadioForRow(row.id, c.id)}
+                        disabled={locked}
+                      />
+                      {stateText && (
+                        <span id={descId} className="sr-only">
+                          {stateText}
+                        </span>
+                      )}
+                      <span aria-hidden="true" className={`cg-phone-btn ${stateClass}`}>
+                        {icon}
+                        {c.label}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className={EXERCISE_STACK}>
       <BlockTabs plaqueText={plaqueText} />
@@ -464,11 +570,20 @@ export function CheckboxGridExercise({
         compactPointsText={compactPointsText}
       />
 
-      {renderGrid()}
+      {/* renderGrid() — планшет/десктоп (≥640px, той самий поріг, що
+          renderPhoneCards() нижче, лише навпаки — було md=768px, таблиця
+          "мобільного" вигляду раніше й так уже показувалась до 768px);
+          renderPhoneCards() — лише <640px, геть інша розмітка (задача
+          "replace the table look on phones"), не рефлоу тієї самої. */}
+      <div className="hidden sm:block">{renderGrid()}</div>
+      {renderPhoneCards()}
 
-      {/* Легенда позначок — лише після "Перевірити", один раз під таблицею. */}
+      {/* Легенда позначок — лише після "Перевірити", один раз під таблицею;
+          схована на телефоні (задача, п.4) — картки-критерії вище вже
+          самодостатньо показують стан значком+кольором+підписом кнопки,
+          таблиця, яку легенда пояснювала, там більше не рендериться. */}
       {detail && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[var(--text-muted-caption)] dark:text-[var(--text-muted-caption)]">
+        <div className="hidden flex-wrap gap-x-4 gap-y-1.5 text-xs text-[var(--text-muted-caption)] dark:text-[var(--text-muted-caption)] sm:flex">
           <span className="flex items-center gap-1.5">
             <span aria-hidden="true" className={`${LEGEND_SQUARE} ${GRID_MARK_CORRECT}`}>
               <Check strokeWidth={3} className={LEGEND_ICON_CORRECT} />

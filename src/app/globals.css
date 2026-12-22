@@ -31380,6 +31380,37 @@ button.train5-add-word-done:active:not(:disabled) {
     white-space: nowrap;
   }
 }
+/* Задача "replace the table look on phones", п.5 — лінія інструкції
+   checkbox_grid у CE-картці (.task-panel-header--compact — цей
+   компактний режим лише з delf-ce-block.tsx, тож нічого іншого це не
+   чіпає): "sentence case on phones" — просто вимикаємо uppercase вище
+   (сам текст уже в sentence case з бази даних, uppercase — лише
+   візуальне перетворення style); "one block with the pill to its
+   right, no orphan pill row" — flex-wrap:nowrap на самому рядку (замість
+   успадкованого wrap) означає, що рядок більше НЕ переносить пілюлю
+   окремо на свій рядок, коли інструкція не влазить поруч — замість
+   цього сама .task-panel-instruction-line (flex:1 1 auto;min-width:0)
+   переноситься УСЕРЕДИНІ себе (той самий flex-wrap:wrap, що вже має за
+   замовчуванням, globals.css вище), а пілюля (margin-left:0 замість
+   auto) лишається фіксовано праворуч від НЕЇ як єдиного блоку. */
+@media (max-width: 639px) {
+  .task-panel-header--compact .task-panel-instruction-fr,
+  .task-panel-header--compact .task-panel-instruction-uk,
+  .task-panel-header--compact .task-panel-instruction-slash {
+    text-transform: none;
+  }
+  .task-panel-header-compact-row {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .task-panel-header-compact-row .task-panel-instruction-line {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .task-panel-header-compact-row .delf-ce-row-points-pill {
+    margin-left: 0;
+  }
+}
 
 /* Дрібніша типографіка усередині запитань CE-блоку (задача, п.8-9) —
    скоуп .delf-ce-questions-panel, щоб жодна з трьох вправ (checkbox_grid/
@@ -31547,6 +31578,159 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #f3c4be;
 }
 
+/* Телефонні картки checkbox_grid (<640px, задача "replace the table
+   look on phones") — повністю заміняють таблицю (renderGrid(), hidden
+   sm:block тепер) і легенду (hidden ... sm:flex нижче) на цьому
+   брейкпоінті; checkbox-grid.tsx/renderPhoneCards. Одна картка на
+   критерій: номер+текст[+бал після перевірки] зверху
+   (.cg-phone-card-head), N рівношироких radio-кнопок знизу
+   (.cg-phone-card-buttons, зазвичай 2 — OUI/NON). Видимість самих
+   елементів — лише Tailwind sm:hidden/hidden sm:block у розмітці (той
+   самий принцип, що md:-утиліти вже всередині renderGrid()), тож ці
+   правила свідомо БЕЗ власного медіа-запиту — класи просто ніколи не
+   трапляються в DOM на ≥640px. */
+.cg-phone-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #e4cf94;
+  background: #fffdf7;
+}
+.dark .cg-phone-card {
+  border-color: #2e3680;
+  background: #141a52;
+}
+.cg-phone-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cg-phone-card-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.4;
+  color: #1a1640;
+}
+.dark .cg-phone-card-text {
+  color: #e8e6fb;
+}
+/* Бал рядка праворуч угорі картки (задача, п.4) — "0,5 / 0,5"/"0 / 0,5",
+   лише після перевірки (anyCell undefined до того — checkbox-grid.tsx
+   не рендерить цей <span> узагалі, не лише ховає CSS-ом); колишня
+   окрема "0"-пілюля під текстом критерію (row-points-tab, md:hidden)
+   більше не рендериться на телефоні взагалі — вона була частиною
+   renderGrid(), який тепер тут не монтується. */
+.cg-phone-score {
+  flex-shrink: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cg-phone-score--correct {
+  color: #2e6b4f;
+}
+.dark .cg-phone-score--correct {
+  color: #3ecf8e;
+}
+.cg-phone-score--wrong {
+  color: #9b4a44;
+}
+.dark .cg-phone-score--wrong {
+  color: #e07a86;
+}
+.cg-phone-card-buttons {
+  display: flex;
+  gap: 8px;
+}
+.cg-phone-btn-label {
+  flex: 1 1 0;
+  min-width: 0;
+  cursor: pointer;
+}
+/* Нейтральний стан — і ДО перевірки (непозначена кнопка), і ПІСЛЯ
+   (клітинка, де студент нічого не позначив, а правильної відповіді тут
+   і нема) — та сама база, --neutral нижче лише явний дублікат-маркер
+   для другого випадку (задача, п.3 "others neutral"), щоб відповідність
+   JS-стану й CSS-класу лишалась читомою, а не прихованою в "просто
+   базовий клас без модифікатора". */
+.cg-phone-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1.5px solid #e4cf94;
+  background: #ffffff;
+  color: #5a5680;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+.dark .cg-phone-btn {
+  border-color: #2e3680;
+  background: #12133f;
+  color: #b9bbe6;
+}
+.cg-phone-btn--neutral {
+  border-color: #e4cf94;
+  background: #ffffff;
+  color: #5a5680;
+}
+.dark .cg-phone-btn--neutral {
+  border-color: #2e3680;
+  background: #12133f;
+  color: #b9bbe6;
+}
+/* Вибрано, ДО перевірки (задача, п.2) — той самий колір в обох темах. */
+.cg-phone-btn--selected {
+  border-color: transparent;
+  background: #4b46da;
+  color: #ffffff;
+}
+.dark .cg-phone-btn--selected {
+  border-color: transparent;
+  background: #4b46da;
+  color: #ffffff;
+}
+/* ПІСЛЯ перевірки — 4 стани (задача, п.3). */
+.cg-phone-btn--correct {
+  border-color: transparent;
+  background: #2e6b4f;
+  color: #ffffff;
+}
+.dark .cg-phone-btn--correct {
+  border-color: #3ecf8e;
+  background: #1f6b4a;
+  color: #ffffff;
+}
+.cg-phone-btn--wrong {
+  border-color: transparent;
+  background: #9b4a44;
+  color: #ffffff;
+}
+.dark .cg-phone-btn--wrong {
+  border-color: #e07a86;
+  background: #7a3040;
+  color: #ffffff;
+}
+.cg-phone-btn--missed {
+  border: 2px dashed #2e6b4f;
+  background: transparent;
+  color: #2e6b4f;
+}
+.dark .cg-phone-btn--missed {
+  border-color: #8ce8bd;
+  color: #8ce8bd;
+}
+
 /* Підсумкова пілюля балів ("0 sur 2 points") і чіп-вердикт ("À revoir"
    тощо) ПІСЛЯ перевірки (TaskResult.task-result-row, task-result.tsx) —
    задача "match the summary pill/chip height to the top points pill in
@@ -31582,6 +31766,25 @@ button.train5-add-word-done:active:not(:disabled) {
   font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
+}
+/* Задача "replace the table look on phones", п.6 — 4 пілюлі
+   (бали+вердикт+Explication+Refaire, TaskResult.task-result-row) у 2×2
+   сітку рівної ширини замість flex-wrap рядка. Скоуп .delf-ce-
+   questions-panel — лише тут ВСЕРЕДИНІ рендериться TaskResult цієї
+   задачі (checkbox-grid.tsx), ExplicationPill/RetryPill — Fragment
+   (<>...</>) у extraPill не створює власного DOM-вузла, тож обидві
+   кнопки — такі самі прямі flex/grid-діти .task-result-row, що й пілюля
+   балів/чіп-вердикт (> * нижче матчить усі 2-4, скільки їх зараз є). */
+@media (max-width: 639px) {
+  .delf-ce-questions-panel .task-result-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .delf-ce-questions-panel .task-result-row > * {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 /* Пілюля-тригер "Explication" (ExplicationPill, explication-pill.tsx —
