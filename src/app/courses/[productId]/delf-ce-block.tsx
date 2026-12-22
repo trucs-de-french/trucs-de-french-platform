@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useState } from "react";
 import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import { DelfReadingText } from "./delf-reading-text";
@@ -9,6 +9,10 @@ import { computeExplicationHighlights } from "@/lib/delf/explication-highlights"
 import { DelfDocumentFrame } from "@/components/delf/frames/delf-document-frame";
 import { gradeAnswer } from "@/lib/exercises/grade";
 import { isGradableTaskType } from "@/lib/exercises/gradable-types";
+import { DEFAULT_INSTRUCTIONS } from "@/lib/exercises/default-instructions";
+import { formatPointsCountLocalized } from "@/lib/exercises/format-points";
+import { sanitizeInstructionsHtml } from "@/lib/sanitize-instructions-html";
+import { frenchNbspHtml } from "@/lib/text/french-typography";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
@@ -93,14 +97,29 @@ function headerModeFor(tasks: ExerciseTask[], index: number): "shown" | "hidden"
   return sameInstruction(tasks[0], tasks[index]) ? "hidden" : "shown";
 }
 
-// "new CE exercise layout for single-document clusters" — multiple_choice
-// і true_false можуть відокремити свій заголовок-інструкцію (compactHeader
-// "only") від тіла (compactHeader "hidden") у ДВА окремих монтування того
-// самого task (нижче, renderStackedTaskItems); checkbox_grid цього не
-// підтримує (рендериться реальним ARIA-грідом, не карткою) — лишається
-// ОДНИМ монтуванням, на всю ширину питань-сітки.
-function canSplitHeader(task: ExerciseTask): boolean {
+// "corrective prompt for the stacked CE layout" — лише multiple_choice/
+// true_false стають "question units" (суцільний нумерований список,
+// п.1 задачі): кожен такий task дістає власну картку-заголовок
+// (.delf-ce-unit-header, номер+інструкція+пілюля балів) і йде у 2-
+// колонковий розподіл нижче. checkbox_grid рендериться реальним ARIA-
+// грідом (не карткою) — лишається ОДНИМ full-width монтуванням поза цим
+// розподілом, СТАРИМ механізмом (headerModeFor shown/hidden), як і до
+// цієї задачі — п.3 explicite не згадує checkbox_grid, задача просить
+// замінити лише механізм multiple_choice/true_false.
+function isQuestionUnitTask(task: ExerciseTask): boolean {
   return task.type === "multiple_choice" || task.type === "true_false";
+}
+
+// Текст заголовка картки (інструкція задачі, курсивом як авторовано,
+// французькою — "French exercise content stays as authored") — та сама
+// санітизація/нерозривні французькі пробіли, що TaskPanelHeader для
+// звичайного рядка інструкції (sanitizeInstructionsHtml+frenchNbspHtml),
+// обчислена тут напряму з raw task.config, бо ця задача прибирає
+// TaskPanelHeader із цих карток повністю (compactHeader="hidden" завжди).
+function instructionCaptionHtml(task: ExerciseTask): string {
+  const config = task.config as { instructions?: string } | null;
+  const raw = config?.instructions ?? DEFAULT_INSTRUCTIONS[task.type]?.instruction ?? "";
+  return frenchNbspHtml(sanitizeInstructionsHtml(raw));
 }
 
 export function DelfCeExerciseCard({
@@ -372,6 +391,72 @@ export function DelfCeExerciseCard({
         const explicationPanelId = `explication-panel-${row.group.id}`;
 
         if (isStacked) {
+          // "corrective prompt for the stacked CE layout" — лише
+          // multiple_choice/true_false стають нумерованими "question
+          // units" (п.1): суцільний список, нумерація наскрізна по рядку
+          // (ігнорує групи спільної інструкції), рівно та сама лічба, що
+          // explicationItemLabel уже рахує для цих двох типів (один номер
+          // на ЗАДАЧУ, не на config.items/statements — лишається так само
+          // й тут, щоб номер картки завжди збігався з N у [[explication]],
+          // навіть коли задача містить кілька items/statements відразу).
+          const questionTasks = row.tasks.filter(isQuestionUnitTask);
+          const checkboxTasks = row.tasks.filter((task) => !isQuestionUnitTask(task));
+          const leftCount = Math.ceil(questionTasks.length / 2);
+          const leftTasks = questionTasks.slice(0, leftCount);
+          const rightTasks = questionTasks.slice(leftCount);
+          const lastTaskId = row.tasks[row.tasks.length - 1]?.id;
+
+          function explicationToggleFor(task: ExerciseTask) {
+            return task.id === lastTaskId && rowShowsExplicationPill
+              ? {
+                  open: openRowId === row.group.id,
+                  onToggle: () => setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id)),
+                  panelId: explicationPanelId,
+                }
+              : undefined;
+          }
+
+          // Картка одного question unit (п.3-6 задачі) — власний заголовок
+          // (номер + інструкція задачі + пілюля балів, замінює і стару
+          // лавандову вкладку-кутик, і TaskPanelHeader) над тілом задачі
+          // (compactHeader="hidden" завжди — заголовок тепер тут, не в
+          // задачі; hideRowPointsTab знімає саме ту лавандову вкладку).
+          function renderQuestionUnit(task: ExerciseTask, number: number) {
+            const points = taskMaxPoints(task);
+            const pointsText = points > 0 ? formatPointsCountLocalized(points, lang) : null;
+            return (
+              <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK} delf-ce-unit-card`}>
+                <div className="delf-ce-unit-header">
+                  {/* Без tabindex/role — звичайний текстовий <span>, не
+                      додає зайвих tab-стопів (п.7 задачі); номер читається
+                      скрінрідером у природному порядку DOM (номер, потім
+                      caption, потім саме питання нижче). */}
+                  <span className="delf-ce-unit-number">{number}</span>
+                  {/* sanitizeInstructionsHtml+frenchNbspHtml — те саме, що
+                      TaskInstructionLine (task-panel-header.tsx) для
+                      кожного іншого рядка інструкції в проєкті. */}
+                  <span className="delf-ce-unit-caption" dangerouslySetInnerHTML={{ __html: instructionCaptionHtml(task) }} />
+                  {pointsText && <span className="delf-ce-row-points-pill">{pointsText}</span>}
+                </div>
+                <ExerciseBlock
+                  task={task}
+                  lang={lang}
+                  hidePoints={row.group.points_mode === "flat"}
+                  isDelf={isDelf}
+                  showPlaque={false}
+                  compactHeader="hidden"
+                  compactPoints
+                  compactConfirm
+                  hideRowPointsTab
+                  onResult={() =>
+                    setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
+                  }
+                  explicationToggle={explicationToggleFor(task)}
+                />
+              </div>
+            );
+          }
+
           return (
             <div key={row.group.id} className="delf-ce-row">
               <span className="delf-ce-column-label">
@@ -388,74 +473,46 @@ export function DelfCeExerciseCard({
                     <ListChecks size={16} aria-hidden="true" />
                     {t(lang, "delf.testPage.questionsLabel")}
                   </span>
-                  <div className="delf-ce-questions-panel delf-ce-questions-grid">
-                    {row.tasks.flatMap((task, taskIndex): ReactNode[] => {
-                      const headerMode = headerModeFor(row.tasks, taskIndex);
-                      const splittable = canSplitHeader(task);
-                      const items: ReactNode[] = [];
-                      // Заголовок-інструкція спільний на всю групу задач
-                      // (headerMode "shown" — перша задача групи) —
-                      // рендериться ОКРЕМИМ монтуванням тієї самої задачі
-                      // (compactHeader="only"), на всю ширину сітки
-                      // запитань; тіло (нижче) для ВСІХ задач групи,
-                      // включно з першою, завжди compactHeader="hidden".
-                      if (headerMode === "shown" && splittable) {
-                        items.push(
-                          <div key={`${task.id}-header`} className="delf-ce-question-span">
-                            <ExerciseBlock
-                              task={task}
-                              lang={lang}
-                              hidePoints={row.group.points_mode === "flat"}
-                              isDelf={isDelf}
-                              showPlaque={false}
-                              compactHeader="only"
-                              compactPoints
-                              compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
-                              compactConfirm
-                            />
-                          </div>
-                        );
-                      }
-                      // checkbox_grid (не ділиться) лишається одним
-                      // монтуванням на всю ширину сітки, як і раніше
-                      // (never squeezed into a single grid cell) —
-                      // РІВНО той самий compactHeader, що й headerMode
-                      // (shown/hidden), без "only"/"hidden"-пари.
-                      const fullSpan = !splittable;
-                      items.push(
-                        <div
-                          key={task.id}
-                          id={`task-${task.id}`}
-                          className={`scroll-mt-4 ${EXERCISE_STACK} ${fullSpan ? "delf-ce-question-span" : ""}`}
-                        >
+                  <div className="delf-ce-questions-panel">
+                    {/* checkbox_grid — НЕ "question unit" (реальний ARIA-
+                        грід, не картка; задача явно не чіпає checkbox_grid)
+                        — лишається ОДНИМ full-width монтуванням, СТАРИЙ
+                        механізм (headerModeFor shown/hidden), своя
+                        оригінальна позиція серед задач рядка для
+                        compactPointsText/explicationToggle. */}
+                    {checkboxTasks.map((task) => {
+                      const taskIndex = row.tasks.indexOf(task);
+                      return (
+                        <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK}`}>
                           <ExerciseBlock
                             task={task}
                             lang={lang}
                             hidePoints={row.group.points_mode === "flat"}
                             isDelf={isDelf}
                             showPlaque={false}
-                            compactHeader={splittable ? "hidden" : headerMode}
+                            compactHeader={headerModeFor(row.tasks, taskIndex)}
                             compactPoints
-                            compactPointsText={!splittable && taskIndex === 0 ? rowPointsText : undefined}
+                            compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
                             compactConfirm
                             onResult={() =>
                               setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
                             }
-                            explicationToggle={
-                              taskIndex === row.tasks.length - 1 && rowShowsExplicationPill
-                                ? {
-                                    open: openRowId === row.group.id,
-                                    onToggle: () =>
-                                      setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id)),
-                                    panelId: explicationPanelId,
-                                  }
-                                : undefined
-                            }
+                            explicationToggle={explicationToggleFor(task)}
                           />
                         </div>
                       );
-                      return items;
                     })}
+
+                    {questionTasks.length > 0 && (
+                      <div className="delf-ce-questions-columns">
+                        <div className="delf-ce-questions-col">
+                          {leftTasks.map((task, i) => renderQuestionUnit(task, i + 1))}
+                        </div>
+                        <div className="delf-ce-questions-col">
+                          {rightTasks.map((task, i) => renderQuestionUnit(task, leftCount + i + 1))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </>
               )}

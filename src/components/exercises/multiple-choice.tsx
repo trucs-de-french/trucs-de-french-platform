@@ -103,6 +103,7 @@ export function MultipleChoiceExercise({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  hideRowPointsTab,
   explicationToggle,
 }: {
   taskId: string;
@@ -117,11 +118,7 @@ export function MultipleChoiceExercise({
   isDelf?: boolean;
   practice?: MultipleChoicePracticeProps;
   // "refine the student DELF CE exercise block" — delf-ce-block.tsx.
-  // "only" — задача "new CE exercise layout for single-document clusters":
-  // рендерить РІВНО компактний заголовок (TaskPanelHeader) і нічого
-  // більше; делф-ce-block.tsx монтує ту саму задачу вдруге поряд із
-  // "hidden" (тіло без заголовка) — див. коментар над раннім return нижче.
-  compactHeader?: "shown" | "hidden" | "only";
+  compactHeader?: "shown" | "hidden";
   // "refine the CE exercise row, variant A 50/50", п.6 — pointsTab()
   // нижче показує лише число, повний текст — у aria-label/title.
   compactPoints?: boolean;
@@ -132,6 +129,11 @@ export function MultipleChoiceExercise({
   // CheckConfirmBar (.delf-ce-confirm-*), велика кнопка "Перевірити"
   // ховається, доки бар підтвердження видимий.
   compactConfirm?: boolean;
+  // "corrective prompt for the stacked CE layout" — скасовує лавандову
+  // вкладку-кутик .row-points-tab (rowHasTab нижче); лише "складена"
+  // розкладка (delf-ce-block.tsx) передає це — задача отримує власний
+  // заголовок-картку з пілюлею балів (.delf-ce-unit-header) замість неї.
+  hideRowPointsTab?: boolean;
   // "add an Explication panel to the student CE exercise rows" —
   // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
   explicationToggle?: ExplicationToggle;
@@ -516,6 +518,12 @@ export function MultipleChoiceExercise({
   // спільного CSS-класу не мають, лише по-місцеві Tailwind-рядки).
   function rowHasTab(item: MultipleChoicePublicItem, itemDetail?: ItemDetail) {
     if (hidePoints) return false;
+    // "corrective prompt for the stacked CE layout" — лавандова вкладка-
+    // кутик зникає лише в "складеній" розкладці (delf-ce-block.tsx
+    // передає hideRowPointsTab): там бали вже показані в заголовку картки
+    // (.delf-ce-unit-header). 50/50-розкладка не передає цей проп —
+    // вкладка лишається незмінною.
+    if (hideRowPointsTab) return false;
     if (!isDelf && !unevenById.get(item.id)) return false;
     if (!pointsVisible && !itemDetail) return false;
     return true;
@@ -1124,36 +1132,6 @@ export function MultipleChoiceExercise({
       {activeBlockPending ? t("button.checking") : t("button.checkBlock")}
     </button>
   ) : null;
-
-  // "new CE exercise layout for single-document clusters" — коли задача
-  // ДІЛИТЬ заголовок-інструкцію з сусідніми задачами групи (delf-ce-
-  // block.tsx рендерить ту саму задачу ВДРУГЕ, окремим монтуванням, лише
-  // для заголовка), це монтування повертає РІВНО TaskPanelHeader і більше
-  // нічого — без сітки варіантів/кнопки "Перевірити"/результату. Ранній
-  // return стоїть ПІСЛЯ всіх хуків вище (жоден не пропущений); selections/
-  // useExerciseCheck цього інстансу лишаються незайманими — нема кнопки,
-  // що могла б їх викликати.
-  if (compactHeader === "only") {
-    return (
-      <div className={EXERCISE_STACK}>
-        <TaskPanelHeader
-          {...(headerPoints ?? {})}
-          instructionText={config.instructions ?? DEFAULT_INSTRUCTIONS.multiple_choice.instruction}
-          subInstructionText={taskTranslationLine({ uk: config.subInstructions, en: config.subInstructionsEn }, lang, {
-            uk: DEFAULT_INSTRUCTIONS.multiple_choice.subInstruction,
-            en: DEFAULT_TRANSLATION_EN.multiple_choice,
-          })}
-          hintText={
-            config.items.some((it) => it.hint)
-              ? config.hintLegend?.[lang]?.trim() || hintExplanationText("multiple_choice", lang)
-              : null
-          }
-          compactHeader="shown"
-          compactPointsText={compactPointsText}
-        />
-      </div>
-    );
-  }
 
   return (
     <div className={EXERCISE_STACK}>

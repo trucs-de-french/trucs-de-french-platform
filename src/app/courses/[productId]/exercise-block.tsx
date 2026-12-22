@@ -69,6 +69,7 @@ export function ExerciseBlock({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  hideRowPointsTab,
   explicationToggle,
 }: {
   task: ExerciseTask;
@@ -102,7 +103,7 @@ export function ExerciseBlock({
   // "refine the student DELF CE exercise block" (delf-ce-block.tsx) — без
   // змін для всіх інших виклик-сайтів (ExerciseCard/TaskPanelHeader, той
   // самий дефолт поведінки, коли проп не переданий взагалі).
-  compactHeader?: "shown" | "hidden" | "only";
+  compactHeader?: "shown" | "hidden";
   // "refine the CE exercise row, variant A 50/50", п.6 — per-item/per-row
   // пілюля балів (RowPointsTab/checkbox-grid rowPointsTab) показує лише
   // число, повний текст йде в aria-label/title. Той самий дефолт-false
@@ -116,6 +117,10 @@ export function ExerciseBlock({
   // "fix appearance issues in the CE exercise card", п.3 — слім
   // CheckConfirmBar (.delf-ce-confirm-*) замість великої панелі.
   compactConfirm?: boolean;
+  // "corrective prompt for the stacked CE layout" — лише multiple_choice/
+  // true_false (delf-ce-block.tsx, нова "складена" розкладка); undefined
+  // для всіх інших виклик-сайтів/типів, нічого не міняється.
+  hideRowPointsTab?: boolean;
   // "add an Explication panel to the student CE exercise rows" —
   // delf-ce-block.tsx передає це ЛИШЕ на ОСТАННЮ задачу рядка, і лише
   // коли режим Entraînement, у групи є [[explication]], і УСІ задачі
@@ -185,6 +190,7 @@ export function ExerciseBlock({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
+          hideRowPointsTab={hideRowPointsTab}
           explicationToggle={explicationToggle}
         />
       )}

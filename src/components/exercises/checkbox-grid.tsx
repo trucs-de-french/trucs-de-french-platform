@@ -113,7 +113,7 @@ export function CheckboxGridExercise({
   isDelf?: boolean;
   practice?: CheckboxGridPracticeProps;
   // "refine the student DELF CE exercise block" — delf-ce-block.tsx.
-  compactHeader?: "shown" | "hidden" | "only";
+  compactHeader?: "shown" | "hidden";
   // "refine the CE exercise row, variant A 50/50", п.6 — rowPointsTab
   // нижче показує лише число ("0,5"), повний текст — у aria-label/title.
   compactPoints?: boolean;

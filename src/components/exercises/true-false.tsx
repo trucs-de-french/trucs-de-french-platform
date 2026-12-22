@@ -76,6 +76,7 @@ export function TrueFalseExercise({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  hideRowPointsTab,
   explicationToggle,
 }: {
   taskId: string;
@@ -96,11 +97,7 @@ export function TrueFalseExercise({
   isDelf?: boolean;
   practice?: TrueFalsePracticeProps;
   // "refine the student DELF CE exercise block" — delf-ce-block.tsx.
-  // "only" — задача "new CE exercise layout for single-document clusters":
-  // рендерить РІВНО компактний заголовок (TaskPanelHeader) і нічого
-  // більше; делф-ce-block.tsx монтує ту саму задачу вдруге поряд із
-  // "hidden" (тіло без заголовка) — див. коментар над раннім return нижче.
-  compactHeader?: "shown" | "hidden" | "only";
+  compactHeader?: "shown" | "hidden";
   // "refine the CE exercise row, variant A 50/50", п.6 — RowPointsTab
   // нижче показує лише число, повний текст — у aria-label/title.
   compactPoints?: boolean;
@@ -111,6 +108,11 @@ export function TrueFalseExercise({
   // CheckConfirmBar (.delf-ce-confirm-*), велика кнопка "Перевірити"
   // ховається, доки бар підтвердження видимий.
   compactConfirm?: boolean;
+  // "corrective prompt for the stacked CE layout" — скасовує лавандову
+  // вкладку-кутик .row-points-tab (showTab нижче); лише "складена"
+  // розкладка (delf-ce-block.tsx) передає це — задача отримує власний
+  // заголовок-картку з пілюлею балів (.delf-ce-unit-header) замість неї.
+  hideRowPointsTab?: boolean;
   // "add an Explication panel to the student CE exercise rows" —
   // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
   explicationToggle?: ExplicationToggle;
@@ -231,7 +233,7 @@ export function TrueFalseExercise({
     practiceCorrectAnswer?: boolean,
     practiceStudentAnswer?: boolean | null
   ) {
-    const showTab = !hidePoints && (isDelf || unevenById.get(s.id)) && (pointsVisible || !!d);
+    const showTab = !hideRowPointsTab && !hidePoints && (isDelf || unevenById.get(s.id)) && (pointsVisible || !!d);
     return (
       <div key={s.id} className="row-points-tab-wrap">
         {showTab && (
@@ -474,31 +476,6 @@ export function TrueFalseExercise({
       {activeBlockPending ? t("button.checking") : t("button.checkBlock")}
     </button>
   ) : null;
-
-  // "new CE exercise layout for single-document clusters" — коли задача
-  // ДІЛИТЬ заголовок-інструкцію з сусідніми задачами групи (delf-ce-
-  // block.tsx рендерить ту саму задачу ВДРУГЕ, окремим монтуванням, лише
-  // для заголовка), це монтування повертає РІВНО TaskPanelHeader і більше
-  // нічого — без тверджень/кнопки "Перевірити"/результату. Ранній return
-  // стоїть ПІСЛЯ всіх хуків вище (жоден не пропущений); selections/
-  // useExerciseCheck цього інстансу лишаються незайманими — нема кнопки,
-  // що могла б їх викликати.
-  if (compactHeader === "only") {
-    return (
-      <div className={EXERCISE_STACK}>
-        <TaskPanelHeader
-          {...(headerPoints ?? {})}
-          instructionText={config.instructions ?? DEFAULT_INSTRUCTIONS.true_false.instruction}
-          subInstructionText={taskTranslationLine({ uk: config.subInstructions, en: config.subInstructionsEn }, lang, {
-            uk: DEFAULT_INSTRUCTIONS.true_false.subInstruction,
-            en: DEFAULT_TRANSLATION_EN.true_false,
-          })}
-          compactHeader="shown"
-          compactPointsText={compactPointsText}
-        />
-      </div>
-    );
-  }
 
   return (
     <div className={EXERCISE_STACK}>

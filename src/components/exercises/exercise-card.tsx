@@ -58,6 +58,7 @@ export function ExerciseCard({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  hideRowPointsTab,
   explicationToggle,
 }: {
   taskId: string;
@@ -94,7 +95,7 @@ export function ExerciseCard({
   // бали-рядок замість великого заголовка+пілюлі, лише для checkbox_grid/
   // multiple_choice/true_false (delf-ce-block.tsx); інші 16 типів цей проп
   // просто ніколи не отримують.
-  compactHeader?: "shown" | "hidden" | "only";
+  compactHeader?: "shown" | "hidden";
   // "refine the CE exercise row, variant A 50/50" — per-item/рядкова
   // пілюля балів показує лише число (aria-label/title несуть повний
   // текст); лише checkbox_grid/multiple_choice/true_false, той самий
@@ -110,6 +111,9 @@ export function ExerciseCard({
   // checkbox_grid/multiple_choice/true_false, той самий дефолт-false
   // принцип, що compactHeader/compactPoints.
   compactConfirm?: boolean;
+  // "corrective prompt for the stacked CE layout" — лише multiple_choice/
+  // true_false (не checkbox_grid, те лишається незмінним).
+  hideRowPointsTab?: boolean;
   // "add an Explication panel to the student CE exercise rows" — лише
   // checkbox_grid/multiple_choice/true_false, той самий дефолт-undefined
   // принцип, що compactHeader/compactPoints/compactConfirm.
@@ -130,6 +134,7 @@ export function ExerciseCard({
         compactPoints,
         compactPointsText,
         compactConfirm,
+        hideRowPointsTab,
         explicationToggle,
       })}
     </ExerciseErrorBoundary>
@@ -149,6 +154,7 @@ function renderExerciseByType({
   compactPoints,
   compactPointsText,
   compactConfirm,
+  hideRowPointsTab,
   explicationToggle,
 }: {
   taskId: string;
@@ -159,10 +165,11 @@ function renderExerciseByType({
   onResult?: (result: GradeResult) => void;
   hidePoints?: boolean;
   isDelf?: boolean;
-  compactHeader?: "shown" | "hidden" | "only";
+  compactHeader?: "shown" | "hidden";
   compactPoints?: boolean;
   compactPointsText?: string | null;
   compactConfirm?: boolean;
+  hideRowPointsTab?: boolean;
   explicationToggle?: ExplicationToggle;
 }) {
   switch (type) {
@@ -216,6 +223,7 @@ function renderExerciseByType({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
+          hideRowPointsTab={hideRowPointsTab}
           explicationToggle={explicationToggle}
         />
       );
@@ -268,6 +276,7 @@ function renderExerciseByType({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
+          hideRowPointsTab={hideRowPointsTab}
           explicationToggle={explicationToggle}
         />
       );

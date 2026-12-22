@@ -29528,41 +29528,121 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-stacked-questions-label {
   margin-top: 4px;
 }
-.delf-ce-questions-grid {
+/* "corrective prompt for the stacked CE layout" — замінює колишню CSS-
+   grid-сітку з auto-placement (.delf-ce-questions-grid/-question-span,
+   видалено разом із цією задачею) на ДЕТЕРМІНОВАНИЙ розподіл: рівно ДВА
+   grid-елементи (ліва/права колонка-відро, кожна — власний flex-стовпець
+   своєї half-списку units, обчисленої в JS — Math.ceil(n/2) зліва,
+   решта справа), а не N елементів, розкладених по черзі. Нижче 1100px
+   container-ширини картки — 1 колонка: grid-template-columns:1fr
+   лишає ОБИДВА відра як 2 grid-рядки одне під одним (ліве відро ПОВНІСТЮ,
+   тоді праве) — рівно "один список по порядку" (задача, п.2), бо ліве
+   відро вже містить units 1..ceil(n/2), праве — решту. checkbox_grid-
+   задачі (НЕ "question unit", рендеряться окремо, delf-ce-block.tsx)
+   лишаються звичайними full-width дітьми .delf-ce-questions-panel, ПЕРЕД
+   цією сіткою — не грід-елементи, не потребують span. Скоуп на
+   [data-layout="stacked"] — базове .delf-ce-questions-panel (нижче,
+   min-width:0) лишається СПІЛЬНИМ з 50/50-розкладкою, не займаним
+   layout-властивостями цієї задачі. */
+.delf-ce-block[data-layout="stacked"] .delf-ce-questions-panel {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 16px;
+}
+.delf-ce-questions-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
 }
 @container delf-ce-stacked (min-width: 1100px) {
-  .delf-ce-questions-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 20px;
-    align-items: start;
-  }
-  /* Задача, п.2 (варіант 2-колонкової сітки запитань) — лише multiple_choice
-     (role="radiogroup"/"group" на підкладці-пулі варіантів, choice-
-     question-card.tsx) стискається до ОДНІЄЇ колонки варіантів усередині
-     вузької (≈half-width) картки-клітинки; на повній ширині картки (нижче
-     1100px контейнера, grid вимкнений вище) той самий пул і далі показує
-     свою звичайну auto-fit-розкладку з кількома колонками — лишається
-     незміненим, цей override діє лише всередині 2-колонкової сітки.
-     [role="group"] тут також (нешкідливо) збігається з зовнішньою
-     карткою-обгорткою (ITEM_CARD_WRAP, умовний role="group" без
-     resultAriaLabel) — та картка не display:grid, властивість не має
-     ефекту. */
-  .delf-ce-questions-grid [role="radiogroup"],
-  .delf-ce-questions-grid [role="group"] {
-    grid-template-columns: 1fr;
+  .delf-ce-questions-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-/* Задача, п.2 — заголовок-інструкція (ExerciseBlock-монтування з
-   compactHeader="only", delf-ce-block.tsx) і будь-яка НЕ-розділювана
-   задача (checkbox_grid) займають обидва ряди сітки незалежно від
-   брейкпоінта вище (в 1-колонковому режимі grid-column тут просто не
-   має ефекту — немає other колонок). */
-.delf-ce-question-span {
-  grid-column: 1 / -1;
+.delf-ce-questions-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+/* Задача, п.4 — лише усередині картки question unit (.delf-ce-unit-card)
+   пул варіантів multiple_choice (role="radiogroup"/"group" на підкладці-
+   пулі, choice-question-card.tsx) стискається до ОДНІЄЇ колонки, щоб
+   текст варіанта не тиснувся у вузькій картці 2-колонкового розподілу;
+   на повній ширині (checkbox_grid full-width чи 1-колонковий режим
+   нижче 1100px) той самий пул поза .delf-ce-unit-card лишається
+   незміненим. [role="group"] тут також (нешкідливо) збігається з
+   зовнішньою карткою-обгорткою (ITEM_CARD_WRAP, умовний role="group" без
+   resultAriaLabel) — та картка не display:grid, властивість не має
+   ефекту. */
+.delf-ce-unit-card [role="radiogroup"],
+.delf-ce-unit-card [role="group"] {
+  grid-template-columns: 1fr;
+}
+
+/* Заголовок картки question unit (задача, п.3) — номер+інструкція+бали,
+   замінює і стару лавандову вкладку-кутик (.row-points-tab, прибрана
+   через hideRowPointsTab у multiple-choice.tsx/true-false.tsx), і
+   TaskPanelHeader (compactHeader="hidden" завжди на цих картках). */
+.delf-ce-unit-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 0;
+}
+.delf-ce-unit-number {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+}
+.dark .delf-ce-unit-number {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.delf-ce-unit-caption {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
+  color: #5a5680;
+}
+.dark .delf-ce-unit-caption {
+  color: #a9a5d6;
+}
+
+/* Задача, п.5 — кнопки "Vrai"/"Faux" на всю ширину картки question unit
+   (не в інших місцях, де рендериться true_false — скоуп лише на
+   .delf-ce-unit-card): та сама пара кнопок true-false.tsx (grid-cols-2/
+   md:flex), лише розмір/ширина; колір/рамка/стан "вибрано"/"перевірено"
+   лишаються класом trueFalseOptionClass, цей override їх не займає. */
+.delf-ce-unit-card .grid.grid-cols-2.gap-2.md\:flex.md\:w-auto.md\:shrink-0 {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 0 12px 12px;
+}
+.delf-ce-unit-card .grid.grid-cols-2.gap-2.md\:flex.md\:w-auto.md\:shrink-0 button {
+  flex: 1;
+  width: auto;
+  min-height: 44px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 10px;
 }
 
 /* Панель "Explication" (задача "add an Explication panel to the student
