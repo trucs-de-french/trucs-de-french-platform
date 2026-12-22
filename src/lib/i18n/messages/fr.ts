@@ -1180,7 +1180,14 @@ export const fr: Record<MessageKey, string> = {
   // button.check, що перекладається по-мовно — це сам текст блоку
   // перевірки CE-вправи, авторований так само французькою, як і решта
   // DELF-контенту).
-  "delf.testPage.stackedAnswersCount": "Réponses : {answered} sur {total}",
+  "delf.testPage.stackedAnswersCount": "{answered} sur {total} réponses",
+  // "redesign the single verify block of the stacked DELF CE exercises"
+  // — aria-label кіл-номерів (той самий принцип, що stackedAnswersCount
+  // вище — ідентичний французький текст у uk/fr/en).
+  "delf.testPage.verifyNumberAnswered": "Question {n}, répondu",
+  "delf.testPage.verifyNumberUnanswered": "Question {n}, pas répondu",
+  "delf.testPage.verifyNumberCorrect": "Question {n}, correct",
+  "delf.testPage.verifyNumberWrong": "Question {n}, incorrect",
   "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
   "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
   "delf.testPage.stackedCheckAnyway": "Vérifier quand même",

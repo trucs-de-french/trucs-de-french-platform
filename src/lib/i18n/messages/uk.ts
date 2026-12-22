@@ -1215,7 +1215,13 @@ export const uk = {
   // французький текст у uk/fr/en (той самий коментар, що fr.ts) — не
   // перекладено українською, бо це сам текст блоку перевірки, не
   // UI-хром.
-  "delf.testPage.stackedAnswersCount": "Réponses : {answered} sur {total}",
+  "delf.testPage.stackedAnswersCount": "{answered} sur {total} réponses",
+  // "redesign the single verify block of the stacked DELF CE exercises"
+  // — aria-label кіл-номерів (однаковий французький текст у uk/fr/en).
+  "delf.testPage.verifyNumberAnswered": "Question {n}, répondu",
+  "delf.testPage.verifyNumberUnanswered": "Question {n}, pas répondu",
+  "delf.testPage.verifyNumberCorrect": "Question {n}, correct",
+  "delf.testPage.verifyNumberWrong": "Question {n}, incorrect",
   "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
   "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
   "delf.testPage.stackedCheckAnyway": "Vérifier quand même",

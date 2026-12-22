@@ -31315,36 +31315,146 @@ button.train5-add-word-done:active:not(:disabled) {
   background: rgba(243, 217, 139, 0.1);
 }
 
-/* "single verify block for the stacked DELF CE exercises" — ОДИН блок
-   "Vérifier" для всього рядка (Exercice 2/3), замінює пер-картну
-   кнопку/результат/Explication (delf-ce-block.tsx, рендериться
-   останнім дитям .delf-ce-questions-col правої колонки). Фон/бордер/
-   радіус — рівно ті, що задача просить; margin-top:auto і
-   align-items:stretch на батьківському .delf-ce-questions-columns
-   (вище у файлі) — єдине, що зсуває блок до низу колонки. */
+/* "redesign the single verify block of the stacked DELF CE exercises"
+   — ОДИН блок "Vérifier" для всього рядка (Exercice 2/3), замінює
+   пер-картну кнопку/результат/Explication (delf-ce-block.tsx,
+   рендериться останнім дитям .delf-ce-questions-col правої колонки).
+   Фон/бордер/радіус/gap — рівно ті, що задача просить (без бордера
+   світла тема, 1.5px #2e3680 темна); margin-top:auto і align-items:
+   stretch на батьківському .delf-ce-questions-columns (вище у файлі)
+   — єдине, що зсуває блок до низу колонки, позиція/поведінка не
+   змінені цією задачею. */
 .delf-ce-verify-block {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-top: auto;
   padding: 16px 18px;
   border-radius: 14px;
-  border: 1.5px solid #e4cf94;
-  background: #fbf5e3;
+  border: none;
+  background: #ece9fb;
   text-align: center;
 }
 .dark .delf-ce-verify-block {
   background: #1b2266;
-  border-color: #2e3680;
+  border: 1.5px solid #2e3680;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .delf-ce-verify-block {
     background: #1b2266;
-    border-color: #2e3680;
+    border: 1.5px solid #2e3680;
   }
 }
-.delf-ce-verify-count,
+
+/* Ряд кіл-номерів (п.2/3/4/5/6 задачі) — flex-wrap:wrap + justify-
+   center замість CSS grid: природно лишається ОДНИМ рядком, доки
+   вистачає ширини (половина 2-колонкової розкладки — 7×28px+6×8px=
+   244px, завжди влазить), і переноситься лише тоді, коли контейнер
+   реально вужчий (вузький телефон, 1-колонкова розкладка) — без
+   окремого брейкпоінта. Кожне коло — РЕАЛЬНА <button> (п.3: доступна
+   мітка + прокрутка+фокус на delf-ce-block.tsx), не декоративний
+   <span>. */
+.delf-ce-verify-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.delf-ce-verify-number {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid #b9b3f0;
+  background: #ffffff;
+  color: #5a5680;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.delf-ce-verify-number:focus-visible {
+  outline: 2px solid #4540c8;
+  outline-offset: 2px;
+}
+.delf-ce-verify-number--answered {
+  border-color: transparent;
+  background: #36329a;
+  color: #ffffff;
+}
+.delf-ce-verify-number--correct {
+  border-color: #35714f;
+  background: #e4f3ea;
+  color: #24502f;
+}
+.delf-ce-verify-number--wrong {
+  border-color: #9b4a44;
+  background: #f7ecea;
+  color: #9b4a44;
+}
+.dark .delf-ce-verify-number {
+  border-color: #4a53a8;
+  background: transparent;
+  color: #aab0e8;
+}
+.dark .delf-ce-verify-number--answered {
+  border-color: transparent;
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.dark .delf-ce-verify-number--correct {
+  border-color: #6fd39a;
+  background: #1d4a3a;
+  color: #c9f2da;
+}
+.dark .delf-ce-verify-number--wrong {
+  border-color: #c97b74;
+  background: #4a2530;
+  color: #f6d2ce;
+}
+.dark .delf-ce-verify-number:focus-visible {
+  outline-color: #f3d98b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-verify-number {
+    border-color: #4a53a8;
+    background: transparent;
+    color: #aab0e8;
+  }
+  :root:not(.light) .delf-ce-verify-number--answered {
+    border-color: transparent;
+    background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+    color: #1a1640;
+  }
+  :root:not(.light) .delf-ce-verify-number--correct {
+    border-color: #6fd39a;
+    background: #1d4a3a;
+    color: #c9f2da;
+  }
+  :root:not(.light) .delf-ce-verify-number--wrong {
+    border-color: #c97b74;
+    background: #4a2530;
+    color: #f6d2ce;
+  }
+  :root:not(.light) .delf-ce-verify-number:focus-visible {
+    outline-color: #f3d98b;
+  }
+}
+
+.delf-ce-verify-count {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: #5a5680;
+  overflow-wrap: anywhere;
+}
 .delf-ce-verify-confirm-text {
   margin: 0;
   font-family: var(--font-body);
@@ -31352,28 +31462,34 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
   overflow-wrap: anywhere;
 }
-.dark .delf-ce-verify-count,
+.dark .delf-ce-verify-count {
+  color: #b9b6e8;
+}
 .dark .delf-ce-verify-confirm-text {
   color: #f2f0ff;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not(.light) .delf-ce-verify-count,
+  :root:not(.light) .delf-ce-verify-count {
+    color: #b9b6e8;
+  }
   :root:not(.light) .delf-ce-verify-confirm-text {
     color: #f2f0ff;
   }
 }
 /* Кнопка "Vérifier" спільного блока — розмір/відступ/радіус ТОЧНО за
-   задачею (16px/700, 12px 36px, 11px), той самий indigo-градієнт, що
-   .btn-check/.delf-ce-confirm-btn--primary, ЗАВЖДИ клікабельна (жодного
-   :disabled — задача явно вимагає цього), тож hover/active/focus нижче
-   без :not(:disabled)-застережень, на відміну від базового .btn-check. */
+   задачею (16px/700, 11px 36px, pill-shaped + check-іконка), той
+   самий indigo-градієнт, що .btn-check/.delf-ce-confirm-btn--primary,
+   ЗАВЖДИ клікабельна (жодного :disabled — задача явно вимагає цього),
+   тож hover/active/focus нижче без :not(:disabled)-застережень, на
+   відміну від базового .btn-check. */
 .delf-ce-verify-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 12px 36px;
+  gap: 8px;
+  padding: 11px 36px;
   border: none;
-  border-radius: 11px;
+  border-radius: 999px;
   background: linear-gradient(160deg, #4b46da, #2f2c6b);
   color: #ffffff;
   font-family: var(--font-heading);
@@ -31407,15 +31523,24 @@ button.train5-add-word-done:active:not(:disabled) {
     outline-color: #f3d98b;
   }
 }
-/* Підсумкові пілюлі (бали+вердикт+Explication, TaskResult.task-result-row)
-   ПІСЛЯ перевірки — у ОДИН рядок, по центру (задача, п.6): зазор/padding
-   самих пілюль уже компактні (26px-висоті пілюлі, task-result.tsx/
-   explication-pill.tsx) — тут лише менший gap між ними й центрування;
-   перенос на вузьких телефонах лишається через успадкований
-   flex-wrap:wrap (.task-result-row, без змін). */
+/* Підсумкові пілюлі (бали+вердикт+Explication+Refaire,
+   TaskResult.task-result-row) ПІСЛЯ перевірки — у ОДИН рядок, по
+   центру: зазор/padding самих пілюль уже компактні (26px-висоті
+   пілюлі, task-result.tsx/explication-pill.tsx/retry-pill.tsx) — тут
+   лише менший gap між ними й центрування; перенос на вузьких
+   телефонах лишається через успадкований flex-wrap:wrap
+   (.task-result-row, без змін). "No shadows on the pills" (задача,
+   п.6) — points-pill-gradient/task-result-chip мають box-shadow у
+   світлій темі скрізь на сайті (не DELF-специфічно); тут прибираємо
+   його ЛИШЕ в межах цього блока, обома темами (темна й так уже без
+   тіні глобально, але явно — про всяк випадок). */
 .delf-ce-verify-result .task-result-row {
   justify-content: center;
   gap: 8px;
+}
+.delf-ce-verify-result .points-pill-gradient,
+.delf-ce-verify-result .task-result-chip {
+  box-shadow: none;
 }
 
 /* Кремова пілюля "До всіх тестів DELF {рівень}" у рейці кабінету —

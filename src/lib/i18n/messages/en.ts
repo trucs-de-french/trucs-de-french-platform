@@ -1174,7 +1174,13 @@ export const en: Record<MessageKey, string> = {
   "delf.testPage.explicationPill": "Explanation",
   // "single verify block for the stacked DELF CE exercises" — ідентичний
   // французький текст у uk/fr/en (той самий коментар, що fr.ts).
-  "delf.testPage.stackedAnswersCount": "Réponses : {answered} sur {total}",
+  "delf.testPage.stackedAnswersCount": "{answered} sur {total} réponses",
+  // "redesign the single verify block of the stacked DELF CE exercises"
+  // — identical French text in uk/fr/en (same principle as fr.ts).
+  "delf.testPage.verifyNumberAnswered": "Question {n}, répondu",
+  "delf.testPage.verifyNumberUnanswered": "Question {n}, pas répondu",
+  "delf.testPage.verifyNumberCorrect": "Question {n}, correct",
+  "delf.testPage.verifyNumberWrong": "Question {n}, incorrect",
   "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
   "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
   "delf.testPage.stackedCheckAnyway": "Vérifier quand même",

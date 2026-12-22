@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { Info, FileText, ListChecks, Star } from "lucide-react";
+import { Check, FileText, Info, ListChecks, Star, X } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import { DelfReadingText } from "./delf-reading-text";
 import { parseCeBlockText, parseInlineBold, type ParsedCeBlock } from "@/lib/delf/parse-ce-block";
@@ -472,6 +472,23 @@ export function DelfCeExerciseCard({
     return gradeAnswer(task.type, (task.config ?? {}) as Record<string, unknown>, raw);
   }
 
+  // "redesign the single verify block..." (задача, п.3) — клік по колу-
+  // номеру прокручує ДО картки цього питання (та сама id="task-{id}",
+  // що вже на кожній картці question unit/checkbox) і переносить фокус
+  // туди; prefers-reduced-motion — той самий принцип, що вже був у
+  // видаленому ефекті прокрутки Explication-панелі раніше. tabIndex=-1
+  // ставиться ЛИШЕ якщо картка ще не фокусована програмно (щоб не чіпати
+  // можливий реальний tabIndex елемента).
+  function scrollToTask(taskId: string) {
+    const el = document.getElementById(`task-${taskId}`);
+    if (!el) return;
+    const reduceMotion =
+      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+    el.focus({ preventScroll: true });
+  }
+
   function renderTextBlock(row: (typeof parsedRows)[number], sourceId: string, stackedColumns?: boolean) {
     return row.parsed.frame ? (
       // Тема оформлення (cadre) — сама собі контейнер (власна рамка/
@@ -922,65 +939,136 @@ export function DelfCeExerciseCard({
                               колонкою (існуюче правило) — блок природно
                               опиняється ПІСЛЯ всіх питань. */}
                           <div className="delf-ce-verify-block">
-                            {checkConfirm.confirming ? (
+                            {!allQuestionTasksChecked ? (
                               <>
-                                <p className="delf-ce-verify-confirm-text">
-                                  {t(lang, "delf.testPage.stackedAnsweredSummary", {
-                                    answered: answeredCount,
-                                    total: questionTasks.length,
+                                {/* "redesign the single verify block...",
+                                    п.2/5 — коло-номери видно і ДО
+                                    перевірки, і в стані підтвердження
+                                    (checkConfirm.confirming) — лишаються
+                                    НАД повідомленням/кнопками обох станів,
+                                    один і той самий рядок. */}
+                                <div
+                                  className="delf-ce-verify-numbers"
+                                  role="group"
+                                  aria-label={t(lang, "delf.testPage.questionsLabel")}
+                                >
+                                  {questionTasks.map((task, i) => {
+                                    const number = taskIdToN.get(task.id) ?? i + 1;
+                                    const answered = answeredTaskIds.has(task.id);
+                                    return (
+                                      <button
+                                        key={task.id}
+                                        type="button"
+                                        onClick={() => scrollToTask(task.id)}
+                                        className={`delf-ce-verify-number ${answered ? "delf-ce-verify-number--answered" : ""}`}
+                                        aria-label={t(
+                                          lang,
+                                          answered
+                                            ? "delf.testPage.verifyNumberAnswered"
+                                            : "delf.testPage.verifyNumberUnanswered",
+                                          { n: number }
+                                        )}
+                                      >
+                                        {number}
+                                      </button>
+                                    );
                                   })}
-                                </p>
-                                <div className="delf-ce-confirm-actions">
-                                  <button
-                                    type="button"
-                                    onClick={checkConfirm.cancelCheck}
-                                    className="delf-ce-confirm-btn delf-ce-confirm-btn--secondary"
-                                  >
-                                    {t(lang, "delf.testPage.stackedContinueAnswering")}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => checkConfirm.confirmCheck(() => setCheckSignal((n) => n + 1))}
-                                    className="delf-ce-confirm-btn delf-ce-confirm-btn--primary"
-                                  >
-                                    {t(lang, "delf.testPage.stackedCheckAnyway")}
-                                  </button>
                                 </div>
-                              </>
-                            ) : !allQuestionTasksChecked ? (
-                              <>
-                                <p className="delf-ce-verify-count">
-                                  {t(lang, "delf.testPage.stackedAnswersCount", {
-                                    answered: answeredCount,
-                                    total: questionTasks.length,
-                                  })}
-                                </p>
-                                <button type="button" onClick={handleVerifyClick} className="delf-ce-verify-btn">
-                                  {t(lang, "button.check")}
-                                </button>
+                                {checkConfirm.confirming ? (
+                                  <>
+                                    <p className="delf-ce-verify-confirm-text">
+                                      {t(lang, "delf.testPage.stackedAnsweredSummary", {
+                                        answered: answeredCount,
+                                        total: questionTasks.length,
+                                      })}
+                                    </p>
+                                    <div className="delf-ce-confirm-actions">
+                                      <button
+                                        type="button"
+                                        onClick={checkConfirm.cancelCheck}
+                                        className="delf-ce-confirm-btn delf-ce-confirm-btn--secondary"
+                                      >
+                                        {t(lang, "delf.testPage.stackedContinueAnswering")}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => checkConfirm.confirmCheck(() => setCheckSignal((n) => n + 1))}
+                                        className="delf-ce-confirm-btn delf-ce-confirm-btn--primary"
+                                      >
+                                        {t(lang, "delf.testPage.stackedCheckAnyway")}
+                                      </button>
+                                    </div>
+                                  </>
+                                ) : (
+                                  <>
+                                    <p className="delf-ce-verify-count">
+                                      {t(lang, "delf.testPage.stackedAnswersCount", {
+                                        answered: answeredCount,
+                                        total: questionTasks.length,
+                                      })}
+                                    </p>
+                                    <button type="button" onClick={handleVerifyClick} className="delf-ce-verify-btn">
+                                      <Check size={18} aria-hidden="true" />
+                                      {t(lang, "button.check")}
+                                    </button>
+                                  </>
+                                )}
                               </>
                             ) : (
-                              <TaskResult
-                                correct={verifyBlockPointsEarned >= verifyBlockPointsPossible}
-                                pointsEarned={verifyBlockPointsEarned}
-                                pointsPossible={verifyBlockPointsPossible}
-                                className="delf-ce-verify-result"
-                                extraPill={
-                                  <>
-                                    {verifyBlockExplicationToggle && (
-                                      <ExplicationPill {...verifyBlockExplicationToggle} />
-                                    )}
-                                    {/* "add retry controls to the DELF CE
-                                        test page", п.A.1 — "Refaire"
-                                        одразу після Explication, у ТОМУ
-                                        САМОМУ рядку; безумовно (навіть
-                                        без [[explication]] у рядку
-                                        взагалі) — цей рядок уже існує
-                                        лише коли allQuestionTasksChecked. */}
-                                    <RetryPill onRetry={() => clearRowState(row.group.id, row.tasks)} />
-                                  </>
-                                }
-                              />
+                              <>
+                                <div
+                                  className="delf-ce-verify-numbers"
+                                  role="group"
+                                  aria-label={t(lang, "delf.testPage.questionsLabel")}
+                                >
+                                  {questionTasks.map((task, i) => {
+                                    const number = taskIdToN.get(task.id) ?? i + 1;
+                                    const correct = taskResults.get(task.id)?.correct ?? false;
+                                    return (
+                                      <button
+                                        key={task.id}
+                                        type="button"
+                                        onClick={() => scrollToTask(task.id)}
+                                        className={`delf-ce-verify-number ${
+                                          correct ? "delf-ce-verify-number--correct" : "delf-ce-verify-number--wrong"
+                                        }`}
+                                        aria-label={t(
+                                          lang,
+                                          correct ? "delf.testPage.verifyNumberCorrect" : "delf.testPage.verifyNumberWrong",
+                                          { n: number }
+                                        )}
+                                      >
+                                        {correct ? (
+                                          <Check size={16} aria-hidden="true" />
+                                        ) : (
+                                          <X size={16} aria-hidden="true" />
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                                <TaskResult
+                                  correct={verifyBlockPointsEarned >= verifyBlockPointsPossible}
+                                  pointsEarned={verifyBlockPointsEarned}
+                                  pointsPossible={verifyBlockPointsPossible}
+                                  className="delf-ce-verify-result"
+                                  extraPill={
+                                    <>
+                                      {verifyBlockExplicationToggle && (
+                                        <ExplicationPill {...verifyBlockExplicationToggle} />
+                                      )}
+                                      {/* "add retry controls to the DELF CE
+                                          test page", п.A.1 — "Refaire"
+                                          одразу після Explication, у ТОМУ
+                                          САМОМУ рядку; безумовно (навіть
+                                          без [[explication]] у рядку
+                                          взагалі) — цей рядок уже існує
+                                          лише коли allQuestionTasksChecked. */}
+                                      <RetryPill onRetry={() => clearRowState(row.group.id, row.tasks)} />
+                                    </>
+                                  }
+                                />
+                              </>
                             )}
                           </div>
                         </div>
