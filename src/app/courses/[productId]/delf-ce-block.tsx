@@ -1074,7 +1074,10 @@ export function DelfCeExerciseCard({
                                           без [[explication]] у рядку
                                           взагалі) — цей рядок уже існує
                                           лише коли allQuestionTasksChecked. */}
-                                      <RetryPill onRetry={() => clearRowState(row.group.id, row.tasks)} />
+                                      <RetryPill
+                                        onRetry={() => clearRowState(row.group.id, row.tasks)}
+                                        scope="exercise"
+                                      />
                                     </>
                                   }
                                 />

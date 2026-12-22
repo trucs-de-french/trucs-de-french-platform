@@ -1212,6 +1212,9 @@ export const fr: Record<MessageKey, string> = {
   // retry-pill.tsx, à côté d'Explication) - réinitialise une seule
   // tâche/rangée, pas tout le CE. Sans point d'exclamation.
   "delf.testPage.retryRowConfirm": "Vos réponses à cette activité seront effacées.",
+  // Même chose, pour le verify-block partagé (RetryPill scope="exercise",
+  // delf-ce-block.tsx) - réinitialise TOUT l'Exercice 2/3, pas une tâche.
+  "delf.testPage.retryExerciseConfirm": "Vos réponses à cet exercice seront effacées.",
   "delf.testPage.annotatedTextLabel": "Texte annoté",
   "delf.testPage.whyLabel": "Pourquoi ?",
   "delf.testPage.explicationAnswer": "Réponse : {answer}",

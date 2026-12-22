@@ -1251,6 +1251,9 @@ export const uk = {
   // тут, на відміну від retryTestLabel/retryPill, СПРАВЖНІЙ переклад
   // (задача дає різні рядки для uk/fr/en), без знаку оклику.
   "delf.testPage.retryRowConfirm": "Ваші відповіді на це завдання буде скинуто.",
+  // Те саме, але для спільного verify-block (RetryPill scope="exercise",
+  // delf-ce-block.tsx) — скидає ВЕСЬ Exercice 2/3, не одну задачу.
+  "delf.testPage.retryExerciseConfirm": "Ваші відповіді на цю вправу буде скинуто.",
   "delf.testPage.annotatedTextLabel": "Анотований текст",
   "delf.testPage.whyLabel": "Чому так?",
   "delf.testPage.explicationAnswer": "Відповідь: {answer}",

@@ -34,11 +34,22 @@ import { useCeRetryContext } from "@/app/courses/[productId]/ce-retry-context";
 // openRetryId на всю сторінку; без контексту (компонент технічно живе
 // в generic components/exercises/, не лише в DELF CE) — локальний
 // useState-фолбек, без крос-інстансної координації.
+//
+// scope — задача "the single verify block's Refaire resets the WHOLE
+// exercise, so it must ask first... reuse the dialog/row as one shared
+// component": той самий компонент/вигляд, лише ІНШЕ повідомлення —
+// "task" (дефолт, per-task retryToggle — checkbox_grid/multiple_choice/
+// true_false, Exercice 1) каже "cette tâche", "exercise" (пряме
+// <RetryPill onRetry={...} scope="exercise" />, спільний verify-block
+// Exercice 2/3, delf-ce-block.tsx) каже "cet exercice" — clearRowState
+// скидає ВЕСЬ рядок/вправу однаково в обох випадках, лише текст
+// попередження мусить відповідати реальному обсягу скидання.
 export type RetryToggle = {
   onRetry: () => void;
+  scope?: "task" | "exercise";
 };
 
-export function RetryPill({ onRetry }: RetryToggle) {
+export function RetryPill({ onRetry, scope = "task" }: RetryToggle) {
   const { t, lang } = useT();
   const isPhone = useIsPhoneViewport();
   const retryId = useId();
@@ -82,7 +93,7 @@ export function RetryPill({ onRetry }: RetryToggle) {
   }, [confirming, isPhone]);
 
   const confirmLabel = t("delf.testPage.retryPill");
-  const message = t("delf.testPage.retryRowConfirm");
+  const message = t(scope === "exercise" ? "delf.testPage.retryExerciseConfirm" : "delf.testPage.retryRowConfirm");
 
   return (
     <>

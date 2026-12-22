@@ -1209,6 +1209,9 @@ export const en: Record<MessageKey, string> = {
   // retryTestLabel/retryPill, a REAL translation here (the task gave
   // distinct uk/fr/en strings), no exclamation mark.
   "delf.testPage.retryRowConfirm": "Your answers to this activity will be cleared.",
+  // Same, but for the shared verify block (RetryPill scope="exercise",
+  // delf-ce-block.tsx) - resets the WHOLE Exercice 2/3, not one task.
+  "delf.testPage.retryExerciseConfirm": "Your answers to this exercise will be cleared.",
   "delf.testPage.annotatedTextLabel": "Annotated text",
   "delf.testPage.whyLabel": "Why?",
   "delf.testPage.explicationAnswer": "Answer: {answer}",
