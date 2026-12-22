@@ -1,135 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { AlertCircle, Headphones, BookOpen, Pencil, Mic, RotateCcw, Target, Clock, type LucideIcon } from "lucide-react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { Headphones, BookOpen, Pencil, Mic, RotateCcw, AlertCircle, Target, Clock, type LucideIcon } from "lucide-react";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, EXAM_STRUCTURE, type ExamSection } from "@/lib/delf/exam-structure";
 import type { DelfLevel } from "@/lib/delf/evaluation-grids";
 import { t, type MessageKey } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
-import { Z_MODAL } from "@/lib/z-layers";
 import { useDictionaryHint, DictionaryHintPill, DictionaryHintCard } from "./dictionary-hint";
 import { CeRetryContext } from "./ce-retry-context";
-
-// matchMedia(max-width:639px) — та сама власна копія, що вже
-// grid-scroll-slider.tsx/use-pinch-zoom.ts (дрібний дубль чистіший за
-// семантично чужу назву імпорту); ліниве initializer — перший рендер
-// уже знає matchMedia, не чекає окремого ефекту. Потрібен тут, бо
-// підтвердження "Refaire le test" рендериться геть іншою розміткою на
-// телефоні (портал-діалог) проти планшета/десктопа (інлайн-бар
-// усередині рядка) — це JS-розгалуження, не CSS-рефлоу тієї самої DOM.
-function useIsPhoneViewport(): boolean {
-  const [isPhone, setIsPhone] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false
-  );
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(max-width: 639px)");
-    const update = () => setIsPhone(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-  return isPhone;
-}
-
-// Діалог підтвердження "Refaire le test" на телефоні (задача "retake
-// confirmation on phones" — portal поверх backdrop, НЕ інлайн-бар
-// усередині рядка заголовка, щоб кнопки заголовка лишались рівно на
-// своєму місці, доки діалог відкритий). Фокус-пастка й повернення
-// фокуса — той самий підхід, що SkillDetailModal (skill-detail-
-// modal.tsx)/TrainExitDialog: захопити РЕАЛЬНИЙ активний елемент (саму
-// кнопку "Refaire", щойно клікнуту) при монтуванні, повернути на нього
-// при демонтажі. Початковий фокус — на "Revenir" (не на деструктивну
-// "Refaire le test"): той самий принцип безпечного дефолту, що
-// CheckConfirmBar не має взагалі (там нема модального фокуса), але тут,
-// де Enter одразу стирає всі відповіді CE, це свідомий вибір. Esc і клік
-// по backdrop — обидва викликають onCancel (= "Revenir"), confirm/cancel
-// логіка (handleRetryAllConfirm/setConfirmingRetryAll(false)) лишається
-// РІВНО тією самою, що й на планшеті/десктопі — лише інша розмітка.
-function RetryConfirmDialog({
-  lang,
-  onConfirm,
-  onCancel,
-}: {
-  lang: UiLang;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const cancelButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    cancelButtonRef.current?.focus();
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onCancel();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const current = panelRef.current;
-      if (!current) return;
-      const focusables = current.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      if (focusables.length === 0) return;
-      const firstEl = focusables[0];
-      const lastEl = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === firstEl) {
-        e.preventDefault();
-        lastEl.focus();
-      } else if (!e.shiftKey && document.activeElement === lastEl) {
-        e.preventDefault();
-        firstEl.focus();
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-      previouslyFocused?.focus();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- лише монтування/демонтування, той самий принцип, що SkillDetailModal
-  }, []);
-
-  return createPortal(
-    <div
-      className={`delf-retry-dialog-overlay ${Z_MODAL}`}
-      onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
-    >
-      <div
-        ref={panelRef}
-        role="alertdialog"
-        aria-modal="true"
-        aria-label={t(lang, "delf.testPage.retryTestLabel")}
-        onMouseDown={(e) => e.stopPropagation()}
-        className="delf-retry-dialog-panel"
-      >
-        <AlertCircle size={32} aria-hidden="true" className="delf-retry-dialog-icon" />
-        <p className="delf-retry-dialog-text">{t(lang, "delf.testPage.retryTestConfirm")}</p>
-        <div className="delf-retry-dialog-actions">
-          <button type="button" onClick={onConfirm} className="delf-retry-dialog-btn delf-retry-dialog-btn--primary">
-            {t(lang, "delf.testPage.retryTestLabel")}
-          </button>
-          <button
-            ref={cancelButtonRef}
-            type="button"
-            onClick={onCancel}
-            className="delf-retry-dialog-btn delf-retry-dialog-btn--secondary"
-          >
-            {t(lang, "button.goBack")}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-}
+import { RetryConfirmDialog, useIsPhoneViewport } from "@/components/exercises/retry-confirm-dialog";
 
 // Той самий набір іконок, що вже в "Огляді іспиту" (delf-exam-overview.tsx,
 // SECTION_ICON) — навмисний невеликий дублікат (4 рядки), щоб не чіпати
@@ -336,6 +215,8 @@ export function DelfSectionTabs({
       {isPhone && showRetryAll && confirmingRetryAll && (
         <RetryConfirmDialog
           lang={lang}
+          message={t(lang, "delf.testPage.retryTestConfirm")}
+          confirmLabel={t(lang, "delf.testPage.retryTestLabel")}
           onConfirm={handleRetryAllConfirm}
           onCancel={() => setConfirmingRetryAll(false)}
         />

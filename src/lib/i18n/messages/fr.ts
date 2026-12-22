@@ -1208,6 +1208,10 @@ export const fr: Record<MessageKey, string> = {
   // complet reste dans aria-label.
   "delf.testPage.retryTestShortLabel": "Refaire",
   "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
+  // Confirmation du "Refaire" par tâche/rangée (RetryPill,
+  // retry-pill.tsx, à côté d'Explication) - réinitialise une seule
+  // tâche/rangée, pas tout le CE.
+  "delf.testPage.retryRowConfirm": "Refaire effacera vos réponses de cette tâche. Continuer ?",
   "delf.testPage.annotatedTextLabel": "Texte annoté",
   "delf.testPage.whyLabel": "Pourquoi ?",
   "delf.testPage.explicationAnswer": "Réponse : {answer}",

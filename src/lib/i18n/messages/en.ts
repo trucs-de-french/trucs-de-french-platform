@@ -1203,6 +1203,11 @@ export const en: Record<MessageKey, string> = {
   // this short variant to be translated.
   "delf.testPage.retryTestShortLabel": "Retake",
   "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
+  // Confirmation for the per-task/per-row "Refaire" (RetryPill,
+  // retry-pill.tsx, next to Explication - unlike retryTestConfirm
+  // above, this resets only one task/row, not all of CE) - same
+  // French-in-every-language convention as retryTestLabel/retryPill.
+  "delf.testPage.retryRowConfirm": "Refaire effacera vos réponses de cette tâche. Continuer ?",
   "delf.testPage.annotatedTextLabel": "Annotated text",
   "delf.testPage.whyLabel": "Why?",
   "delf.testPage.explicationAnswer": "Answer: {answer}",

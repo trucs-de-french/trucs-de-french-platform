@@ -1245,6 +1245,11 @@ export const uk = {
   // попросила користувачка саме для цього короткого варіанту.
   "delf.testPage.retryTestShortLabel": "Повторити",
   "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
+  // Підтвердження пер-задачного/пер-рядкового "Refaire" (RetryPill,
+  // retry-pill.tsx, поруч із Explication — на відміну від
+  // retryTestConfirm вище, це лише ОДНА задача/рядок, не весь CE) —
+  // та сама французька-в-усіх-мовах умова, що retryTestLabel/retryPill.
+  "delf.testPage.retryRowConfirm": "Refaire effacera vos réponses de cette tâche. Continuer ?",
   "delf.testPage.annotatedTextLabel": "Анотований текст",
   "delf.testPage.whyLabel": "Чому так?",
   "delf.testPage.explicationAnswer": "Відповідь: {answer}",
