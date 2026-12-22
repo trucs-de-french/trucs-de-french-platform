@@ -469,6 +469,17 @@ export function MultipleChoiceExercise({
   }
 
   useEffect(() => {
+    // TEMPORARY DEBUG — задача "bug still reproduces" (DELF CE verify
+    // block) — onResult у deps означає цей ефект перевиконується на
+    // кожну зміну ідентичності батьківського колбека, не лише на
+    // single.result; лог показує, чи це РЕАЛЬНО трапляється і з яким
+    // single.result (null означає безпечно, не null після ремаунту —
+    // саме та ситуація, що шукаємо). Видалити після діагностики.
+    console.log("[DEBUG retry] multiple-choice onResult effect", {
+      taskId,
+      useBlocks,
+      hasSingleResult: !!single.result,
+    });
     if (!useBlocks && single.result) onResult?.(single.result);
   }, [useBlocks, single.result, onResult]);
 

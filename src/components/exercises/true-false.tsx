@@ -196,6 +196,14 @@ export function TrueFalseExercise({
   }
 
   useEffect(() => {
+    // TEMPORARY DEBUG — задача "bug still reproduces" (DELF CE verify
+    // block) — той самий лог, що multiple-choice.tsx. Видалити після
+    // діагностики.
+    console.log("[DEBUG retry] true-false onResult effect", {
+      taskId,
+      useBlocks,
+      hasSingleResult: !!single.result,
+    });
     if (!useBlocks && single.result) onResult?.(single.result);
   }, [useBlocks, single.result, onResult]);
 
