@@ -60,6 +60,8 @@ function validateInput(input: SavedWordInput): ActionError | null {
   if (contextFr && contextFr.length > 600) return "validation";
   const contextUk = trimmedOrNull(input.contextUk);
   if (contextUk && contextUk.length > 600) return "validation";
+  const definition = trimmedOrNull(input.definition);
+  if (definition && definition.length > 2000) return "validation";
   return null;
 }
 
@@ -114,31 +116,42 @@ export async function saveWord(
     return { ok: true, id: existingBeforeInsert.id, alreadySaved: true };
   }
 
-  const { data, error } = await supabase
+  const basePayload = {
+    user_id: user.id,
+    source_type: input.sourceType,
+    source_id: sourceId,
+    product_id: input.productId ?? null,
+    source_title: trimmedOrNull(input.sourceTitle),
+    vocab_id: input.vocabId ?? null,
+    word,
+    word_key: wordKey,
+    translation: trimmedOrNull(input.translation),
+    translation_source: input.translationSource,
+    // Єдина точка нормалізації partOfSpeech (легасі-ключі типу
+    // "adverbe_locution" -> канонічне значення) — усе, що читає цю
+    // колонку далі (dictionary/page.tsx, dictionary-view.tsx), довіряє,
+    // що тут уже лежить канонічний PartOfSpeech або null.
+    part_of_speech: normalizePartOfSpeech(input.partOfSpeech),
+    note: trimmedOrNull(input.note),
+    image_url: input.imageUrl ?? null,
+    context_fr: trimmedOrNull(input.contextFr),
+    context_uk: trimmedOrNull(input.contextUk),
+  };
+  const definition = trimmedOrNull(input.definition);
+  // Колонка definition (0088, ще НЕ застосована вручну) — якщо її нема в
+  // БД, insert падає з 42703 (undefined_column), і нижче один раз
+  // повторюється БЕЗ цього ключа (окремий виклик, не той самий об'єкт),
+  // щоб збереження слова не ламалось для всіх студентів, доки міграцію не
+  // застосовано.
+  let { data, error } = await supabase
     .from("saved_words")
-    .insert({
-      user_id: user.id,
-      source_type: input.sourceType,
-      source_id: sourceId,
-      product_id: input.productId ?? null,
-      source_title: trimmedOrNull(input.sourceTitle),
-      vocab_id: input.vocabId ?? null,
-      word,
-      word_key: wordKey,
-      translation: trimmedOrNull(input.translation),
-      translation_source: input.translationSource,
-      // Єдина точка нормалізації partOfSpeech (легасі-ключі типу
-      // "adverbe_locution" -> канонічне значення) — усе, що читає цю
-      // колонку далі (dictionary/page.tsx, dictionary-view.tsx), довіряє,
-      // що тут уже лежить канонічний PartOfSpeech або null.
-      part_of_speech: normalizePartOfSpeech(input.partOfSpeech),
-      note: trimmedOrNull(input.note),
-      image_url: input.imageUrl ?? null,
-      context_fr: trimmedOrNull(input.contextFr),
-      context_uk: trimmedOrNull(input.contextUk),
-    })
+    .insert({ ...basePayload, definition })
     .select("id")
     .single();
+
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    ({ data, error } = await supabase.from("saved_words").insert(basePayload).select("id").single());
+  }
 
   if (error) {
     if (error.code === "23505") {
@@ -186,6 +199,7 @@ export async function saveWord(
     });
     return { ok: false, error: "db" };
   }
+  if (!data) return { ok: false, error: "db" };
 
   revalidatePath("/cabinet/dictionary");
   return { ok: true, id: data.id, alreadySaved: false };
@@ -205,10 +219,21 @@ export async function saveWord(
 // легасі/чуже (не входить у PART_OF_SPEECH_ORDER) — це НЕ новий запис
 // студента, лише те саме значення повертається назад, тож "мовчки не
 // затирати" дотримано без потреби розширювати дозволений список.
+// "a word must be savable with a definition and no translation" — переклад
+// БІЛЬШЕ не required сам по собі: required лише бодай ОДНЕ з двох
+// (translation АБО definition), інакше студент міг би стерти і те, і
+// інше, лишивши картку геть порожньою. definition — опційний, довжина
+// того самого ліміту, що CHECK-обмеження міграції 0088 (2000).
 export async function updateSavedWordDetails(
   id: string,
-  input: { translation: string; partOfSpeech: string }
-): Promise<{ ok: boolean; translation?: string; partOfSpeech?: PartOfSpeech | null; error?: ActionError }> {
+  input: { translation: string; partOfSpeech: string; definition?: string }
+): Promise<{
+  ok: boolean;
+  translation?: string | null;
+  partOfSpeech?: PartOfSpeech | null;
+  definition?: string | null;
+  error?: ActionError;
+}> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -216,7 +241,10 @@ export async function updateSavedWordDetails(
   if (!user) return { ok: false, error: "auth" };
 
   const translation = input.translation.trim();
-  if (translation.length < 1 || translation.length > 200) return { ok: false, error: "validation" };
+  if (translation.length > 200) return { ok: false, error: "validation" };
+  const definition = (input.definition ?? "").trim();
+  if (definition.length > 2000) return { ok: false, error: "validation" };
+  if (translation.length === 0 && definition.length === 0) return { ok: false, error: "validation" };
 
   const { data: existing, error: existingError } = await supabase
     .from("saved_words")
@@ -233,19 +261,42 @@ export async function updateSavedWordDetails(
   if (!isKnown && !isUnchanged) return { ok: false, error: "validation" };
   const partOfSpeech: PartOfSpeech | null = posRaw.length === 0 ? null : (posRaw as PartOfSpeech);
 
-  const { data, error } = await supabase
+  const basePayload = {
+    translation: translation.length > 0 ? translation : null,
+    translation_source: translation.length > 0 ? ("own" as const) : ("none" as const),
+    part_of_speech: partOfSpeech,
+  };
+  // Той самий 42703-фолбек, що saveWord вище — definition може ще не
+  // існувати як колонка (0088 не застосована), редактор не повинен
+  // падати через це для РЕШТИ полів (переклад/категорія).
+  let { data, error } = await supabase
     .from("saved_words")
-    .update({ translation, translation_source: "own", part_of_speech: partOfSpeech })
+    .update({ ...basePayload, definition: definition.length > 0 ? definition : null })
     .eq("id", id)
     .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
 
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    ({ data, error } = await supabase
+      .from("saved_words")
+      .update(basePayload)
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .select("id")
+      .maybeSingle());
+  }
+
   if (error) return { ok: false, error: "db" };
   if (!data) return { ok: false, error: "not_found" };
 
   revalidatePath("/cabinet/dictionary");
-  return { ok: true, translation, partOfSpeech };
+  return {
+    ok: true,
+    translation: basePayload.translation,
+    partOfSpeech,
+    definition: definition.length > 0 ? definition : null,
+  };
 }
 
 // Повертає знятий снімок, щоб UI міг запропонувати "Скасувати" (undo =

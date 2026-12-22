@@ -22565,6 +22565,45 @@ button.cabinet-nav-item {
 .dark .dictionary-translation-input:focus-visible {
   outline: 2px solid var(--cabinet-focus-ring);
 }
+.dictionary-definition-textarea {
+  min-height: 72px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.dictionary-definition-hint {
+  margin: -2px 0 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-style: italic;
+  color: var(--cabinet-muted);
+}
+.dictionary-lookup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dictionary-lookup-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cabinet-ink);
+  text-decoration: none;
+}
+.dictionary-lookup-link:hover {
+  text-decoration: underline;
+}
+/* Збережене тлумачення на картці (не в редакторі) — переноси рядків
+   студентської вставки з Larousse/Le Robert мають лишитись, на відміну
+   від .dictionary-translation/.dictionary-context (завжди один рядок). */
+.dictionary-definition {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  white-space: pre-wrap;
+  color: var(--cabinet-ink);
+}
 
 /* CabinetSelect (категорія слова) усередині інлайн-редактора картки —
    той самий глянцевий вош, що .dictionary-translation-input вище,
@@ -24970,6 +25009,38 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .plain-word-panel-input:focus-visible {
   border-color: #f3d98b;
   box-shadow: inset 0 0 0 2px #f3d98b;
+}
+.plain-word-panel-textarea {
+  height: auto;
+  min-height: 64px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.plain-word-lookup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.plain-word-lookup-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4b46da;
+  text-decoration: none;
+}
+.plain-word-lookup-link:hover {
+  text-decoration: underline;
+}
+.dark .plain-word-lookup-link {
+  color: #f3d98b;
+}
+.plain-word-panel--video .plain-word-lookup-link {
+  /* Та сама золота пара, що .plain-word-panel--video .plain-word-panel-pos
+     вище — темне скло відео, незалежно від теми сайту. */
+  color: #f6dc8e;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .plain-word-panel-input:focus-visible {
@@ -28909,6 +28980,23 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .dark .delf-reading-card-input:focus {
   border-color: #f3d98b;
+}
+.delf-reading-card-textarea {
+  height: auto;
+  min-height: 64px;
+  padding: 8px 12px;
+  font-family: var(--font-body);
+  line-height: 1.4;
+  resize: vertical;
+}
+.delf-reading-card-hint {
+  margin: -2px 0 0;
+  font-size: 12px;
+  font-style: italic;
+  color: #7a789a;
+}
+.dark .delf-reading-card-hint {
+  color: #a9a6d6;
 }
 .delf-reading-card-context {
   font-size: 13px;

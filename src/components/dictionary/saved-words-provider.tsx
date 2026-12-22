@@ -26,6 +26,7 @@ export type SaveWordSnapshot = {
   vocabId?: string | null;
   contextFr?: string | null;
   contextUk?: string | null;
+  definition?: string | null;
 };
 
 type SavedEntry = { id: string; translation: string | null; partOfSpeech: PartOfSpeech | null };
@@ -128,6 +129,7 @@ export function SavedWordsProvider({
         imageUrl: snapshot.imageUrl ?? null,
         contextFr: snapshot.contextFr ?? null,
         contextUk: snapshot.contextUk ?? null,
+        definition: snapshot.definition ?? null,
       });
 
       setPendingKeys((prev) => {

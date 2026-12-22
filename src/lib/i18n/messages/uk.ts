@@ -344,6 +344,10 @@ export const uk = {
   "dictionary.readingWordLabel": "Слово чи фраза",
   "dictionary.readingReversoLink": "Знайти в Reverso",
   "dictionary.readingGoogleTranslateLink": "Google Перекладач",
+  "dictionary.readingLarousseLink": "Larousse",
+  "dictionary.readingLeRobertLink": "Le Robert",
+  "dictionary.definitionLabel": "Тлумачення",
+  "dictionary.definitionHint": "Можна вставити текст зі словника",
 
   // Задача "use French brand tagline on auth pages": бренд-гасло ЗАВЖДИ
   // французькою в усіх локалях (не перекладається, на відміну від решти

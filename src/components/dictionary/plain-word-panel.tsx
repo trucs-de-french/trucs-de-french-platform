@@ -15,6 +15,7 @@ import {
 import { useT } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages/uk";
 import { SaveWordButton } from "@/components/dictionary/save-word-button";
+import { ExternalLookupLinks } from "@/components/dictionary/external-lookup-links";
 import { useSavedWords, type SaveWordSnapshot } from "@/components/dictionary/saved-words-provider";
 
 // Спільний модуль для панелі "звичайного" (не підсвіченого вчителькою)
@@ -308,7 +309,7 @@ export function PlainWordPanel({
   // saved state".
   onLayoutChange?: (mode: "form" | "compact") => void;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const saved = useSavedWords();
 
   // --- Вибір фрази (задача "save multi-word phrase...") ------------------
@@ -359,6 +360,7 @@ export function PlainWordPanel({
   }
 
   const [value, setValue] = useState("");
+  const [definitionValue, setDefinitionValue] = useState("");
   // Нічого не вибрано за замовчуванням; absent (не null) у снепшоті, якщо
   // студент нічого не обрав — та сама поведінка, що й до цього чипа.
   const [partOfSpeech, setPartOfSpeech] = useState<PartOfSpeech | null>(null);
@@ -706,6 +708,7 @@ export function PlainWordPanel({
       translationSource: value.trim() ? "own" : "none",
       contextFr,
       contextUk,
+      definition: definitionValue.trim() || null,
       ...(effectivePartOfSpeech ? { partOfSpeech: effectivePartOfSpeech } : {}),
     });
     setSaving(false);
@@ -749,6 +752,29 @@ export function PlainWordPanel({
           onChange={setPartOfSpeech}
           groupId={`${inputId}-pos`}
           defaultExpanded={partOfSpeech === null && effectivePartOfSpeech === "phrase"}
+        />
+        <label className="plain-word-panel-label" htmlFor={`${inputId}-definition`}>
+          {t("dictionary.definitionLabel")}
+        </label>
+        <textarea
+          id={`${inputId}-definition`}
+          value={definitionValue}
+          maxLength={2000}
+          onChange={(e) => setDefinitionValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape" && !e.nativeEvent.isComposing) e.stopPropagation();
+          }}
+          onKeyUp={(e) => {
+            if (e.key !== "Escape" && !e.nativeEvent.isComposing) e.stopPropagation();
+          }}
+          className="plain-word-panel-input plain-word-panel-textarea"
+        />
+        <p className="plain-word-panel-context">{t("dictionary.definitionHint")}</p>
+        <ExternalLookupLinks
+          word={effectiveWord}
+          lang={lang}
+          className="plain-word-lookup-links"
+          linkClassName="plain-word-lookup-link"
         />
       </div>
       <div className="plain-word-panel-footer">

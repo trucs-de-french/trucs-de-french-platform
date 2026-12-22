@@ -343,6 +343,10 @@ export const fr: Record<MessageKey, string> = {
   "dictionary.readingWordLabel": "Mot ou expression",
   "dictionary.readingReversoLink": "Chercher dans Reverso",
   "dictionary.readingGoogleTranslateLink": "Google Traduction",
+  "dictionary.readingLarousseLink": "Larousse",
+  "dictionary.readingLeRobertLink": "Le Robert",
+  "dictionary.definitionLabel": "Définition",
+  "dictionary.definitionHint": "Vous pouvez coller le texte depuis un dictionnaire",
 
   "auth.shell.tagline": "Tout devient possible avec le français",
   "auth.shell.tabLogin": "Connexion",

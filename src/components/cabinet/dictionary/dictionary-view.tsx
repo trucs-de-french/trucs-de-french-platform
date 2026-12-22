@@ -10,6 +10,7 @@ import { PART_OF_SPEECH_ORDER, PART_OF_SPEECH_LABELS_FR, type PartOfSpeech } fro
 import { filterSavedWords, type DictionaryPosFilter, type SavedWord } from "@/lib/cabinet/saved-words";
 import { removeWord, saveWord, updateSavedWordDetails } from "@/app/cabinet/dictionary/actions";
 import { CabinetSelect, type CabinetSelectOption } from "@/components/cabinet/cabinet-select";
+import { ExternalLookupLinks } from "@/components/dictionary/external-lookup-links";
 
 // Чіпи фільтра — лише ці 4 частини мови (не весь PART_OF_SPEECH_ORDER
 // vocab-categories.ts), за явним запитом задачі: чіп з'являється тільки
@@ -154,9 +155,18 @@ export function DictionaryView({ lang, initialWords }: { lang: UiLang; initialWo
     }
   }
 
-  function handleDetailsSaved(id: string, translation: string, partOfSpeech: PartOfSpeech | null) {
+  function handleDetailsSaved(
+    id: string,
+    translation: string | null,
+    partOfSpeech: PartOfSpeech | null,
+    definition: string | null
+  ) {
     setWords((prev) =>
-      prev.map((w) => (w.id === id ? { ...w, translation, translationSource: "own", partOfSpeech } : w))
+      prev.map((w) =>
+        w.id === id
+          ? { ...w, translation, translationSource: translation ? "own" : "none", partOfSpeech, definition }
+          : w
+      )
     );
     setEditingId(null);
   }
@@ -290,7 +300,9 @@ export function DictionaryView({ lang, initialWords }: { lang: UiLang; initialWo
               isEditing={editingId === word.id}
               onStartEdit={() => setEditingId(word.id)}
               onCancelEdit={() => setEditingId(null)}
-              onSaved={(translation, partOfSpeech) => handleDetailsSaved(word.id, translation, partOfSpeech)}
+              onSaved={(translation, partOfSpeech, definition) =>
+                handleDetailsSaved(word.id, translation, partOfSpeech, definition)
+              }
               onRemove={() => handleRemove(word)}
             />
           ))}
@@ -323,7 +335,7 @@ function WordCard({
   isEditing: boolean;
   onStartEdit: () => void;
   onCancelEdit: () => void;
-  onSaved: (translation: string, partOfSpeech: PartOfSpeech | null) => void;
+  onSaved: (translation: string | null, partOfSpeech: PartOfSpeech | null, definition: string | null) => void;
   onRemove: () => void;
 }) {
   const posLabel = word.partOfSpeech ? PART_OF_SPEECH_LABELS_FR[word.partOfSpeech] : null;
@@ -397,6 +409,8 @@ function WordCard({
         </>
       )}
 
+      {!isEditing && word.definition && <p className="dictionary-definition">{word.definition}</p>}
+
       {/* Приклад — завжди французький (слово французьке, переклад прикладу
           це ДОПОМІЖНЕ, не замінник): раніше тут показувався contextUk
           замість contextFr, коли переклад слова ще не додано — виправлено,
@@ -462,11 +476,12 @@ function WordEditor({
 }: {
   lang: UiLang;
   word: SavedWord;
-  onSaved: (translation: string, partOfSpeech: PartOfSpeech | null) => void;
+  onSaved: (translation: string | null, partOfSpeech: PartOfSpeech | null, definition: string | null) => void;
   onCancel: () => void;
 }) {
   const [translation, setTranslation] = useState(word.translation ?? "");
   const [partOfSpeech, setPartOfSpeech] = useState<string>(word.partOfSpeech ?? "");
+  const [definition, setDefinition] = useState(word.definition ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -491,16 +506,19 @@ function WordEditor({
     return [...extra, { value: "", label: t(lang, "cabinet.dictionary.category.none") }, ...known];
   }, [lang, word.partOfSpeech]);
 
+  // "a word must be savable with a definition and no translation" —
+  // required лише бодай ОДНЕ з двох полів, не translation окремо (як було
+  // раніше).
   async function handleSave() {
-    if (translation.trim().length === 0) {
+    if (translation.trim().length === 0 && definition.trim().length === 0) {
       setError(true);
       return;
     }
     setSaving(true);
-    const result = await updateSavedWordDetails(word.id, { translation, partOfSpeech });
+    const result = await updateSavedWordDetails(word.id, { translation, partOfSpeech, definition });
     setSaving(false);
     if (result.ok) {
-      onSaved(result.translation ?? translation.trim(), result.partOfSpeech ?? null);
+      onSaved(result.translation ?? null, result.partOfSpeech ?? null, result.definition ?? null);
     } else {
       setError(true);
     }
@@ -549,13 +567,37 @@ function WordEditor({
         placeholder={t(lang, "cabinet.dictionary.translationPlaceholder")}
         className="dictionary-translation-input"
       />
+
+      <label className="sr-only" htmlFor={`definition-${word.id}`}>
+        {t(lang, "dictionary.definitionLabel")}
+      </label>
+      <textarea
+        id={`definition-${word.id}`}
+        value={definition}
+        maxLength={2000}
+        onChange={(e) => {
+          setDefinition(e.target.value);
+          setError(false);
+        }}
+        placeholder={t(lang, "dictionary.definitionLabel")}
+        className="dictionary-translation-input dictionary-definition-textarea"
+      />
+      <p className="dictionary-definition-hint">{t(lang, "dictionary.definitionHint")}</p>
+
+      <ExternalLookupLinks
+        word={word.word}
+        lang={lang}
+        className="dictionary-lookup-links"
+        linkClassName="dictionary-lookup-link"
+      />
+
       {error && <p className="dictionary-edit-error">{t(lang, "cabinet.dictionary.error")}</p>}
 
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={handleSave}
-          disabled={saving || translation.trim().length === 0}
+          disabled={saving || (translation.trim().length === 0 && definition.trim().length === 0)}
           className="cabinet-btn-primary min-h-9 rounded-full px-4 text-xs disabled:opacity-50"
         >
           {t(lang, "cabinet.dictionary.save")}

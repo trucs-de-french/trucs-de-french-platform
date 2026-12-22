@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useT } from "@/lib/i18n/context";
 import { useSavedWords } from "@/components/dictionary/saved-words-provider";
 import { validatePhraseInput } from "@/lib/cabinet/saved-words";
+import { ExternalLookupLinks } from "@/components/dictionary/external-lookup-links";
 import { Z_MODAL } from "@/lib/z-layers";
 
 // Картка "Додати в словник" для тексту для читання (DELF CE, задача B) —
@@ -23,10 +24,11 @@ export function DelfAddWordCard({
   initialContext: string;
   onClose: () => void;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const saved = useSavedWords();
   const [word, setWord] = useState(initialWord);
   const [translation, setTranslation] = useState("");
+  const [definition, setDefinition] = useState("");
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -65,10 +67,6 @@ export function DelfAddWordCard({
   const validation = validatePhraseInput(word);
   const error = saved.getError(validation.ok ? validation.phrase : word);
   const pending = saved.isPending(validation.ok ? validation.phrase : word);
-  const encodedWord = encodeURIComponent(word.trim());
-  const reversoHref = `https://dictionary.reverso.net/french-ukrainian/${encodedWord}`;
-  const googleHref = `https://translate.google.com/?sl=fr&tl=uk&text=${encodedWord}&op=translate`;
-
   async function handleSave() {
     if (!validation.ok) return;
     setSaving(true);
@@ -78,6 +76,7 @@ export function DelfAddWordCard({
       translationSource: translation.trim() ? "own" : "none",
       contextFr: initialContext,
       contextUk: null,
+      definition: definition.trim() || null,
     });
     setSaving(false);
     if (result.ok) {
@@ -156,16 +155,27 @@ export function DelfAddWordCard({
               className="delf-reading-card-input"
             />
 
-            <div className="delf-reading-card-links">
-              <a href={reversoHref} target="_blank" rel="noopener noreferrer" className="delf-reading-card-link">
-                <ExternalLink size={14} aria-hidden="true" />
-                {t("dictionary.readingReversoLink")}
-              </a>
-              <a href={googleHref} target="_blank" rel="noopener noreferrer" className="delf-reading-card-link">
-                <ExternalLink size={14} aria-hidden="true" />
-                {t("dictionary.readingGoogleTranslateLink")}
-              </a>
-            </div>
+            <label className="delf-reading-card-label" htmlFor="delf-reading-definition-input">
+              {t("dictionary.definitionLabel")}
+            </label>
+            <textarea
+              id="delf-reading-definition-input"
+              value={definition}
+              maxLength={2000}
+              onChange={(e) => setDefinition(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape" && !e.nativeEvent.isComposing) e.stopPropagation();
+              }}
+              className="delf-reading-card-input delf-reading-card-textarea"
+            />
+            <p className="delf-reading-card-hint">{t("dictionary.definitionHint")}</p>
+
+            <ExternalLookupLinks
+              word={word}
+              lang={lang}
+              className="delf-reading-card-links"
+              linkClassName="delf-reading-card-link"
+            />
 
             {error && <p className="delf-reading-card-error">{t("dictionary.saveError")}</p>}
 

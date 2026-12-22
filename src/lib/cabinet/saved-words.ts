@@ -35,6 +35,14 @@ export type SavedWord = {
   imageUrl: string | null;
   contextFr: string | null;
   contextUk: string | null;
+  // "a saved word can store a definition" — опційний монолінгвальний
+  // тлумачний текст (студент вставляє з Larousse/Le Robert чи пише сам),
+  // незалежний від translation (FR-інтерфейс дозволяє зберегти слово ЛИШЕ
+  // з ним, без перекладу). null, доки міграція 0088 не застосована (колонка
+  // не існує) — rowToSavedWord нижче читає row.definition через
+  // optional-safe `?? null`, select("*") ніколи не падає на відсутній
+  // колонці.
+  definition: string | null;
 };
 
 // partOfSpeech — СИРИЙ рядок (не PartOfSpeech): джерело цього поля —
@@ -58,6 +66,7 @@ export type SavedWordInput = {
   imageUrl?: string | null;
   contextFr?: string | null;
   contextUk?: string | null;
+  definition?: string | null;
 };
 
 // Рядок таблиці як повертає Supabase (snake_case) — лише в цьому файлі,
@@ -80,6 +89,9 @@ type SavedWordRow = {
   image_url: string | null;
   context_fr: string | null;
   context_uk: string | null;
+  // Опційна — колонка може ще не існувати (0088 не застосована), select("*")
+  // тоді просто не поверне цей ключ узагалі (undefined, не помилка).
+  definition?: string | null;
 };
 
 // Пошук/фільтр "Мого словника" — одна точка правди для dictionary-view.tsx
@@ -134,6 +146,7 @@ export function rowToSavedWord(row: SavedWordRow): SavedWord {
     imageUrl: row.image_url,
     contextFr: row.context_fr,
     contextUk: row.context_uk,
+    definition: row.definition ?? null,
   };
 }
 
