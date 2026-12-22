@@ -30384,7 +30384,9 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #7a7699;
 }
 .dark .delf-ce-explication-explanation .delf-reading-text {
-  color: #a9a5d6;
+  color: #efe8d2;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 /* Ліва колонка — ОДНА біла панель (задача, п.5): жодної другої вкладеної
