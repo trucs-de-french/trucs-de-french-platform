@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { TrueFalsePublic, TrueFalseDetail, GradeResult } from "@/lib/exercises/types";
 import { useExerciseCheck } from "./use-exercise-check";
@@ -195,17 +195,19 @@ export function TrueFalseExercise({
     single.submit(answer);
   }
 
+  // "bug still reproduces" (DELF CE verify block) — той самий
+  // onResultRef-патерн, що multiple-choice.tsx (той самий коментар
+  // там пояснює причину: onResult у deps перевиконував ефект на
+  // кожен ре-рендер батька, не лише на реальний новий single.result,
+  // відкочуючи щойний Refaire тим самим рендер-циклом).
+  const onResultRef = useRef(onResult);
   useEffect(() => {
-    // TEMPORARY DEBUG — задача "bug still reproduces" (DELF CE verify
-    // block) — той самий лог, що multiple-choice.tsx. Видалити після
-    // діагностики.
-    console.log("[DEBUG retry] true-false onResult effect", {
-      taskId,
-      useBlocks,
-      hasSingleResult: !!single.result,
-    });
-    if (!useBlocks && single.result) onResult?.(single.result);
-  }, [useBlocks, single.result, onResult]);
+    onResultRef.current = onResult;
+  });
+
+  useEffect(() => {
+    if (!useBlocks && single.result) onResultRef.current?.(single.result);
+  }, [useBlocks, single.result]);
 
   // "single verify block for the stacked DELF CE exercises" — той самий
   // принцип, що multiple-choice.tsx: живий "відповідь є/немає" для
@@ -374,8 +376,8 @@ export function TrueFalseExercise({
   }, [allBlocksChecked, blockResults]);
 
   useEffect(() => {
-    if (aggregateResult) onResult?.(aggregateResult);
-  }, [aggregateResult, onResult]);
+    if (aggregateResult) onResultRef.current?.(aggregateResult);
+  }, [aggregateResult]);
 
   async function submitBlock(blockIndex: number) {
     const blockStatements = statementBlocks[blockIndex];

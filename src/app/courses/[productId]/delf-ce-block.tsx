@@ -365,14 +365,6 @@ export function DelfCeExerciseCard({
   const resetAllSignal = ceRetry?.resetAllSignal ?? 0;
   const [lastAppliedResetSignal, setLastAppliedResetSignal] = useState(resetAllSignal);
   if (resetAllSignal !== lastAppliedResetSignal) {
-    // TEMPORARY DEBUG — "Refaire le test" шлях, задача "bug still
-    // reproduces" (п.3 — same check for ... "Refaire le test").
-    // Видалити після діагностики.
-    console.log("[DEBUG retry] resetAllSignal applying", {
-      resetAllSignal,
-      lastAppliedResetSignal,
-      rowIds: rows.map((r) => r.group.id),
-    });
     setLastAppliedResetSignal(resetAllSignal);
     setCheckedTaskIds(new Set());
     setTaskResults(new Map());
@@ -426,16 +418,6 @@ export function DelfCeExerciseCard({
   // нічого НЕ звужує відносно того, що й так скидається наживо.
   function clearRowState(rowGroupId: string, rowTasks: ExerciseTask[]) {
     const taskIds = new Set(rowTasks.map((task) => task.id));
-    // TEMPORARY DEBUG — задача "bug still reproduces" (Exercise 2 verify
-    // block не повертає "Vérifier" після Refaire) — видалити після
-    // діагностики.
-    console.log("[DEBUG retry] clearRowState called", {
-      rowGroupId,
-      taskIds: [...taskIds],
-      checkedBefore: [...checkedTaskIds].filter((id) => taskIds.has(id)),
-      rowGenerationBefore: rowGeneration[rowGroupId] ?? 0,
-      clearedBefore: clearedRowIds.has(rowGroupId),
-    });
     setCheckedTaskIds((prev) => {
       const next = new Set(prev);
       let changed = false;
@@ -521,21 +503,9 @@ export function DelfCeExerciseCard({
   // сама використає значення лише у ВЛАСНІЙ лінивій ініціалізації при
   // своєму монтуванні/ремаунті).
   function computeInitialResult(row: (typeof parsedRows)[number], task: ExerciseTask): GradeResult | undefined {
-    if (mode !== "entrainement" || !restoredUnits || clearedRowIds.has(row.group.id)) {
-      // TEMPORARY DEBUG — видалити після діагностики.
-      console.log("[DEBUG retry] computeInitialResult: gated undefined", {
-        rowGroupId: row.group.id,
-        taskId: task.id,
-        mode,
-        hasRestoredUnits: !!restoredUnits,
-        isCleared: clearedRowIds.has(row.group.id),
-      });
-      return undefined;
-    }
+    if (mode !== "entrainement" || !restoredUnits || clearedRowIds.has(row.group.id)) return undefined;
     const raw = restoredUnits.get(row.group.id)?.[task.id];
     if (raw === undefined || !isGradableTaskType(task.type)) return undefined;
-    // TEMPORARY DEBUG — видалити після діагностики.
-    console.log("[DEBUG retry] computeInitialResult: RESTORING", { rowGroupId: row.group.id, taskId: task.id });
     return gradeAnswer(task.type, (task.config ?? {}) as Record<string, unknown>, raw);
   }
 
@@ -848,15 +818,6 @@ export function DelfCeExerciseCard({
           // explicationToggleForCheckboxTask.
           const allQuestionTasksChecked =
             questionTasks.length > 0 && questionTasks.every((task) => checkedTaskIds.has(task.id));
-          // TEMPORARY DEBUG — видалити після діагностики.
-          console.log("[DEBUG retry] render verify block", {
-            rowGroupId: row.group.id,
-            rowGeneration: rowGeneration[row.group.id] ?? 0,
-            clearedRowIds: clearedRowIds.has(row.group.id),
-            questionTaskIds: questionTasks.map((task) => task.id),
-            checkedPerTask: questionTasks.map((task) => [task.id, checkedTaskIds.has(task.id)]),
-            allQuestionTasksChecked,
-          });
           const verifyBlockExplicationEligible =
             mode === "entrainement" && row.parsed.explication.length > 0 && allQuestionTasksChecked;
           const verifyBlockExplicationToggle = verifyBlockExplicationEligible
@@ -929,20 +890,6 @@ export function DelfCeExerciseCard({
                   initialResult={computeInitialResult(row, task)}
                   onResult={(result) => {
                     const isNewCheck = !checkedTaskIds.has(task.id);
-                    // TEMPORARY DEBUG — задача "bug still reproduces" —
-                    // якщо це викликається ПІСЛЯ clearRowState (дивись
-                    // generationKey/rowGeneration в цьому ж логу проти
-                    // попереднього "[DEBUG retry] clearRowState called"),
-                    // то саме onResult-ефект (той, що коментар нижче
-                    // описує) повертає checkedTaskIds назад одразу після
-                    // скидання. Видалити після діагностики.
-                    console.log("[DEBUG retry] onResult fired", {
-                      rowGroupId: row.group.id,
-                      taskId: task.id,
-                      generationKey,
-                      isNewCheck,
-                      wasAlreadyChecked: checkedTaskIds.has(task.id),
-                    });
                     setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)));
                     setTaskResults((prev) => {
                       const next = new Map(prev);

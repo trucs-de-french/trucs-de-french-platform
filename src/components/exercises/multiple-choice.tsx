@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
 import type { MultipleChoicePublic, MultipleChoiceDetail, GradeResult } from "@/lib/exercises/types";
@@ -468,20 +468,34 @@ export function MultipleChoiceExercise({
     );
   }
 
+  // "bug still reproduces" (DELF CE verify block, Exercice 2/3) —
+  // ПРИЧИНА: onResult у deps-масиві нижче (і в aggregateResult-ефекті
+  // далі) означає, що ефект перевиконується на КОЖНУ зміну ідентичності
+  // батьківського колбека (delf-ce-block.tsx передає нову inline-
+  // стрілку щорендеру) — не лише на реальний новий single.result. Після
+  // "Refaire" батько скидає checkedTaskIds/taskResults й б'є
+  // rowGeneration (новий key форсує ремаунт ЦІЄЇ картки, свіжий
+  // single.result=null) — АЛЕ сам факт ремаунту теж триггерить
+  // батьківський ре-рендер, тож onResult знову новий; якщо ефект
+  // планувальника React встигає відпрацювати для СТАРОГО (ще не
+  // розмонтованого на той момент) інстанса з його ЩЕ-непорожнім
+  // single.result ПІСЛЯ того, як батько вже скинув стан — виклик
+  // onResult(single.result) тут одразу повертає задачу назад у
+  // checkedTaskIds, зводячи щойний Refaire нанівець (видиме "лише
+  // другий клік повертає Vérifier" — перший клік і реально скидає, і
+  // реально відкочується тим самим рендер-циклом). onResultRef
+  // (нижче) — стандартний "ref до останнього колбека" патерн: ефект
+  // лишається прив'язаним ЛИШЕ до реальних даних (single.result/
+  // aggregateResult), не до щорендерної ідентичності onResult, тож
+  // більше не перевиконується даремно.
+  const onResultRef = useRef(onResult);
   useEffect(() => {
-    // TEMPORARY DEBUG — задача "bug still reproduces" (DELF CE verify
-    // block) — onResult у deps означає цей ефект перевиконується на
-    // кожну зміну ідентичності батьківського колбека, не лише на
-    // single.result; лог показує, чи це РЕАЛЬНО трапляється і з яким
-    // single.result (null означає безпечно, не null після ремаунту —
-    // саме та ситуація, що шукаємо). Видалити після діагностики.
-    console.log("[DEBUG retry] multiple-choice onResult effect", {
-      taskId,
-      useBlocks,
-      hasSingleResult: !!single.result,
-    });
-    if (!useBlocks && single.result) onResult?.(single.result);
-  }, [useBlocks, single.result, onResult]);
+    onResultRef.current = onResult;
+  });
+
+  useEffect(() => {
+    if (!useBlocks && single.result) onResultRef.current?.(single.result);
+  }, [useBlocks, single.result]);
 
   // Гейт від повторного клацання — на самій кнопці (disabled={!!itemDetail},
   // renderItem/renderDropdownRow), не тут: toggle спільний для обох гілок
@@ -1086,8 +1100,8 @@ export function MultipleChoiceExercise({
   }, [allBlocksChecked, blockResults]);
 
   useEffect(() => {
-    if (aggregateResult) onResult?.(aggregateResult);
-  }, [aggregateResult, onResult]);
+    if (aggregateResult) onResultRef.current?.(aggregateResult);
+  }, [aggregateResult]);
 
   async function submitBlock(blockIndex: number) {
     const blockItems = itemBlocks[blockIndex];
