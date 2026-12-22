@@ -19,6 +19,7 @@ import {
   parseSmsContent,
   parseTableauContent,
   parseWebContent,
+  splitPresseFootnotes,
 } from "@/lib/delf/parse-frame-content";
 
 // Рамка-тема оформлення документа DELF CE (задача "add themed document
@@ -48,6 +49,7 @@ export function DelfDocumentFrame({
   allowAddWord,
   textHighlights,
   accrocheHighlights,
+  stackedColumns,
 }: {
   frame: CeFrame | null;
   texte: string;
@@ -82,6 +84,12 @@ export function DelfDocumentFrame({
   // просто без жовтих/зелених виділень); див. звіт задачі.
   textHighlights?: ExplicationHighlightRange[];
   accrocheHighlights?: ExplicationHighlightRange[];
+  // "new CE exercise layout for single-document clusters", п.2 — лише
+  // delf-ce-block.tsx (isStacked, текстовий блок рядка) передає це; будь-
+  // який інший виклик-сайт лишається без зміни (undefined -> PresseFrame
+  // рендерить РІВНО як раніше). Читає лише PresseFrame нижче — інші 14
+  // тем і "без теми" про цей проп не знають.
+  stackedColumns?: boolean;
 }) {
   const texteWithAccroche = accroche ? `${accroche}\n\n${texte}` : texte;
 
@@ -143,7 +151,9 @@ export function DelfDocumentFrame({
       {frame.name === "formulaire" && <FormulaireFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "carte" && <CarteFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "annonce" && <AnnonceFrame texte={texteWithAccroche} {...common} />}
-      {frame.name === "presse" && <PresseFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "presse" && (
+        <PresseFrame texte={texteWithAccroche} stackedColumns={stackedColumns} {...common} />
+      )}
       {frame.name === "interview" && <InterviewFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "tableau" && <TableauFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "panneau" && <PanneauFrame texte={texteWithAccroche} {...common} />}
@@ -564,8 +574,22 @@ function AnnonceFrame({ texte, titre, etiquette, productId, sourceId, allowAddWo
 }
 
 // ---- presse ------------------------------------------------------------
-function PresseFrame({ texte, titre, rubrique, notes, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+function PresseFrame({
+  texte,
+  titre,
+  rubrique,
+  notes,
+  productId,
+  sourceId,
+  allowAddWord,
+  stackedColumns,
+}: FrameCommonProps & { texte: string; stackedColumns?: boolean }) {
   const { chapeau, columns } = parsePresseContent(texte);
+  // stackedColumns=false/undefined — РІВНО попередня поведінка (усі
+  // абзаци, приписки включно, одним Prose-блоком у .delf-frame-presse-
+  // columns, колонки за viewport-медіа нижче): жоден наявний виклик-сайт
+  // (50/50-рядок Exercice 1, Explication-панель) не передає цей проп.
+  const { body, footnotes } = stackedColumns ? splitPresseFootnotes(columns) : { body: columns, footnotes: [] };
   return (
     <div className="p-3">
       {rubrique && (
@@ -582,9 +606,30 @@ function PresseFrame({ texte, titre, rubrique, notes, productId, sourceId, allow
           {chapeau}
         </p>
       )}
-      <div className="delf-frame-presse-columns">
-        <Prose text={columns.join("\n\n")} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+      <div className={`delf-frame-presse-columns ${stackedColumns ? "delf-frame-presse-columns--stacked" : ""}`}>
+        <Prose
+          text={stackedColumns ? body.join("\n\n") : columns.join("\n\n")}
+          productId={productId}
+          sourceId={sourceId}
+          allowAddWord={allowAddWord}
+        />
       </div>
+      {/* Приписки ("new CE exercise layout for single-document clusters",
+          п.2: "stay at the bottom... and span both columns") — ОКРЕМИЙ
+          блок ПІСЛЯ .delf-frame-presse-columns, поза багатоколонковим
+          потоком: "span both columns" тут досягається просто тим, що
+          цей блок узагалі не всередині column-count контейнера, а не
+          через column-span:all. */}
+      {stackedColumns && footnotes.length > 0 && (
+        <div className="delf-frame-presse-footnotes">
+          <Prose
+            text={footnotes.join("\n\n")}
+            productId={productId}
+            sourceId={`${sourceId}-footnotes`}
+            allowAddWord={allowAddWord}
+          />
+        </div>
+      )}
       {notes && (
         <p className="mt-2 pt-2 text-[13px] border-t border-[#e4cf94]" style={{ color: "#5a5680" }}>
           {notes}

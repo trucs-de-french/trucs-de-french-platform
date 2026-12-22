@@ -29867,6 +29867,37 @@ button.train5-add-word-done:active:not(:disabled) {
   display: block;
 }
 
+/* "new CE exercise layout for single-document clusters", п.2 (стадія
+   2/2) — у "складеній" розкладці presse рахує колонки ВІД ШИРИНИ КАРТКИ
+   (той самий @container delf-ce-stacked, що .delf-ce-questions-grid
+   вище), а не вьюпорта: 700px картки часто не збігається з 600px
+   вьюпорта вище (картка на всю ширину сторінки — близько, але інша
+   верстка — зі звуженою внутрішньою панеллю — могла б розійтись).
+   Складніший селектор (клас+атрибут предка + клас-модифікатор) переважає
+   загальне (min-width:600px) правило вище своєю специфічністю завжди,
+   коли обидва збігаються — порядок у файлі значення не має. */
+.delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
+  column-count: 1;
+}
+@container delf-ce-stacked (min-width: 700px) {
+  .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
+    column-count: 2;
+    column-gap: 32px;
+  }
+}
+/* Приписки (рядки, що починаються на "*") — ОКРЕМИЙ блок ПІСЛЯ
+   .delf-frame-presse-columns--stacked (splitPresseFootnotes,
+   PresseFrame): "span both columns" — через те, що блок узагалі ПОЗА
+   багатоколонковим контейнером, а не column-span:all усередині нього. */
+.delf-frame-presse-footnotes {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e4cf94;
+}
+.dark .delf-frame-presse-footnotes {
+  border-top-color: #2e3680;
+}
+
 /* Права колонка — без власної білої панелі, сидить просто на кремовому
    фоні картки (задача, п.5). */
 .delf-ce-questions-panel {

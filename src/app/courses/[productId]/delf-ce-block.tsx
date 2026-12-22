@@ -153,7 +153,7 @@ export function DelfCeExerciseCard({
   const [checkedTaskIds, setCheckedTaskIds] = useState<ReadonlySet<string>>(new Set());
   const [openRowId, setOpenRowId] = useState<string | null>(null);
 
-  function renderTextBlock(row: (typeof parsedRows)[number], sourceId: string) {
+  function renderTextBlock(row: (typeof parsedRows)[number], sourceId: string, stackedColumns?: boolean) {
     return row.parsed.frame ? (
       // Тема оформлення (cadre) — сама собі контейнер (власна рамка/
       // шапка, delf-document-frame.tsx), без зайвої білої панелі навколо
@@ -173,6 +173,7 @@ export function DelfCeExerciseCard({
         productId={productId}
         sourceId={sourceId}
         allowAddWord={allowAddWord}
+        stackedColumns={stackedColumns}
       />
     ) : (
       <div className="delf-ce-text-panel">
@@ -378,7 +379,7 @@ export function DelfCeExerciseCard({
                 {t(lang, "delf.testPage.textLabel")}
               </span>
               <div className="delf-ce-stacked-text" data-frame={row.parsed.frame?.name ?? "none"}>
-                {renderTextBlock(row, row.group.id)}
+                {renderTextBlock(row, row.group.id, true)}
               </div>
 
               {row.tasks.length > 0 && (
