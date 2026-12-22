@@ -30543,19 +30543,37 @@ button.train5-add-word-done:active:not(:disabled) {
   border-left: 3px solid #f3d98b;
   padding-left: 12px;
 }
-/* п.4 — лише темна тема: приписки (footnotes) #dfe1fb (14px — уже
-   базове .delf-frame-prose .delf-reading-text нижче, обома темами,
-   без зміни). Провідна зірочка — окремо #f3d98b жирним:
-   .delf-frame-footnote-has-marker додається в delf-document-frame.tsx
-   ЛИШЕ коли f.text дійсно починається з "*" (приписки розбиті по
-   РЯДКАХ — не кожен рядок абзацу гарантовано має свою зірочку).
-   tokenizePlainText (plain-word-panel.tsx) віддає "*" ЛІТЕРАЛЬНИМ
-   токеном (не літера) — DelfReadingText рендерить його power власним
-   <span>, першим серед дітей .delf-reading-text, тож :first-child
-   адресує саме його; інші зірочки всередині тексту/standfirst це
-   правило не зачіпає (лишаються кольором тексту). */
+/* "dark theme fix for DELF article footnotes" — корінь попередньої
+   невидимої зміни (commit 3b56179): реальні приписки presse НЕ йдуть
+   через footnotes.map/.delf-frame-presse-footnote-item (той шлях — лише
+   body-абзаци, що САМІ починаються з "*", рідкісний формат); АВТОРСЬКИЙ
+   механізм приписок — [[notes]] (splitNotesLines), окремий <p> з
+   inline style={{ color: "var(--f-secondary, ...)" }} нижче в
+   PresseFrame (.delf-frame-notes-line, delf-document-frame.tsx) —
+   саме його бачить студент, і inline-стиль перебиває БУДЬ-яке звичайне
+   CSS-правило кольору, тож попередній .dark .delf-frame-presse-
+   footnote-item ніколи й не міг це замалювати. Колір тут — локальне
+   перевизначення --f-secondary (той самий трюк, що --f-main на
+   .delf-frame-interview-title/standfirst вище) САМЕ на цьому
+   елементі: inline var(--f-secondary, …) на НЬОМУ читає нове значення,
+   сусідні елементи (rubrique, лист тощо), що так само читають
+   --f-secondary, не зачіпаються. Провідна зірочка — тепер окремий
+   <span class="delf-frame-notes-asterisk"> (delf-document-frame.tsx,
+   splitLeadingAsterisk), не частина тексту/inline-стилю "notes-line" —
+   власний колір виграє незалежно від батьківського --f-secondary. */
+.dark .delf-frame-notes-line {
+  --f-secondary: #efe8d2;
+}
+.dark .delf-frame-notes-asterisk {
+  color: #f3d98b;
+  font-weight: 700;
+}
+/* Той самий, рідкісний body-абзацний шлях (footnotes.map) — та сама
+   нова барва приписок, про всяк випадок, якщо колись реально
+   відрендериться; :first-child-зірочка там уже власний елемент (не
+   inline style), тому й раніше не мала цієї проблеми. */
 .dark .delf-frame-presse-footnote-item {
-  color: #dfe1fb;
+  color: #efe8d2;
 }
 .dark .delf-frame-footnote-has-marker .delf-reading-text > span:first-child {
   color: #f3d98b;

@@ -711,6 +711,18 @@ function AnnonceFrame({ texte, titre, etiquette, productId, sourceId, allowAddWo
   );
 }
 
+// "dark theme fix for DELF article footnotes" — [[notes]] (приписки/
+// джерело, splitNotesLines) часто самі починаються з "*" на рядок
+// (той самий авторський маркер, що footnotes.map нижче для body-тексту);
+// провідну зірочку тут треба відокремити у свій <span> (для темного
+// #f3d98b/жирного), решта рядка лишається plain-текстом — тож просто
+// рядковий .slice, без офсетів/підсвітки (ці рядки взагалі не йдуть
+// крізь DelfReadingText).
+function splitLeadingAsterisk(line: string): { marker: boolean; rest: string } {
+  if (!line.startsWith("*")) return { marker: false, rest: line };
+  return { marker: true, rest: line.slice(1) };
+}
+
 // ---- presse ------------------------------------------------------------
 function PresseFrame({
   texte,
@@ -756,11 +768,19 @@ function PresseFrame({
         </div>
         {notes && (
           <div className="mt-2 pt-2 border-t" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
-            {splitNotesLines(notes).map((line, i) => (
-              <p key={i} className={`text-[13px] ${i > 0 ? "mt-1" : ""}`} style={{ color: "var(--f-secondary, #5a5680)" }}>
-                {frenchNbsp(line)}
-              </p>
-            ))}
+            {splitNotesLines(notes).map((line, i) => {
+              const { marker, rest } = splitLeadingAsterisk(line);
+              return (
+                <p
+                  key={i}
+                  className={`text-[13px] delf-frame-notes-line ${i > 0 ? "mt-1" : ""}`}
+                  style={{ color: "var(--f-secondary, #5a5680)" }}
+                >
+                  {marker && <span className="delf-frame-notes-asterisk">*</span>}
+                  {frenchNbsp(rest)}
+                </p>
+              );
+            })}
           </div>
         )}
       </div>
@@ -833,11 +853,19 @@ function PresseFrame({
           безпечний незалежно від підсвітки/офсетів. */}
       {notes && (
         <div className="mt-2 pt-2 border-t" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
-          {splitNotesLines(notes).map((line, i) => (
-            <p key={i} className={`text-[13px] ${i > 0 ? "mt-1" : ""}`} style={{ color: "var(--f-secondary, #5a5680)" }}>
-              {frenchNbsp(line)}
-            </p>
-          ))}
+          {splitNotesLines(notes).map((line, i) => {
+            const { marker, rest } = splitLeadingAsterisk(line);
+            return (
+              <p
+                key={i}
+                className={`text-[13px] delf-frame-notes-line ${i > 0 ? "mt-1" : ""}`}
+                style={{ color: "var(--f-secondary, #5a5680)" }}
+              >
+                {marker && <span className="delf-frame-notes-asterisk">*</span>}
+                {frenchNbsp(rest)}
+              </p>
+            );
+          })}
         </div>
       )}
     </div>
