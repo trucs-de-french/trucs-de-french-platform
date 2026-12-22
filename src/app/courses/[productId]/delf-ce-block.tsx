@@ -22,7 +22,7 @@ import { ExplicationPill } from "@/components/exercises/explication-pill";
 import { RetryPill } from "@/components/exercises/retry-pill";
 import { useCheckConfirm } from "@/components/exercises/check-confirm";
 import { useCeRetryContext } from "./ce-retry-context";
-import { recordDelfUnitAttempt } from "./delf-attempt-actions";
+import { recordDelfUnitAttempt, recordDelfUnitReset } from "./delf-attempt-actions";
 
 // Текст запитання для одного пункту [[explication]] (задача "add an
 // Explication panel to the student CE exercise rows", п.3) — N рахується
@@ -381,6 +381,27 @@ export function DelfCeExerciseCard({
       for (const r of rows) next.add(r.group.id);
       return next;
     });
+    // "make Refaire survive a page reload" — "Refaire le test" скидає
+    // УСІ CE unit_key цього тесту; ця картка знає лише ВЛАСНІ rows
+    // (кожна інша DelfCeExerciseCard теж реагує на той самий
+    // resetAllSignal і пише свої власні rows тут же) — разом усі картки
+    // покривають "усі CE units of this test", без окремого "скинути
+    // геть усе" API. Fire-and-forget (той самий принцип, що
+    // recordUnitAttempt нижче) — 42P01/будь-яка помилка лише логується
+    // всередині recordDelfUnitReset, жива reset-логіка вище вже
+    // відбулась незалежно від успіху цього запиту.
+    for (const r of rows) {
+      recordDelfUnitReset({
+        productId,
+        kind,
+        testNumber,
+        section: "ce",
+        exerciseNumber: header.exercise?.n ?? 0,
+        unitKey: r.group.id,
+      }).catch(() => {
+        // best-effort — див. коментар вище
+      });
+    }
   }
 
   // Ретрай ОДНОГО рядка (document/exercice) — п.A.1/A.2: закриває його
@@ -388,7 +409,13 @@ export function DelfCeExerciseCard({
   // забирає його задачі з checkedTaskIds/taskResults/answeredTaskIds,
   // обнуляє checkSignal (ніяк не впливає на grid-рядки без
   // stackedCheckSignal — проп там просто нікому не переданий) і бʼє
-  // generation цього рядка (ремаунт його задач, п. вище).
+  // generation цього рядка (ремаунт його задач, п. вище). "Make Refaire
+  // survive a page reload" — ОДИН reset-рядок на rowGroupId: та сама
+  // гранулярність, що вже ЖИВА тут (ВЕСЬ row.tasks, незалежно від
+  // того, скільки задач у ньому) — пер-задачний "Refaire" (checkbox-
+  // grid.tsx retryToggle) і спільний verify-block "Refaire" (RetryPill
+  // scope="exercise") обидва кличуть цю саму функцію, тож персистенція
+  // нічого НЕ звужує відносно того, що й так скидається наживо.
   function clearRowState(rowGroupId: string, rowTasks: ExerciseTask[]) {
     const taskIds = new Set(rowTasks.map((task) => task.id));
     setCheckedTaskIds((prev) => {
@@ -419,6 +446,16 @@ export function DelfCeExerciseCard({
     setCheckSignal(0);
     setRowGeneration((prev) => ({ ...prev, [rowGroupId]: (prev[rowGroupId] ?? 0) + 1 }));
     setClearedRowIds((prev) => (prev.has(rowGroupId) ? prev : new Set(prev).add(rowGroupId)));
+    recordDelfUnitReset({
+      productId,
+      kind,
+      testNumber,
+      section: "ce",
+      exerciseNumber: header.exercise?.n ?? 0,
+      unitKey: rowGroupId,
+    }).catch(() => {
+      // best-effort — див. коментар recordUnitAttempt нижче
+    });
   }
 
   function handleTaskAnswerSubmit(taskId: string, answer: unknown) {

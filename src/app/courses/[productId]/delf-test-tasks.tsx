@@ -56,25 +56,57 @@ export async function DelfTestTasks({
   // сайт муситиме НЕ запитувати це взагалі). "If the table does not
   // exist yet, the test page must keep working as today" — `error` тут
   // просто ігнорується (42P01 на ще незастосовану міграцію чи БУДЬ-яка
-  // інша причина), `attempts` лишається null, restoredUnits нижче —
-  // порожня мапа, нуль видимих змін для сторінки.
-  const { data: attempts } = user
-    ? await supabase
-        .from("delf_exercise_attempts")
-        .select("unit_key, answers, created_at")
-        .eq("user_id", user.id)
-        .eq("product_id", productId)
-        .eq("kind", kind)
-        .eq("test_number", testNumber)
-        .eq("section", "ce")
-        .order("created_at", { ascending: false })
-        .returns<{ unit_key: string; answers: Record<string, unknown>; created_at: string }[]>()
-    : { data: null };
+  // інша причина), `attempts`/`resets` лишаються null, restoredUnits
+  // нижче — порожня мапа, нуль видимих змін для сторінки.
+  //
+  // "make Refaire survive a page reload" — окрема append-only таблиця
+  // delf_exercise_resets (0089), НЕ чіпає сам delf_exercise_attempts
+  // (той і далі append-only, "past rows are never updated or deleted" —
+  // задача прямо це вимагає, тож і Results-таб/latestScore/attemptsCount
+  // лишаються незмінними): для кожного unit_key рахуємо МАКСИМАЛЬНИЙ
+  // created_at серед його власних resets (latestResetByUnit нижче), тоді
+  // в основному циклі (п.2 задачі) ігноруємо КОЖЕН attempt, чий
+  // created_at <= цей момент — перший, хто лишається (у вже
+  // відсортованому created_at desc списку) і є "latest attempt
+  // restored AFTER the last reset", рівно те, що задача просить.
+  const [{ data: attempts }, { data: resets }] = user
+    ? await Promise.all([
+        supabase
+          .from("delf_exercise_attempts")
+          .select("unit_key, answers, created_at")
+          .eq("user_id", user.id)
+          .eq("product_id", productId)
+          .eq("kind", kind)
+          .eq("test_number", testNumber)
+          .eq("section", "ce")
+          .order("created_at", { ascending: false })
+          .returns<{ unit_key: string; answers: Record<string, unknown>; created_at: string }[]>(),
+        supabase
+          .from("delf_exercise_resets")
+          .select("unit_key, created_at")
+          .eq("user_id", user.id)
+          .eq("product_id", productId)
+          .eq("kind", kind)
+          .eq("test_number", testNumber)
+          .eq("section", "ce")
+          .returns<{ unit_key: string; created_at: string }[]>(),
+      ])
+    : [{ data: null }, { data: null }];
+  const latestResetByUnit = new Map<string, string>();
+  for (const r of resets ?? []) {
+    const prev = latestResetByUnit.get(r.unit_key);
+    if (!prev || r.created_at > prev) latestResetByUnit.set(r.unit_key, r.created_at);
+  }
   // Рядки вже відсортовані created_at desc -> ПЕРШЕ входження кожного
-  // unit_key і є "latest attempt of each unit" (п.3).
+  // unit_key, що пережило фільтр reset вище, і є "latest attempt of
+  // each unit" (п.3 задачі "store DELF exercise attempts" + reset-фільтр
+  // "make Refaire survive a page reload" вище).
   const restoredUnits = new Map<string, Record<string, unknown>>();
   for (const a of attempts ?? []) {
-    if (!restoredUnits.has(a.unit_key)) restoredUnits.set(a.unit_key, a.answers ?? {});
+    if (restoredUnits.has(a.unit_key)) continue;
+    const resetAt = latestResetByUnit.get(a.unit_key);
+    if (resetAt && a.created_at <= resetAt) continue;
+    restoredUnits.set(a.unit_key, a.answers ?? {});
   }
   const [{ data: tasks }, { data: taskGroups }] = await Promise.all([
     supabase

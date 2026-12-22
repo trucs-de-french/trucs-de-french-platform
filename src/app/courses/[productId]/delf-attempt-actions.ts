@@ -89,3 +89,58 @@ export async function recordDelfUnitAttempt(input: DelfUnitAttemptInput): Promis
 
   return { ok: true };
 }
+
+// Серверна дія "make Refaire survive a page reload" — ОДИН рядок у
+// delf_exercise_resets (0089_delf_exercise_resets.sql) НА КОЖЕН
+// скинутий unit_key: пер-задачний "Refaire" (checkbox-grid.tsx
+// retryToggle) і спільний verify-block "Refaire" (RetryPill
+// scope="exercise") викликають це РІВНО раз, кожен зі своїм unit_key
+// (clearRowState, delf-ce-block.tsx); "Refaire le test" (delf-section-
+// tabs.tsx, resetAllSignal) викликає це для КОЖНОГО з власних rows
+// картки — разом усі картки покривають "усі CE unit_key цього тесту"
+// без потреби в окремому "скинути все" API. НІЧОГО не чіпає
+// delf_exercise_attempts (append-only, задача прямо каже "past rows
+// are never updated or deleted") — цей запис лише МАРКЕР "ігноруй
+// attempts ЦЬОГО unit_key до (і включно з) цього моменту" для
+// restore-запиту (delf-test-tasks.tsx).
+//
+// "If the table does not exist yet or the insert fails, the page must
+// still work and the in-session reset still happens" — той самий
+// принцип/код 42P01, що recordDelfUnitAttempt вище; виклик-сайти не
+// await'ують і не перевіряють { ok } (fire-and-forget, той самий
+// підхід, що recordUnitAttempt у delf-ce-block.tsx) — жоден реальний
+// скид стану в React НЕ залежить від успіху цього запиту.
+export type DelfUnitResetInput = {
+  productId: string;
+  kind: string;
+  testNumber: number;
+  section: "co" | "ce" | "pe" | "po";
+  exerciseNumber: number;
+  unitKey: string;
+};
+
+export async function recordDelfUnitReset(input: DelfUnitResetInput): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+
+  const { error } = await supabase.from("delf_exercise_resets").insert({
+    user_id: user.id,
+    product_id: input.productId,
+    kind: input.kind,
+    test_number: input.testNumber,
+    section: input.section,
+    exercise_number: input.exerciseNumber,
+    unit_key: input.unitKey,
+  });
+
+  if (error) {
+    if (error.code === "42P01") return { ok: false };
+    console.error("delf_exercise_resets insert failed:", error);
+    return { ok: false };
+  }
+
+  return { ok: true };
+}
