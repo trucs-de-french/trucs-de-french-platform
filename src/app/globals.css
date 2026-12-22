@@ -30069,6 +30069,17 @@ button.train5-add-word-done:active:not(:disabled) {
   gap: 6px;
   padding: 10px 12px;
 }
+/* "stacked CE question cards, dark backing", п.1 — лише темна тема:
+   тіло картки (під header, над footer) тепер #12133f — той самий
+   темний колір, що клітинки OUI/NON сітки Exercice 1 — замість
+   успадкованого #141a52 картки. Жодна опція/сегмент не читає цей фон
+   напряму (кожен стан нижче — ВЛАСНИЙ explicit background у ВСІХ
+   станах, перевірено: --selected/--correct/--wrong/--neutral усі або
+   самі задають фон, або лишаються на базовому .delf-ce-unit-option/
+   -segment, який теж явний), тож ця зміна нічого іншого не фарбує. */
+.dark .delf-ce-unit-body {
+  background: #12133f;
+}
 
 /* Multiple choice option rows — власні кнопки (не TILE_BASE/
    ChoiceQuestionCard): рядок, 24px бейдж-літера+текст, стани через
@@ -30183,8 +30194,16 @@ button.train5-add-word-done:active:not(:disabled) {
   border-radius: 12px;
   background: #ece9fb;
 }
+/* п.2 — лише темна тема: прибирає світліший "трек" позаду Vrai/Faux
+   (без фону/бордера — бордера тут і не було — без зовнішнього
+   padding:4px); gap:4px МІЖ кнопками лишається — саме він і дає
+   видиму смужку НОВОЇ темної підкладки (.dark .delf-ce-unit-body
+   вище) "між ними", а відсутність padding — "навколо" них. Самі
+   кнопки (.delf-ce-unit-segment, нижче) мають власний explicit фон у
+   кожному стані, тож ніяк не залежать від фону цього трека. */
 .dark .delf-ce-unit-segmented {
-  background: #1d2468;
+  background: transparent;
+  padding: 0;
 }
 .delf-ce-unit-segment {
   min-height: 40px;
