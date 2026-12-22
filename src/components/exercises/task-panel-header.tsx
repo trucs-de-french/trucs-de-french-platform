@@ -140,7 +140,14 @@ export function TaskPanelHeader({
   // рядок лише над першою, delf-ce-block.tsx). Відсутній — звичайна
   // поведінка цього компонента, без жодної зміни для будь-якого іншого
   // виклик-сайту.
-  compactHeader?: "shown" | "hidden";
+  // "only" — задача "new CE exercise layout for single-document
+  // clusters": для цього компонента поводиться ТОЧНО як "shown" (тут
+  // рендериться лише сам компактний заголовок незалежно від режиму) —
+  // відмінність "only"/"shown" важлива лише для caller'а (multiple-
+  // choice.tsx/true-false.tsx: "only" там означає "і БІЛЬШЕ НІЧОГО, крім
+  // цього заголовка", "shown" — "заголовок, а СИТКА/кнопка/результат
+  // нижче як завжди").
+  compactHeader?: "shown" | "hidden" | "only";
   // Задача "fix layout issues in the CE exercise rows", п.2 — вже
   // готовий текст пілюлі суми балів РЯДКА кластера ("8 балів" тощо, не
   // балів цієї конкретної задачі) — передається ЛИШЕ для першої задачі
@@ -171,7 +178,7 @@ export function TaskPanelHeader({
   const showPillsRow = !!pointsText || !!effectiveHintText || !!counter || !!rightContent;
 
   if (compactHeader === "hidden") return null;
-  if (compactHeader === "shown") {
+  if (compactHeader === "shown" || compactHeader === "only") {
     // Задача "fix layout issues in the CE exercise rows", п.2 — пілюля
     // суми балів РЯДКА (compactPointsText, не pointsText — той і далі
     // лишається обчисленим, але тут не рендериться) повертається на цю

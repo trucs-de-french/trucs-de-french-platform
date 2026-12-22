@@ -94,7 +94,7 @@ export function ExerciseCard({
   // бали-рядок замість великого заголовка+пілюлі, лише для checkbox_grid/
   // multiple_choice/true_false (delf-ce-block.tsx); інші 16 типів цей проп
   // просто ніколи не отримують.
-  compactHeader?: "shown" | "hidden";
+  compactHeader?: "shown" | "hidden" | "only";
   // "refine the CE exercise row, variant A 50/50" — per-item/рядкова
   // пілюля балів показує лише число (aria-label/title несуть повний
   // текст); лише checkbox_grid/multiple_choice/true_false, той самий
@@ -159,7 +159,7 @@ function renderExerciseByType({
   onResult?: (result: GradeResult) => void;
   hidePoints?: boolean;
   isDelf?: boolean;
-  compactHeader?: "shown" | "hidden";
+  compactHeader?: "shown" | "hidden" | "only";
   compactPoints?: boolean;
   compactPointsText?: string | null;
   compactConfirm?: boolean;

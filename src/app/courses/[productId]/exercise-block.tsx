@@ -102,7 +102,7 @@ export function ExerciseBlock({
   // "refine the student DELF CE exercise block" (delf-ce-block.tsx) — без
   // змін для всіх інших виклик-сайтів (ExerciseCard/TaskPanelHeader, той
   // самий дефолт поведінки, коли проп не переданий взагалі).
-  compactHeader?: "shown" | "hidden";
+  compactHeader?: "shown" | "hidden" | "only";
   // "refine the CE exercise row, variant A 50/50", п.6 — per-item/per-row
   // пілюля балів (RowPointsTab/checkbox-grid rowPointsTab) показує лише
   // число, повний текст йде в aria-label/title. Той самий дефолт-false

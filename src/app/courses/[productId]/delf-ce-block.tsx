@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import { DelfReadingText } from "./delf-reading-text";
@@ -93,6 +93,16 @@ function headerModeFor(tasks: ExerciseTask[], index: number): "shown" | "hidden"
   return sameInstruction(tasks[0], tasks[index]) ? "hidden" : "shown";
 }
 
+// "new CE exercise layout for single-document clusters" — multiple_choice
+// і true_false можуть відокремити свій заголовок-інструкцію (compactHeader
+// "only") від тіла (compactHeader "hidden") у ДВА окремих монтування того
+// самого task (нижче, renderStackedTaskItems); checkbox_grid цього не
+// підтримує (рендериться реальним ARIA-грідом, не карткою) — лишається
+// ОДНИМ монтуванням, на всю ширину питань-сітки.
+function canSplitHeader(task: ExerciseTask): boolean {
+  return task.type === "multiple_choice" || task.type === "true_false";
+}
+
 export function DelfCeExerciseCard({
   rows,
   productId,
@@ -121,6 +131,15 @@ export function DelfCeExerciseCard({
   }));
   const header = parsedRows[0].parsed;
 
+  // "new CE exercise layout for single-document clusters" — кластер з
+  // РІВНО одною групою (Exercices 2/3, одна document) рендериться у
+  // "складеній" розкладці (текст зверху на всю ширину, запитання нижче в
+  // 2 колонки) замість звичної 50/50-сітки одна-група-на-рядок; рішення
+  // береться від РОЗМІРУ КЛАСТЕРА (rows.length), а не від номера вправи —
+  // кластер з 2+ групами (Exercice 1, чотири документи) лишається
+  // незміненим. data-layout — гачок для globals.css.
+  const isStacked = rows.length === 1;
+
   // Відстежуємо, які задачі вже перевірені (onResult спрацьовує рівно
   // раз на реальну перевірку — той самий колбек, що TaskGroupBlock уже
   // використовує для підсумку балів блоку, тут лише ДОДАТКОВИЙ споживач).
@@ -134,8 +153,144 @@ export function DelfCeExerciseCard({
   const [checkedTaskIds, setCheckedTaskIds] = useState<ReadonlySet<string>>(new Set());
   const [openRowId, setOpenRowId] = useState<string | null>(null);
 
+  function renderTextBlock(row: (typeof parsedRows)[number], sourceId: string) {
+    return row.parsed.frame ? (
+      // Тема оформлення (cadre) — сама собі контейнер (власна рамка/
+      // шапка, delf-document-frame.tsx), без зайвої білої панелі навколо
+      // (задача "three small appearance fixes", п.1): .delf-ce-text-panel
+      // тут узагалі не рендериться.
+      <DelfDocumentFrame
+        frame={row.parsed.frame}
+        texte={row.parsed.body}
+        titre={row.parsed.title}
+        sousTitre={row.parsed.sousTitre}
+        rubrique={row.parsed.rubrique}
+        etiquette={row.parsed.etiquette}
+        site={row.parsed.site}
+        accroche={row.parsed.accroche}
+        notes={row.parsed.notes}
+        notesIcon={row.parsed.notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+      />
+    ) : (
+      <div className="delf-ce-text-panel">
+        <DelfDocumentFrame
+          frame={null}
+          texte={row.parsed.body}
+          titre={row.parsed.title}
+          sousTitre={row.parsed.sousTitre}
+          rubrique={row.parsed.rubrique}
+          etiquette={row.parsed.etiquette}
+          site={row.parsed.site}
+          accroche={row.parsed.accroche}
+          notes={row.parsed.notes}
+          notesIcon={row.parsed.notesIcon}
+          productId={productId}
+          sourceId={sourceId}
+          allowAddWord={allowAddWord}
+        />
+      </div>
+    );
+  }
+
+  // Панель "Explication" (задача "add an Explication panel to the student
+  // CE exercise rows") — під усім рядком (обидві колонки/на всю ширину),
+  // та сама розмітка для 50/50 і "складеної" розкладки (п.2 нової задачі:
+  // "stays under all the questions at full width, with its 50/50 inner
+  // grid as now") — винесена в окрему функцію, щоб не дублювати між двома
+  // гілками рендеру рядка нижче.
+  function renderExplicationPanel(row: (typeof parsedRows)[number], explicationPanelId: string) {
+    return (
+      <div id={explicationPanelId} className="delf-ce-explication-panel">
+        <div className="delf-ce-explication-grid">
+          <div className="delf-ce-explication-col">
+            <span className="delf-ce-column-label">{t(lang, "delf.testPage.annotatedTextLabel")}</span>
+            {row.parsed.frame ? (
+              <DelfDocumentFrame
+                frame={row.parsed.frame}
+                texte={row.parsed.body}
+                titre={row.parsed.title}
+                sousTitre={row.parsed.sousTitre}
+                rubrique={row.parsed.rubrique}
+                etiquette={row.parsed.etiquette}
+                site={row.parsed.site}
+                accroche={row.parsed.accroche}
+                notes={row.parsed.notes}
+                notesIcon={row.parsed.notesIcon}
+                productId={productId}
+                sourceId={`${row.group.id}-annotated`}
+                allowAddWord={allowAddWord}
+                textHighlights={computeExplicationHighlights(row.parsed.body, row.parsed.explication)}
+                accrocheHighlights={
+                  row.parsed.accroche
+                    ? computeExplicationHighlights(row.parsed.accroche, row.parsed.explication)
+                    : undefined
+                }
+              />
+            ) : (
+              <div className="delf-ce-text-panel">
+                <DelfDocumentFrame
+                  frame={null}
+                  texte={row.parsed.body}
+                  titre={row.parsed.title}
+                  sousTitre={row.parsed.sousTitre}
+                  rubrique={row.parsed.rubrique}
+                  etiquette={row.parsed.etiquette}
+                  site={row.parsed.site}
+                  accroche={row.parsed.accroche}
+                  notes={row.parsed.notes}
+                  notesIcon={row.parsed.notesIcon}
+                  productId={productId}
+                  sourceId={`${row.group.id}-annotated`}
+                  allowAddWord={allowAddWord}
+                  textHighlights={computeExplicationHighlights(row.parsed.body, row.parsed.explication)}
+                  accrocheHighlights={
+                    row.parsed.accroche
+                      ? computeExplicationHighlights(row.parsed.accroche, row.parsed.explication)
+                      : undefined
+                  }
+                />
+              </div>
+            )}
+          </div>
+          <div className="delf-ce-explication-col">
+            <span className="delf-ce-column-label">{t(lang, "delf.testPage.whyLabel")}</span>
+            <ul className="delf-ce-explication-list">
+              {row.parsed.explication.map((item) => {
+                const question = explicationItemLabel(row.tasks, item.n);
+                return (
+                  <li key={item.n} className="delf-ce-explication-item">
+                    <span className="delf-ce-explication-badge" aria-hidden="true">
+                      {item.n}
+                    </span>
+                    <div className="min-w-0">
+                      {question && <p className="delf-ce-explication-question">{question}</p>}
+                      <span className="delf-ce-explication-answer-chip">
+                        {t(lang, "delf.testPage.explicationAnswer", { answer: item.answer })}
+                      </span>
+                      <div className="delf-ce-explication-explanation">
+                        <DelfReadingText
+                          text={item.explanation}
+                          productId={productId}
+                          sourceId={`${row.group.id}-expl-${item.n}`}
+                          allowAddWord={allowAddWord}
+                        />
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="delf-ce-block">
+    <div className="delf-ce-block" data-layout={isStacked ? "stacked" : "grid"}>
       {header.exercise && (
         <div className="delf-ce-block-header">
           <span className="delf-ce-exercise-chip">{t(lang, "delf.testPage.exerciseChip", { n: header.exercise.n })}</span>
@@ -177,20 +332,25 @@ export function DelfCeExerciseCard({
         </div>
       )}
 
-      {/* "Текст"/"Запитання" — обидва чипи на всю ширину своєї колонки
-          (задача "fix layout issues in the CE exercise rows", п.1);
-          пілюлі балів тут більше немає — вона тепер на лінії інструкції
-          кожного рядка (compactPointsText нижче, п.2). */}
-      <div className="delf-ce-column-labels">
-        <span className="delf-ce-column-label">
-          <FileText size={16} aria-hidden="true" />
-          {t(lang, "delf.testPage.textLabel")}
-        </span>
-        <span className="delf-ce-column-label">
-          <ListChecks size={16} aria-hidden="true" />
-          {t(lang, "delf.testPage.questionsLabel")}
-        </span>
-      </div>
+      {/* "Текст"/"Запитання" — у 50/50-розкладці обидва чипи на всю
+          ширину своєї колонки, ОДИН спільний рядок над усіма групами
+          кластера (задача "fix layout issues in the CE exercise rows",
+          п.1); "складена" розкладка (isStacked) показує ці самі чипи
+          ПО-ОДНОМУ, безпосередньо над своїм блоком (текст/запитання),
+          нижче в самому рядку — там немає сенсу в спільному 2-колонковому
+          рядку чипів, групи все одно рівно одна. */}
+      {!isStacked && (
+        <div className="delf-ce-column-labels">
+          <span className="delf-ce-column-label">
+            <FileText size={16} aria-hidden="true" />
+            {t(lang, "delf.testPage.textLabel")}
+          </span>
+          <span className="delf-ce-column-label">
+            <ListChecks size={16} aria-hidden="true" />
+            {t(lang, "delf.testPage.questionsLabel")}
+          </span>
+        </div>
+      )}
 
       {parsedRows.map((row, index) => {
         // Пілюля суми балів РЯДКА (задача "fix layout issues in the CE
@@ -209,48 +369,105 @@ export function DelfCeExerciseCard({
         const rowAllChecked = row.tasks.every((task) => checkedTaskIds.has(task.id));
         const rowShowsExplicationPill = mode === "entrainement" && row.parsed.explication.length > 0 && rowAllChecked;
         const explicationPanelId = `explication-panel-${row.group.id}`;
+
+        if (isStacked) {
+          return (
+            <div key={row.group.id} className="delf-ce-row">
+              <span className="delf-ce-column-label">
+                <FileText size={16} aria-hidden="true" />
+                {t(lang, "delf.testPage.textLabel")}
+              </span>
+              <div className="delf-ce-stacked-text" data-frame={row.parsed.frame?.name ?? "none"}>
+                {renderTextBlock(row, row.group.id)}
+              </div>
+
+              {row.tasks.length > 0 && (
+                <>
+                  <span className="delf-ce-column-label delf-ce-stacked-questions-label">
+                    <ListChecks size={16} aria-hidden="true" />
+                    {t(lang, "delf.testPage.questionsLabel")}
+                  </span>
+                  <div className="delf-ce-questions-panel delf-ce-questions-grid">
+                    {row.tasks.flatMap((task, taskIndex): ReactNode[] => {
+                      const headerMode = headerModeFor(row.tasks, taskIndex);
+                      const splittable = canSplitHeader(task);
+                      const items: ReactNode[] = [];
+                      // Заголовок-інструкція спільний на всю групу задач
+                      // (headerMode "shown" — перша задача групи) —
+                      // рендериться ОКРЕМИМ монтуванням тієї самої задачі
+                      // (compactHeader="only"), на всю ширину сітки
+                      // запитань; тіло (нижче) для ВСІХ задач групи,
+                      // включно з першою, завжди compactHeader="hidden".
+                      if (headerMode === "shown" && splittable) {
+                        items.push(
+                          <div key={`${task.id}-header`} className="delf-ce-question-span">
+                            <ExerciseBlock
+                              task={task}
+                              lang={lang}
+                              hidePoints={row.group.points_mode === "flat"}
+                              isDelf={isDelf}
+                              showPlaque={false}
+                              compactHeader="only"
+                              compactPoints
+                              compactPointsText={taskIndex === 0 ? rowPointsText : undefined}
+                              compactConfirm
+                            />
+                          </div>
+                        );
+                      }
+                      // checkbox_grid (не ділиться) лишається одним
+                      // монтуванням на всю ширину сітки, як і раніше
+                      // (never squeezed into a single grid cell) —
+                      // РІВНО той самий compactHeader, що й headerMode
+                      // (shown/hidden), без "only"/"hidden"-пари.
+                      const fullSpan = !splittable;
+                      items.push(
+                        <div
+                          key={task.id}
+                          id={`task-${task.id}`}
+                          className={`scroll-mt-4 ${EXERCISE_STACK} ${fullSpan ? "delf-ce-question-span" : ""}`}
+                        >
+                          <ExerciseBlock
+                            task={task}
+                            lang={lang}
+                            hidePoints={row.group.points_mode === "flat"}
+                            isDelf={isDelf}
+                            showPlaque={false}
+                            compactHeader={splittable ? "hidden" : headerMode}
+                            compactPoints
+                            compactPointsText={!splittable && taskIndex === 0 ? rowPointsText : undefined}
+                            compactConfirm
+                            onResult={() =>
+                              setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
+                            }
+                            explicationToggle={
+                              taskIndex === row.tasks.length - 1 && rowShowsExplicationPill
+                                ? {
+                                    open: openRowId === row.group.id,
+                                    onToggle: () =>
+                                      setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id)),
+                                    panelId: explicationPanelId,
+                                  }
+                                : undefined
+                            }
+                          />
+                        </div>
+                      );
+                      return items;
+                    })}
+                  </div>
+                </>
+              )}
+
+              {openRowId === row.group.id && renderExplicationPanel(row, explicationPanelId)}
+            </div>
+          );
+        }
+
         return (
           <div key={row.group.id} className={`delf-ce-row ${index > 0 ? "delf-ce-row--divider" : ""}`}>
             <div className="delf-ce-columns">
-              {row.parsed.frame ? (
-                // Тема оформлення (cadre) — сама собі контейнер (власна
-                // рамка/шапка, delf-document-frame.tsx), без зайвої білої
-                // панелі навколо (задача "three small appearance fixes",
-                // п.1): .delf-ce-text-panel тут узагалі не рендериться.
-                <DelfDocumentFrame
-                  frame={row.parsed.frame}
-                  texte={row.parsed.body}
-                  titre={row.parsed.title}
-                  sousTitre={row.parsed.sousTitre}
-                  rubrique={row.parsed.rubrique}
-                  etiquette={row.parsed.etiquette}
-                  site={row.parsed.site}
-                  accroche={row.parsed.accroche}
-                  notes={row.parsed.notes}
-                  notesIcon={row.parsed.notesIcon}
-                  productId={productId}
-                  sourceId={row.group.id}
-                  allowAddWord={allowAddWord}
-                />
-              ) : (
-                <div className="delf-ce-text-panel">
-                  <DelfDocumentFrame
-                    frame={null}
-                    texte={row.parsed.body}
-                    titre={row.parsed.title}
-                    sousTitre={row.parsed.sousTitre}
-                    rubrique={row.parsed.rubrique}
-                    etiquette={row.parsed.etiquette}
-                    site={row.parsed.site}
-                    accroche={row.parsed.accroche}
-                    notes={row.parsed.notes}
-                    notesIcon={row.parsed.notesIcon}
-                    productId={productId}
-                    sourceId={row.group.id}
-                    allowAddWord={allowAddWord}
-                  />
-                </div>
-              )}
+              {renderTextBlock(row, row.group.id)}
 
               {row.tasks.length > 0 && (
                 <div className="delf-ce-questions-panel">
@@ -293,91 +510,7 @@ export function DelfCeExerciseCard({
                 колонки), а не всередині .delf-ce-questions-panel: саме
                 тому стан відкриття живе тут (openRowId), а не в задачі,
                 що лише ТРИГЕРИТЬ його через explicationToggle вище. */}
-            {openRowId === row.group.id && (
-              <div id={explicationPanelId} className="delf-ce-explication-panel">
-                <div className="delf-ce-explication-grid">
-                  <div className="delf-ce-explication-col">
-                    <span className="delf-ce-column-label">{t(lang, "delf.testPage.annotatedTextLabel")}</span>
-                    {row.parsed.frame ? (
-                      <DelfDocumentFrame
-                        frame={row.parsed.frame}
-                        texte={row.parsed.body}
-                        titre={row.parsed.title}
-                        sousTitre={row.parsed.sousTitre}
-                        rubrique={row.parsed.rubrique}
-                        etiquette={row.parsed.etiquette}
-                        site={row.parsed.site}
-                        accroche={row.parsed.accroche}
-                        notes={row.parsed.notes}
-                        notesIcon={row.parsed.notesIcon}
-                        productId={productId}
-                        sourceId={`${row.group.id}-annotated`}
-                        allowAddWord={allowAddWord}
-                        textHighlights={computeExplicationHighlights(row.parsed.body, row.parsed.explication)}
-                        accrocheHighlights={
-                          row.parsed.accroche
-                            ? computeExplicationHighlights(row.parsed.accroche, row.parsed.explication)
-                            : undefined
-                        }
-                      />
-                    ) : (
-                      <div className="delf-ce-text-panel">
-                        <DelfDocumentFrame
-                          frame={null}
-                          texte={row.parsed.body}
-                          titre={row.parsed.title}
-                          sousTitre={row.parsed.sousTitre}
-                          rubrique={row.parsed.rubrique}
-                          etiquette={row.parsed.etiquette}
-                          site={row.parsed.site}
-                          accroche={row.parsed.accroche}
-                          notes={row.parsed.notes}
-                          notesIcon={row.parsed.notesIcon}
-                          productId={productId}
-                          sourceId={`${row.group.id}-annotated`}
-                          allowAddWord={allowAddWord}
-                          textHighlights={computeExplicationHighlights(row.parsed.body, row.parsed.explication)}
-                          accrocheHighlights={
-                            row.parsed.accroche
-                              ? computeExplicationHighlights(row.parsed.accroche, row.parsed.explication)
-                              : undefined
-                          }
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <div className="delf-ce-explication-col">
-                    <span className="delf-ce-column-label">{t(lang, "delf.testPage.whyLabel")}</span>
-                    <ul className="delf-ce-explication-list">
-                      {row.parsed.explication.map((item) => {
-                        const question = explicationItemLabel(row.tasks, item.n);
-                        return (
-                          <li key={item.n} className="delf-ce-explication-item">
-                            <span className="delf-ce-explication-badge" aria-hidden="true">
-                              {item.n}
-                            </span>
-                            <div className="min-w-0">
-                              {question && <p className="delf-ce-explication-question">{question}</p>}
-                              <span className="delf-ce-explication-answer-chip">
-                                {t(lang, "delf.testPage.explicationAnswer", { answer: item.answer })}
-                              </span>
-                              <div className="delf-ce-explication-explanation">
-                                <DelfReadingText
-                                  text={item.explanation}
-                                  productId={productId}
-                                  sourceId={`${row.group.id}-expl-${item.n}`}
-                                  allowAddWord={allowAddWord}
-                                />
-                              </div>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            )}
+            {openRowId === row.group.id && renderExplicationPanel(row, explicationPanelId)}
           </div>
         );
       })}

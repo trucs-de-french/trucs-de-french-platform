@@ -29495,6 +29495,76 @@ button.train5-add-word-done:active:not(:disabled) {
   }
 }
 
+/* "new CE exercise layout for single-document clusters" — isStacked у
+   delf-ce-block.tsx (кластер рівно з однієї групи, Exercices 2/3): текст
+   зверху на всю ширину, запитання нижче у 2 колонки. Брейкпоінти — за
+   ШИРИНОЮ САМОЇ КАРТКИ (container query), а не вьюпорта: проєкт уже
+   використовує @container-синтаксис для подібних гнучких карток (grid-
+   zoom-wrap, vocab-panel тощо), і 700px/1100px у задачі прямо названі "of
+   card width" — inline-size container-query тут точніший за viewport-
+   медіа (той самий .delf-ce-block може опинитись як на всю ширину
+   сторінки, так і вужчим, якщо колись з'явиться бічна панель кабінету).
+   container-type лише на [data-layout="stacked"] — 50/50-розкладка
+   (.delf-ce-columns вище) контейнер не оголошує, лишається на старих
+   viewport-медіа без жодної зміни. */
+.delf-ce-block[data-layout="stacked"] {
+  container-type: inline-size;
+  container-name: delf-ce-stacked;
+}
+.delf-ce-stacked-text {
+  width: 100%;
+  margin-bottom: 4px;
+}
+/* 72ch-кап читабельної ширини — лише "звичайний" (без теми) і 14 тем БЕЗ
+   власної багатоколонкової розкладки (задача, п.2: "the text capped at a
+   readable max-width of 72ch"); presse (стадія 2/2 цієї задачі, власна
+   @container-розкладка на 2 колонки нижче) свідомо виключена — її
+   текстовому блоку, навпаки, потрібна вся ширина картки. Без margin:auto
+   — max-width лишає те саме ліве вирівнювання, що блок і так має (кожна
+   тема — звичайний block-елемент на всю доступну ширину батька). */
+.delf-ce-stacked-text:not([data-frame="presse"]) {
+  max-width: 72ch;
+}
+.delf-ce-stacked-questions-label {
+  margin-top: 4px;
+}
+.delf-ce-questions-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+@container delf-ce-stacked (min-width: 1100px) {
+  .delf-ce-questions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+    align-items: start;
+  }
+  /* Задача, п.2 (варіант 2-колонкової сітки запитань) — лише multiple_choice
+     (role="radiogroup"/"group" на підкладці-пулі варіантів, choice-
+     question-card.tsx) стискається до ОДНІЄЇ колонки варіантів усередині
+     вузької (≈half-width) картки-клітинки; на повній ширині картки (нижче
+     1100px контейнера, grid вимкнений вище) той самий пул і далі показує
+     свою звичайну auto-fit-розкладку з кількома колонками — лишається
+     незміненим, цей override діє лише всередині 2-колонкової сітки.
+     [role="group"] тут також (нешкідливо) збігається з зовнішньою
+     карткою-обгорткою (ITEM_CARD_WRAP, умовний role="group" без
+     resultAriaLabel) — та картка не display:grid, властивість не має
+     ефекту. */
+  .delf-ce-questions-grid [role="radiogroup"],
+  .delf-ce-questions-grid [role="group"] {
+    grid-template-columns: 1fr;
+  }
+}
+/* Задача, п.2 — заголовок-інструкція (ExerciseBlock-монтування з
+   compactHeader="only", delf-ce-block.tsx) і будь-яка НЕ-розділювана
+   задача (checkbox_grid) займають обидва ряди сітки незалежно від
+   брейкпоінта вище (в 1-колонковому режимі grid-column тут просто не
+   має ефекту — немає other колонок). */
+.delf-ce-question-span {
+  grid-column: 1 / -1;
+}
+
 /* Панель "Explication" (задача "add an Explication panel to the student
    CE exercise rows", stage 3/3) — під усім рядком (обидві колонки),
    .delf-ce-row--divider вище вже дає gold-розділювач над НАСТУПНИМ
