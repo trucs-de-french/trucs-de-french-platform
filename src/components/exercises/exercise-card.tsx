@@ -58,8 +58,10 @@ export function ExerciseCard({
   compactPoints,
   compactPointsText,
   compactConfirm,
-  hideRowPointsTab,
-  stackedOptionBadge,
+  stackedCard,
+  stackedNumber,
+  stackedCaptionHtml,
+  stackedPointsText,
   explicationToggle,
 }: {
   taskId: string;
@@ -112,12 +114,16 @@ export function ExerciseCard({
   // checkbox_grid/multiple_choice/true_false, той самий дефолт-false
   // принцип, що compactHeader/compactPoints.
   compactConfirm?: boolean;
-  // "corrective prompt for the stacked CE layout" — лише multiple_choice/
-  // true_false (не checkbox_grid, те лишається незмінним).
-  hideRowPointsTab?: boolean;
-  // "restyle the question cards in the stacked DELF CE question list",
-  // п.3 — лише multiple_choice (not true_false/checkbox_grid).
-  stackedOptionBadge?: boolean;
+  // "ce question cards markup" — ОДИН раннім-return режим для
+  // multiple_choice/true_false (не checkbox_grid), замінює compactHeader/
+  // compactPoints/compactPointsText/compactConfirm і колишні
+  // hideRowPointsTab/stackedOptionBadge (видалені разом із цим) ЦІЛКОМ
+  // для "складеної" розкладки — delf-ce-block.tsx більше не передає ті
+  // старі пропи цим двом типам, лише ці чотири нові.
+  stackedCard?: boolean;
+  stackedNumber?: number;
+  stackedCaptionHtml?: string;
+  stackedPointsText?: string | null;
   // "add an Explication panel to the student CE exercise rows" — лише
   // checkbox_grid/multiple_choice/true_false, той самий дефолт-undefined
   // принцип, що compactHeader/compactPoints/compactConfirm.
@@ -138,8 +144,10 @@ export function ExerciseCard({
         compactPoints,
         compactPointsText,
         compactConfirm,
-        hideRowPointsTab,
-        stackedOptionBadge,
+        stackedCard,
+        stackedNumber,
+        stackedCaptionHtml,
+        stackedPointsText,
         explicationToggle,
       })}
     </ExerciseErrorBoundary>
@@ -159,8 +167,10 @@ function renderExerciseByType({
   compactPoints,
   compactPointsText,
   compactConfirm,
-  hideRowPointsTab,
-  stackedOptionBadge,
+  stackedCard,
+  stackedNumber,
+  stackedCaptionHtml,
+  stackedPointsText,
   explicationToggle,
 }: {
   taskId: string;
@@ -175,8 +185,10 @@ function renderExerciseByType({
   compactPoints?: boolean;
   compactPointsText?: string | null;
   compactConfirm?: boolean;
-  hideRowPointsTab?: boolean;
-  stackedOptionBadge?: boolean;
+  stackedCard?: boolean;
+  stackedNumber?: number;
+  stackedCaptionHtml?: string;
+  stackedPointsText?: string | null;
   explicationToggle?: ExplicationToggle;
 }) {
   switch (type) {
@@ -230,8 +242,10 @@ function renderExerciseByType({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
-          hideRowPointsTab={hideRowPointsTab}
-          stackedOptionBadge={stackedOptionBadge}
+          stackedCard={stackedCard}
+          stackedNumber={stackedNumber}
+          stackedCaptionHtml={stackedCaptionHtml}
+          stackedPointsText={stackedPointsText}
           explicationToggle={explicationToggle}
         />
       );
@@ -284,7 +298,10 @@ function renderExerciseByType({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
-          hideRowPointsTab={hideRowPointsTab}
+          stackedCard={stackedCard}
+          stackedNumber={stackedNumber}
+          stackedCaptionHtml={stackedCaptionHtml}
+          stackedPointsText={stackedPointsText}
           explicationToggle={explicationToggle}
         />
       );

@@ -428,39 +428,30 @@ export function DelfCeExerciseCard({
               : undefined;
           }
 
-          // Картка одного question unit (п.3-6 задачі) — власний заголовок
-          // (номер + інструкція задачі + пілюля балів, замінює і стару
-          // лавандову вкладку-кутик, і TaskPanelHeader) над тілом задачі
-          // (compactHeader="hidden" завжди — заголовок тепер тут, не в
-          // задачі; hideRowPointsTab знімає саме ту лавандову вкладку).
+          // Картка одного question unit (задача "ce question cards
+          // markup") — РІВНО ОДНА розмітка, рендерена ВСЕРЕДИНІ самого
+          // multiple-choice.tsx/true-false.tsx (stackedCard=true,
+          // <article className="delf-ce-unit-card">...), а не двома
+          // окремими DOM-вузлами (колишній .delf-ce-unit-header тут +
+          // внутрішній wrapper задачі), стилізованими під один вигляд.
+          // Тонка зовнішня <div> тут лишається лише заради scroll-анкора
+          // (id="task-...", той самий, що й в інших рядках/5050-
+          // розкладці) — без жодного власного layout.
           function renderQuestionUnit(task: ExerciseTask, number: number) {
             const points = taskMaxPoints(task);
             const pointsText = points > 0 ? formatPointsCountLocalized(points, lang) : null;
             return (
-              <div key={task.id} id={`task-${task.id}`} className={`scroll-mt-4 ${EXERCISE_STACK} delf-ce-unit-card`}>
-                <div className="delf-ce-unit-header">
-                  {/* Без tabindex/role — звичайний текстовий <span>, не
-                      додає зайвих tab-стопів (п.7 задачі); номер читається
-                      скрінрідером у природному порядку DOM (номер, потім
-                      caption, потім саме питання нижче). */}
-                  <span className="delf-ce-unit-number">{number}</span>
-                  {/* sanitizeInstructionsHtml+frenchNbspHtml — те саме, що
-                      TaskInstructionLine (task-panel-header.tsx) для
-                      кожного іншого рядка інструкції в проєкті. */}
-                  <span className="delf-ce-unit-caption" dangerouslySetInnerHTML={{ __html: instructionCaptionHtml(task) }} />
-                  {pointsText && <span className="delf-ce-row-points-pill">{pointsText}</span>}
-                </div>
+              <div key={task.id} id={`task-${task.id}`} className="scroll-mt-4">
                 <ExerciseBlock
                   task={task}
                   lang={lang}
                   hidePoints={row.group.points_mode === "flat"}
                   isDelf={isDelf}
                   showPlaque={false}
-                  compactHeader="hidden"
-                  compactPoints
-                  compactConfirm
-                  hideRowPointsTab
-                  stackedOptionBadge={task.type === "multiple_choice"}
+                  stackedCard
+                  stackedNumber={number}
+                  stackedCaptionHtml={instructionCaptionHtml(task)}
+                  stackedPointsText={pointsText}
                   onResult={() =>
                     setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
                   }

@@ -76,7 +76,10 @@ export function TrueFalseExercise({
   compactPoints,
   compactPointsText,
   compactConfirm,
-  hideRowPointsTab,
+  stackedCard,
+  stackedNumber,
+  stackedCaptionHtml,
+  stackedPointsText,
   explicationToggle,
 }: {
   taskId: string;
@@ -108,11 +111,17 @@ export function TrueFalseExercise({
   // CheckConfirmBar (.delf-ce-confirm-*), велика кнопка "Перевірити"
   // ховається, доки бар підтвердження видимий.
   compactConfirm?: boolean;
-  // "corrective prompt for the stacked CE layout" — скасовує лавандову
-  // вкладку-кутик .row-points-tab (showTab нижче); лише "складена"
-  // розкладка (delf-ce-block.tsx) передає це — задача отримує власний
-  // заголовок-картку з пілюлею балів (.delf-ce-unit-header) замість неї.
-  hideRowPointsTab?: boolean;
+  // "ce question cards markup" — замінює ВЕСЬ компактний механізм вище
+  // (compactHeader/compactPoints/compactPointsText/compactConfirm і
+  // колишній hideRowPointsTab, видалений разом із цим) ОДНИМ раннім
+  // return нижче: власна розмітка картки (номер+caption+пілюля в
+  // header, сегментований Vrai/Faux у body, Vérifier/результат у
+  // footer), без жодного legacy-враппера (.glass-item-card/
+  // TaskPanelHeader). Лише "складена" розкладка передає stackedCard.
+  stackedCard?: boolean;
+  stackedNumber?: number;
+  stackedCaptionHtml?: string;
+  stackedPointsText?: string | null;
   // "add an Explication panel to the student CE exercise rows" —
   // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
   explicationToggle?: ExplicationToggle;
@@ -233,7 +242,7 @@ export function TrueFalseExercise({
     practiceCorrectAnswer?: boolean,
     practiceStudentAnswer?: boolean | null
   ) {
-    const showTab = !hideRowPointsTab && !hidePoints && (isDelf || unevenById.get(s.id)) && (pointsVisible || !!d);
+    const showTab = !hidePoints && (isDelf || unevenById.get(s.id)) && (pointsVisible || !!d);
     return (
       <div key={s.id} className="row-points-tab-wrap">
         {showTab && (
@@ -476,6 +485,91 @@ export function TrueFalseExercise({
       {activeBlockPending ? t("button.checking") : t("button.checkBlock")}
     </button>
   ) : null;
+
+  // "ce question cards markup" — суцільна власна розмітка для "складеної"
+  // розкладки (delf-ce-block.tsx, stackedCard=true), той самий прийом і
+  // той самий стан/хуки (answers/single/singleCheckConfirm/detail), що
+  // multiple-choice.tsx — жодної нової логіки перевірки/балів, лише
+  // інша розмітка, без .glass-item-card/TaskPanelHeader.
+  if (stackedCard) {
+    const s = config.statements[0];
+    const d = detail?.statements.find((x) => x.id === s.id);
+    const locked = !!single.result;
+    const studentAnswer = answers[s.id];
+    const questionId = `tf-s-${s.id}`;
+    function segmentState(val: boolean): string {
+      if (d) {
+        if (val === d.correctAnswer) return "correct";
+        if (studentAnswer != null && val === studentAnswer) return "wrong";
+        return "neutral";
+      }
+      // До перевірки studentAnswer — це ПОТОЧНИЙ вибір студента (не
+      // "неправильна відповідь з практики" — той окремий кейс лише в
+      // trueFalseOptionClass(), для практики, якої тут немає): "wrong"
+      // до перевірки не існує, лише "обрано"/"не обрано".
+      return studentAnswer === val ? "selected" : "default";
+    }
+    return (
+      <article className="delf-ce-unit-card">
+        <header className="delf-ce-unit-header">
+          <div className="delf-ce-unit-header-row">
+            <span className="delf-ce-unit-number">{stackedNumber}</span>
+            <span className="delf-ce-unit-caption" dangerouslySetInnerHTML={{ __html: stackedCaptionHtml ?? "" }} />
+            {stackedPointsText && <span className="delf-ce-unit-points-pill">{stackedPointsText}</span>}
+          </div>
+          <p id={questionId} className="delf-ce-unit-question">
+            {frenchNbsp(s.text)}
+          </p>
+        </header>
+        <div className="delf-ce-unit-body">
+          <div className="delf-ce-unit-segmented">
+            {[true, false].map((val) => (
+              <button
+                key={String(val)}
+                type="button"
+                disabled={locked}
+                onClick={() => setAnswers((prev) => ({ ...prev, [s.id]: val }))}
+                className={`delf-ce-unit-segment delf-ce-unit-segment--${segmentState(val)}`}
+              >
+                {val ? "Vrai" : "Faux"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <footer className="delf-ce-unit-footer">
+          {!single.result ? (
+            !singleCheckConfirm.confirming ? (
+              <button
+                type="button"
+                onClick={() =>
+                  singleCheckConfirm.attemptCheck(config.statements.length - singleAnsweredCount, submitSingle)
+                }
+                disabled={single.pending}
+                className="btn-check"
+              >
+                {single.pending ? t("button.checking") : t("button.check")}
+              </button>
+            ) : (
+              <CheckConfirmBar
+                unansweredCount={config.statements.length - singleAnsweredCount}
+                onConfirm={() => singleCheckConfirm.confirmCheck(submitSingle)}
+                onCancel={singleCheckConfirm.cancelCheck}
+                compact
+              />
+            )
+          ) : (
+            <TaskResult
+              correct={single.result.correct}
+              pointsEarned={single.result.pointsEarned}
+              pointsPossible={single.result.pointsPossible}
+              extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
+            />
+          )}
+          {single.error && <p className="text-sm text-red-600 dark:text-red-400">{single.error}</p>}
+        </footer>
+      </article>
+    );
+  }
 
   return (
     <div className={EXERCISE_STACK}>

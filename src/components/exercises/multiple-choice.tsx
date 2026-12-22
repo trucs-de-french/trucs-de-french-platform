@@ -103,8 +103,10 @@ export function MultipleChoiceExercise({
   compactPoints,
   compactPointsText,
   compactConfirm,
-  hideRowPointsTab,
-  stackedOptionBadge,
+  stackedCard,
+  stackedNumber,
+  stackedCaptionHtml,
+  stackedPointsText,
   explicationToggle,
 }: {
   taskId: string;
@@ -130,19 +132,19 @@ export function MultipleChoiceExercise({
   // CheckConfirmBar (.delf-ce-confirm-*), велика кнопка "Перевірити"
   // ховається, доки бар підтвердження видимий.
   compactConfirm?: boolean;
-  // "corrective prompt for the stacked CE layout" — скасовує лавандову
-  // вкладку-кутик .row-points-tab (rowHasTab нижче); лише "складена"
-  // розкладка (delf-ce-block.tsx) передає це — задача отримує власний
-  // заголовок-картку з пілюлею балів (.delf-ce-unit-header) замість неї.
-  hideRowPointsTab?: boolean;
-  // "restyle the question cards in the stacked DELF CE question list",
-  // п.3 — замінює радіо-гурток+"A) "-префікс у тексті на 24px квадратний
-  // бейдж із літерою (indicatorContent), а text лишається без префіксу
-  // (stripOptionLetterPrefix без повторного optionDisplayText). Лише
-  // "складена" розкладка передає це — усі інші виклик-сайти (word_choice,
-  // 50/50-розкладка, не-DELF вправи) лишаються з колишнім
-  // checkmark+"A) "-текстом, незмінно.
-  stackedOptionBadge?: boolean;
+  // "ce question cards markup" — замінює ВЕСЬ компактний механізм вище
+  // (compactHeader/compactPoints/compactPointsText/compactConfirm і
+  // колишні hideRowPointsTab/stackedOptionBadge, видалені разом із цим)
+  // ОДНИМ раннім return нижче: власна розмітка картки (номер+caption+
+  // пілюля в header, самі опції в body, Vérifier/результат у footer),
+  // без жодного legacy-враппера (ChoiceQuestionCard/ITEM_CARD_WRAP/
+  // POOL_CLASS/TILE_BASE/TaskPanelHeader). Лише "складена" розкладка
+  // (delf-ce-block.tsx) передає stackedCard=true — усі інші виклик-
+  // сайти лишаються на звичайному рендері нижче, незмінно.
+  stackedCard?: boolean;
+  stackedNumber?: number;
+  stackedCaptionHtml?: string;
+  stackedPointsText?: string | null;
   // "add an Explication panel to the student CE exercise rows" —
   // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
   explicationToggle?: ExplicationToggle;
@@ -527,12 +529,6 @@ export function MultipleChoiceExercise({
   // спільного CSS-класу не мають, лише по-місцеві Tailwind-рядки).
   function rowHasTab(item: MultipleChoicePublicItem, itemDetail?: ItemDetail) {
     if (hidePoints) return false;
-    // "corrective prompt for the stacked CE layout" — лавандова вкладка-
-    // кутик зникає лише в "складеній" розкладці (delf-ce-block.tsx
-    // передає hideRowPointsTab): там бали вже показані в заголовку картки
-    // (.delf-ce-unit-header). 50/50-розкладка не передає цей проп —
-    // вкладка лишається незмінною.
-    if (hideRowPointsTab) return false;
     if (!isDelf && !unevenById.get(item.id)) return false;
     if (!pointsVisible && !itemDetail) return false;
     return true;
@@ -642,12 +638,8 @@ export function MultipleChoiceExercise({
               onClick: () => toggle(item.id, o.id, item.multiple),
               tileClassName: chipClass(item.id, o.id, itemDetail),
               indicatorClassName: tileIndicatorClass(item.id, o.id, itemDetail),
-              indicatorContent: stackedOptionBadge
-                ? optionLetter(idx)
-                : chosen
-                  ? <Check size={12} className="text-white" aria-hidden />
-                  : null,
-              label: stackedOptionBadge ? stripOptionLetterPrefix(o.text) : optionDisplayText(o.text, idx),
+              indicatorContent: chosen ? <Check size={12} className="text-white" aria-hidden /> : null,
+              label: optionDisplayText(o.text, idx),
             };
           })}
           />
@@ -1145,6 +1137,111 @@ export function MultipleChoiceExercise({
       {activeBlockPending ? t("button.checking") : t("button.checkBlock")}
     </button>
   ) : null;
+
+  // "ce question cards markup" — суцільна власна розмітка для "складеної"
+  // розкладки (delf-ce-block.tsx, stackedCard=true), БЕЗ жодного legacy-
+  // враппера нижче (ChoiceQuestionCard/ITEM_CARD_WRAP/POOL_CLASS/
+  // TILE_BASE/TaskPanelHeader) — попередня задача намагалась СТИЛІЗУВАТИ
+  // їх так, щоб ВИГЛЯДАЛИ одною карткою (два окремих DOM-вузли з
+  // однаковим фоном, без спільної обгортки), що й дало "білу смугу
+  // розриву" на скріншоті. Тут — одна стаття, свій заголовок/тіло/футер,
+  // той самий стан/хуки (selections/toggle/single/singleCheckConfirm/
+  // detail), що й звичайний рендер нижче — жодної нової логіки
+  // перевірки/балів, лише інша розмітка. Ранній return — ПІСЛЯ всіх
+  // хуків вище, як і завжди для цього прийому в цьому файлі.
+  if (stackedCard) {
+    const item = config.items[0];
+    const sel = selections[item.id] ?? [];
+    const itemDetail = detail?.items[0];
+    const locked = !!itemDetail;
+    const questionId = `mc-q-${item.id}`;
+    return (
+      <article className="delf-ce-unit-card">
+        <header className="delf-ce-unit-header">
+          <div className="delf-ce-unit-header-row">
+            <span className="delf-ce-unit-number">{stackedNumber}</span>
+            <span className="delf-ce-unit-caption" dangerouslySetInnerHTML={{ __html: stackedCaptionHtml ?? "" }} />
+            {stackedPointsText && <span className="delf-ce-unit-points-pill">{stackedPointsText}</span>}
+          </div>
+          <p id={questionId} className="delf-ce-unit-question">
+            {frenchNbsp(item.sentence)}
+          </p>
+        </header>
+        <div
+          className="delf-ce-unit-body"
+          role={item.multiple ? "group" : "radiogroup"}
+          aria-labelledby={questionId}
+        >
+          {item.options.map((o, idx) => {
+            const opt = itemDetail?.options.find((x) => x.id === o.id);
+            const chosen = itemDetail ? !!opt?.selected : sel.includes(o.id);
+            const state = itemDetail
+              ? opt?.correct
+                ? "correct"
+                : opt?.selected
+                  ? "wrong"
+                  : "neutral"
+              : chosen
+                ? "selected"
+                : "default";
+            return (
+              <button
+                key={o.id}
+                type="button"
+                role={item.multiple ? "checkbox" : "radio"}
+                aria-checked={chosen}
+                disabled={locked}
+                onClick={() => toggle(item.id, o.id, item.multiple)}
+                className={`delf-ce-unit-option delf-ce-unit-option--${state}`}
+              >
+                <span className="delf-ce-unit-option-badge" aria-hidden="true">
+                  {optionLetter(idx)}
+                </span>
+                <span className="delf-ce-unit-option-label">{stripOptionLetterPrefix(o.text)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <footer className="delf-ce-unit-footer">
+          {!single.result ? (
+            !singleCheckConfirm.confirming ? (
+              <button
+                type="button"
+                onClick={() => singleCheckConfirm.attemptCheck(config.items.length - answeredCount, submitSingle)}
+                disabled={single.pending}
+                className="btn-check"
+              >
+                {single.pending ? t("button.checking") : t("button.check")}
+              </button>
+            ) : (
+              <CheckConfirmBar
+                unansweredCount={config.items.length - answeredCount}
+                onConfirm={() => singleCheckConfirm.confirmCheck(submitSingle)}
+                onCancel={singleCheckConfirm.cancelCheck}
+                compact
+              />
+            )
+          ) : (
+            <TaskResult
+              correct={single.result.correct}
+              pointsEarned={single.result.pointsEarned}
+              pointsPossible={single.result.pointsPossible}
+              toggleTitle={t("panel.correctAnswers")}
+              toggleCount={config.items.length}
+              hintSummary={{
+                hintCount: detail?.items.filter((it) => it.hintUsed).length ?? 0,
+                reducesPoints: config.hintsReducePoints,
+              }}
+              extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
+            >
+              {renderAnswersToggle(config.items, 0, detail?.items)}
+            </TaskResult>
+          )}
+          {single.error && <p className="text-sm text-red-600 dark:text-red-400">{single.error}</p>}
+        </footer>
+      </article>
+    );
+  }
 
   return (
     <div className={EXERCISE_STACK}>

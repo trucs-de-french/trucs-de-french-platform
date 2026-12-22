@@ -69,8 +69,10 @@ export function ExerciseBlock({
   compactPoints,
   compactPointsText,
   compactConfirm,
-  hideRowPointsTab,
-  stackedOptionBadge,
+  stackedCard,
+  stackedNumber,
+  stackedCaptionHtml,
+  stackedPointsText,
   explicationToggle,
 }: {
   task: ExerciseTask;
@@ -118,15 +120,16 @@ export function ExerciseBlock({
   // "fix appearance issues in the CE exercise card", п.3 — слім
   // CheckConfirmBar (.delf-ce-confirm-*) замість великої панелі.
   compactConfirm?: boolean;
-  // "corrective prompt for the stacked CE layout" — лише multiple_choice/
-  // true_false (delf-ce-block.tsx, нова "складена" розкладка); undefined
-  // для всіх інших виклик-сайтів/типів, нічого не міняється.
-  hideRowPointsTab?: boolean;
-  // "restyle the question cards in the stacked DELF CE question list",
-  // п.3 — лише multiple_choice (ExerciseCard/renderExerciseByType нижче
-  // не передає його в true_false/checkbox_grid); undefined для всіх
-  // інших виклик-сайтів/типів.
-  stackedOptionBadge?: boolean;
+  // "ce question cards markup" — лише multiple_choice/true_false у
+  // "складеній" розкладці (delf-ce-block.tsx); undefined для всіх
+  // інших виклик-сайтів/типів, нічого не міняється. Замінює колишні
+  // compactHeader/compactPoints/compactPointsText/compactConfirm і
+  // hideRowPointsTab/stackedOptionBadge ПОВНІСТЮ для цього випадку —
+  // ті старі пропи тепер передаються лише для 50/50-розкладки.
+  stackedCard?: boolean;
+  stackedNumber?: number;
+  stackedCaptionHtml?: string;
+  stackedPointsText?: string | null;
   // "add an Explication panel to the student CE exercise rows" —
   // delf-ce-block.tsx передає це ЛИШЕ на ОСТАННЮ задачу рядка, і лише
   // коли режим Entraînement, у групи є [[explication]], і УСІ задачі
@@ -196,8 +199,10 @@ export function ExerciseBlock({
           compactPoints={compactPoints}
           compactPointsText={compactPointsText}
           compactConfirm={compactConfirm}
-          hideRowPointsTab={hideRowPointsTab}
-          stackedOptionBadge={stackedOptionBadge}
+          stackedCard={stackedCard}
+          stackedNumber={stackedNumber}
+          stackedCaptionHtml={stackedCaptionHtml}
+          stackedPointsText={stackedPointsText}
           explicationToggle={explicationToggle}
         />
       )}
