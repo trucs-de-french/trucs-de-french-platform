@@ -1226,7 +1226,12 @@ export const uk = {
   "delf.testPage.verifyNumberUnanswered": "Question {n}, pas répondu",
   "delf.testPage.verifyNumberCorrect": "Question {n}, correct",
   "delf.testPage.verifyNumberWrong": "Question {n}, incorrect",
-  "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
+  // questionWord — "question"/"questions", узгоджено за ФРАНЦУЗЬКИМ
+  // правилом множини (0/1 — однина, від 2 — множина; computed in
+  // delf-ce-block.tsx через Intl.PluralRules("fr"), не lang) — текст
+  // лишається французьким в усіх трьох мовах (той самий принцип, що
+  // retryTestLabel/retryPill вище).
+  "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} {questionWord} sur {total}.",
   "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
   "delf.testPage.stackedCheckAnyway": "Vérifier quand même",
   // "add retry controls to the DELF CE test page" — ідентичний

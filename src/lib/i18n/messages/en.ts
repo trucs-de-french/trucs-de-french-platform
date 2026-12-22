@@ -1185,7 +1185,11 @@ export const en: Record<MessageKey, string> = {
   "delf.testPage.verifyNumberUnanswered": "Question {n}, pas répondu",
   "delf.testPage.verifyNumberCorrect": "Question {n}, correct",
   "delf.testPage.verifyNumberWrong": "Question {n}, incorrect",
-  "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
+  // questionWord — "question"/"questions", agrees with the FRENCH plural
+  // rule (0/1 singular, 2+ plural; computed in delf-ce-block.tsx via
+  // Intl.PluralRules("fr"), not lang) — text stays French in all three
+  // languages (same principle as retryTestLabel/retryPill above).
+  "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} {questionWord} sur {total}.",
   "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
   "delf.testPage.stackedCheckAnyway": "Vérifier quand même",
   // "add retry controls to the DELF CE test page" — ідентичний

@@ -32600,6 +32600,42 @@ button.train5-add-word-done:active:not(:disabled) {
     color: #f2f0ff;
   }
 }
+/* Задача "the two buttons stick out of the block on both sides" —
+   .delf-ce-confirm-actions тут (display:flex;gap:8px, без column) мав
+   обидві кнопки в один ряд, nowrap-текст ("Vérifier quand même"/
+   "Continuer à répondre" — довгі навіть у uk/en, бо лишаються
+   французькими) переповнював .delf-ce-verify-block (padding:16px 18px)
+   на 360px. Скоуп .delf-ce-verify-block .delf-ce-confirm-actions/-btn
+   (не голий .delf-ce-confirm-actions/.delf-ce-confirm-btn) — ці самі
+   класи ще й у CheckConfirmBar-компактному барі (check-confirm.tsx,
+   текст/кнопки геть інші, не описані цією задачею) — скоуп лишає його
+   незайманим. order — "Vérifier quand même" (--primary) першою,
+   "Continuer à répondre" (--secondary) другою: у DOM вони НАВПАКИ
+   (delf-ce-block.tsx рендерить cancel/--secondary першою), тож лише
+   визуальний порядок переставлено, не розмітка/DOM/tab-order. */
+@media (max-width: 639px) {
+  .delf-ce-verify-block {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .delf-ce-verify-block .delf-ce-confirm-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .delf-ce-verify-block .delf-ce-confirm-btn {
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+  }
+  .delf-ce-verify-block .delf-ce-confirm-btn--primary {
+    order: 1;
+  }
+  .delf-ce-verify-block .delf-ce-confirm-btn--secondary {
+    order: 2;
+  }
+}
 /* Кнопка "Vérifier" спільного блока — розмір/відступ/радіус ТОЧНО за
    задачею (16px/700, 11px 36px, pill-shaped + check-іконка), той
    самий indigo-градієнт, що .btn-check/.delf-ce-confirm-btn--primary,

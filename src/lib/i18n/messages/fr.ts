@@ -1192,7 +1192,9 @@ export const fr: Record<MessageKey, string> = {
   "delf.testPage.verifyNumberUnanswered": "Question {n}, pas répondu",
   "delf.testPage.verifyNumberCorrect": "Question {n}, correct",
   "delf.testPage.verifyNumberWrong": "Question {n}, incorrect",
-  "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
+  // questionWord — "question"/"questions" (accord au singulier 0/1,
+  // pluriel à partir de 2 — Intl.PluralRules("fr") dans delf-ce-block.tsx).
+  "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} {questionWord} sur {total}.",
   "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
   "delf.testPage.stackedCheckAnyway": "Vérifier quand même",
   // "add retry controls to the DELF CE test page" — ідентичний

@@ -791,6 +791,15 @@ export function DelfCeExerciseCard({
               }
             : undefined;
           const answeredCount = questionTasks.filter((task) => answeredTaskIds.has(task.id)).length;
+          // stackedAnsweredSummary (нижче) лишається французьким текстом у
+          // ВСІХ трьох мовах (той самий принцип, що retryTestLabel/
+          // retryPill) — "question"/"questions" тут узгоджується ЗАВЖДИ за
+          // французьким правилом множини (0 і 1 — однина, від 2 — множина),
+          // НЕЗАЛЕЖНО від lang: new Intl.PluralRules("fr") (не plural()
+          // з plural.ts — той бере категорію з ПОТОЧНОЇ lang, уk/en мають
+          // інші категорії/one-other розподіл, тут завжди саме французький).
+          const answeredQuestionWord =
+            new Intl.PluralRules("fr").select(answeredCount) === "one" ? "question" : "questions";
           const verifyBlockPointsEarned = questionTasks.reduce(
             (sum, task) => sum + (taskResults.get(task.id)?.pointsEarned ?? 0),
             0
@@ -979,6 +988,7 @@ export function DelfCeExerciseCard({
                                     <p className="delf-ce-verify-confirm-text">
                                       {t(lang, "delf.testPage.stackedAnsweredSummary", {
                                         answered: answeredCount,
+                                        questionWord: answeredQuestionWord,
                                         total: questionTasks.length,
                                       })}
                                     </p>
