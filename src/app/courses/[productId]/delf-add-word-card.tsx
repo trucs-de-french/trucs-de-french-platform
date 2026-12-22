@@ -154,6 +154,13 @@ export function DelfAddWordCard({
               }}
               className="delf-reading-card-input"
             />
+            <ExternalLookupLinks
+              word={word}
+              lang={lang}
+              group="translation"
+              className="delf-reading-card-links"
+              linkClassName="delf-reading-card-link"
+            />
 
             <label className="delf-reading-card-label" htmlFor="delf-reading-definition-input">
               {t("dictionary.definitionLabel")}
@@ -169,10 +176,10 @@ export function DelfAddWordCard({
               className="delf-reading-card-input delf-reading-card-textarea"
             />
             <p className="delf-reading-card-hint">{t("dictionary.definitionHint")}</p>
-
             <ExternalLookupLinks
               word={word}
               lang={lang}
+              group="definition"
               className="delf-reading-card-links"
               linkClassName="delf-reading-card-link"
             />

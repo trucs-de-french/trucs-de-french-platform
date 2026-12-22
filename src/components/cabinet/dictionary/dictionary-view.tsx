@@ -567,6 +567,13 @@ function WordEditor({
         placeholder={t(lang, "cabinet.dictionary.translationPlaceholder")}
         className="dictionary-translation-input"
       />
+      <ExternalLookupLinks
+        word={word.word}
+        lang={lang}
+        group="translation"
+        className="dictionary-lookup-links"
+        linkClassName="dictionary-lookup-link"
+      />
 
       <label className="sr-only" htmlFor={`definition-${word.id}`}>
         {t(lang, "dictionary.definitionLabel")}
@@ -583,10 +590,10 @@ function WordEditor({
         className="dictionary-translation-input dictionary-definition-textarea"
       />
       <p className="dictionary-definition-hint">{t(lang, "dictionary.definitionHint")}</p>
-
       <ExternalLookupLinks
         word={word.word}
         lang={lang}
+        group="definition"
         className="dictionary-lookup-links"
         linkClassName="dictionary-lookup-link"
       />

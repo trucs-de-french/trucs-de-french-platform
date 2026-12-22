@@ -1,12 +1,14 @@
 import type { UiLang } from "@/lib/ui/product-lang";
 import type { MessageKey } from "@/lib/i18n/messages/uk";
 
-// Спільна побудова посилань "Chercher dans Reverso"/"Google Traduction"
-// (раніше лише delf-add-word-card.tsx, жорстко french-ukrainian) — тепер
-// набір і напрям залежать від МОВИ ІНТЕРФЕЙСУ студента (не мови продукту):
-// uk/en — Reverso+Google Translate FR->UK чи FR->EN; fr — Larousse+Le
-// Robert (одномовні словники, інтерфейс уже французький, перекладу не
-// треба).
+// Спільна побудова посилань на зовнішній словник/перекладач — ДВІ
+// незалежні групи (задача-виправлення "two separate groups of lookup
+// links"): "translation" (Reverso+Google Translate, під полем перекладу,
+// напрям за МОВОЮ ІНТЕРФЕЙСУ: uk/fr -> українська, en -> англійська) і
+// "definition" (Larousse+Le Robert, під полем тлумачення, завжди
+// французько-французькі, для БУДЬ-ЯКОЇ мови інтерфейсу). Обидві групи
+// рендеряться завжди разом (не взаємовиключно, як у першій версії) —
+// викликач сам вирішує, під яким полем яку малювати.
 
 export type ExternalLookupLink = {
   key: "reverso" | "google" | "larousse" | "lerobert";
@@ -38,28 +40,15 @@ function stripFrenchLeadingParticle(word: string): string {
   return stripped.length > 0 ? stripped : word;
 }
 
-// word — як студент його ввів (може лишатись порожнім/самою пунктуацією
-// під час набору) — порожній масив, якщо після чистки нічого не лишилось,
-// викликачі просто не рендерять блок лінків.
-export function buildExternalLookupLinks(word: string, lang: UiLang): ExternalLookupLink[] {
+// Reverso/Google Translate, під полем перекладу — uk і fr інтерфейс обидва
+// йдуть на французько-УКРАЇНСЬКИЙ напрям (студент французького інтерфейсу
+// все одно вчить українську, не французьку-французьку, тут напрям
+// перекладу); en — французько-англійський. Лейбли — ключі
+// readingReversoLink/readingGoogleTranslateLink, кожен свій текст на мову
+// (fr-текст — просто "Reverso"/"Google Traduction", без "Chercher dans").
+export function buildTranslationLookupLinks(word: string, lang: UiLang): ExternalLookupLink[] {
   const cleaned = cleanWordForLookup(word);
   if (!cleaned) return [];
-
-  if (lang === "fr") {
-    const encoded = encodeURIComponent(stripFrenchLeadingParticle(cleaned));
-    return [
-      {
-        key: "larousse",
-        href: `https://www.larousse.fr/dictionnaires/francais/${encoded}`,
-        labelKey: "dictionary.readingLarousseLink",
-      },
-      {
-        key: "lerobert",
-        href: `https://dictionnaire.lerobert.com/definition/${encoded}`,
-        labelKey: "dictionary.readingLeRobertLink",
-      },
-    ];
-  }
 
   const encoded = encodeURIComponent(cleaned);
   const targetLang = lang === "en" ? "english" : "ukrainian";
@@ -74,6 +63,28 @@ export function buildExternalLookupLinks(word: string, lang: UiLang): ExternalLo
       key: "google",
       href: `https://translate.google.com/?sl=fr&tl=${targetCode}&text=${encoded}&op=translate`,
       labelKey: "dictionary.readingGoogleTranslateLink",
+    },
+  ];
+}
+
+// Larousse/Le Robert, під полем тлумачення — ОДНАКОВО для будь-якої мови
+// інтерфейсу (одномовні французькі словники, не прив'язані до напряму
+// перекладу студента).
+export function buildDefinitionLookupLinks(word: string): ExternalLookupLink[] {
+  const cleaned = cleanWordForLookup(word);
+  if (!cleaned) return [];
+
+  const encoded = encodeURIComponent(stripFrenchLeadingParticle(cleaned));
+  return [
+    {
+      key: "larousse",
+      href: `https://www.larousse.fr/dictionnaires/francais/${encoded}`,
+      labelKey: "dictionary.readingLarousseLink",
+    },
+    {
+      key: "lerobert",
+      href: `https://dictionnaire.lerobert.com/definition/${encoded}`,
+      labelKey: "dictionary.readingLeRobertLink",
     },
   ];
 }

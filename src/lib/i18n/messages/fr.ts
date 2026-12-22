@@ -341,7 +341,7 @@ export const fr: Record<MessageKey, string> = {
   "dictionary.phraseTooLong": "L'expression est trop longue — 80 caractères maximum.",
   "dictionary.readingCardTitle": "Ajouter au dictionnaire",
   "dictionary.readingWordLabel": "Mot ou expression",
-  "dictionary.readingReversoLink": "Chercher dans Reverso",
+  "dictionary.readingReversoLink": "Reverso",
   "dictionary.readingGoogleTranslateLink": "Google Traduction",
   "dictionary.readingLarousseLink": "Larousse",
   "dictionary.readingLeRobertLink": "Le Robert",

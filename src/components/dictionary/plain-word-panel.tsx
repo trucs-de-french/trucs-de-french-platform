@@ -747,6 +747,13 @@ export function PlainWordPanel({
           }}
           className="plain-word-panel-input"
         />
+        <ExternalLookupLinks
+          word={effectiveWord}
+          lang={lang}
+          group="translation"
+          className="plain-word-lookup-links"
+          linkClassName="plain-word-lookup-link"
+        />
         <PosChipGroup
           value={effectivePartOfSpeech}
           onChange={setPartOfSpeech}
@@ -773,6 +780,7 @@ export function PlainWordPanel({
         <ExternalLookupLinks
           word={effectiveWord}
           lang={lang}
+          group="definition"
           className="plain-word-lookup-links"
           linkClassName="plain-word-lookup-link"
         />
