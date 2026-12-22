@@ -7609,6 +7609,7 @@ button.scene-bar:active .scene-bar-toggle {
 }
 .task-result-chip-icon {
   display: none;
+  margin-right: 6px;
 }
 /* Пілюля "З підказкою: N відповідей, половина балів" (мокап 3,
    HintUsageSummary, task-result.tsx) — під рядком балів/статусу, перед
@@ -33148,28 +33149,86 @@ button.train5-add-word-done:active:not(:disabled) {
     color: inherit;
   }
 
-  /* C — ~18px між тегами (task-result-info-group) і кнопками
-     (task-result-actions-group) рядка результату — обидві групи
-     стають справжніми flex-контейнерами лише тут (НЕ
+  /* C — задача "equal spacing" (follow-up до b85760e, де тут було 18px
+     між групами/10px/8px усередині) — РІВНО 12px усюди: між тегами й
+     кнопками, і між усіма чотирма елементами, і як row-gap при
+     переносі. Групи лишаються справжніми flex-контейнерами (не
      flex-basis:100% — на відміну від телефону, тут вони НЕ мусять
-     розходитись по окремих рядках, лише мати більший gap між собою,
+     розходитись по окремих рядках, лише тримати однаковий gap,
      перенесення лишається природним через успадкований flex-wrap на
      .task-result-row). */
   .delf-ce-questions-panel .task-result-row,
   .delf-ce-verify-result .task-result-row {
-    gap: 18px;
+    gap: 12px;
   }
   .delf-ce-questions-panel .task-result-info-group,
   .delf-ce-questions-panel .task-result-actions-group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: 12px;
   }
-  .delf-ce-questions-panel .task-result-info-group {
-    gap: 10px;
+}
+/* Задача "which rule wins over b85760e in dark theme" — причина: кілька
+   СТАРІШИХ правил (попередні задачі, до b85760e) мають вигляд
+   ":root:not(.light) .foo {…}" усередині @media (prefers-color-scheme:
+   dark) — :root — теж псевдоклас (специфічність +1 клас), тож повний
+   селектор має на ОДИН клас БІЛЬШЕ специфічності, ніж звичайний
+   ".dark .foo", яким b85760e перевизначав ці самі властивості: коли
+   системна тема ОС теж темна (а не лише сайтова .dark-клас — обидва
+   можуть бути true одночасно, і найчастіше так і є), ці старіші
+   правила ПЕРЕМАГАЮТЬ попри пізнішу позицію b85760e у файлі, бо
+   спеціфічність рахується ПЕРШОЮ, порядок — лише тай-брейкер для
+   РІВНОЇ специфічності. Фікс — РІВНО ТІ САМІ селектори (та сама
+   специфічність), нові значення b85760e, пізніше в файлі: .points-
+   pill-gradient (рядок результату й verify-block), .task-result-
+   chip--warn (лише фон — текст уже збігався випадково), .delf-ce-
+   explication-pill (був градієнт, не суцільний колір), .delf-ce-
+   retry-pill (була заливка, не контур) — ті самі 4 місця, що задача
+   просить перевірити "in the verify block, in all CE exercises, and
+   with every verdict" (--error/--success НЕ мали власного
+   :root:not(.light)-дубля, лише --warn — тому їх не зачепило). */
+@media (min-width: 640px) and (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-questions-panel .points-pill-gradient {
+    background: #0a0e38;
+    color: #e8e9fb;
   }
-  .delf-ce-questions-panel .task-result-actions-group {
-    gap: 8px;
+  :root:not(.light) .delf-ce-questions-panel .points-pill-star {
+    fill: #f3d98b;
+  }
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip,
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--error,
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--warn,
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--success {
+    background: #0a0e38;
+  }
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--error {
+    color: #f0a3ad;
+  }
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--warn {
+    color: #f3d98b;
+  }
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--success {
+    color: #8ce8bd;
+  }
+  :root:not(.light) .delf-ce-retry-test-btn,
+  :root:not(.light) .delf-ce-retry-pill {
+    border-color: #f3d98b;
+    background: transparent;
+    color: #f3d98b;
+  }
+  :root:not(.light) .delf-ce-retry-test-btn:hover,
+  :root:not(.light) .delf-ce-retry-pill:hover {
+    background: rgba(243, 217, 139, 0.1);
+  }
+  :root:not(.light) .delf-ce-explication-pill {
+    background-image: none;
+    background: #e6c973;
+    color: #1a1640;
+  }
+  :root:not(.light) .delf-ce-explication-pill:hover {
+    background-image: none;
+    background: #d9b765;
   }
 }
 
