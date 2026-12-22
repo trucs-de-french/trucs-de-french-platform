@@ -624,12 +624,28 @@ function PresseFrame({
         </p>
       )}
       <div className={`delf-frame-presse-columns ${stackedColumns ? "delf-frame-presse-columns--stacked" : ""}`}>
-        <Prose
-          text={frenchNbsp(stackedColumns ? body.join("\n\n") : columns.join("\n\n"))}
-          productId={productId}
-          sourceId={sourceId}
-          allowAddWord={allowAddWord}
-        />
+        {/* "presse frame small fixes", п.1 — у складеній розкладці кожен
+            абзац тіла статті стає ОКРЕМИМ блоком (свій Prose-виклик), щоб
+            break-inside:avoid (globals.css, .delf-frame-presse-paragraph)
+            мав що саме утримувати цілим: раніше весь body йшов ОДНИМ
+            Prose/white-space:pre-wrap блоком без жодної внутрішньої межі,
+            тож колонка могла розірватись де завгодно, включно з серединою
+            абзацу. 50/50-розкладка (stackedColumns=false) лишається
+            попередньою поведінкою — один Prose-виклик на весь columns. */}
+        {stackedColumns ? (
+          body.map((para, i) => (
+            <div key={i} className="delf-frame-presse-paragraph">
+              <Prose
+                text={frenchNbsp(para)}
+                productId={productId}
+                sourceId={`${sourceId}-p${i}`}
+                allowAddWord={allowAddWord}
+              />
+            </div>
+          ))
+        ) : (
+          <Prose text={frenchNbsp(columns.join("\n\n"))} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+        )}
       </div>
       {/* Приписки ("new CE exercise layout for single-document clusters",
           п.2: "stay at the bottom... and span both columns") — ОКРЕМИЙ

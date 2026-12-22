@@ -29897,6 +29897,23 @@ button.train5-add-word-done:active:not(:disabled) {
     column-gap: 32px;
   }
 }
+/* "presse frame small fixes", п.1 — кожен абзац тіла статті (окремий
+   Prose-виклик, delf-document-frame.tsx) ніколи не розривається між
+   колонками; -webkit- префікс — Safari/старіші Chromium ще не завжди
+   узгоджують голий break-inside у багатоколонковому контексті без
+   нього. margin-bottom — та сама візуальна відстань між абзацами, що
+   раніше давав порожній рядок у суцільному pre-wrap-блоці (приблизний
+   еквівалент одного рядка через em, не фіксований px — природно
+   масштабується з розміром шрифту); :last-child — без зайвого відступу
+   перед приписками нижче. */
+.delf-frame-presse-paragraph {
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  margin-bottom: 1em;
+}
+.delf-frame-presse-paragraph:last-child {
+  margin-bottom: 0;
+}
 /* Приписки (рядки, що починаються на "*") — ОКРЕМИЙ блок ПІСЛЯ
    .delf-frame-presse-columns--stacked (splitPresseFootnotes,
    PresseFrame): роздільник (margin/border-top) лишається тут, на всю
@@ -29926,6 +29943,7 @@ button.train5-add-word-done:active:not(:disabled) {
    просить задача: column-count заповнює колонки по черзі зверху вниз). */
 .delf-frame-presse-footnote-item {
   break-inside: avoid;
+  -webkit-column-break-inside: avoid;
   margin-bottom: 8px;
 }
 
