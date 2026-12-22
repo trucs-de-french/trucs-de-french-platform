@@ -29881,9 +29881,15 @@ button.train5-add-word-done:active:not(:disabled) {
    flex/gap (діти лишаються в нормальному блоковому потоці, кожен зі
    своїм margin); margin-bottom тут і дає 12px між лавандовою смужкою
    "Запитання" і першими картками в обох колонках нижче (раніше — 0,
-   лише margin-top:4px зверху цього самого чипа). */
+   лише margin-top:4px зверху цього самого чипа). "spacing fix in the
+   stacked DELF CE exercises" — margin-top 4px -> 12px: .delf-ce-
+   stacked-text (margin-bottom:4px) і цей чип — звичайні сусідні
+   блокові елементи (ніякий предок тут не flex/grid), їхні margin
+   схлопуються в max() одного з двох, не суму — було max(4,4)=4px
+   прогалини, тепер max(4,12)=12px, той самий розмір, що в обох інших
+   прогалинах цього ж рядка. */
 .delf-ce-stacked-questions-label {
-  margin-top: 4px;
+  margin-top: 12px;
   margin-bottom: 12px;
 }
 /* "small fixes to the stacked interview frame", п.2 — та сама прогалина
