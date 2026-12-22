@@ -136,16 +136,26 @@ export function DelfSectionTabs({
       <div className="delf-skill-info-row">
         <div className="delf-skill-info-left">
           <span className="delf-skill-name">{title}</span>
-          <span className="delf-skill-chip">
-            <Target size={15} aria-hidden="true" className="delf-skill-chip-icon" />
-            {pointsText}
-          </span>
-          {durationText && (
+          {/* delf-skill-chips-group — обгортка лише для того, щоб на
+              телефоні (globals.css, <640px) ці два чипи завжди рухались
+              РАЗОМ як один блок (ніколи не "сирота" окремо один від
+              одного), коли .delf-skill-info-left розгортається
+              (display:contents) в один ряд із .delf-skill-info-right.
+              Той самий flex-ряд+gap:8px, що раніше був прямо в -left —
+              на десктопі/планшеті (без display:contents) візуально
+              нічого не змінює. */}
+          <div className="delf-skill-chips-group">
             <span className="delf-skill-chip">
-              <Clock size={15} aria-hidden="true" className="delf-skill-chip-icon" />
-              {durationText}
+              <Target size={15} aria-hidden="true" className="delf-skill-chip-icon" />
+              {pointsText}
             </span>
-          )}
+            {durationText && (
+              <span className="delf-skill-chip">
+                <Clock size={15} aria-hidden="true" className="delf-skill-chip-icon" />
+                {durationText}
+              </span>
+            )}
+          </div>
         </div>
         {/* "add retry controls to the DELF CE test page", п.B — ліворуч
             від Astuce, видима лише на CE і лише коли хоч щось у секції
@@ -179,10 +189,15 @@ export function DelfSectionTabs({
               <button
                 type="button"
                 onClick={() => setConfirmingRetryAll(true)}
+                aria-label={t(lang, "delf.testPage.retryTestLabel")}
                 className="delf-ce-retry-test-btn"
               >
                 <RotateCcw size={14} aria-hidden="true" />
-                {t(lang, "delf.testPage.retryTestLabel")}
+                {/* Коротка видима підпис лише на телефоні (globals.css,
+                    <640px ховає -full, показує -short) — повний текст
+                    лишається в aria-label вище незалежно від брейкпоінту. */}
+                <span className="delf-ce-retry-test-btn-full">{t(lang, "delf.testPage.retryTestLabel")}</span>
+                <span className="delf-ce-retry-test-btn-short">{t(lang, "delf.testPage.retryTestShortLabel")}</span>
               </button>
             ))}
           <DictionaryHintPill lang={lang} open={hint.open} onToggle={hint.toggle} panelId={hint.panelId} />

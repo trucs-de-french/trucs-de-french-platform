@@ -1202,6 +1202,9 @@ export const fr: Record<MessageKey, string> = {
   // текст слім-бару підтвердження.
   "delf.testPage.retryPill": "Refaire",
   "delf.testPage.retryTestLabel": "Refaire le test",
+  // Libellé court visible du bouton, téléphone uniquement — le libellé
+  // complet reste dans aria-label.
+  "delf.testPage.retryTestShortLabel": "Refaire",
   "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
   "delf.testPage.annotatedTextLabel": "Texte annoté",
   "delf.testPage.whyLabel": "Pourquoi ?",

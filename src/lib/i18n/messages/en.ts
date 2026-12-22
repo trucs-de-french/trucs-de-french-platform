@@ -1192,6 +1192,12 @@ export const en: Record<MessageKey, string> = {
   // французький текст у uk/fr/en (той самий принцип, що fr.ts).
   "delf.testPage.retryPill": "Refaire",
   "delf.testPage.retryTestLabel": "Refaire le test",
+  // Short visible button label, phone only ("short visible label on
+  // phones... with the full label kept as aria-label") — DELIBERATELY
+  // translated (unlike retryTestLabel/retryPill above, which stay French
+  // in all three languages by design) — the user asked specifically for
+  // this short variant to be translated.
+  "delf.testPage.retryTestShortLabel": "Retake",
   "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
   "delf.testPage.annotatedTextLabel": "Annotated text",
   "delf.testPage.whyLabel": "Why?",

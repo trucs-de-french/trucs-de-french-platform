@@ -1233,6 +1233,12 @@ export const uk = {
   // французький текст у uk/fr/en (той самий принцип, що fr.ts).
   "delf.testPage.retryPill": "Refaire",
   "delf.testPage.retryTestLabel": "Refaire le test",
+  // Коротка видима підпис кнопки лише на телефоні (задача "short visible
+  // label on phones... with the full label kept as aria-label") —
+  // НАВМИСНО перекладена (на відміну від retryTestLabel/retryPill вище,
+  // які лишаються французькими в усіх трьох мовах за задумом) — так
+  // попросила користувачка саме для цього короткого варіанту.
+  "delf.testPage.retryTestShortLabel": "Повторити",
   "delf.testPage.retryTestConfirm": "Refaire le test effacera toutes vos réponses de Compréhension écrite. Continuer ?",
   "delf.testPage.annotatedTextLabel": "Анотований текст",
   "delf.testPage.whyLabel": "Чому так?",

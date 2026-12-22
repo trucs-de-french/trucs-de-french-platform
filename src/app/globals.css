@@ -29645,6 +29645,16 @@ button.train5-add-word-done:active:not(:disabled) {
   align-items: center;
   gap: 8px;
 }
+/* Обгортка двох чипів (бали/тривалість) — той самий рядок, що раніше був
+   прямо в .delf-skill-info-left (gap 8px), лише тепер окремим блоком, щоб
+   на телефоні (<640px, нижче) .delf-skill-info-left міг розгорнутись
+   (display:contents) без ризику, що два чипи розійдуться по різних рядках
+   незалежно один від одного. */
+.delf-skill-chips-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 /* "add retry controls to the DELF CE test page", п.B — групує "Refaire
    le test" + Astuce праворуч, окремо від .delf-skill-info-left: разом
    з батьківським .delf-skill-info-row (display:flex; flex-wrap:wrap;
@@ -31755,6 +31765,65 @@ button.train5-add-word-done:active:not(:disabled) {
   }
   :root:not(.light) .delf-ce-retry-test-btn:focus-visible {
     outline-color: #f3d98b;
+  }
+}
+/* Повний/короткий видимий текст кнопки "Refaire le test" — короткий лише
+   на телефоні (<640px, нижче), повний лишається видимим на
+   планшеті/десктопі БЕЗ ЗМІН; aria-label на самій кнопці (delf-section-
+   tabs.tsx) завжди містить повний текст незалежно від брейкпоінту. */
+.delf-ce-retry-test-btn-short {
+  display: none;
+}
+
+/* Задача "competence header pills wrap over three rows on phone" —
+   <640px: заголовок навички (.delf-skill-name) на власному повному рядку,
+   одразу під ним ОДИН ряд із усіх чотирьох пілюль (бали, тривалість,
+   Refaire, Astuce), з гарантованим фолбеком "два ряди по дві" (ніколи
+   одна пілюля-сирота), якщо якась мова все одно не влазить при 360px.
+   .delf-skill-info-left { display: contents } "розгортає" title +
+   .delf-skill-chips-group у прямих flex-дітей .delf-skill-info-row —
+   .delf-skill-info-right лишається ЗВИЧАЙНИМ (не contents) блоком, тож
+   title/chips-group/info-right рухаються як ТРИ атомарні одиниці:
+   title форсовано бере весь рядок (flex-basis:100%, типовий flex-wrap
+   трюк), а chips-group (2 чипи) та info-right (1-2 кнопки) або влазять
+   в один наступний рядок разом, або (якщо ні) переносяться КОЖЕН цілим
+   блоком — ніколи не розділяючи свою власну пару навпіл. Десктоп/планшет
+   (без цього медіа-запиту) лишаються на старій 2-групній розкладці. */
+@media (max-width: 639px) {
+  .delf-skill-info-row {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .delf-skill-info-left {
+    display: contents;
+  }
+  .delf-skill-name {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .delf-skill-chips-group,
+  .delf-skill-info-right {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .delf-skill-chip,
+  .delf-dict-hint-pill,
+  .delf-ce-retry-test-btn {
+    height: 40px;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .delf-skill-chip-icon {
+    display: none;
+  }
+  .delf-ce-retry-test-btn-full {
+    display: none;
+  }
+  .delf-ce-retry-test-btn-short {
+    display: inline;
   }
 }
 
