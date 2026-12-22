@@ -31382,30 +31382,40 @@ button.train5-add-word-done:active:not(:disabled) {
   outline: 2px solid #4b46da;
   outline-offset: 2px;
 }
+/* "make the dark Explication/Refaire pills differ" — Explication, темна
+   тема: той самий золотий градієнт-фон, що світла тема (не контурна
+   прозора пілюля, що раніше збігалася з Refaire); відкритий/закритий
+   стан і далі однакові (--open тут більше нічого не перевизначає, та
+   сама логіка, що світла тема). Hover — той самий темніший дует, що
+   світла тема (колір самодостатній, не залежить від теми довкола).
+   Focus-ring — ink (#1a1640, колір тексту), не золотий: золоте кільце
+   на золотому фоні було б невидимим. */
 .dark .delf-ce-explication-pill {
-  border-color: #f3d98b;
-  background: transparent;
-  color: #f3d98b;
-}
-.dark .delf-ce-explication-pill--open {
+  border-color: transparent;
   background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  background-origin: border-box;
+  background-clip: border-box;
   color: #1a1640;
 }
+.dark .delf-ce-explication-pill:hover {
+  background-image: linear-gradient(160deg, #ecd078, #c7a052);
+}
 .dark .delf-ce-explication-pill:focus-visible {
-  outline-color: #f3d98b;
+  outline-color: #1a1640;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .delf-ce-explication-pill {
-    border-color: #f3d98b;
-    background: transparent;
-    color: #f3d98b;
-  }
-  :root:not(.light) .delf-ce-explication-pill--open {
+    border-color: transparent;
     background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+    background-origin: border-box;
+    background-clip: border-box;
     color: #1a1640;
   }
+  :root:not(.light) .delf-ce-explication-pill:hover {
+    background-image: linear-gradient(160deg, #ecd078, #c7a052);
+  }
   :root:not(.light) .delf-ce-explication-pill:focus-visible {
-    outline-color: #f3d98b;
+    outline-color: #1a1640;
   }
 }
 
@@ -31444,28 +31454,33 @@ button.train5-add-word-done:active:not(:disabled) {
   outline: 2px solid #36329a;
   outline-offset: 2px;
 }
+/* "make the dark Explication/Refaire pills differ" — Refaire, темна
+   тема: власний navy-фон #2b3282/текст #d9dcff (раніше — той самий
+   золотий контур, що Explication, звідси й "виглядають однаково").
+   Hover — трохи світліший відтінок того ж navy. Focus-ring — колір
+   тексту (#d9dcff), видимий на темному navy-фоні. */
 .dark .delf-ce-retry-pill {
-  border-color: #f3d98b;
-  background: transparent;
-  color: #f3d98b;
+  border-color: transparent;
+  background: #2b3282;
+  color: #d9dcff;
 }
 .dark .delf-ce-retry-pill:hover {
-  background: rgba(243, 217, 139, 0.1);
+  background: #3a42a0;
 }
 .dark .delf-ce-retry-pill:focus-visible {
-  outline-color: #f3d98b;
+  outline-color: #d9dcff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .delf-ce-retry-pill {
-    border-color: #f3d98b;
-    background: transparent;
-    color: #f3d98b;
+    border-color: transparent;
+    background: #2b3282;
+    color: #d9dcff;
   }
   :root:not(.light) .delf-ce-retry-pill:hover {
-    background: rgba(243, 217, 139, 0.1);
+    background: #3a42a0;
   }
   :root:not(.light) .delf-ce-retry-pill:focus-visible {
-    outline-color: #f3d98b;
+    outline-color: #d9dcff;
   }
 }
 
