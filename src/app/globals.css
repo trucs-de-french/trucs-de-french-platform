@@ -29555,7 +29555,12 @@ button.train5-add-word-done:active:not(:disabled) {
   gap: 20px;
   align-items: start;
 }
-@container delf-ce-stacked (min-width: 1100px) {
+/* "fix three visible bugs in the stacked CE question list", п.1 — занижено
+   з 1100px: типова ширина "складеної" картки на десктопному вікні
+   (~1000px) ніколи не досягала 1100px, тож 2-колонковий розподіл не
+   вмикався на практиці. Презентаційні брейкпоінти самого тексту presse
+   (600/900px, вище/нижче за файлом) — НЕ займані, лишаються своїми. */
+@container delf-ce-stacked (min-width: 760px) {
   .delf-ce-questions-columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -29579,6 +29584,45 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-unit-card [role="radiogroup"],
 .delf-ce-unit-card [role="group"] {
   grid-template-columns: 1fr;
+}
+
+/* "fix three visible bugs in the stacked CE question list", п.3 — РАНІШЕ
+   .delf-ce-unit-card узагалі не мав власного вигляду: заголовок
+   (.delf-ce-unit-header, сусід ExerciseBlock-виводу) малювався НАД
+   білою карткою, а не ВСЕРЕДИНІ неї — білий бокс завжди був ЛИШЕ
+   внутрішнім wrapper'ом задачі (ITEM_CARD_WRAP/.glass-item-card),
+   окремим DOM-елементом. Тепер .delf-ce-unit-card САМ стає тим білим
+   боксом (ті самі --glass-item-* токени, що .glass-item-card — уже
+   theme-aware, нового .dark-правила не потрібно), а внутрішній wrapper
+   (обидва варіанти — true_false, multiple_choice) нейтралізується до
+   прозорого — заголовок і тіло задачі тепер в ОДНІЙ видимій картці. */
+.delf-ce-unit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+  border-radius: var(--glass-item-radius, 10px);
+  border: var(--glass-item-border-width, 1px) solid var(--glass-item-border-color, var(--glass-item-border));
+  box-shadow: var(--glass-item-shadow);
+  background: var(--glass-card-bg-gradient, var(--glass-item-bg));
+}
+.delf-ce-unit-card .glass-item-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+/* Той самий прийом для multiple_choice — ITEM_CARD_WRAP (answer-card-
+   style.ts) не має окремого класу, лише комбо Tailwind-утиліт; glass-
+   gold-edge+glass-card-shadow РАЗОМ зустрічаються в цьому файлі лише на
+   ОДНОМУ рівні (сам ITEM_CARD_WRAP) — картинкові опції/плитки нижче
+   всередині мають glass-gold-edge БЕЗ glass-card-shadow, тож цей парний
+   селектор їх не зачіпає. */
+.delf-ce-unit-card .glass-gold-edge.glass-card-shadow {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
 }
 
 /* Заголовок картки question unit (задача, п.3) — номер+інструкція+бали,
@@ -29622,6 +29666,36 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .dark .delf-ce-unit-caption {
   color: #a9a5d6;
+}
+
+/* "fix three visible bugs in the stacked CE question list", п.2 — РЕАЛЬНА
+   причина "one letter per line": .glass-item-card (true-false.tsx,
+   renderStatement) лишається md:flex-row/md:justify-between на
+   десктопі (та сама картка, що раніше просто сиділа у вузькій 50/50-
+   колонці, де flex-row ніколи не вмикався на практиці) — statement-
+   обгортка має flex-1 + min-w-0 (навмисно, щоб довгий текст МІГ
+   стискатись за потреби), а кнопки-рядок нижче тепер примусово
+   width:100% (наступне правило) — у flex-row ОБИДВАflex-items ділять
+   один рядок, тож statement програє конкуренцію за ширину й стискається
+   до мінімуму (min-w-0 дозволяє це аж до "по літері на рядок"). Фікс —
+   сам .glass-item-card ЗАВЖДИ flex-column усередині .delf-ce-unit-card
+   (скасовує md:flex-row/md:items-center/md:justify-between незалежно
+   від viewport, той самий механізм "unlayered CSS переважає Tailwind-
+   утиліту, включно з її @media-варіантом" — CLAUDE.md), statement і
+   кнопки стають ДВОМА окремими рядками один під одним, жоден не ділить
+   ширину з іншим. */
+.delf-ce-unit-card .glass-item-card {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+/* Те саме "по літері на рядок" додатково форсував би [overflow-wrap:
+   anywhere] (true-false.tsx, span тексту твердження) навіть після
+   фіксу вище — задача, п.2, явно забороняє break-all/overflow-wrap:
+   anywhere тут; break-words (overflow-wrap:break-word, звичайний
+   перенос лише задовгих слів) лишається. */
+.delf-ce-unit-card .glass-item-card span.\[overflow-wrap\:anywhere\] {
+  overflow-wrap: break-word;
 }
 
 /* Задача, п.5 — кнопки "Vrai"/"Faux" на всю ширину картки question unit
