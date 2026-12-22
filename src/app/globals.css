@@ -31332,18 +31332,18 @@ button.train5-add-word-done:active:not(:disabled) {
   margin-top: auto;
   padding: 16px 18px;
   border-radius: 14px;
-  border: none;
+  border: 1.5px solid #e4cf94;
   background: #ece9fb;
   text-align: center;
 }
 .dark .delf-ce-verify-block {
   background: #1b2266;
-  border: 1.5px solid #2e3680;
+  border: 1.5px solid #d9b765;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .delf-ce-verify-block {
     background: #1b2266;
-    border: 1.5px solid #2e3680;
+    border: 1.5px solid #d9b765;
   }
 }
 
