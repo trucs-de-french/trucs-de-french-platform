@@ -30818,6 +30818,29 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-questions-panel .task-result-chip {
   box-shadow: none;
 }
+/* "DELF score pills flat in dark theme" — лише темна тема: замінює
+   градієнт/тінь (успадковані з .points-pill-gradient вище) на суцільний
+   #4b46da/білий текст, той самий скоуп (.delf-ce-questions-panel), що й
+   box-shadow:none вище, — рядки документів Exercice 1 ТА блок
+   "Vérifier" Exercice 2/3, й лише цей клас/чип: .task-result-chip
+   (вердикт) і .delf-ce-row-points-pill (пілюля в заголовку картки) —
+   ІНШІ класи, цим правилом не займані. Зірка лишається золотою —
+   власний fill="#f6dc8e" на <svg> (task-result.tsx), inline-атрибут,
+   CSS сюди не втручається. */
+.dark .delf-ce-questions-panel .points-pill-gradient {
+  background: #4b46da;
+  border: none;
+  color: #ffffff;
+  box-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-questions-panel .points-pill-gradient {
+    background: #4b46da;
+    border: none;
+    color: #ffffff;
+    box-shadow: none;
+  }
+}
 
 /* Заголовок документа (задача, п.6): "Document N" — бейдж, решта —
    звичайний заголовок; рядки БЕЗ збігу з /^Document\s+\d+\s*[—–-]\s*.+/
