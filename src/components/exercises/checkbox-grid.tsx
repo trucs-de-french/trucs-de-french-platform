@@ -504,7 +504,12 @@ export function CheckboxGridExercise({
           {practiceCheck.error && <p className="text-sm text-red-600 dark:text-red-400">{practiceCheck.error}</p>}
         </div>
       ) : (
-      <div className="flex flex-col gap-3">
+      // mt-[10px] лише коли є result — тоді над цим блоком щойно показалась
+      // легенда (detail/result стають truthy одночасно поза практикою), й
+      // пілюльний рядок TaskResult має трохи більше відступу від неї
+      // (задача "spacing only, pill row too close to legend"); кнопка
+      // "Перевірити" (result ще falsy) лишається з попереднім відступом.
+      <div className={`flex flex-col gap-3 ${result ? "mt-[10px]" : ""}`}>
         {!result ? (
           <div className="flex flex-col items-start gap-2">
             {!(compactConfirm && checkConfirm.confirming) && (
