@@ -113,16 +113,14 @@ export function DelfReadingText({
     setCard({ word: selected, context });
   }
 
-  // Рендерить один токен (клікабельне слово, якщо clickable===true, інакше
-  // звичайний текст), обгорнутий у <mark> підсвітки, якщо токен потрапляє в
-  // ОДИН із highlightRanges — і номерну позначку одразу ПІСЛЯ останнього
-  // токена цього діапазону. Спільна для обох гілок (allowAddWord true/
-  // false) нижче — clickable=false тут вимикає й onClick/onKeyDown, і сам
-  // role="button", не лише курсор/декорацію.
-  function renderToken({ tok, start, end }: TokenSpan, i: number, clickable: boolean) {
-    const range = highlightRanges?.find((r) => start < r.end && end > r.start);
+  // Рендерить вміст одного токена (клікабельне слово, якщо clickable===
+  // true, інакше звичайний текст) — без жодної обгортки підсвітки, це
+  // робить renderTokens нижче ОДИН раз на цілу фразу. clickable=false
+  // вимикає й onClick/onKeyDown, і сам role="button", не лише курсор/
+  // декорацію.
+  function renderTokenContent({ tok }: TokenSpan, clickable: boolean) {
     const isWordClickable = clickable && tok.type === "word" && tok.clickable;
-    const content = isWordClickable ? (
+    return isWordClickable ? (
       <span
         role="button"
         tabIndex={0}
@@ -140,21 +138,50 @@ export function DelfReadingText({
     ) : (
       <span>{tok.text}</span>
     );
-    const isLastOfRange = !!range && (i === tokenSpans.length - 1 || tokenSpans[i + 1].start >= range.end);
-    return (
-      <Fragment key={i}>
-        {range ? <mark className="delf-reading-highlight">{content}</mark> : content}
-        {isLastOfRange && <sup className="delf-reading-highlight-badge">{range.n}</sup>}
-      </Fragment>
-    );
+  }
+
+  // "restyle the highlighted evidence in the DELF explanation panel",
+  // п.1 — ОДНА суцільна підсвітка на фразу-доказ: групує ПІДРЯД токени,
+  // що потрапляють у ТОЙ САМИЙ highlightRange (включно з пробільними
+  // "literal"-токенами між словами фрази), в ОДИН <mark>, замість
+  // окремого <mark> на кожен токен (що й давало "розірвані" заокруглені
+  // кути між словами раніше) — box-decoration-break:clone (globals.css)
+  // тоді коректно клонує заокруглені кінці на КОЖЕН рядок, якщо фраза
+  // переноситься. Номерна позначка — одразу ПІСЛЯ закритого <mark>, що
+  // саме так і раніше (isLastOfRange), лише тепер поза циклом групування.
+  function renderTokens(clickable: boolean) {
+    const nodes: React.ReactNode[] = [];
+    let i = 0;
+    while (i < tokenSpans.length) {
+      const span = tokenSpans[i];
+      const range = highlightRanges?.find((r) => span.start < r.end && span.end > r.start);
+      if (!range) {
+        nodes.push(<Fragment key={i}>{renderTokenContent(span, clickable)}</Fragment>);
+        i += 1;
+        continue;
+      }
+      const groupKey = i;
+      const groupNodes: React.ReactNode[] = [];
+      while (i < tokenSpans.length && tokenSpans[i].start < range.end && tokenSpans[i].end > range.start) {
+        groupNodes.push(<Fragment key={i}>{renderTokenContent(tokenSpans[i], clickable)}</Fragment>);
+        i += 1;
+      }
+      nodes.push(
+        <mark key={`h-${groupKey}`} className="delf-reading-highlight">
+          {groupNodes}
+        </mark>
+      );
+      nodes.push(
+        <sup key={`b-${groupKey}`} className="delf-reading-highlight-badge">
+          {range.n}
+        </sup>
+      );
+    }
+    return nodes;
   }
 
   if (!allowAddWord) {
-    return (
-      <div className="delf-reading-panel delf-reading-text">
-        {tokenSpans.map((span, i) => renderToken(span, i, false))}
-      </div>
-    );
+    return <div className="delf-reading-panel delf-reading-text">{renderTokens(false)}</div>;
   }
 
   return (
@@ -167,7 +194,7 @@ export function DelfReadingText({
     >
       <div className="delf-reading-panel">
         <div ref={containerRef} className="delf-reading-text" onMouseUp={handleSelectionEnd} onTouchEnd={handleSelectionEnd}>
-          {tokenSpans.map((span, i) => renderToken(span, i, true))}
+          {renderTokens(true)}
         </div>
 
         {card && (
