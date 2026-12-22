@@ -30621,15 +30621,38 @@ button.train5-add-word-done:active:not(:disabled) {
   border-bottom-color: #f3d98b;
   color: #f1e3b4;
 }
-/* п.2/5 — "question in a full-width band ... followed by its answer
-   ... must not be separated by a page or column break" — break-inside
-   на ОБГОРТЦІ пари (question+answer разом), не на самому чипі: цей
-   контейнер і сьогодні ніде не йде крізь CSS-колонки (interview не
-   має @container-розкладки, на відміну від presse), властивість тут —
-   про всяк випадок (друк/майбутня колонкова розкладка). */
+/* "equal space above/below each interview answer" — ЄДИНЕ джерело
+   вертикальної прогалини тепер flex-gap, не суміш padding+margin+
+   контейнерний gap (той мікс і давав "top ~0/bottom великий" —
+   .delf-frame-interview-answer раніше мав padding-top:8px (гап
+   питання->відповідь) ТА margin-bottom:12px (гап відповідь->наступна
+   пара), а .delf-frame-interview-qa-list (колишній голий flex.flex-
+   col.gap-2.5 Tailwind) додавав ЩЕ 10px gap МІЖ парами зверху —
+   сумарно 22px знизу проти 8px згори). Тепер: ця обгортка сама flex-
+   column/gap:8px (питання<->відповідь, ЄДИНЕ джерело), а .delf-frame-
+   interview-qa-list нижче — той самий gap:8px МІЖ парами (теж ЄДИНЕ
+   джерело) — ні питання, ні відповідь більше не несуть ВЛАСНОГО
+   margin/padding для цієї ролі. break-inside — як і раніше, на цій
+   самій обгортці (question+answer разом). */
 .delf-frame-interview-qa {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   break-inside: avoid;
   page-break-inside: avoid;
+}
+/* Контейнер усіх записів (питання/відповіді + звичайні абзаци між
+   ними) — колишній голий flex.flex-col.gap-2.5 (10px) Tailwind-клас,
+   тепер свій, 8px (та сама єдина прогалина, що всередині пари вище).
+   margin-bottom:12px — "keep 12px between the last answer and the
+   footnotes divider": приписки ([[notes]]) interview сьогодні не
+   рендерить узагалі (на відміну від presse), тож це просто відступ
+   знизу всього списку, про всяк випадок, якщо колись з'явиться. */
+.delf-frame-interview-qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 /* Чип питання — "restyle the DELF CE interview frame", п.2/3/4:
    фіксовані кольори (НЕ кольору палітри документа, на відміну від
@@ -30657,17 +30680,17 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-frame-prose.delf-frame-interview-question .delf-reading-text {
   color: #f3d98b;
 }
-/* Відповідь — padding 12px зліва/справа (було pl-1=4px, прибрано з
-   className), margin-bottom 12px (відступ до наступної пари/приписок).
-   "small fixes to the stacked interview frame", п.3 — 8px згори, щоб
-   текст відповіді не торкався чіпа питання над ним (bottom — 0, той
-   самий відступ дає margin-bottom нижче). Колір — base .delf-frame
+/* Відповідь — padding лише 12px зліва/справа (було pl-1=4px, прибрано
+   з className); вертикальна прогалина (питання<->відповідь,
+   відповідь<->наступна пара) ЄДИНИМ джерелом — flex-gap на .delf-
+   frame-interview-qa/-qa-list вище, не тут (колишні padding-top:8px/
+   margin-bottom:12px прибрані — "equal space above/below" задача
+   явно просить рівно ОДНЕ джерело). Колір — base .delf-frame
    (#1a1640 світла) / .dark .delf-frame[data-frame="interview"]
    (#f6f6fc, вище) через звичайний color:inherit, без власного правила
    тут. */
 .delf-frame-interview-answer {
-  padding: 8px 12px 0;
-  margin-bottom: 12px;
+  padding: 0 12px;
 }
 /* InterviewFrame — titre читається через var(--f-main) навіть у
    світлій темі (акцентний колір, не "ink", на відміну від

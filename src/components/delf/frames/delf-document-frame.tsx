@@ -964,7 +964,7 @@ function InterviewFrame({
           ))}
         </div>
       )}
-      <div className="flex flex-col gap-2.5">
+      <div className="delf-frame-interview-qa-list">
         {restEntries.map((e, i) =>
           e.kind === "qa" ? (
             <div key={i} className="delf-frame-interview-qa">
