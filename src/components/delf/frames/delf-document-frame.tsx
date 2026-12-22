@@ -20,7 +20,6 @@ import {
   parseSmsContent,
   parseTableauContent,
   parseWebContent,
-  splitPresseFootnotes,
 } from "@/lib/delf/parse-frame-content";
 
 // Рамка-тема оформлення документа DELF CE (задача "add themed document
@@ -78,11 +77,13 @@ export function DelfDocumentFrame({
   // панель "Explication" (delf-ce-block.tsx) передає це, для СВОЄЇ
   // окремої другої копії документа; рядкова (row's own) копія цей проп
   // не отримує взагалі. Офсети — локальні щодо texte/accroche ОКРЕМО
-  // (не об'єднаного texteWithAccroche). Підтримується лише для "без
-  // теми" і для affiche — інші 14 тем самі парсять/перекроюють texte
-  // (parse-frame-content.ts) до непередбачуваних офсетів, тож підсвітка
-  // там НЕ застосовується (документ все одно рендериться коректно,
-  // просто без жовтих/зелених виділень); див. звіт задачі.
+  // (не об'єднаного texteWithAccroche). Підтримується для "без теми",
+  // affiche, і (задача "add the Explication feature to the stacked DELF
+  // CE exercises") presse/interview — ЛИШЕ коли stackedColumns=true
+  // (offset-aware парсери нижче); решта 12 тем самі перекроюють texte
+  // до непередбачуваних офсетів, тож підсвітка там НЕ застосовується
+  // (документ рендериться коректно, просто без виділень); див. звіт
+  // задачі.
   textHighlights?: ExplicationHighlightRange[];
   accrocheHighlights?: ExplicationHighlightRange[];
   // "new CE exercise layout for single-document clusters", п.2 — лише
@@ -169,9 +170,21 @@ export function DelfDocumentFrame({
       {frame.name === "carte" && <CarteFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "annonce" && <AnnonceFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "presse" && (
-        <PresseFrame texte={texteWithAccroche} stackedColumns={stackedColumns} {...common} />
+        <PresseFrame
+          texte={texteWithAccroche}
+          stackedColumns={stackedColumns}
+          textHighlights={textHighlights}
+          {...common}
+        />
       )}
-      {frame.name === "interview" && <InterviewFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "interview" && (
+        <InterviewFrame
+          texte={texteWithAccroche}
+          stackedColumns={stackedColumns}
+          textHighlights={textHighlights}
+          {...common}
+        />
+      )}
       {frame.name === "tableau" && <TableauFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "panneau" && <PanneauFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "menu" && <MenuFrame texte={texteWithAccroche} {...common} />}
@@ -274,6 +287,83 @@ function localizeHighlights(
       end: Math.min(paragraphLength, r.end - paragraphStart),
     }));
   return local.length > 0 ? local : undefined;
+}
+
+// Розбиває абзац НА ОКРЕМІ РЯДКИ (не на абзаци — одинарні "\n", не
+// "\n\s*\n+"), з абсолютними офсетами щодо ПОЧАТКУ ОРИГІНАЛЬНОГО тексту
+// (не щодо абзацу) — задача "add the Explication feature to the stacked
+// DELF CE exercises", п.5/6: приписки presse й рядки питання/відповіді
+// interview потребують офсетів по РЯДКАХ усередині вже знайденого
+// абзацу. baseOffset — абсолютний офсет початку вхідного `text` (типово
+// paragraph.start). Той самий push-патерн, що splitParagraphs вище.
+function splitLinesWithOffsets(text: string, baseOffset: number): Paragraph[] {
+  const result: Paragraph[] = [];
+  const re = /\r\n|\r|\n/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  function push(raw: string, rawStart: number) {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    result.push({ text: trimmed, start: baseOffset + rawStart + (raw.length - raw.trimStart().length) });
+  }
+  while ((match = re.exec(text))) {
+    push(text.slice(lastIndex, match.index), lastIndex);
+    lastIndex = match.index + match[0].length;
+  }
+  push(text.slice(lastIndex), lastIndex);
+  return result;
+}
+
+// presse, з офсетами (задача, п.5/6) — та сама семантика, що
+// parsePresseContent+splitPresseFootnotes (parse-frame-content.ts:
+// перший абзац -> chapeau, решта -> body/footnotes за першим символом
+// "*" першого рядка, приписки додатково розбиті на окремі рядки), але
+// тепер кожен шматок несе свій ABSOLUTE .start щодо ОРИГІНАЛЬНОГО texte
+// — потрібно лише для stackedColumns (Exercice 2/3 presse): 50/50-
+// розкладка (Exercice 1) і далі йде через parsePresseContent без
+// офсетів, байтово незмінена.
+function splitPresseContentOffsets(texte: string): {
+  chapeau: Paragraph | null;
+  body: Paragraph[];
+  footnotes: Paragraph[];
+} {
+  const paras = splitParagraphs(texte);
+  if (paras.length === 0) return { chapeau: null, body: [], footnotes: [] };
+  const [chapeau, ...rest] = paras;
+  const footnoteParas = rest.filter((p) => (p.text.split(/\r\n|\r|\n/)[0]?.trim() ?? "").startsWith("*"));
+  const bodyParas = rest.filter((p) => !footnoteParas.includes(p));
+  const footnotes = footnoteParas.flatMap((p) => splitLinesWithOffsets(p.text, p.start));
+  return { chapeau, body: bodyParas, footnotes };
+}
+
+// interview, з офсетами (задача, п.5/6) — та сама семантика, що
+// parseInterviewContent (perse-frame-content.ts: абзац, чий ПЕРШИЙ
+// рядок закінчується на "?", стає qa-парою question+answer; інакше —
+// простий текст), лише з ABSOLUTE .start для КОЖНОГО з двох шматків
+// qa-пари окремо (кожен іде крізь ОКРЕМИЙ Prose-виклик, офсети мають
+// бути локальними щодо СВОЄЇ половини, не щодо всього абзацу). Лише для
+// stackedColumns (Exercice 3) — 50/50-розкладка лишається на
+// parseInterviewContent без офсетів, байтово незмінена.
+type InterviewEntryOffsets =
+  | { kind: "qa"; question: Paragraph; answer: Paragraph }
+  | { kind: "text"; text: Paragraph };
+
+function parseInterviewOffsets(texte: string): InterviewEntryOffsets[] {
+  return splitParagraphs(texte).map((p): InterviewEntryOffsets => {
+    const lines = p.text.split(/\r\n|\r|\n/);
+    const first = lines[0].trim();
+    if (first.endsWith("?")) {
+      const answerRaw = lines.slice(1).join("\n");
+      const answerText = answerRaw.trim();
+      const answerOffsetInPara = lines[0].length + 1 + (answerRaw.length - answerRaw.trimStart().length);
+      return {
+        kind: "qa",
+        question: { text: first, start: p.start },
+        answer: { text: answerText, start: p.start + answerOffsetInPara },
+      };
+    }
+    return { kind: "text", text: p };
+  });
 }
 
 type FrameCommonProps = {
@@ -600,13 +690,60 @@ function PresseFrame({
   sourceId,
   allowAddWord,
   stackedColumns,
-}: FrameCommonProps & { texte: string; stackedColumns?: boolean }) {
-  const { chapeau, columns } = parsePresseContent(texte);
+  textHighlights,
+}: FrameCommonProps & { texte: string; stackedColumns?: boolean; textHighlights?: ExplicationHighlightRange[] }) {
   // stackedColumns=false/undefined — РІВНО попередня поведінка (усі
   // абзаци, приписки включно, одним Prose-блоком у .delf-frame-presse-
-  // columns, колонки за viewport-медіа нижче): жоден наявний виклик-сайт
-  // (50/50-рядок Exercice 1, Explication-панель) не передає цей проп.
-  const { body, footnotes } = stackedColumns ? splitPresseFootnotes(columns) : { body: columns, footnotes: [] };
+  // columns, колонки за viewport-медіа нижче, textHighlights ІГНОРУЄТЬСЯ):
+  // жоден наявний виклик-сайт (50/50-рядок Exercice 1, його власна
+  // Explication-панель) не передає stackedColumns, тож лишається
+  // байтово незмінним незалежно від задачі "add the Explication feature
+  // to the stacked DELF CE exercises" (п.6: presse/interview highlighting
+  // — лише для Exercice 2/3, stackedColumns, щоб не "changing how
+  // Exercise 1 looks or works", навіть якщо колись Exercise 1 матиме
+  // presse-документ із [[explication]]).
+  if (!stackedColumns) {
+    const { chapeau, columns } = parsePresseContent(texte);
+    return (
+      <div className="p-3">
+        {rubrique && (
+          <p
+            className="inline-block text-[13px] font-medium pb-1 mb-2"
+            style={{ color: "var(--f-main)", borderBottom: "2px solid var(--f-main)" }}
+          >
+            {rubrique}
+          </p>
+        )}
+        {titre && <p className="font-serif text-[17px] font-bold mb-2">{titre}</p>}
+        {chapeau && (
+          <p className="italic text-[14px] mb-2" style={{ color: "#5a5680" }}>
+            {frenchNbsp(chapeau)}
+          </p>
+        )}
+        <div className="delf-frame-presse-columns">
+          <Prose text={frenchNbsp(columns.join("\n\n"))} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+        </div>
+        {notes && (
+          <div className="mt-2 pt-2 border-t border-[#e4cf94]">
+            {splitNotesLines(notes).map((line, i) => (
+              <p key={i} className={`text-[13px] ${i > 0 ? "mt-1" : ""}`} style={{ color: "#5a5680" }}>
+                {frenchNbsp(line)}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // "add the Explication feature to the stacked DELF CE exercises",
+  // п.5/6 — offset-aware split (splitPresseContentOffsets): той самий
+  // chapeau/body/footnotes поділ, що раніше (parsePresseContent +
+  // splitPresseFootnotes), лише з ABSOLUTE .start щодо ОРИГІНАЛЬНОГО
+  // texte на кожному шматку — localizeHighlights нижче відсікає
+  // textHighlights (офсети щодо ВСЬОГО texte, computeExplicationHighlights
+  // у delf-ce-block.tsx) до діапазону КОЖНОГО окремого Prose-виклику.
+  const { chapeau, body, footnotes } = splitPresseContentOffsets(texte);
   return (
     <div className="p-3">
       {rubrique && (
@@ -620,72 +757,37 @@ function PresseFrame({
       {titre && <p className="font-serif text-[17px] font-bold mb-2">{titre}</p>}
       {chapeau && (
         <p className="italic text-[14px] mb-2" style={{ color: "#5a5680" }}>
-          {frenchNbsp(chapeau)}
+          {frenchNbsp(chapeau.text)}
         </p>
       )}
-      <div className={`delf-frame-presse-columns ${stackedColumns ? "delf-frame-presse-columns--stacked" : ""}`}>
-        {/* "presse frame small fixes", п.1 — у складеній розкладці кожен
-            абзац тіла статті стає ОКРЕМИМ блоком (свій Prose-виклик), щоб
-            break-inside:avoid (globals.css, .delf-frame-presse-paragraph)
-            мав що саме утримувати цілим: раніше весь body йшов ОДНИМ
-            Prose/white-space:pre-wrap блоком без жодної внутрішньої межі,
-            тож колонка могла розірватись де завгодно, включно з серединою
-            абзацу. 50/50-розкладка (stackedColumns=false) лишається
-            попередньою поведінкою — один Prose-виклик на весь columns. */}
-        {stackedColumns ? (
-          body.map((para, i) => (
-            <div key={i} className="delf-frame-presse-paragraph">
-              <Prose
-                text={frenchNbsp(para)}
-                productId={productId}
-                sourceId={`${sourceId}-p${i}`}
-                allowAddWord={allowAddWord}
-              />
-            </div>
-          ))
-        ) : (
-          <Prose text={frenchNbsp(columns.join("\n\n"))} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
-        )}
+      <div className="delf-frame-presse-columns delf-frame-presse-columns--stacked">
+        {body.map((para, i) => (
+          <div key={i} className="delf-frame-presse-paragraph">
+            <Prose
+              text={frenchNbsp(para.text)}
+              productId={productId}
+              sourceId={`${sourceId}-p${i}`}
+              allowAddWord={allowAddWord}
+              highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
+            />
+          </div>
+        ))}
       </div>
-      {/* Приписки ("new CE exercise layout for single-document clusters",
-          п.2: "stay at the bottom... and span both columns") — ОКРЕМИЙ
-          блок ПІСЛЯ .delf-frame-presse-columns, поза багатоколонковим
-          потоком основного тексту. "presse frame small adjustments", п.2
-          — усередині ЦЬОГО блоку приписки самі тепер лягають у 2 колонки
-          (окремий, вужчий column-count-контейнер, НЕ той самий, що
-          основний текст): кожна приписка — ОКРЕМИЙ Prose-виклик (власний
-          sourceId, щоб офсети слів не перетиналися) у своєму
-          break-inside:avoid блоці, щоб колонки не розрізали одну
-          приписку навпіл. footnotes тут (splitPresseFootnotes) за
-          побудовою складаються ЛИШЕ з абзаців, чий ПЕРШИЙ рядок починається
-          на "*" — захисний filter нижче на asterisk/plain лишень про всяк
-          випадок (жодного plain тут сьогодні бути не може), "plain" (якщо
-          раптом трапиться) рендериться одним Prose-блоком ПІСЛЯ колонок,
-          на всю ширину, як і просить задача. */}
-      {stackedColumns && footnotes.length > 0 && (
+      {footnotes.length > 0 && (
         <div className="delf-frame-presse-footnotes">
           <div className="delf-frame-presse-footnotes-columns">
-            {footnotes
-              .filter((f) => f.trim().startsWith("*"))
-              .map((f, i) => (
-                <div key={i} className="delf-frame-presse-footnote-item">
-                  <Prose
-                    text={frenchNbsp(f)}
-                    productId={productId}
-                    sourceId={`${sourceId}-footnotes-${i}`}
-                    allowAddWord={allowAddWord}
-                  />
-                </div>
-              ))}
+            {footnotes.map((f, i) => (
+              <div key={i} className="delf-frame-presse-footnote-item">
+                <Prose
+                  text={frenchNbsp(f.text)}
+                  productId={productId}
+                  sourceId={`${sourceId}-footnotes-${i}`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={localizeHighlights(textHighlights, f.start, f.text.length)}
+                />
+              </div>
+            ))}
           </div>
-          {footnotes.some((f) => !f.trim().startsWith("*")) && (
-            <Prose
-              text={frenchNbsp(footnotes.filter((f) => !f.trim().startsWith("*")).join("\n\n"))}
-              productId={productId}
-              sourceId={`${sourceId}-footnotes-plain`}
-              allowAddWord={allowAddWord}
-            />
-          )}
         </div>
       )}
       {/* [[notes]] ("presse frame article text", п.2) — рядок на блок,
@@ -709,8 +811,62 @@ function PresseFrame({
 }
 
 // ---- interview ----------------------------------------------------------
-function InterviewFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
-  const entries = parseInterviewContent(texte);
+function InterviewFrame({
+  texte,
+  titre,
+  productId,
+  sourceId,
+  allowAddWord,
+  stackedColumns,
+  textHighlights,
+}: FrameCommonProps & { texte: string; stackedColumns?: boolean; textHighlights?: ExplicationHighlightRange[] }) {
+  // stackedColumns=false/undefined — РІВНО попередня поведінка
+  // (parseInterviewContent, без офсетів/підсвітки) — Exercice 1 і будь-
+  // який інший виклик-сайт без stackedColumns лишається байтово
+  // незмінним, той самий принцип, що PresseFrame вище.
+  if (!stackedColumns) {
+    const entries = parseInterviewContent(texte);
+    return (
+      <div className="p-3">
+        {titre && (
+          <p className="text-[13px] font-medium mb-2" style={{ color: "var(--f-main)" }}>
+            {titre}
+          </p>
+        )}
+        <div className="flex flex-col gap-2.5">
+          {entries.map((e, i) =>
+            e.kind === "qa" ? (
+              <Fragment key={i}>
+                <p
+                  className="rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium"
+                  style={{ background: "var(--f-soft)", color: "var(--f-main)" }}
+                >
+                  {e.question}
+                </p>
+                <div className="delf-frame-prose pl-1">
+                  <DelfReadingText text={e.answer} productId={productId} sourceId={`${sourceId}-qa-${i}`} allowAddWord={allowAddWord} />
+                </div>
+              </Fragment>
+            ) : (
+              <div key={i} className="delf-frame-prose">
+                <DelfReadingText text={e.text} productId={productId} sourceId={`${sourceId}-qa-${i}`} allowAddWord={allowAddWord} />
+              </div>
+            )
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // "add the Explication feature to the stacked DELF CE exercises",
+  // п.5/6 — offset-aware qa-пари (parseInterviewOffsets): question тепер
+  // теж крізь DelfReadingText (було простим текстом — ні підсвітки, ні
+  // клікабельних слів), обгортку <p> замінено на <div> (block-елемент
+  // DelfReadingText всередині <p> — невалідний HTML, браузер сам закрив
+  // би <p> до нього). .delf-frame-prose нейтралізує власну
+  // панель/padding DelfReadingText, щоб лавандовий чип question
+  // лишався тим самим виглядом, що раніше.
+  const entries = parseInterviewOffsets(texte);
   return (
     <div className="p-3">
       {titre && (
@@ -722,19 +878,37 @@ function InterviewFrame({ texte, titre, productId, sourceId, allowAddWord }: Fra
         {entries.map((e, i) =>
           e.kind === "qa" ? (
             <Fragment key={i}>
-              <p
-                className="rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium"
+              <div
+                className="delf-frame-prose rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium"
                 style={{ background: "var(--f-soft)", color: "var(--f-main)" }}
               >
-                {e.question}
-              </p>
+                <DelfReadingText
+                  text={e.question.text}
+                  productId={productId}
+                  sourceId={`${sourceId}-qa-${i}-q`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={localizeHighlights(textHighlights, e.question.start, e.question.text.length)}
+                />
+              </div>
               <div className="delf-frame-prose pl-1">
-                <DelfReadingText text={e.answer} productId={productId} sourceId={`${sourceId}-qa-${i}`} allowAddWord={allowAddWord} />
+                <DelfReadingText
+                  text={e.answer.text}
+                  productId={productId}
+                  sourceId={`${sourceId}-qa-${i}-a`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={localizeHighlights(textHighlights, e.answer.start, e.answer.text.length)}
+                />
               </div>
             </Fragment>
           ) : (
             <div key={i} className="delf-frame-prose">
-              <DelfReadingText text={e.text} productId={productId} sourceId={`${sourceId}-qa-${i}`} allowAddWord={allowAddWord} />
+              <DelfReadingText
+                text={e.text.text}
+                productId={productId}
+                sourceId={`${sourceId}-qa-${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={localizeHighlights(textHighlights, e.text.start, e.text.text.length)}
+              />
             </div>
           )
         )}

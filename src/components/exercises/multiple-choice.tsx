@@ -1222,20 +1222,18 @@ export function MultipleChoiceExercise({
               />
             )
           ) : (
+            // "add the Explication feature to the stacked DELF CE
+            // exercises", п.3 — у складеній розкладці пілюля/панель
+            // Explication ЗАМІНЮЄ "Bonnes réponses de ce bloc": жодних
+            // children (toggleTitle/toggleCount/hintSummary теж не
+            // мають сенсу без children) — showToggle у TaskResult сам
+            // гасить тогл, коли children відсутні.
             <TaskResult
               correct={single.result.correct}
               pointsEarned={single.result.pointsEarned}
               pointsPossible={single.result.pointsPossible}
-              toggleTitle={t("panel.correctAnswers")}
-              toggleCount={config.items.length}
-              hintSummary={{
-                hintCount: detail?.items.filter((it) => it.hintUsed).length ?? 0,
-                reducesPoints: config.hintsReducePoints,
-              }}
               extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
-            >
-              {renderAnswersToggle(config.items, 0, detail?.items)}
-            </TaskResult>
+            />
           )}
           {single.error && <p className="text-sm text-red-600 dark:text-red-400">{single.error}</p>}
         </footer>

@@ -162,37 +162,6 @@ export function parsePresseContent(texte: string): PresseFrameContent {
   return { chapeau, columns: rest };
 }
 
-// Приписки presse ("new CE exercise layout for single-document clusters",
-// п.2) — абзац, чий ПЕРШИЙ рядок (після trim) починається на "*", це
-// приписка: лишається ОСТАННЬОЮ, поза багатоколонковим потоком тексту
-// (інакше column-count розклав би її десь усередині середньої колонки,
-// не "внизу на всю ширину"). Відносний порядок збережено і для body, і
-// для footnotes окремо; жодна приписка не губиться, нічого не кидає
-// винятку на вході без жодної.
-export function splitPresseFootnotes(columns: string[]): { body: string[]; footnotes: string[] } {
-  const body: string[] = [];
-  const footnoteParagraphs: string[] = [];
-  for (const para of columns) {
-    const firstLine = para.split(/\r\n|\r|\n/)[0]?.trim() ?? "";
-    (firstLine.startsWith("*") ? footnoteParagraphs : body).push(para);
-  }
-  // "presse frame small fixes" — приписки часто авторяться ПІДРЯД, одна
-  // під одною, БЕЗ порожнього рядка між ними (" * perceuse : ...\n*
-  // médiathèque : ..." — один paragraphs()-абзац, не два): якщо лишити
-  // footnotes на РІВНІ абзаців (як раніше), дві приписки з такого джерела
-  // склались би в ОДИН елемент масиву — 2-колонковій розкладці (globals.
-  // css, .delf-frame-presse-footnotes-columns) просто нічого розбивати
-  // навпіл. Розбиваємо ДОДАТКОВО на РЯДКИ (той самий принцип, що
-  // splitNotesLines, parse-ce-block.ts) — кожна приписка стає окремим
-  // елементом незалежно від того, чи була вона своїм абзацом чи сусіднім
-  // рядком у спільному.
-  const footnotes = footnoteParagraphs
-    .flatMap((para) => para.split(/\r\n|\r|\n/))
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-  return { body, footnotes };
-}
-
 // ---- interview ----------------------------------------------------------
 // Абзац, чий ПЕРШИЙ рядок закінчується на "?" -> питання (цей рядок) +
 // відповідь (решта рядків абзацу); інакше абзац лишається звичайним

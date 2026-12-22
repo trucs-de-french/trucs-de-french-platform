@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import { DelfReadingText } from "./delf-reading-text";
@@ -49,6 +49,35 @@ function explicationItemLabel(tasks: ExerciseTask[], n: number): string | null {
     }
   }
   return null;
+}
+
+// Зворотна мапа N -> task.id (задача "add the Explication feature to
+// the stacked DELF CE exercises", п.1/2/4) — РІВНО та сама лічба, що
+// explicationItemLabel вище (checkbox_grid — N на КОЖЕН рядок таблиці,
+// multiple_choice/true_false — N на ЗАДАЧУ): потрібна, щоб (а) у
+// "складеній" розкладці вирішити, чи задача N-того питання вже
+// перевірена, і дати пілюлі власну explicationToggle (а не одну на весь
+// рядок, п.2), (б) відфільтрувати панель "Пояснення" лише до ПЕРЕВІРЕНИХ
+// N — для checkbox_grid кілька N ведуть до ОДНІЄЇ задачі (перевірка —
+// на рівні всієї задачі, як і сьогодні), для multiple_choice/true_false
+// — рівно одне N на задачу.
+function explicationNToTaskId(tasks: ExerciseTask[]): Map<number, string> {
+  const map = new Map<number, string>();
+  let counter = 0;
+  for (const task of tasks) {
+    const config = task.config as Record<string, unknown> | null;
+    if (task.type === "checkbox_grid") {
+      const rows = (config?.rows as unknown[] | undefined) ?? [];
+      for (let i = 0; i < rows.length; i++) {
+        counter += 1;
+        map.set(counter, task.id);
+      }
+    } else if (task.type === "multiple_choice" || task.type === "true_false") {
+      counter += 1;
+      map.set(counter, task.id);
+    }
+  }
+  return map;
 }
 
 // Сума балів задач рядка (задача "refine the CE exercise row, variant A
@@ -183,6 +212,35 @@ export function DelfCeExerciseCard({
   // додаткового коду.
   const [checkedTaskIds, setCheckedTaskIds] = useState<ReadonlySet<string>>(new Set());
   const [openRowId, setOpenRowId] = useState<string | null>(null);
+  // "add the Explication feature to the stacked DELF CE exercises", п.4
+  // — openItemN: N пункту [[explication]], до якого панель щойно
+  // прокрутилась (не "чи панель відкрита взагалі" — openRowId вже це
+  // дає): кожна пілюля питання показує "відкрито" лише коли вона САМА є
+  // цим N, навіть якщо спільна панель уже видима через іншу пілюлю —
+  // "clicking the pill of an open item again closes the panel" працює
+  // саме так (клік по пілюлі ІНШОГО N лише перемикає ціль прокрутки, не
+  // закриває). Прокрутка — в ефекті нижче, ПІСЛЯ коміту (DOM-вузол
+  // панелі гарантовано вже є), не в самому onClick.
+  const [openItemN, setOpenItemN] = useState<number | null>(null);
+
+  function toggleExplicationItem(rowGroupId: string, n: number) {
+    if (openRowId === rowGroupId && openItemN === n) {
+      setOpenRowId(null);
+      setOpenItemN(null);
+      return;
+    }
+    setOpenRowId(rowGroupId);
+    setOpenItemN(n);
+  }
+
+  useEffect(() => {
+    if (openRowId === null || openItemN === null) return;
+    const el = document.getElementById(`explication-item-${openRowId}-${openItemN}`);
+    if (!el) return;
+    const reduceMotion =
+      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+  }, [openRowId, openItemN]);
 
   function renderTextBlock(row: (typeof parsedRows)[number], sourceId: string, stackedColumns?: boolean) {
     return row.parsed.frame ? (
@@ -234,6 +292,20 @@ export function DelfCeExerciseCard({
   // grid as now") — винесена в окрему функцію, щоб не дублювати між двома
   // гілками рендеру рядка нижче.
   function renderExplicationPanel(row: (typeof parsedRows)[number], explicationPanelId: string) {
+    // "add the Explication feature to the stacked DELF CE exercises",
+    // п.4 — "the panel lists only checked questions, so unchecked
+    // answers are never revealed": фільтр за nToTaskId РІВНО той самий
+    // для 50/50 (Exercice 1) і "складеної" розкладки — для Exercice 1
+    // це НІКОЛИ нічого не прибирає (пілюля й сьогодні з'являється лише
+    // коли rowAllChecked, тобто УСІ N рядка вже перевірені на той
+    // момент), тож ніякої видимої зміни там немає; для "складеної" це
+    // реально ховає ще-неперевірені питання, коли панель відкрита через
+    // пілюлю ІНШОГО, вже перевіреного питання того самого рядка.
+    const nToTaskId = explicationNToTaskId(row.tasks);
+    const checkedItems = row.parsed.explication.filter((item) => {
+      const taskId = nToTaskId.get(item.n);
+      return taskId !== undefined && checkedTaskIds.has(taskId);
+    });
     return (
       <div id={explicationPanelId} className="delf-ce-explication-panel">
         <div className="delf-ce-explication-grid">
@@ -254,6 +326,15 @@ export function DelfCeExerciseCard({
                 productId={productId}
                 sourceId={`${row.group.id}-annotated`}
                 allowAddWord={allowAddWord}
+                // "add the Explication feature to the stacked DELF CE
+                // exercises", п.6 — stackedColumns=isStacked вмикає
+                // offset-aware підсвітку presse/interview (delf-document-
+                // frame.tsx) ЛИШЕ для Exercice 2/3; Exercice 1
+                // (isStacked=false) лишається на попередній поведінці
+                // (жодної підсвітки для presse/interview — вже
+                // задокументовано в попередньому звіті), байтово
+                // незмінений.
+                stackedColumns={isStacked}
                 textHighlights={computeExplicationHighlights(row.parsed.body, row.parsed.explication)}
                 accrocheHighlights={
                   row.parsed.accroche
@@ -290,10 +371,14 @@ export function DelfCeExerciseCard({
           <div className="delf-ce-explication-col">
             <span className="delf-ce-column-label">{t(lang, "delf.testPage.whyLabel")}</span>
             <ul className="delf-ce-explication-list">
-              {row.parsed.explication.map((item) => {
+              {checkedItems.map((item) => {
                 const question = explicationItemLabel(row.tasks, item.n);
                 return (
-                  <li key={item.n} className="delf-ce-explication-item">
+                  <li
+                    key={item.n}
+                    id={`explication-item-${row.group.id}-${item.n}`}
+                    className="delf-ce-explication-item"
+                  >
                     <span className="delf-ce-explication-badge" aria-hidden="true">
                       {item.n}
                     </span>
@@ -417,15 +502,46 @@ export function DelfCeExerciseCard({
           const leftTasks = questionTasks.slice(0, leftCount);
           const rightTasks = questionTasks.slice(leftCount);
           const lastTaskId = row.tasks[row.tasks.length - 1]?.id;
+          // "add the Explication feature to the stacked DELF CE
+          // exercises", п.1/2 — N правильний (узгоджений з [[explication]]
+          // і explicationItemLabel) навіть якщо колись у рядку трапиться
+          // checkbox_grid ПЕРЕД якимись question units (той самий лічильник,
+          // що explicationNToTaskId) — не просто позиція в questionTasks.
+          const nToTaskId = explicationNToTaskId(row.tasks);
+          const taskIdToN = new Map<string, number>();
+          for (const [n, taskId] of nToTaskId) {
+            if (!taskIdToN.has(taskId)) taskIdToN.set(taskId, n);
+          }
 
-          function explicationToggleFor(task: ExerciseTask) {
+          // checkbox_grid (не "question unit", старий рядковий механізм —
+          // НЕ чіпається цією задачею, п.1 явно не згадує checkbox_grid).
+          function explicationToggleForCheckboxTask(task: ExerciseTask) {
             return task.id === lastTaskId && rowShowsExplicationPill
               ? {
                   open: openRowId === row.group.id,
-                  onToggle: () => setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id)),
+                  onToggle: () => {
+                    setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id));
+                    setOpenItemN(null);
+                  },
                   panelId: explicationPanelId,
                 }
               : undefined;
+          }
+
+          // "add the Explication feature to the stacked DELF CE
+          // exercises", п.2 — ОДНА пілюля на КОЖНЕ питання (не одна на
+          // весь рядок, як у checkbox_grid вище/Exercice 1): лише
+          // Entraînement, лише коли ЦЯ задача вже перевірена, і лише
+          // коли в рядка є [[explication]] з N цієї задачі.
+          function explicationToggleForQuestion(task: ExerciseTask, n: number) {
+            const hasExplication = row.parsed.explication.some((item) => item.n === n);
+            const eligible = mode === "entrainement" && hasExplication && checkedTaskIds.has(task.id);
+            if (!eligible) return undefined;
+            return {
+              open: openRowId === row.group.id && openItemN === n,
+              onToggle: () => toggleExplicationItem(row.group.id, n),
+              panelId: explicationPanelId,
+            };
           }
 
           // Картка одного question unit (задача "ce question cards
@@ -437,7 +553,12 @@ export function DelfCeExerciseCard({
           // Тонка зовнішня <div> тут лишається лише заради scroll-анкора
           // (id="task-...", той самий, що й в інших рядках/5050-
           // розкладці) — без жодного власного layout.
-          function renderQuestionUnit(task: ExerciseTask, number: number) {
+          function renderQuestionUnit(task: ExerciseTask, fallbackNumber: number) {
+            // taskIdToN — РІВНО те саме N, що [[explication]] очікує для
+            // цієї задачі (fallback на позицію лишається лише про всяк
+            // випадок, якщо карту раптом не вдалось порахувати — не
+            // мало б траплятись для multiple_choice/true_false).
+            const number = taskIdToN.get(task.id) ?? fallbackNumber;
             const points = taskMaxPoints(task);
             const pointsText = points > 0 ? formatPointsCountLocalized(points, lang) : null;
             return (
@@ -455,7 +576,7 @@ export function DelfCeExerciseCard({
                   onResult={() =>
                     setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
                   }
-                  explicationToggle={explicationToggleFor(task)}
+                  explicationToggle={explicationToggleForQuestion(task, number)}
                 />
               </div>
             );
@@ -501,7 +622,7 @@ export function DelfCeExerciseCard({
                             onResult={() =>
                               setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
                             }
-                            explicationToggle={explicationToggleFor(task)}
+                            explicationToggle={explicationToggleForCheckboxTask(task)}
                           />
                         </div>
                       );

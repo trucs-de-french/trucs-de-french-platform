@@ -29887,6 +29887,23 @@ button.train5-add-word-done:active:not(:disabled) {
     grid-template-columns: 1fr;
   }
 }
+/* "add the Explication feature to the stacked DELF CE exercises", п.5 —
+   "складена" розкладка (Exercice 2/3) рахує 2-колонковий розподіл ВІД
+   ШИРИНИ КАРТКИ (container query, той самий @container delf-ce-stacked,
+   що .delf-ce-questions-columns), а не вьюпорта: типова ширина картки
+   ~1000px, тож 760px контейнера — не те саме, що 900px вьюпорта вище.
+   Складніший селектор (клас+атрибут предка) переважає загальні правила
+   вище своєю специфічністю завжди, коли збігаються — 50/50-розкладка
+   (Exercice 1, без [data-layout="stacked"]) лишається на старих
+   вьюпорт-медіа, байтово незмінена. */
+.delf-ce-block[data-layout="stacked"] .delf-ce-explication-grid {
+  grid-template-columns: 1fr;
+}
+@container delf-ce-stacked (min-width: 760px) {
+  .delf-ce-block[data-layout="stacked"] .delf-ce-explication-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
 .delf-ce-explication-col {
   display: flex;
   flex-direction: column;
@@ -29914,6 +29931,14 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-ce-explication-item {
   border-top-color: #2e3680;
 }
+/* "add the Explication feature to the stacked DELF CE exercises"
+   (addendum) — замінює плаский var(--f-main, #1f5f99) (колір теми
+   документа, часто просто синій) на той самий indigo-градієнт, що
+   номер-гурток питання у "складених" картках (.delf-ce-unit-number) —
+   ЄДИНА візуальна зміна для Exercise 1, де ця задача більше нічого не
+   чіпає. Малі номери-бейджі ВСЕРЕДИНІ "Texte annoté" (DelfReadingText,
+   .delf-reading-highlight-badge) лишаються кольору рамки документа —
+   інший, НЕ займаний цим правилом клас. */
 .delf-ce-explication-badge {
   display: flex;
   flex-shrink: 0;
@@ -29922,11 +29947,15 @@ button.train5-add-word-done:active:not(:disabled) {
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: var(--f-main, #1f5f99);
+  background-image: linear-gradient(160deg, #4b46da, #2f2c6b);
   color: #ffffff;
   font-family: var(--font-body);
   font-size: 11px;
   font-weight: 700;
+}
+.dark .delf-ce-explication-badge {
+  background-image: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
 }
 /* Ієрархія правої колонки (задача "restyle the CE Explication panel",
    п.3) — питання/критерій тепер головний акцент (16px/500/#1a1640, НЕ
