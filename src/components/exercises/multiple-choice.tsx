@@ -107,6 +107,9 @@ export function MultipleChoiceExercise({
   stackedNumber,
   stackedCaptionHtml,
   stackedPointsText,
+  stackedHideFooter,
+  stackedCheckSignal,
+  stackedOnAnswered,
   explicationToggle,
 }: {
   taskId: string;
@@ -145,6 +148,19 @@ export function MultipleChoiceExercise({
   stackedNumber?: number;
   stackedCaptionHtml?: string;
   stackedPointsText?: string | null;
+  // "single verify block for the stacked DELF CE exercises" — усі три
+  // нові пропи нижче ЛИШЕ коли delf-ce-block.tsx рендерить СПІЛЬНИЙ блок
+  // "Vérifier" замість пер-картної кнопки (п.1): stackedHideFooter гасить
+  // <footer> ЦІЛКОМ (нема кнопки/результату/Explication на самій картці
+  // — лишаються лише кольори correct/wrong на опціях, коли single.result
+  // уже є); stackedCheckSignal — лічильник, що батько інкрементує при
+  // кліку "Vérifier" (чи "Vérifier quand même") — ефект нижче читає ЙОГО
+  // зміну (не сам факт відповіді) і викликає submitSingle() РІВНО раз,
+  // коли задача ще не перевірена; stackedOnAnswered — колбек "відповідь
+  // є чи немає" для живого лічильника "Réponses : X sur N" у батька.
+  stackedHideFooter?: boolean;
+  stackedCheckSignal?: number;
+  stackedOnAnswered?: (answered: boolean) => void;
   // "add an Explication panel to the student CE exercise rows" —
   // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
   explicationToggle?: ExplicationToggle;
@@ -210,6 +226,32 @@ export function MultipleChoiceExercise({
       }))
     );
   }
+
+  // "single verify block for the stacked DELF CE exercises" — живий
+  // "відповідь є/немає" для батьківського лічильника "Réponses : X sur
+  // N" (delf-ce-block.tsx); config.items[0] — та сама задача, що
+  // stackedCard-гілка нижче рендерить як ОДНЕ питання (CE: один item на
+  // задачу). Без stackedOnAnswered (звичайний виклик-сайт) — ефект
+  // просто нічого не робить.
+  useEffect(() => {
+    if (!stackedOnAnswered) return;
+    const firstItem = config.items[0];
+    stackedOnAnswered(!!firstItem && (selections[firstItem.id] ?? []).length > 0);
+  }, [stackedOnAnswered, selections, config.items]);
+
+  // Зовнішній тригер перевірки (п.4/5 задачі) — батько інкрементує
+  // stackedCheckSignal РІВНО раз на клік "Vérifier"/"Vérifier quand
+  // même"; ефект реагує на ЗМІНУ самого сигналу (не на answered/single.
+  // result — тому deps свідомо вузькі, той самий прийом, що й уже є в
+  // цьому файлі для activeBlock), а submitSingle() викликається лише
+  // якщо задача ще не перевірена — жодного подвійного submit/double
+  // recordTaskAttempt навіть при швидких повторних кліках.
+  useEffect(() => {
+    if (!stackedCheckSignal || stackedCheckSignal <= 0) return;
+    if (single.result || single.pending) return;
+    submitSingle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stackedCheckSignal]);
 
   // ==== Гілка практики (onlyItemIds) — незалежна від useBlocks/single
   // вище: завжди плаский список, без BlockNavigation, навіть якщо
@@ -1202,41 +1244,50 @@ export function MultipleChoiceExercise({
             );
           })}
         </div>
-        <footer className="delf-ce-unit-footer">
-          {!single.result ? (
-            !singleCheckConfirm.confirming ? (
-              <button
-                type="button"
-                onClick={() => singleCheckConfirm.attemptCheck(config.items.length - answeredCount, submitSingle)}
-                disabled={single.pending}
-                className="btn-check"
-              >
-                {single.pending ? t("button.checking") : t("button.check")}
-              </button>
+        {/* "single verify block for the stacked DELF CE exercises", п.1
+            — stackedHideFooter прибирає <footer> ЦІЛКОМ (нема Vérifier/
+            результату/Explication/retry НА КАРТЦІ — усе це тепер в
+            одному спільному блоці під обома колонками, delf-ce-block.tsx);
+            correct/wrong-кольори опцій вище лишаються, бо вони читають
+            itemDetail/single.result напряму, незалежно від того, звідки
+            прийшов сам виклик submitSingle(). */}
+        {!stackedHideFooter && (
+          <footer className="delf-ce-unit-footer">
+            {!single.result ? (
+              !singleCheckConfirm.confirming ? (
+                <button
+                  type="button"
+                  onClick={() => singleCheckConfirm.attemptCheck(config.items.length - answeredCount, submitSingle)}
+                  disabled={single.pending}
+                  className="btn-check"
+                >
+                  {single.pending ? t("button.checking") : t("button.check")}
+                </button>
+              ) : (
+                <CheckConfirmBar
+                  unansweredCount={config.items.length - answeredCount}
+                  onConfirm={() => singleCheckConfirm.confirmCheck(submitSingle)}
+                  onCancel={singleCheckConfirm.cancelCheck}
+                  compact
+                />
+              )
             ) : (
-              <CheckConfirmBar
-                unansweredCount={config.items.length - answeredCount}
-                onConfirm={() => singleCheckConfirm.confirmCheck(submitSingle)}
-                onCancel={singleCheckConfirm.cancelCheck}
-                compact
+              // "add the Explication feature to the stacked DELF CE
+              // exercises", п.3 — у складеній розкладці пілюля/панель
+              // Explication ЗАМІНЮЄ "Bonnes réponses de ce bloc": жодних
+              // children (toggleTitle/toggleCount/hintSummary теж не
+              // мають сенсу без children) — showToggle у TaskResult сам
+              // гасить тогл, коли children відсутні.
+              <TaskResult
+                correct={single.result.correct}
+                pointsEarned={single.result.pointsEarned}
+                pointsPossible={single.result.pointsPossible}
+                extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
               />
-            )
-          ) : (
-            // "add the Explication feature to the stacked DELF CE
-            // exercises", п.3 — у складеній розкладці пілюля/панель
-            // Explication ЗАМІНЮЄ "Bonnes réponses de ce bloc": жодних
-            // children (toggleTitle/toggleCount/hintSummary теж не
-            // мають сенсу без children) — showToggle у TaskResult сам
-            // гасить тогл, коли children відсутні.
-            <TaskResult
-              correct={single.result.correct}
-              pointsEarned={single.result.pointsEarned}
-              pointsPossible={single.result.pointsPossible}
-              extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
-            />
-          )}
-          {single.error && <p className="text-sm text-red-600 dark:text-red-400">{single.error}</p>}
-        </footer>
+            )}
+            {single.error && <p className="text-sm text-red-600 dark:text-red-400">{single.error}</p>}
+          </footer>
+        )}
       </article>
     );
   }

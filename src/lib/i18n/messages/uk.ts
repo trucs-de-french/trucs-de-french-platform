@@ -1179,6 +1179,14 @@ export const uk = {
   "delf.testPage.exerciseChip": "Вправа {n}",
   "delf.testPage.pointsSuffix": "{n} балів",
   "delf.testPage.explicationPill": "Пояснення",
+  // "single verify block for the stacked DELF CE exercises" — ідентичний
+  // французький текст у uk/fr/en (той самий коментар, що fr.ts) — не
+  // перекладено українською, бо це сам текст блоку перевірки, не
+  // UI-хром.
+  "delf.testPage.stackedAnswersCount": "Réponses : {answered} sur {total}",
+  "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
+  "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
+  "delf.testPage.stackedCheckAnyway": "Vérifier quand même",
   "delf.testPage.annotatedTextLabel": "Анотований текст",
   "delf.testPage.whyLabel": "Чому так?",
   "delf.testPage.explicationAnswer": "Відповідь: {answer}",

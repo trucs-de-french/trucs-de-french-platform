@@ -29559,7 +29559,16 @@ button.train5-add-word-done:active:not(:disabled) {
   display: grid;
   grid-template-columns: 1fr;
   gap: 20px;
-  align-items: start;
+  /* "single verify block for the stacked DELF CE exercises" (п.2) —
+     stretch замість start: обидві .delf-ce-questions-col нижче тепер
+     однакової висоти (висота вищої колонки), щоб margin-top:auto на
+     .delf-ce-verify-block (останній елемент ПРАВОЇ колонки, вона вже
+     flex-column) штовхав блок до самого низу — рівно врівень із низом
+     лівої колонки (питання 4), коли вистачає місця, і просто лишався
+     природного розміру (жодного оверфлова/перекриття), коли ні. Клас
+     використовується ВИКЛЮЧНО для "складеної" розкладки (Exercice 2/3)
+     — Exercice 1 на цей клас не спирається взагалі. */
+  align-items: stretch;
 }
 /* "fix three visible bugs in the stacked CE question list", п.1 — занижено
    з 1100px: типова ширина "складеної" картки на десктопному вікні
@@ -30884,6 +30893,109 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .dark .delf-ce-confirm-btn--secondary:hover {
   background: rgba(243, 217, 139, 0.1);
+}
+
+/* "single verify block for the stacked DELF CE exercises" — ОДИН блок
+   "Vérifier" для всього рядка (Exercice 2/3), замінює пер-картну
+   кнопку/результат/Explication (delf-ce-block.tsx, рендериться
+   останнім дитям .delf-ce-questions-col правої колонки). Фон/бордер/
+   радіус — рівно ті, що задача просить; margin-top:auto і
+   align-items:stretch на батьківському .delf-ce-questions-columns
+   (вище у файлі) — єдине, що зсуває блок до низу колонки. */
+.delf-ce-verify-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1.5px solid #e4cf94;
+  background: #fbf5e3;
+  text-align: center;
+}
+.dark .delf-ce-verify-block {
+  background: #1b2266;
+  border-color: #2e3680;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-verify-block {
+    background: #1b2266;
+    border-color: #2e3680;
+  }
+}
+.delf-ce-verify-count,
+.delf-ce-verify-confirm-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: #1a1640;
+  overflow-wrap: anywhere;
+}
+.dark .delf-ce-verify-count,
+.dark .delf-ce-verify-confirm-text {
+  color: #f2f0ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-verify-count,
+  :root:not(.light) .delf-ce-verify-confirm-text {
+    color: #f2f0ff;
+  }
+}
+/* Кнопка "Vérifier" спільного блока — розмір/відступ/радіус ТОЧНО за
+   задачею (16px/700, 12px 36px, 11px), той самий indigo-градієнт, що
+   .btn-check/.delf-ce-confirm-btn--primary, ЗАВЖДИ клікабельна (жодного
+   :disabled — задача явно вимагає цього), тож hover/active/focus нижче
+   без :not(:disabled)-застережень, на відміну від базового .btn-check. */
+.delf-ce-verify-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 36px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #4b46da, #2f2c6b);
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.delf-ce-verify-btn:hover {
+  filter: brightness(1.05);
+}
+.delf-ce-verify-btn:focus-visible {
+  outline: 2px solid #4b46da;
+  outline-offset: 2px;
+}
+.dark .delf-ce-verify-btn {
+  background: linear-gradient(160deg, #f3d98b, #d9b765);
+  color: #1a1640;
+}
+.dark .delf-ce-verify-btn:focus-visible {
+  outline-color: #f3d98b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-verify-btn {
+    background: linear-gradient(160deg, #f3d98b, #d9b765);
+    color: #1a1640;
+  }
+  :root:not(.light) .delf-ce-verify-btn:focus-visible {
+    outline-color: #f3d98b;
+  }
+}
+/* Підсумкові пілюлі (бали+вердикт+Explication, TaskResult.task-result-row)
+   ПІСЛЯ перевірки — у ОДИН рядок, по центру (задача, п.6): зазор/padding
+   самих пілюль уже компактні (26px-висоті пілюлі, task-result.tsx/
+   explication-pill.tsx) — тут лише менший gap між ними й центрування;
+   перенос на вузьких телефонах лишається через успадкований
+   flex-wrap:wrap (.task-result-row, без змін). */
+.delf-ce-verify-result .task-result-row {
+  justify-content: center;
+  gap: 8px;
 }
 
 /* Кремова пілюля "До всіх тестів DELF {рівень}" у рейці кабінету —

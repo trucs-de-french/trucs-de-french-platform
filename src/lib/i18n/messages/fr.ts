@@ -1142,6 +1142,16 @@ export const fr: Record<MessageKey, string> = {
   "delf.testPage.exerciseChip": "Exercice {n}",
   "delf.testPage.pointsSuffix": "{n} points",
   "delf.testPage.explicationPill": "Explication",
+  // "single verify block for the stacked DELF CE exercises" — ці
+  // чотири нові рядки авторовані французькою в УСІХ трьох файлах
+  // (uk/fr/en) однаково: "content language fr" (ЦЕ не UI-хром типу
+  // button.check, що перекладається по-мовно — це сам текст блоку
+  // перевірки CE-вправи, авторований так само французькою, як і решта
+  // DELF-контенту).
+  "delf.testPage.stackedAnswersCount": "Réponses : {answered} sur {total}",
+  "delf.testPage.stackedAnsweredSummary": "Vous avez répondu à {answered} questions sur {total}.",
+  "delf.testPage.stackedContinueAnswering": "Continuer à répondre",
+  "delf.testPage.stackedCheckAnyway": "Vérifier quand même",
   "delf.testPage.annotatedTextLabel": "Texte annoté",
   "delf.testPage.whyLabel": "Pourquoi ?",
   "delf.testPage.explicationAnswer": "Réponse : {answer}",

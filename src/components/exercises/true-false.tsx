@@ -80,6 +80,9 @@ export function TrueFalseExercise({
   stackedNumber,
   stackedCaptionHtml,
   stackedPointsText,
+  stackedHideFooter,
+  stackedCheckSignal,
+  stackedOnAnswered,
   explicationToggle,
 }: {
   taskId: string;
@@ -122,6 +125,11 @@ export function TrueFalseExercise({
   stackedNumber?: number;
   stackedCaptionHtml?: string;
   stackedPointsText?: string | null;
+  // "single verify block for the stacked DELF CE exercises" — ті самі
+  // три пропи, що multiple-choice.tsx (той самий коментар там).
+  stackedHideFooter?: boolean;
+  stackedCheckSignal?: number;
+  stackedOnAnswered?: (answered: boolean) => void;
   // "add an Explication panel to the student CE exercise rows" —
   // передається лише на останню задачу рядка кластера (delf-ce-block.tsx).
   explicationToggle?: ExplicationToggle;
@@ -166,6 +174,24 @@ export function TrueFalseExercise({
   useEffect(() => {
     if (!useBlocks && single.result) onResult?.(single.result);
   }, [useBlocks, single.result, onResult]);
+
+  // "single verify block for the stacked DELF CE exercises" — той самий
+  // принцип, що multiple-choice.tsx: живий "відповідь є/немає" для
+  // батька (config.statements[0] — одне твердження на задачу в CE), і
+  // зовнішній тригер перевірки через stackedCheckSignal (вузькі deps —
+  // реагує лише на ЗМІНУ сигналу).
+  useEffect(() => {
+    if (!stackedOnAnswered) return;
+    const firstStatement = config.statements[0];
+    stackedOnAnswered(!!firstStatement && answers[firstStatement.id] !== undefined);
+  }, [stackedOnAnswered, answers, config.statements]);
+
+  useEffect(() => {
+    if (!stackedCheckSignal || stackedCheckSignal <= 0) return;
+    if (single.result || single.pending) return;
+    submitSingle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stackedCheckSignal]);
 
   // ==== Гілка практики (onlyItemIds) — незалежна від useBlocks/single
   // вище: завжди плаский список, без BlockNavigation.
@@ -536,37 +562,43 @@ export function TrueFalseExercise({
             ))}
           </div>
         </div>
-        <footer className="delf-ce-unit-footer">
-          {!single.result ? (
-            !singleCheckConfirm.confirming ? (
-              <button
-                type="button"
-                onClick={() =>
-                  singleCheckConfirm.attemptCheck(config.statements.length - singleAnsweredCount, submitSingle)
-                }
-                disabled={single.pending}
-                className="btn-check"
-              >
-                {single.pending ? t("button.checking") : t("button.check")}
-              </button>
+        {/* "single verify block for the stacked DELF CE exercises", п.1
+            — stackedHideFooter прибирає <footer> ЦІЛКОМ (нема Vérifier/
+            результату/Explication на самій картці; correct/wrong-
+            забарвлення сегментів вище не залежить від footer). */}
+        {!stackedHideFooter && (
+          <footer className="delf-ce-unit-footer">
+            {!single.result ? (
+              !singleCheckConfirm.confirming ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    singleCheckConfirm.attemptCheck(config.statements.length - singleAnsweredCount, submitSingle)
+                  }
+                  disabled={single.pending}
+                  className="btn-check"
+                >
+                  {single.pending ? t("button.checking") : t("button.check")}
+                </button>
+              ) : (
+                <CheckConfirmBar
+                  unansweredCount={config.statements.length - singleAnsweredCount}
+                  onConfirm={() => singleCheckConfirm.confirmCheck(submitSingle)}
+                  onCancel={singleCheckConfirm.cancelCheck}
+                  compact
+                />
+              )
             ) : (
-              <CheckConfirmBar
-                unansweredCount={config.statements.length - singleAnsweredCount}
-                onConfirm={() => singleCheckConfirm.confirmCheck(submitSingle)}
-                onCancel={singleCheckConfirm.cancelCheck}
-                compact
+              <TaskResult
+                correct={single.result.correct}
+                pointsEarned={single.result.pointsEarned}
+                pointsPossible={single.result.pointsPossible}
+                extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
               />
-            )
-          ) : (
-            <TaskResult
-              correct={single.result.correct}
-              pointsEarned={single.result.pointsEarned}
-              pointsPossible={single.result.pointsPossible}
-              extraPill={explicationToggle && <ExplicationPill {...explicationToggle} />}
-            />
-          )}
-          {single.error && <p className="text-sm text-red-600 dark:text-red-400">{single.error}</p>}
-        </footer>
+            )}
+            {single.error && <p className="text-sm text-red-600 dark:text-red-400">{single.error}</p>}
+          </footer>
+        )}
       </article>
     );
   }

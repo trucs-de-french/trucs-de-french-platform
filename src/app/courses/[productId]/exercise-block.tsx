@@ -73,6 +73,9 @@ export function ExerciseBlock({
   stackedNumber,
   stackedCaptionHtml,
   stackedPointsText,
+  stackedHideFooter,
+  stackedCheckSignal,
+  stackedOnAnswered,
   explicationToggle,
 }: {
   task: ExerciseTask;
@@ -130,6 +133,11 @@ export function ExerciseBlock({
   stackedNumber?: number;
   stackedCaptionHtml?: string;
   stackedPointsText?: string | null;
+  // "single verify block for the stacked DELF CE exercises" — ті самі
+  // три пропи, що ExerciseCard (той самий коментар там).
+  stackedHideFooter?: boolean;
+  stackedCheckSignal?: number;
+  stackedOnAnswered?: (answered: boolean) => void;
   // "add an Explication panel to the student CE exercise rows" —
   // delf-ce-block.tsx передає це ЛИШЕ на ОСТАННЮ задачу рядка, і лише
   // коли режим Entraînement, у групи є [[explication]], і УСІ задачі
@@ -203,6 +211,9 @@ export function ExerciseBlock({
           stackedNumber={stackedNumber}
           stackedCaptionHtml={stackedCaptionHtml}
           stackedPointsText={stackedPointsText}
+          stackedHideFooter={stackedHideFooter}
+          stackedCheckSignal={stackedCheckSignal}
+          stackedOnAnswered={stackedOnAnswered}
           explicationToggle={explicationToggle}
         />
       )}

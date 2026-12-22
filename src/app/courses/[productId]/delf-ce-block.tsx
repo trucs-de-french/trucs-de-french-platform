@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { Info, FileText, ListChecks, Star } from "lucide-react";
 import { ExerciseBlock, type ExerciseTask } from "./exercise-block";
 import { DelfReadingText } from "./delf-reading-text";
@@ -16,6 +16,10 @@ import { frenchNbspHtml } from "@/lib/text/french-typography";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
+import type { GradeResult } from "@/lib/exercises/types";
+import { TaskResult } from "@/components/exercises/task-result";
+import { ExplicationPill } from "@/components/exercises/explication-pill";
+import { useCheckConfirm } from "@/components/exercises/check-confirm";
 
 // Текст запитання для одного пункту [[explication]] (задача "add an
 // Explication panel to the student CE exercise rows", п.3) — N рахується
@@ -212,35 +216,46 @@ export function DelfCeExerciseCard({
   // додаткового коду.
   const [checkedTaskIds, setCheckedTaskIds] = useState<ReadonlySet<string>>(new Set());
   const [openRowId, setOpenRowId] = useState<string | null>(null);
-  // "add the Explication feature to the stacked DELF CE exercises", п.4
-  // — openItemN: N пункту [[explication]], до якого панель щойно
-  // прокрутилась (не "чи панель відкрита взагалі" — openRowId вже це
-  // дає): кожна пілюля питання показує "відкрито" лише коли вона САМА є
-  // цим N, навіть якщо спільна панель уже видима через іншу пілюлю —
-  // "clicking the pill of an open item again closes the panel" працює
-  // саме так (клік по пілюлі ІНШОГО N лише перемикає ціль прокрутки, не
-  // закриває). Прокрутка — в ефекті нижче, ПІСЛЯ коміту (DOM-вузол
-  // панелі гарантовано вже є), не в самому onClick.
-  const [openItemN, setOpenItemN] = useState<number | null>(null);
+  // "single verify block for the stacked DELF CE exercises" — замінює
+  // колишні openItemN/toggleExplicationItem/scroll-ефект (одна пілюля на
+  // КОЖНЕ питання, задача "add the Explication feature..."): картки
+  // питань у "складеній" розкладці більше НЕ мають власної пілюлі
+  // Explication взагалі (п.1 нової задачі), тож і прокручувати до
+  // окремого пункту панелі більше нема звідки — лишається рівно той
+  // самий простий "одна пілюля на рядок" патерн, що вже є для
+  // checkbox_grid/Exercice 1 (openRowId-only).
+  //
+  // taskResults — результат КОЖНОЇ задачі (не лише факт "перевірено",
+  // checkedTaskIds вище) — потрібен спільному блоку "Vérifier", щоб
+  // порахувати СУМАРНИЙ бал усіх питань рядка (п.6 задачі).
+  const [taskResults, setTaskResults] = useState<ReadonlyMap<string, GradeResult>>(new Map());
+  // answeredTaskIds — живий "відповідь є/немає" на кожну задачу (через
+  // stackedOnAnswered, multiple-choice.tsx/true-false.tsx) — для
+  // лічильника "Réponses : X sur N" у спільному блоці ДО перевірки.
+  const [answeredTaskIds, setAnsweredTaskIds] = useState<ReadonlySet<string>>(new Set());
+  // checkSignal — лічильник, що спільний блок інкрементує на клік
+  // "Vérifier"/"Vérifier quand même"; кожна картка питання реагує на ЦЕ
+  // через власний stackedCheckSignal-ефект і викликає свій submitSingle()
+  // рівно раз (детальний коментар — multiple-choice.tsx/true-false.tsx).
+  const [checkSignal, setCheckSignal] = useState(0);
+  // "not all answered -> confirm" (п.5 задачі) — та сама логіка
+  // (attemptCheck/confirmCheck/cancelCheck), що й кожна картка мала РАНІШЕ
+  // по-одинці через compactConfirm; тепер ОДИН спільний інстанс на весь
+  // блок. Текст підтвердження в JSX нижче — СВІЙ (нові i18n-ключі), НЕ
+  // CheckConfirmBar (той компонент має свій жорстко заданий текст
+  // "Незаповнено: N. Перевірити все одно?", що не збігається зі словами
+  // цієї задачі).
+  const checkConfirm = useCheckConfirm();
 
-  function toggleExplicationItem(rowGroupId: string, n: number) {
-    if (openRowId === rowGroupId && openItemN === n) {
-      setOpenRowId(null);
-      setOpenItemN(null);
-      return;
-    }
-    setOpenRowId(rowGroupId);
-    setOpenItemN(n);
+  function handleTaskAnsweredChange(taskId: string, answered: boolean) {
+    setAnsweredTaskIds((prev) => {
+      if (prev.has(taskId) === answered) return prev;
+      const next = new Set(prev);
+      if (answered) next.add(taskId);
+      else next.delete(taskId);
+      return next;
+    });
   }
-
-  useEffect(() => {
-    if (openRowId === null || openItemN === null) return;
-    const el = document.getElementById(`explication-item-${openRowId}-${openItemN}`);
-    if (!el) return;
-    const reduceMotion =
-      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
-  }, [openRowId, openItemN]);
 
   function renderTextBlock(row: (typeof parsedRows)[number], sourceId: string, stackedColumns?: boolean) {
     return row.parsed.frame ? (
@@ -519,29 +534,39 @@ export function DelfCeExerciseCard({
             return task.id === lastTaskId && rowShowsExplicationPill
               ? {
                   open: openRowId === row.group.id,
-                  onToggle: () => {
-                    setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id));
-                    setOpenItemN(null);
-                  },
+                  onToggle: () => setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id)),
                   panelId: explicationPanelId,
                 }
               : undefined;
           }
 
-          // "add the Explication feature to the stacked DELF CE
-          // exercises", п.2 — ОДНА пілюля на КОЖНЕ питання (не одна на
-          // весь рядок, як у checkbox_grid вище/Exercice 1): лише
-          // Entraînement, лише коли ЦЯ задача вже перевірена, і лише
-          // коли в рядка є [[explication]] з N цієї задачі.
-          function explicationToggleForQuestion(task: ExerciseTask, n: number) {
-            const hasExplication = row.parsed.explication.some((item) => item.n === n);
-            const eligible = mode === "entrainement" && hasExplication && checkedTaskIds.has(task.id);
-            if (!eligible) return undefined;
-            return {
-              open: openRowId === row.group.id && openItemN === n,
-              onToggle: () => toggleExplicationItem(row.group.id, n),
-              panelId: explicationPanelId,
-            };
+          // "single verify block for the stacked DELF CE exercises",
+          // п.6/7 — ОДНА спільна пілюля Explication на ВЕСЬ блок
+          // "Vérifier" (не одна на кожне питання, як раніше), лише
+          // Entraînement, лише коли в рядка є [[explication]] і УСІ
+          // question units уже перевірені (allQuestionTasksChecked
+          // нижче) — той самий простий openRowId-only патерн, що
+          // explicationToggleForCheckboxTask.
+          const allQuestionTasksChecked =
+            questionTasks.length > 0 && questionTasks.every((task) => checkedTaskIds.has(task.id));
+          const verifyBlockExplicationEligible =
+            mode === "entrainement" && row.parsed.explication.length > 0 && allQuestionTasksChecked;
+          const verifyBlockExplicationToggle = verifyBlockExplicationEligible
+            ? {
+                open: openRowId === row.group.id,
+                onToggle: () => setOpenRowId((prev) => (prev === row.group.id ? null : row.group.id)),
+                panelId: explicationPanelId,
+              }
+            : undefined;
+          const answeredCount = questionTasks.filter((task) => answeredTaskIds.has(task.id)).length;
+          const verifyBlockPointsEarned = questionTasks.reduce(
+            (sum, task) => sum + (taskResults.get(task.id)?.pointsEarned ?? 0),
+            0
+          );
+          const verifyBlockPointsPossible = questionTasks.reduce((sum, task) => sum + taskMaxPoints(task), 0);
+
+          function handleVerifyClick() {
+            checkConfirm.attemptCheck(questionTasks.length - answeredCount, () => setCheckSignal((n) => n + 1));
           }
 
           // Картка одного question unit (задача "ce question cards
@@ -573,10 +598,23 @@ export function DelfCeExerciseCard({
                   stackedNumber={number}
                   stackedCaptionHtml={instructionCaptionHtml(task)}
                   stackedPointsText={pointsText}
-                  onResult={() =>
-                    setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)))
-                  }
-                  explicationToggle={explicationToggleForQuestion(task, number)}
+                  // "single verify block for the stacked DELF CE
+                  // exercises", п.1/4/5 — картка сама більше НІКОЛИ не
+                  // показує власний footer (ні кнопки, ні результату, ні
+                  // Explication): stackedHideFooter завжди true тут,
+                  // перевірку запускає ЛИШЕ спільний блок нижче через
+                  // checkSignal.
+                  stackedHideFooter
+                  stackedCheckSignal={checkSignal}
+                  stackedOnAnswered={(answered) => handleTaskAnsweredChange(task.id, answered)}
+                  onResult={(result) => {
+                    setCheckedTaskIds((prev) => (prev.has(task.id) ? prev : new Set(prev).add(task.id)));
+                    setTaskResults((prev) => {
+                      const next = new Map(prev);
+                      next.set(task.id, result);
+                      return next;
+                    });
+                  }}
                 />
               </div>
             );
@@ -635,6 +673,70 @@ export function DelfCeExerciseCard({
                         </div>
                         <div className="delf-ce-questions-col">
                           {rightTasks.map((task, i) => renderQuestionUnit(task, leftCount + i + 1))}
+                          {/* "single verify block for the stacked DELF CE
+                              exercises" — ОДИН спільний блок "Vérifier"
+                              замість пер-картної кнопки (п.2/4/5/6/7
+                              задачі): останній дитина правої колонки
+                              (.delf-ce-questions-col, вже flex-column),
+                              margin-top:auto (globals.css) штовхає його до
+                              низу розтягнутої колонки (align-items:stretch
+                              на .delf-ce-questions-columns) — вирівнюється
+                              з низом лівої колонки, коли є місце, і просто
+                              НЕ переповзає (натуральний розмір), коли
+                              немає. Нижче контейнерного брейкпоінта 760px
+                              .delf-ce-questions-columns і так стає 1
+                              колонкою (існуюче правило) — блок природно
+                              опиняється ПІСЛЯ всіх питань. */}
+                          <div className="delf-ce-verify-block">
+                            {checkConfirm.confirming ? (
+                              <>
+                                <p className="delf-ce-verify-confirm-text">
+                                  {t(lang, "delf.testPage.stackedAnsweredSummary", {
+                                    answered: answeredCount,
+                                    total: questionTasks.length,
+                                  })}
+                                </p>
+                                <div className="delf-ce-confirm-actions">
+                                  <button
+                                    type="button"
+                                    onClick={checkConfirm.cancelCheck}
+                                    className="delf-ce-confirm-btn delf-ce-confirm-btn--secondary"
+                                  >
+                                    {t(lang, "delf.testPage.stackedContinueAnswering")}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => checkConfirm.confirmCheck(() => setCheckSignal((n) => n + 1))}
+                                    className="delf-ce-confirm-btn delf-ce-confirm-btn--primary"
+                                  >
+                                    {t(lang, "delf.testPage.stackedCheckAnyway")}
+                                  </button>
+                                </div>
+                              </>
+                            ) : !allQuestionTasksChecked ? (
+                              <>
+                                <p className="delf-ce-verify-count">
+                                  {t(lang, "delf.testPage.stackedAnswersCount", {
+                                    answered: answeredCount,
+                                    total: questionTasks.length,
+                                  })}
+                                </p>
+                                <button type="button" onClick={handleVerifyClick} className="delf-ce-verify-btn">
+                                  {t(lang, "button.check")}
+                                </button>
+                              </>
+                            ) : (
+                              <TaskResult
+                                correct={verifyBlockPointsEarned >= verifyBlockPointsPossible}
+                                pointsEarned={verifyBlockPointsEarned}
+                                pointsPossible={verifyBlockPointsPossible}
+                                className="delf-ce-verify-result"
+                                extraPill={
+                                  verifyBlockExplicationToggle && <ExplicationPill {...verifyBlockExplicationToggle} />
+                                }
+                              />
+                            )}
+                          </div>
                         </div>
                       </div>
                     )}

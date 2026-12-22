@@ -62,6 +62,9 @@ export function ExerciseCard({
   stackedNumber,
   stackedCaptionHtml,
   stackedPointsText,
+  stackedHideFooter,
+  stackedCheckSignal,
+  stackedOnAnswered,
   explicationToggle,
 }: {
   taskId: string;
@@ -124,6 +127,13 @@ export function ExerciseCard({
   stackedNumber?: number;
   stackedCaptionHtml?: string;
   stackedPointsText?: string | null;
+  // "single verify block for the stacked DELF CE exercises" — лише
+  // multiple_choice/true_false, той самий дефолт-undefined принцип, що
+  // stackedCard: delf-ce-block.tsx передає ці три ЛИШЕ коли воно саме
+  // рендерить ОДИН спільний блок "Vérifier" замість пер-картної кнопки.
+  stackedHideFooter?: boolean;
+  stackedCheckSignal?: number;
+  stackedOnAnswered?: (answered: boolean) => void;
   // "add an Explication panel to the student CE exercise rows" — лише
   // checkbox_grid/multiple_choice/true_false, той самий дефолт-undefined
   // принцип, що compactHeader/compactPoints/compactConfirm.
@@ -148,6 +158,9 @@ export function ExerciseCard({
         stackedNumber,
         stackedCaptionHtml,
         stackedPointsText,
+        stackedHideFooter,
+        stackedCheckSignal,
+        stackedOnAnswered,
         explicationToggle,
       })}
     </ExerciseErrorBoundary>
@@ -171,6 +184,9 @@ function renderExerciseByType({
   stackedNumber,
   stackedCaptionHtml,
   stackedPointsText,
+  stackedHideFooter,
+  stackedCheckSignal,
+  stackedOnAnswered,
   explicationToggle,
 }: {
   taskId: string;
@@ -189,6 +205,9 @@ function renderExerciseByType({
   stackedNumber?: number;
   stackedCaptionHtml?: string;
   stackedPointsText?: string | null;
+  stackedHideFooter?: boolean;
+  stackedCheckSignal?: number;
+  stackedOnAnswered?: (answered: boolean) => void;
   explicationToggle?: ExplicationToggle;
 }) {
   switch (type) {
@@ -246,6 +265,9 @@ function renderExerciseByType({
           stackedNumber={stackedNumber}
           stackedCaptionHtml={stackedCaptionHtml}
           stackedPointsText={stackedPointsText}
+          stackedHideFooter={stackedHideFooter}
+          stackedCheckSignal={stackedCheckSignal}
+          stackedOnAnswered={stackedOnAnswered}
           explicationToggle={explicationToggle}
         />
       );
@@ -302,6 +324,9 @@ function renderExerciseByType({
           stackedNumber={stackedNumber}
           stackedCaptionHtml={stackedCaptionHtml}
           stackedPointsText={stackedPointsText}
+          stackedHideFooter={stackedHideFooter}
+          stackedCheckSignal={stackedCheckSignal}
+          stackedOnAnswered={stackedOnAnswered}
           explicationToggle={explicationToggle}
         />
       );
