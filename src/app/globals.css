@@ -28394,13 +28394,17 @@ button.train5-add-word-done:active:not(:disabled) {
   padding-right: 32px;
 }
 @media (max-width: 639px) {
+  /* Задача "header must not be sticky/fixed on phone, scrolls away with
+     content, only one scroll container" — раніше тут був
+     position:sticky;top:0;z-index:1, що тримав заголовок посередині
+     екрана поверх скролу. Відступи-бліди (margin -22px.../padding) ті
+     самі — заголовок лишається повношириною панеллю, просто вже не
+     липкою, у звичайному document flow разом з рештою контенту (єдиний
+     скрол-контейнер — сам .delf-skill-modal-panel, overflow-y: auto). */
   .delf-skill-modal-header {
-    position: sticky;
-    top: 0;
     margin: -22px -22px 0;
     padding: 22px 54px 12px 22px;
     background: inherit;
-    z-index: 1;
   }
 }
 .delf-skill-modal-x {
@@ -28623,6 +28627,38 @@ button.train5-add-word-done:active:not(:disabled) {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+}
+@media (max-width: 639px) {
+  /* Задача "three bottom buttons in one row, equal widths, no horizontal
+     scroll at 360px" — flex-wrap: nowrap (замість wrap) примушує один
+     рядок; margin -22px (той самий бліди-трюк, що header) віддає кнопкам
+     повну ширину панелі замість 44px, з'їдених padding панелі (22px з
+     кожного боку) — footer сам задає менші відступи. safe-area — в
+     padding-bottom footer (раніше його не було взагалі, панель мала лише
+     статичний 22px, без env()). Кнопки: flex:1 1 0 — рівна ширина, touch
+     44px, padding/gap звужені першими (10px футер, 6px gap, 7px кнопка),
+     font 13px — підлога, нижче не йдемо (задача). white-space:nowrap +
+     ellipsis — підстраховка на вужчі екрани за 360px, не має
+     спрацьовувати на 360px+ (fr "Vers les tests" — найдовший лейбл з
+     трьох мов, інші коротші).
+     Умисно ЛИШЕ в 639px-медіа — десктоп/планшет (.delf-skill-modal-footer
+     базове правило вище) лишаються без змін. */
+  .delf-skill-modal-footer {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0 -22px -22px;
+    padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .delf-skill-modal-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 7px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 .delf-skill-modal-btn:focus-visible {
   outline: 2px solid #4540c8;
