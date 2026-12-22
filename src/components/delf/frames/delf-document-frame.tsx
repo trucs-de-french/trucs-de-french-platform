@@ -745,9 +745,9 @@ function PresseFrame({
             {rubrique}
           </p>
         )}
-        {titre && <p className="font-serif text-[17px] font-bold mb-2">{titre}</p>}
+        {titre && <p className="font-serif mb-2 delf-frame-article-title">{titre}</p>}
         {chapeau && (
-          <p className="italic text-[14px] mb-2" style={{ color: "var(--f-secondary, #5a5680)" }}>
+          <p className="italic mb-2 delf-frame-standfirst" style={{ color: "var(--f-secondary, #5a5680)" }}>
             {frenchNbsp(chapeau)}
           </p>
         )}
@@ -785,9 +785,9 @@ function PresseFrame({
           {rubrique}
         </p>
       )}
-      {titre && <p className="font-serif text-[17px] font-bold mb-2">{titre}</p>}
+      {titre && <p className="font-serif mb-2 delf-frame-article-title">{titre}</p>}
       {chapeau && (
-        <p className="italic text-[14px] mb-2" style={{ color: "var(--f-secondary, #5a5680)" }}>
+        <p className="italic mb-2 delf-frame-standfirst" style={{ color: "var(--f-secondary, #5a5680)" }}>
           {frenchNbsp(chapeau.text)}
         </p>
       )}
@@ -808,7 +808,10 @@ function PresseFrame({
         <div className="delf-frame-presse-footnotes">
           <div className="delf-frame-presse-footnotes-columns">
             {footnotes.map((f, i) => (
-              <div key={i} className="delf-frame-presse-footnote-item">
+              <div
+                key={i}
+                className={`delf-frame-presse-footnote-item${f.text.startsWith("*") ? " delf-frame-footnote-has-marker" : ""}`}
+              >
                 <Prose
                   text={frenchNbsp(f.text)}
                   productId={productId}
@@ -860,7 +863,7 @@ function InterviewFrame({
     return (
       <div className="p-3">
         {titre && (
-          <p className="text-[13px] font-medium mb-2 delf-frame-interview-title" style={{ color: "var(--f-main)" }}>
+          <p className="mb-2 delf-frame-interview-title delf-frame-article-title" style={{ color: "var(--f-main)" }}>
             {titre}
           </p>
         )}
@@ -901,7 +904,7 @@ function InterviewFrame({
   return (
     <div className="p-3">
       {titre && (
-        <p className="text-[13px] font-medium mb-2 delf-frame-interview-title" style={{ color: "var(--f-main)" }}>
+        <p className="mb-2 delf-frame-interview-title delf-frame-article-title" style={{ color: "var(--f-main)" }}>
           {titre}
         </p>
       )}

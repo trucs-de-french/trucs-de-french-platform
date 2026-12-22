@@ -30501,7 +30501,65 @@ button.train5-add-word-done:active:not(:disabled) {
    усередині нього — сусідні "question"-чипи того самого рядка це НЕ
    зачіпає), що в темній темі дорівнює ink. */
 .dark .delf-frame-interview-title {
-  --f-main: var(--f-ink);
+  --f-main: #fffaf0;
+}
+/* "visual change to DELF CE article documents", п.1 — спільний клас
+   titre PresseFrame/InterviewFrame (АЛЕ не AfficheFrame — той лишає
+   свій банерний розмір заголовка незмінним): 25px/700/1.3 ОБОМА
+   темами, ~20px на вузьких телефонах (768px — breakpoint CLAUDE.md).
+   Знімає конфліктні Tailwind-утиліти (text-[17px]/text-[13px]
+   font-medium) прямо з className у delf-document-frame.tsx, а не
+   покладається на порядок у файлі. */
+.delf-frame-article-title {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+@media (max-width: 767px) {
+  .delf-frame-article-title {
+    font-size: 20px;
+  }
+}
+/* п.2 — лише темна тема: колір заголовка #fffaf0. PresseFrame titre
+   без власного кольору (успадковує ink через .dark .delf-frame) —
+   тут явно перевизначаємо; InterviewFrame titre кольором керує
+   --f-main (вище), той самий елемент, той самий колір. */
+.dark .delf-frame-article-title {
+  color: #fffaf0;
+}
+/* п.3 — standfirst (chapeau, перший абзац [[accroche]] у presse):
+   світла тема — та сама inline var(--f-secondary)/14px, що раніше
+   (лише переніс text-[14px] у цей клас); темна тема — 16px/1.6,
+   колір #f1e3b4 (локальний --f-secondary лише на цьому елементі, той
+   самий трюк, що --f-main вище), 3px лівий бордер #f3d98b, 12px
+   відступ зліва. */
+.delf-frame-standfirst {
+  font-size: 14px;
+}
+.dark .delf-frame-standfirst {
+  --f-secondary: #f1e3b4;
+  font-size: 16px;
+  line-height: 1.6;
+  border-left: 3px solid #f3d98b;
+  padding-left: 12px;
+}
+/* п.4 — лише темна тема: приписки (footnotes) #dfe1fb (14px — уже
+   базове .delf-frame-prose .delf-reading-text нижче, обома темами,
+   без зміни). Провідна зірочка — окремо #f3d98b жирним:
+   .delf-frame-footnote-has-marker додається в delf-document-frame.tsx
+   ЛИШЕ коли f.text дійсно починається з "*" (приписки розбиті по
+   РЯДКАХ — не кожен рядок абзацу гарантовано має свою зірочку).
+   tokenizePlainText (plain-word-panel.tsx) віддає "*" ЛІТЕРАЛЬНИМ
+   токеном (не літера) — DelfReadingText рендерить його power власним
+   <span>, першим серед дітей .delf-reading-text, тож :first-child
+   адресує саме його; інші зірочки всередині тексту/standfirst це
+   правило не зачіпає (лишаються кольором тексту). */
+.dark .delf-frame-presse-footnote-item {
+  color: #dfe1fb;
+}
+.dark .delf-frame-footnote-has-marker .delf-reading-text > span:first-child {
+  color: #f3d98b;
+  font-weight: 700;
 }
 /* DelfReadingText усередині БУДЬ-ЯКОЇ теми — та сама нейтралізація
    власної панелі/рамки, що .delf-ce-text-panel вище (тут — явно, щоб
