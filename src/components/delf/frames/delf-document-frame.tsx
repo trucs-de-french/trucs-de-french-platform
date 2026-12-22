@@ -3,8 +3,9 @@
 import { Fragment } from "react";
 import { CalendarDays, Info, MapPin, Phone, type LucideIcon } from "lucide-react";
 import { DelfReadingText } from "@/app/courses/[productId]/delf-reading-text";
-import type { CeFrame, NotesIconType } from "@/lib/delf/parse-ce-block";
+import { splitNotesLines, type CeFrame, type NotesIconType } from "@/lib/delf/parse-ce-block";
 import type { ExplicationHighlightRange } from "@/lib/delf/explication-highlights";
+import { frenchNbsp } from "@/lib/text/french-typography";
 import {
   initialsFrom,
   parseAnnonceContent,
@@ -99,7 +100,15 @@ export function DelfDocumentFrame({
         <>
           {renderPlainTitle(titre)}
           <Prose text={texteWithAccroche} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
-          {notes && <p className="delf-ce-notes">{notes}</p>}
+          {notes && (
+            <div className="delf-ce-notes-block">
+              {splitNotesLines(notes).map((line, i) => (
+                <p key={i} className="delf-ce-notes">
+                  {line}
+                </p>
+              ))}
+            </div>
+          )}
         </>
       );
     }
@@ -127,7 +136,15 @@ export function DelfDocumentFrame({
             highlightRanges={textHighlights}
           />
         </div>
-        {notes && <p className="delf-ce-notes">{notes}</p>}
+        {notes && (
+          <div className="delf-ce-notes-block">
+            {splitNotesLines(notes).map((line, i) => (
+              <p key={i} className="delf-ce-notes">
+                {line}
+              </p>
+            ))}
+          </div>
+        )}
       </>
     );
   }
@@ -603,12 +620,12 @@ function PresseFrame({
       {titre && <p className="font-serif text-[17px] font-bold mb-2">{titre}</p>}
       {chapeau && (
         <p className="italic text-[14px] mb-2" style={{ color: "#5a5680" }}>
-          {chapeau}
+          {frenchNbsp(chapeau)}
         </p>
       )}
       <div className={`delf-frame-presse-columns ${stackedColumns ? "delf-frame-presse-columns--stacked" : ""}`}>
         <Prose
-          text={stackedColumns ? body.join("\n\n") : columns.join("\n\n")}
+          text={frenchNbsp(stackedColumns ? body.join("\n\n") : columns.join("\n\n"))}
           productId={productId}
           sourceId={sourceId}
           allowAddWord={allowAddWord}
@@ -623,17 +640,28 @@ function PresseFrame({
       {stackedColumns && footnotes.length > 0 && (
         <div className="delf-frame-presse-footnotes">
           <Prose
-            text={footnotes.join("\n\n")}
+            text={frenchNbsp(footnotes.join("\n\n"))}
             productId={productId}
             sourceId={`${sourceId}-footnotes`}
             allowAddWord={allowAddWord}
           />
         </div>
       )}
+      {/* [[notes]] ("presse frame article text", п.2) — рядок на блок,
+          той самий splitNotesLines, що "без теми" вище (DelfDocumentFrame),
+          лише зі своїм інлайновим Tailwind-оформленням (не .delf-ce-notes
+          — цей абзац завжди був самостійним стилем presse, не спільним
+          класом). frenchNbsp (п.3) — notes тут НЕ проходить крізь Prose/
+          DelfReadingText (простий текст, не клікабельний), тож трансформ
+          безпечний незалежно від підсвітки/офсетів. */}
       {notes && (
-        <p className="mt-2 pt-2 text-[13px] border-t border-[#e4cf94]" style={{ color: "#5a5680" }}>
-          {notes}
-        </p>
+        <div className="mt-2 pt-2 border-t border-[#e4cf94]">
+          {splitNotesLines(notes).map((line, i) => (
+            <p key={i} className={`text-[13px] ${i > 0 ? "mt-1" : ""}`} style={{ color: "#5a5680" }}>
+              {frenchNbsp(line)}
+            </p>
+          ))}
+        </div>
       )}
     </div>
   );

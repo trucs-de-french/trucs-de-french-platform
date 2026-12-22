@@ -29867,21 +29867,34 @@ button.train5-add-word-done:active:not(:disabled) {
   display: block;
 }
 
-/* "new CE exercise layout for single-document clusters", п.2 (стадія
-   2/2) — у "складеній" розкладці presse рахує колонки ВІД ШИРИНИ КАРТКИ
-   (той самий @container delf-ce-stacked, що .delf-ce-questions-grid
-   вище), а не вьюпорта: 700px картки часто не збігається з 600px
-   вьюпорта вище (картка на всю ширину сторінки — близько, але інша
-   верстка — зі звуженою внутрішньою панеллю — могла б розійтись).
-   Складніший селектор (клас+атрибут предка + клас-модифікатор) переважає
-   загальне (min-width:600px) правило вище своєю специфічністю завжди,
-   коли обидва збігаються — порядок у файлі значення не має. */
+/* "presse frame article text" / "new CE exercise layout for single-
+   document clusters" — у "складеній" розкладці (і будь-де presse
+   рендериться на всю ширину картки — stackedColumns, delf-document-
+   frame.tsx) колонки рахуються ВІД ШИРИНИ КАРТКИ (той самий @container
+   delf-ce-stacked, що .delf-ce-questions-grid вище), а не вьюпорта:
+   700/1100px картки часто не збігаються з 600px вьюпорта вище (картка на
+   всю ширину сторінки — близько, але інша верстка — зі звуженою
+   внутрішньою панеллю — могла б розійтись). 3 рівні: 1 колонка <700px,
+   2 колонки 700-1099px, 3 колонки від 1100px. Складніший селектор
+   (клас+атрибут предка + клас-модифікатор) переважає загальне
+   (min-width:600px) правило вище своєю специфічністю завжди, коли обидва
+   збігаються — порядок у файлі значення не має; це ЄДИНЕ місце, де
+   presse рендериться на всю ширину сьогодні (delf-ce-block.tsx передає
+   stackedColumns лише для "складеного" рядка) — 50/50-розкладка
+   (.delf-frame-presse-columns вище, без --stacked) лишається на
+   старому (min-width:600px) вьюпорт-правилі, НЕ зачепленому цим блоком. */
 .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
   column-count: 1;
 }
 @container delf-ce-stacked (min-width: 700px) {
   .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
     column-count: 2;
+    column-gap: 32px;
+  }
+}
+@container delf-ce-stacked (min-width: 1100px) {
+  .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
+    column-count: 3;
     column-gap: 32px;
   }
 }
@@ -29940,17 +29953,32 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #f2f0ff;
 }
 
-.delf-ce-notes {
+/* "presse frame article text", п.2 — [[notes]] рендериться як один рядок
+   на блок (splitNotesLines, parse-ce-block.ts), не одним суцільним
+   абзацем: рамка/відступ-від-тексту-вище лишається на ОБГОРТЦІ
+   (.delf-ce-notes-block, рендериться РІВНО один раз), сам рядок
+   (.delf-ce-notes) — лише малий відступ МІЖ рядками (сусідський
+   селектор), без власної рамки чи великого margin-top (інакше кожен
+   рядок отримав би ЗАЙВУ лінію-роздільник і відступ, не лише перший). */
+.delf-ce-notes-block {
   margin: 10px 0 0;
   padding-top: 8px;
   border-top: 1px solid #e4cf94;
+}
+.dark .delf-ce-notes-block {
+  border-color: #2e3680;
+}
+.delf-ce-notes {
+  margin: 0;
   font-family: var(--font-body);
   font-size: 13px;
   color: #5a5680;
   white-space: pre-wrap;
 }
+.delf-ce-notes + .delf-ce-notes {
+  margin-top: 4px;
+}
 .dark .delf-ce-notes {
-  border-color: #2e3680;
   color: #b9b6e0;
 }
 
