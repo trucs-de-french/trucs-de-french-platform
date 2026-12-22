@@ -29862,14 +29862,19 @@ button.train5-add-word-done:active:not(:disabled) {
   width: 100%;
   margin-bottom: 4px;
 }
-/* 72ch-кап читабельної ширини — лише "звичайний" (без теми) і 14 тем БЕЗ
+/* 72ch-кап читабельної ширини — лише "звичайний" (без теми) і 13 тем БЕЗ
    власної багатоколонкової розкладки (задача, п.2: "the text capped at a
    readable max-width of 72ch"); presse (стадія 2/2 цієї задачі, власна
    @container-розкладка на 2 колонки нижче) свідомо виключена — її
    текстовому блоку, навпаки, потрібна вся ширина картки. Без margin:auto
    — max-width лишає те саме ліве вирівнювання, що блок і так має (кожна
-   тема — звичайний block-елемент на всю доступну ширину батька). */
-.delf-ce-stacked-text:not([data-frame="presse"]) {
+   тема — звичайний block-елемент на всю доступну ширину батька).
+   interview (задача "restyle the DELF CE interview frame", п.1) —
+   ЦЕЙ САМЕ 72ch-кап і був причиною "бере лише ~2/3 картки": власний
+   атрибут data-frame="interview" на .delf-ce-stacked-text (delf-ce-
+   block.tsx) матчив цей :not() так само, як решта 13 безколонкових тем
+   — виключено так само, як presse, бо тепер теж на всю ширину. */
+.delf-ce-stacked-text:not([data-frame="presse"]):not([data-frame="interview"]) {
   max-width: 72ch;
 }
 /* "ce question cards chips", п.4 — .delf-ce-row не оголошує власний
@@ -30543,18 +30548,110 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-frame[data-frame="interview"] {
   color: #f6f6fc;
 }
-/* InterviewFrame — question-чип (лавандовий бейдж над відповіддю)
-   читає колір через var(--f-accent, var(--f-main)) ІНЛАЙН-стилем
-   (delf-document-frame.tsx) — інлайн переважає БУДЬ-яке звичайне CSS-
-   правило кольору на тому самому елементі, тож щойно наведений
-   предковий `color` тут не допоміг би. .delf-frame-interview-question —
-   свій локальний --f-accent (той самий трюк, що --f-main на
-   .delf-frame-interview-title вище): інлайн var() на ЦЬОМУ елементі
-   читає його раніше за палітровий --f-accent (.dark .delf-frame[data-
-   palette] вище), DelfReadingText-відповідь усередині offset-aware
-   чипа успадковує той самий колір (color:inherit). */
+/* InterviewFrame — question-чип (лавандовий бейдж над відповіддю) У
+   50/50-розкладці (Exercice 1, !stackedColumns, delf-document-
+   frame.tsx) і далі читає колір через var(--f-accent, var(--f-main))
+   ІНЛАЙН-стилем — інлайн переважає БУДЬ-яке звичайне CSS-правило
+   кольору на тому самому елементі, тож звичайний предковий `color`
+   тут не допоміг би. .delf-frame-interview-question — свій локальний
+   --f-accent (той самий трюк, що --f-main на .delf-frame-interview-
+   title вище): інлайн var() на ЦЬОМУ елементі читає його раніше за
+   палітровий --f-accent (.dark .delf-frame[data-palette] вище).
+   "restyle the DELF CE interview frame" (складена розкладка,
+   stackedColumns=true) прибрала цей інлайн-стиль зовсім — там чип
+   тепер фіксованих кольорів (нижче), а не кольору палітри — це
+   правило для НЕЇ вже нічого не важить, лишень далі чинне для 50/50. */
 .dark .delf-frame-interview-question {
   --f-accent: #f6f6fc;
+}
+/* "restyle the DELF CE interview frame" — лише interview, світла тема:
+   бордер #e4cf94 (presse свідомо БЕЗ бордера в світлій темі — тут
+   навпаки, задача явно називає колір саме для interview). Темна тема
+   вже має свій бордер (#4a53a8, .dark .delf-frame[data-frame=
+   "interview"] вище) — там специфічність (.dark+frame+attr, 0,3,0)
+   переважає це нове, ширше правило (0,2,0) незалежно від порядку. */
+.delf-frame[data-frame="interview"] {
+  border: 1.5px solid #e4cf94;
+}
+/* п.2 — рубрика "Entretien" (sentence case — лише дефолтний текст
+   нижче, delf-document-frame.tsx: rubrique ?? "Entretien"; авторський
+   [[rubrique]], якщо є, рендериться як є). 12px/700, колір п.3/4. */
+.delf-frame-interview-rubrique {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  color: #36329a;
+}
+.dark .delf-frame-interview-rubrique {
+  color: #f3d98b;
+}
+/* lead — абзаци ПЕРЕД першим запитанням (accroche, якщо був, уже
+   першим таким абзацом — merge у texteWithAccroche, DelfDocumentFrame).
+   15px/не курсив — .delf-frame-interview-lead .delf-frame-prose
+   .delf-reading-text (3 класи, 0,3,0) переважає базове .delf-frame-
+   prose .delf-reading-text (0,2,0) своєю специфічністю, незалежно від
+   порядку в файлі (той самий прийом, що affiche-headline вище). 2px
+   риска знизу ПІД УСІМ лід-блоком (padding/border на обгортці, не на
+   кожному абзаці). */
+.delf-frame-interview-lead {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #d9b765;
+  color: #5a5680;
+}
+.delf-frame-interview-lead .delf-frame-prose .delf-reading-text {
+  font-size: 15px;
+  font-style: normal;
+}
+.dark .delf-frame-interview-lead {
+  border-bottom-color: #f3d98b;
+  color: #f1e3b4;
+}
+/* п.2/5 — "question in a full-width band ... followed by its answer
+   ... must not be separated by a page or column break" — break-inside
+   на ОБГОРТЦІ пари (question+answer разом), не на самому чипі: цей
+   контейнер і сьогодні ніде не йде крізь CSS-колонки (interview не
+   має @container-розкладки, на відміну від presse), властивість тут —
+   про всяк випадок (друк/майбутня колонкова розкладка). */
+.delf-frame-interview-qa {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+/* Чип питання — "restyle the DELF CE interview frame", п.2/3/4:
+   фіксовані кольори (НЕ кольору палітри документа, на відміну від
+   50/50-розкладки вище) — тому інлайн var(--f-accent, var(--f-main))
+   прибрано з delf-document-frame.tsx взагалі для цієї (складеної)
+   гілки, замість боротьби зі специфічністю інлайн-стилю. Full-width
+   (явний width:100%, хоча .flex.flex-col-дитина й так розтягнулась би
+   stretch) — padding 8px 12px/radius 8px/жирний, замість колишньої
+   маленької пігулки 6px/px-2.5 py-1.5/medium. */
+.delf-frame-interview-question {
+  width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #ece9fb;
+  font-weight: 700;
+}
+.delf-frame-prose.delf-frame-interview-question .delf-reading-text {
+  color: #36329a;
+  font-weight: 700;
+}
+.dark .delf-frame-interview-question {
+  background: #252d72;
+}
+.dark .delf-frame-prose.delf-frame-interview-question .delf-reading-text {
+  color: #f3d98b;
+}
+/* Відповідь — padding 0 12px (було pl-1=4px, прибрано з className),
+   margin-bottom 12px (відступ до наступної пари/приписок). Колір —
+   base .delf-frame (#1a1640 світла) / .dark .delf-frame[data-frame=
+   "interview"] (#f6f6fc, вище) через звичайний color:inherit, без
+   власного правила тут. */
+.delf-frame-interview-answer {
+  padding: 0 12px;
+  margin-bottom: 12px;
 }
 /* InterviewFrame — titre читається через var(--f-main) навіть у
    світлій темі (акцентний колір, не "ink", на відміну від

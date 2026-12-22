@@ -876,6 +876,7 @@ function PresseFrame({
 function InterviewFrame({
   texte,
   titre,
+  rubrique,
   productId,
   sourceId,
   allowAddWord,
@@ -929,21 +930,45 @@ function InterviewFrame({
   // панель/padding DelfReadingText, щоб лавандовий чип question
   // лишався тим самим виглядом, що раніше.
   const entries = parseInterviewOffsets(texte);
+  // "restyle the DELF CE interview frame", п.2 — lead ("the paragraph(s)
+  // before the first question") — ПІДРЯД "text"-записи з САМОГО ПОЧАТКУ
+  // entries (accroche, якщо був, тут УЖЕ перший такий запис — merge у
+  // texteWithAccroche, DelfDocumentFrame вище, до будь-якого парсингу).
+  // "text"-записи ПІСЛЯ першого "qa" (lead закінчився) лишаються
+  // звичайним .delf-frame-prose абзацом нижче, той самий вигляд, що й
+  // раніше.
+  let leadEnd = 0;
+  while (leadEnd < entries.length && entries[leadEnd].kind === "text") leadEnd += 1;
+  const leadEntries = entries.slice(0, leadEnd) as Extract<InterviewEntryOffsets, { kind: "text" }>[];
+  const restEntries = entries.slice(leadEnd);
   return (
     <div className="p-3">
+      <p className="delf-frame-interview-rubrique">{rubrique ?? "Entretien"}</p>
       {titre && (
         <p className="mb-2 delf-frame-interview-title delf-frame-article-title" style={{ color: "var(--f-main)" }}>
           {titre}
         </p>
       )}
+      {leadEntries.length > 0 && (
+        <div className="delf-frame-interview-lead">
+          {leadEntries.map((e, i) => (
+            <div key={i} className="delf-frame-prose">
+              <DelfReadingText
+                text={e.text.text}
+                productId={productId}
+                sourceId={`${sourceId}-lead-${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={localizeHighlights(textHighlights, e.text.start, e.text.text.length)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
       <div className="flex flex-col gap-2.5">
-        {entries.map((e, i) =>
+        {restEntries.map((e, i) =>
           e.kind === "qa" ? (
-            <Fragment key={i}>
-              <div
-                className="delf-frame-prose rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium delf-frame-interview-question"
-                style={{ background: "var(--f-soft)", color: "var(--f-accent, var(--f-main))" }}
-              >
+            <div key={i} className="delf-frame-interview-qa">
+              <div className="delf-frame-prose delf-frame-interview-question">
                 <DelfReadingText
                   text={e.question.text}
                   productId={productId}
@@ -952,7 +977,7 @@ function InterviewFrame({
                   highlightRanges={localizeHighlights(textHighlights, e.question.start, e.question.text.length)}
                 />
               </div>
-              <div className="delf-frame-prose pl-1">
+              <div className="delf-frame-prose delf-frame-interview-answer">
                 <DelfReadingText
                   text={e.answer.text}
                   productId={productId}
@@ -961,7 +986,7 @@ function InterviewFrame({
                   highlightRanges={localizeHighlights(textHighlights, e.answer.start, e.answer.text.length)}
                 />
               </div>
-            </Fragment>
+            </div>
           ) : (
             <div key={i} className="delf-frame-prose">
               <DelfReadingText
