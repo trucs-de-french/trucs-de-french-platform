@@ -31837,6 +31837,26 @@ button.train5-add-word-done:active:not(:disabled) {
 .cabinet-sidebar-contextual-link:hover {
   background: #f1e9ce;
 }
+/* "restyle the sidebar back button", лише темна тема — рейка сама й
+   далі вічно темна (коментар вище), але кремова пілюля досі
+   контрастувала з новою темною сторінкою позаду: прозорий фон/золота
+   рамка/світлий текст замість кремового. Стрілка-капсула
+   (.cabinet-sidebar-contextual-circle нижче) уже #36329a/#f3d98b
+   БЕЗ прив'язки до теми — точно той самий колір, що задача просить,
+   лишена незайманою. Лейбл (.cabinet-sidebar-contextual-label) не має
+   власного кольору — успадковує звідси. */
+.dark .cabinet-sidebar-contextual-link {
+  background: transparent;
+  border: 1px solid #d9b765;
+  color: #f1ead2;
+}
+.dark .cabinet-sidebar-contextual-link:hover {
+  background: rgba(243, 217, 139, 0.1);
+}
+.dark .cabinet-sidebar-contextual-link:focus-visible {
+  outline: 2px solid #f3d98b;
+  outline-offset: 2px;
+}
 .cabinet-sidebar-contextual-label {
   white-space: normal;
   line-height: 1.15;
