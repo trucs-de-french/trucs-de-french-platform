@@ -29886,6 +29886,13 @@ button.train5-add-word-done:active:not(:disabled) {
   margin-top: 4px;
   margin-bottom: 12px;
 }
+/* "small fixes to the stacked interview frame", п.2 — та сама прогалина
+   12px, що лавандова смужка "Запитання" вище, лише тепер і під
+   "Текст" (ця смужка — ОДНА розмітка для ВСІХ тем, Exercice 2 (presse)
+   і 3 (interview) включно, тож один клас виправляє обидва). */
+.delf-ce-stacked-text-label {
+  margin-bottom: 12px;
+}
 /* "corrective prompt for the stacked CE layout" — замінює колишню CSS-
    grid-сітку з auto-placement (.delf-ce-questions-grid/-question-span,
    видалено разом із цією задачею) на ДЕТЕРМІНОВАНИЙ розподіл: рівно ДВА
@@ -30644,13 +30651,16 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-frame-prose.delf-frame-interview-question .delf-reading-text {
   color: #f3d98b;
 }
-/* Відповідь — padding 0 12px (було pl-1=4px, прибрано з className),
-   margin-bottom 12px (відступ до наступної пари/приписок). Колір —
-   base .delf-frame (#1a1640 світла) / .dark .delf-frame[data-frame=
-   "interview"] (#f6f6fc, вище) через звичайний color:inherit, без
-   власного правила тут. */
+/* Відповідь — padding 12px зліва/справа (було pl-1=4px, прибрано з
+   className), margin-bottom 12px (відступ до наступної пари/приписок).
+   "small fixes to the stacked interview frame", п.3 — 8px згори, щоб
+   текст відповіді не торкався чіпа питання над ним (bottom — 0, той
+   самий відступ дає margin-bottom нижче). Колір — base .delf-frame
+   (#1a1640 світла) / .dark .delf-frame[data-frame="interview"]
+   (#f6f6fc, вище) через звичайний color:inherit, без власного правила
+   тут. */
 .delf-frame-interview-answer {
-  padding: 0 12px;
+  padding: 8px 12px 0;
   margin-bottom: 12px;
 }
 /* InterviewFrame — titre читається через var(--f-main) навіть у
@@ -30659,7 +30669,17 @@ button.train5-add-word-done:active:not(:disabled) {
    "title in main text color" для presse/interview/без-теми; тут
    титр отримує СВІЙ локальний --f-main (лише на цьому елементі й
    усередині нього — сусідні "question"-чипи того самого рядка це НЕ
-   зачіпає), що в темній темі дорівнює ink. */
+   зачіпає), що в темній темі дорівнює ink. "small fixes to the stacked
+   interview frame", п.1 — світла тема: фіксований #36329a (той самий
+   indigo, що запитання), а не кольору палітри документа (--f-main
+   з data-palette, "поточний синій" скарги задачі) — світле правило
+   тут НЕ .dark-скоуповане, темне нижче все одно переважає його своєю
+   вищою специфічністю (.dark+клас, 0,2,0, проти 0,1,0) незалежно від
+   порядку. Застосовується й до копії "Texte annoté" — той самий клас,
+   той самий компонент. */
+.delf-frame-interview-title {
+  --f-main: #36329a;
+}
 .dark .delf-frame-interview-title {
   --f-main: #fffaf0;
 }

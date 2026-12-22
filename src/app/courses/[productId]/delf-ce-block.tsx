@@ -868,7 +868,7 @@ export function DelfCeExerciseCard({
 
           return (
             <div key={row.group.id} className="delf-ce-row">
-              <span className="delf-ce-column-label">
+              <span className="delf-ce-column-label delf-ce-stacked-text-label">
                 <FileText size={16} aria-hidden="true" />
                 {t(lang, "delf.testPage.textLabel")}
               </span>
