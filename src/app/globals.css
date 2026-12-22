@@ -31889,9 +31889,9 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #9b4a44;
 }
 .dark .delf-ce-verify-number {
-  border-color: #4a53a8;
+  border-color: #d9b765;
   background: transparent;
-  color: #aab0e8;
+  color: #f3d98b;
 }
 .dark .delf-ce-verify-number--answered {
   border-color: transparent;
@@ -31913,9 +31913,9 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) .delf-ce-verify-number {
-    border-color: #4a53a8;
+    border-color: #d9b765;
     background: transparent;
-    color: #aab0e8;
+    color: #f3d98b;
   }
   :root:not(.light) .delf-ce-verify-number--answered {
     border-color: transparent;
