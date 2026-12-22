@@ -135,6 +135,11 @@
    замість нейтрального сірого/чорного (bg-neutral-800 і подібні), що не
    відрізнялось від звичайного тексту панелі. */
 :root.dark {
+  /* "DELF CE document frame body background, dark theme" — один
+     спільний токен, замість окремого #141a52 у .delf-frame/--f-paper/
+     --f-paper-warm/.delf-ce-text-panel/.delf-dict-hint-example-
+     sentence (кожен раніше — свій литерал того самого значення). */
+  --delf-doc-bg: #12133f;
   --points-bg: linear-gradient(135deg, #2f2c6b, #4b46da);
   --points-border: transparent;
   --points-ink: #fff;
@@ -445,6 +450,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
+    --delf-doc-bg: #12133f;
     --points-bg: linear-gradient(135deg, #2f2c6b, #4b46da);
     --points-border: transparent;
     --points-ink: #fff;
@@ -29612,7 +29618,7 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
 }
 .dark .delf-dict-hint-example-sentence {
-  background: #141a52;
+  background: var(--delf-doc-bg);
   border-color: #2e3680;
   color: #efe8d2;
 }
@@ -30439,7 +30445,7 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .dark .delf-ce-text-panel {
   border-color: #4a53a8;
-  background: #141a52;
+  background: var(--delf-doc-bg);
 }
 .delf-ce-text-panel .delf-reading-panel,
 .delf-ce-text-panel .delf-reading-text {
@@ -30526,13 +30532,13 @@ button.train5-add-word-done:active:not(:disabled) {
    плямою" на темному тілі) — читається лише як BACKGROUND (чипи/
    бабли/кнопки всередині тіла), жодної ролі тексту. */
 .dark .delf-frame {
-  background: #141a52;
+  background: var(--delf-doc-bg);
   color: #efe8d2;
   --f-ink: #efe8d2;
   --f-secondary: #aab0e8;
   --f-divider: #2e3680;
-  --f-paper: #141a52;
-  --f-paper-warm: #141a52;
+  --f-paper: var(--delf-doc-bg);
+  --f-paper-warm: var(--delf-doc-bg);
   --f-chrome: #1d2468;
 }
 .dark .delf-frame[data-palette="1"] {
