@@ -28744,6 +28744,16 @@ button.train5-add-word-done:active:not(:disabled) {
   padding: 0;
   margin: 0;
 }
+/* "dark theme for DELF documents" — підсвітка EVIDENCE у темній темі
+   ЗАВЖДИ золота (rgba(243,217,139,.22)/#f3d98b), незалежно від
+   палітри документа (на відміну від --f-soft/--f-main вище, що й
+   далі лишаються тону самої теми для ВСЬОГО іншого) — задача прямо
+   дає фіксовані кольори тут; текст лишається inherit (вже readable —
+   колір тіла документа, не торкається нижче). */
+.dark .delf-reading-highlight {
+  background: rgba(243, 217, 139, 0.22);
+  box-shadow: inset 0 -2px 0 #f3d98b;
+}
 .delf-reading-highlight-badge {
   display: inline-flex;
   align-items: center;
@@ -29574,9 +29584,9 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
 }
 .dark .delf-dict-hint-example-sentence {
-  background: #0f1445;
+  background: #141a52;
   border-color: #2e3680;
-  color: #f5efd6;
+  color: #efe8d2;
 }
 .delf-dict-hint-example-word {
   background: #ece9fb;
@@ -30054,6 +30064,25 @@ button.train5-add-word-done:active:not(:disabled) {
   font-size: 12px;
   font-weight: 700;
 }
+/* "visual changes to the DELF pages", п.2 — темна тема: прозорий
+   бейдж замість білого, той самий у БУДЬ-ЯКОМУ стані опції (жоден
+   модифікатор --selected/--correct/--wrong/--neutral нижче НЕ
+   перевизначає бейдж окремо — лише сам .delf-ce-unit-option-badge
+   тут). Виняток — коли опція сама обрана (.delf-ce-unit-option--
+   selected, золотий градієнт картки, наступне правило): бейдж там
+   отримує ТЕМНИЙ бордер/літеру, інакше золото-на-золоті було б
+   нечитабельним. Dimmed (--neutral) — лише opacity:0.6 на ВСІЙ картці
+   (вже існуюче правило, не чіпане тут) — бейдж ніколи не отримує
+   власної світлої заливки в цьому стані. */
+.dark .delf-ce-unit-option-badge {
+  background: transparent;
+  border-color: #8b7a48;
+  color: #f3d98b;
+}
+.dark .delf-ce-unit-option--selected .delf-ce-unit-option-badge {
+  border-color: #1a1640;
+  color: #1a1640;
+}
 .delf-ce-unit-option-label {
   flex: 1;
   min-width: 0;
@@ -30338,8 +30367,8 @@ button.train5-add-word-done:active:not(:disabled) {
   padding: 14px;
 }
 .dark .delf-ce-text-panel {
-  border-color: #2e3680;
-  background: #0f1445;
+  border-color: #4a53a8;
+  background: #141a52;
 }
 .delf-ce-text-panel .delf-reading-panel,
 .delf-ce-text-panel .delf-reading-text {
@@ -30355,7 +30384,7 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
 }
 .dark .delf-ce-text-panel .delf-reading-text {
-  color: #f2f0ff;
+  color: #efe8d2;
 }
 /* Теми оформлення документа DELF CE (DelfDocumentFrame,
    src/components/delf/frames/) — задача "add themed document frames to
@@ -30407,6 +30436,73 @@ button.train5-add-word-done:active:not(:disabled) {
   --f-main: #8a5d0f;
   --f-soft: #f8efd6;
 }
+/* "dark theme for DELF documents" — скасовує попереднє "always keep a
+   light paper look in both light and dark themes" (коментар вище,
+   п.2 тодішньої задачі) — власник явно просить протилежне зараз.
+   --f-main/--f-soft (header/бордер кожної теми) НЕ чіпаються тут —
+   "keep each frame's own colored header and border color" (задача,
+   п.3): лишаються тими самими, що в світлій темі, на ВСІХ елементах,
+   що читають їх як background/border. --f-accent — НОВА змінна лише
+   для ролі "колірний текст/акцент у тілі" (lighter tint кожної
+   палітри, контраст ≥4.5:1 на #141a52, перевірено скриптом):
+     1 Forêt      #6fcf9d — 8.53:1
+     2 Océan      #7eb8e8 — 7.63:1
+     3 Terracotta #e8937a — 6.84:1
+     4 Prune      #c99bd9 — 7.06:1
+     5 Ocre       #d9b765 — 8.40:1
+   --f-soft у темній темі — напівпрозорий темний відтінок тієї самої
+   барви (замість світлого пастельного фону, що лишався б "білою
+   плямою" на темному тілі) — читається лише як BACKGROUND (чипи/
+   бабли/кнопки всередині тіла), жодної ролі тексту. */
+.dark .delf-frame {
+  background: #141a52;
+  color: #efe8d2;
+  --f-ink: #efe8d2;
+  --f-secondary: #aab0e8;
+  --f-divider: #2e3680;
+  --f-paper: #141a52;
+  --f-paper-warm: #141a52;
+  --f-chrome: #1d2468;
+}
+.dark .delf-frame[data-palette="1"] {
+  --f-accent: #6fcf9d;
+  --f-soft: rgba(47, 107, 79, 0.28);
+}
+.dark .delf-frame[data-palette="2"] {
+  --f-accent: #7eb8e8;
+  --f-soft: rgba(31, 95, 153, 0.28);
+}
+.dark .delf-frame[data-palette="3"] {
+  --f-accent: #e8937a;
+  --f-soft: rgba(180, 71, 47, 0.28);
+}
+.dark .delf-frame[data-palette="4"] {
+  --f-accent: #c99bd9;
+  --f-soft: rgba(107, 58, 125, 0.28);
+}
+.dark .delf-frame[data-palette="5"] {
+  --f-accent: #d9b765;
+  --f-soft: rgba(138, 93, 15, 0.28);
+}
+/* presse/interview — без власного кольорового заголовка (рубрика —
+   лише невеликий підпис, не banner), тож темна тема трактує їх як
+   "документ без теми": нейтральний бордер замість (невидимого на
+   темному тілі) "немає бордера взагалі" світлої теми. Той самий
+   бордер — і на "без теми" (.delf-ce-text-panel, нижче у файлі). */
+.dark .delf-frame[data-frame="presse"],
+.dark .delf-frame[data-frame="interview"] {
+  border: 1.5px solid #4a53a8;
+}
+/* InterviewFrame — titre читається через var(--f-main) навіть у
+   світлій темі (акцентний колір, не "ink", на відміну від
+   PresseFrame, де titre взагалі без кольору) — задача явно просить
+   "title in main text color" для presse/interview/без-теми; тут
+   титр отримує СВІЙ локальний --f-main (лише на цьому елементі й
+   усередині нього — сусідні "question"-чипи того самого рядка це НЕ
+   зачіпає), що в темній темі дорівнює ink. */
+.dark .delf-frame-interview-title {
+  --f-main: var(--f-ink);
+}
 /* DelfReadingText усередині БУДЬ-ЯКОЇ теми — та сама нейтралізація
    власної панелі/рамки, що .delf-ce-text-panel вище (тут — явно, щоб
    DelfDocumentFrame лишався самодостатнім компонентом, не залежним від
@@ -30439,7 +30535,7 @@ button.train5-add-word-done:active:not(:disabled) {
   font-size: 19px;
   font-weight: 700;
   line-height: 1.3;
-  color: var(--f-main);
+  color: var(--f-accent, var(--f-main));
 }
 /* affiche — абзаци texte (splitParagraphs, delf-document-frame.tsx):
    8px між абзацами (сусідський селектор — останній абзац без зайвого
@@ -30463,7 +30559,7 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-frame-affiche-footer-icon {
   flex-shrink: 0;
   margin-top: 1px;
-  color: var(--f-main);
+  color: var(--f-accent, var(--f-main));
 }
 .delf-frame-affiche-footer-text.delf-frame-prose .delf-reading-panel,
 .delf-frame-affiche-footer-text.delf-frame-prose .delf-reading-text {
@@ -30477,7 +30573,7 @@ button.train5-add-word-done:active:not(:disabled) {
   font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
-  color: var(--f-main);
+  color: var(--f-accent, var(--f-main));
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -30594,6 +30690,24 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-questions-panel {
   min-width: 0;
 }
+/* "visual changes to the DELF pages", п.1 — прибирає тіньове сяйво
+   (box-shadow) з пілюлі балів і вердикт-чипа СКРІЗЬ у DELF, обома
+   темами: .points-pill-gradient/.task-result-chip (task-result.tsx)
+   — спільні класи з рештою сайту (сцени/матеріали), тож без ЦЬОГО
+   скоупу прибрати тінь довелось би ВСЮДИ, не лише DELF. Один
+   предок-клас покриває ОБИДВА явно названі місця (рядки документів
+   Exercice 1 ТА спільний блок "Vérifier" Exercice 2/3 — той
+   фізично теж усередині .delf-ce-questions-panel, через .delf-ce-
+   questions-columns) — "any other DELF screen" теоретично лишається
+   поза цим скоупом (CO/PE/PO ще не мають реального контенту з
+   такими пілюлями сьогодні, звіт задачі). Темна тема вже й так
+   box-shadow:none глобально (не DELF-специфічно) — тут явно, про
+   всяк випадок, і без ризику: обидві теми тепер однаково без тіні
+   в межах цього скоупу. */
+.delf-ce-questions-panel .points-pill-gradient,
+.delf-ce-questions-panel .task-result-chip {
+  box-shadow: none;
+}
 
 /* Заголовок документа (задача, п.6): "Document N" — бейдж, решта —
    звичайний заголовок; рядки БЕЗ збігу з /^Document\s+\d+\s*[—–-]\s*.+/
@@ -30628,7 +30742,7 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #1a1640;
 }
 .dark .delf-ce-doc-title > span:last-child {
-  color: #f2f0ff;
+  color: #efe8d2;
 }
 
 /* "presse frame article text", п.2 — [[notes]] рендериться як один рядок
@@ -30657,7 +30771,7 @@ button.train5-add-word-done:active:not(:disabled) {
   margin-top: 4px;
 }
 .dark .delf-ce-notes {
-  color: #b9b6e0;
+  color: #aab0e8;
 }
 
 /* Малий рядок замість великого заголовка+пілюлі балів над карткою задачі

@@ -153,7 +153,7 @@ export function DelfDocumentFrame({
   const common = { productId, sourceId, allowAddWord, titre, sousTitre, rubrique, etiquette, site, notes, notesIcon };
 
   return (
-    <div className="delf-frame" data-palette={frame.palette}>
+    <div className="delf-frame" data-palette={frame.palette} data-frame={frame.name}>
       {frame.name === "affiche" && (
         <AfficheFrame
           texte={texte}
@@ -473,13 +473,23 @@ function WebFrame({ texte, titre, sousTitre, site, productId, sourceId, allowAdd
   const { body, buttonText } = parseWebContent(texte);
   const brand = !sousTitre && site ? site : sousTitre;
   return (
-    <div className="rounded-[10px] overflow-hidden border border-[#e4cf94]">
-      <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#ececf2]">
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+      <div
+        className="flex items-center gap-1.5 px-3 py-1.5"
+        style={{ background: "var(--f-chrome, #ececf2)" }}
+      >
         <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
         <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
         <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
         {site && (
-          <span className="ml-2 inline-flex rounded-full bg-white px-2.5 py-0.5 text-[12px] text-[#5a5680] border border-[#e4cf94]">
+          <span
+            className="ml-2 inline-flex rounded-full px-2.5 py-0.5 text-[12px] border"
+            style={{
+              background: "var(--f-paper, #ffffff)",
+              color: "var(--f-secondary, #5a5680)",
+              borderColor: "var(--f-divider, #e4cf94)",
+            }}
+          >
             {site}
           </span>
         )}
@@ -489,7 +499,7 @@ function WebFrame({ texte, titre, sousTitre, site, productId, sourceId, allowAdd
       </div>
       <div className="p-3">
         {titre && (
-          <p className="text-[17px] font-medium mb-2" style={{ color: "var(--f-main)" }}>
+          <p className="text-[17px] font-medium mb-2" style={{ color: "var(--f-accent, var(--f-main))" }}>
             {titre}
           </p>
         )}
@@ -518,14 +528,18 @@ function EmailFrame({ texte, productId, sourceId, allowAddWord }: FrameCommonPro
       <div className="flex items-start gap-2.5 p-3" style={{ background: "var(--f-soft)" }}>
         <span
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-medium"
-          style={{ background: "var(--f-soft)", color: "var(--f-main)", border: "1.5px solid var(--f-main)" }}
+          style={{
+            background: "var(--f-soft)",
+            color: "var(--f-accent, var(--f-main))",
+            border: "1.5px solid var(--f-main)",
+          }}
         >
           {initials}
         </span>
         <div className="min-w-0 flex flex-col gap-0.5">
           {headers.map((h, i) => (
             <p key={i} className="text-[13px] min-w-0 break-words">
-              <span className="font-medium" style={{ color: "var(--f-main)" }}>
+              <span className="font-medium" style={{ color: "var(--f-accent, var(--f-main))" }}>
                 {h.label} :{" "}
               </span>
               {h.value}
@@ -556,15 +570,19 @@ function SmsFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameComm
         </span>
         <p className="text-white text-[14px] font-medium">{titre}</p>
       </div>
-      <div className="flex flex-col gap-2 p-3" style={{ background: "#f4f4f8" }}>
+      <div className="flex flex-col gap-2 p-3" style={{ background: "var(--f-paper, #f4f4f8)" }}>
         {bubbles.map((b, i) => (
           <div key={i} className={`flex ${b.direction === "out" ? "justify-end" : "justify-start"}`}>
             <div
               className="max-w-[85%] min-w-0 rounded-[12px] px-3 py-2 text-[14px] break-words"
               style={
                 b.direction === "out"
-                  ? { background: "var(--f-soft)", color: "#1a1640" }
-                  : { background: "#ffffff", color: "#1a1640", border: "1px solid #e4e4ef" }
+                  ? { background: "var(--f-soft)", color: "var(--f-ink, #1a1640)" }
+                  : {
+                      background: "var(--f-paper, #ffffff)",
+                      color: "var(--f-ink, #1a1640)",
+                      border: "1px solid var(--f-divider, #e4e4ef)",
+                    }
               }
             >
               <div className="delf-frame-prose">
@@ -588,7 +606,7 @@ function SmsFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameComm
 function FormulaireFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
   const fields = parseFormulaireContent(texte);
   return (
-    <div className="rounded-[10px] overflow-hidden border border-[#e4cf94]">
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
       <div className="px-3 py-2" style={{ background: "var(--f-main)" }}>
         <p className="text-white text-[14px] font-medium">{titre}</p>
       </div>
@@ -597,7 +615,7 @@ function FormulaireFrame({ texte, titre, productId, sourceId, allowAddWord }: Fr
           if (f.kind === "field") {
             return (
               <div key={i} className="flex flex-col gap-1">
-                <label className="text-[13px] font-medium" style={{ color: "#5a5680" }}>
+                <label className="text-[13px] font-medium" style={{ color: "var(--f-secondary, #5a5680)" }}>
                   {f.label}
                 </label>
                 <div className="h-5 border-b" style={{ borderColor: "var(--f-main)" }} />
@@ -620,7 +638,11 @@ function FormulaireFrame({ texte, titre, productId, sourceId, allowAddWord }: Fr
                 aria-hidden="true"
                 tabIndex={-1}
                 className="self-start rounded-[6px] px-3 py-1.5 text-[13px] font-medium select-none"
-                style={{ background: "var(--f-soft)", color: "var(--f-main)", border: "1px solid var(--f-main)" }}
+                style={{
+                  background: "var(--f-soft)",
+                  color: "var(--f-accent, var(--f-main))",
+                  border: "1px solid var(--f-main)",
+                }}
               >
                 {f.label}
               </span>
@@ -640,10 +662,16 @@ function FormulaireFrame({ texte, titre, productId, sourceId, allowAddWord }: Fr
 // ---- carte --------------------------------------------------------------
 function CarteFrame({ texte, titre, sousTitre, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
   return (
-    <div className="p-[3px] rounded-[10px]" style={{ background: "#fbf4ea", border: "1.5px solid var(--f-main)" }}>
-      <div className="rounded-[8px] p-4 text-center" style={{ border: "1px dashed var(--f-main)", background: "#fbf4ea" }}>
+    <div
+      className="p-[3px] rounded-[10px]"
+      style={{ background: "var(--f-paper-warm, #fbf4ea)", border: "1.5px solid var(--f-main)" }}
+    >
+      <div
+        className="rounded-[8px] p-4 text-center"
+        style={{ border: "1px dashed var(--f-main)", background: "var(--f-paper-warm, #fbf4ea)" }}
+      >
         {sousTitre && (
-          <p className="text-[13px] font-medium mb-1" style={{ color: "var(--f-main)" }}>
+          <p className="text-[13px] font-medium mb-1" style={{ color: "var(--f-accent, var(--f-main))" }}>
             {sousTitre}
           </p>
         )}
@@ -672,7 +700,10 @@ function AnnonceFrame({ texte, titre, etiquette, productId, sourceId, allowAddWo
       {titre && <p className="text-[15px] font-medium mb-2">{titre}</p>}
       <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
       {contact && (
-        <p className="mt-2 rounded-[6px] px-2.5 py-1.5 text-[13px]" style={{ background: "var(--f-soft)", color: "#1a1640" }}>
+        <p
+          className="mt-2 rounded-[6px] px-2.5 py-1.5 text-[13px]"
+          style={{ background: "var(--f-soft)", color: "var(--f-ink, #1a1640)" }}
+        >
           Contact : {contact}
         </p>
       )}
@@ -709,14 +740,14 @@ function PresseFrame({
         {rubrique && (
           <p
             className="inline-block text-[13px] font-medium pb-1 mb-2"
-            style={{ color: "var(--f-main)", borderBottom: "2px solid var(--f-main)" }}
+            style={{ color: "var(--f-accent, var(--f-main))", borderBottom: "2px solid var(--f-main)" }}
           >
             {rubrique}
           </p>
         )}
         {titre && <p className="font-serif text-[17px] font-bold mb-2">{titre}</p>}
         {chapeau && (
-          <p className="italic text-[14px] mb-2" style={{ color: "#5a5680" }}>
+          <p className="italic text-[14px] mb-2" style={{ color: "var(--f-secondary, #5a5680)" }}>
             {frenchNbsp(chapeau)}
           </p>
         )}
@@ -724,9 +755,9 @@ function PresseFrame({
           <Prose text={frenchNbsp(columns.join("\n\n"))} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
         </div>
         {notes && (
-          <div className="mt-2 pt-2 border-t border-[#e4cf94]">
+          <div className="mt-2 pt-2 border-t" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
             {splitNotesLines(notes).map((line, i) => (
-              <p key={i} className={`text-[13px] ${i > 0 ? "mt-1" : ""}`} style={{ color: "#5a5680" }}>
+              <p key={i} className={`text-[13px] ${i > 0 ? "mt-1" : ""}`} style={{ color: "var(--f-secondary, #5a5680)" }}>
                 {frenchNbsp(line)}
               </p>
             ))}
@@ -749,14 +780,14 @@ function PresseFrame({
       {rubrique && (
         <p
           className="inline-block text-[13px] font-medium pb-1 mb-2"
-          style={{ color: "var(--f-main)", borderBottom: "2px solid var(--f-main)" }}
+          style={{ color: "var(--f-accent, var(--f-main))", borderBottom: "2px solid var(--f-main)" }}
         >
           {rubrique}
         </p>
       )}
       {titre && <p className="font-serif text-[17px] font-bold mb-2">{titre}</p>}
       {chapeau && (
-        <p className="italic text-[14px] mb-2" style={{ color: "#5a5680" }}>
+        <p className="italic text-[14px] mb-2" style={{ color: "var(--f-secondary, #5a5680)" }}>
           {frenchNbsp(chapeau.text)}
         </p>
       )}
@@ -798,9 +829,9 @@ function PresseFrame({
           DelfReadingText (простий текст, не клікабельний), тож трансформ
           безпечний незалежно від підсвітки/офсетів. */}
       {notes && (
-        <div className="mt-2 pt-2 border-t border-[#e4cf94]">
+        <div className="mt-2 pt-2 border-t" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
           {splitNotesLines(notes).map((line, i) => (
-            <p key={i} className={`text-[13px] ${i > 0 ? "mt-1" : ""}`} style={{ color: "#5a5680" }}>
+            <p key={i} className={`text-[13px] ${i > 0 ? "mt-1" : ""}`} style={{ color: "var(--f-secondary, #5a5680)" }}>
               {frenchNbsp(line)}
             </p>
           ))}
@@ -829,7 +860,7 @@ function InterviewFrame({
     return (
       <div className="p-3">
         {titre && (
-          <p className="text-[13px] font-medium mb-2" style={{ color: "var(--f-main)" }}>
+          <p className="text-[13px] font-medium mb-2 delf-frame-interview-title" style={{ color: "var(--f-main)" }}>
             {titre}
           </p>
         )}
@@ -839,7 +870,7 @@ function InterviewFrame({
               <Fragment key={i}>
                 <p
                   className="rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium"
-                  style={{ background: "var(--f-soft)", color: "var(--f-main)" }}
+                  style={{ background: "var(--f-soft)", color: "var(--f-accent, var(--f-main))" }}
                 >
                   {e.question}
                 </p>
@@ -870,7 +901,7 @@ function InterviewFrame({
   return (
     <div className="p-3">
       {titre && (
-        <p className="text-[13px] font-medium mb-2" style={{ color: "var(--f-main)" }}>
+        <p className="text-[13px] font-medium mb-2 delf-frame-interview-title" style={{ color: "var(--f-main)" }}>
           {titre}
         </p>
       )}
@@ -880,7 +911,7 @@ function InterviewFrame({
             <Fragment key={i}>
               <div
                 className="delf-frame-prose rounded-[6px] px-2.5 py-1.5 text-[14px] font-medium"
-                style={{ background: "var(--f-soft)", color: "var(--f-main)" }}
+                style={{ background: "var(--f-soft)", color: "var(--f-accent, var(--f-main))" }}
               >
                 <DelfReadingText
                   text={e.question.text}
@@ -932,7 +963,7 @@ function TableauFrame({ texte, productId, sourceId, allowAddWord }: FrameCommonP
                     <th
                       key={ci}
                       className="text-left font-medium text-[13px] px-2 py-1.5 text-white break-words"
-                      style={{ background: "var(--f-main)", border: "1px solid #eee" }}
+                      style={{ background: "var(--f-main)", border: "1px solid var(--f-divider, #eee)" }}
                     >
                       {cell}
                     </th>
@@ -943,7 +974,11 @@ function TableauFrame({ texte, productId, sourceId, allowAddWord }: FrameCommonP
                 {seg.rows.map((row, ri) => (
                   <tr key={ri}>
                     {row.map((cell, ci) => (
-                      <td key={ci} className="px-2 py-1.5 break-words align-top" style={{ border: "1px solid #eee" }}>
+                      <td
+                        key={ci}
+                        className="px-2 py-1.5 break-words align-top"
+                        style={{ border: "1px solid var(--f-divider, #eee)" }}
+                      >
                         {cell}
                       </td>
                     ))}
@@ -983,14 +1018,18 @@ function MenuFrame({ texte, titre }: FrameCommonProps & { texte: string }) {
   return (
     <div className="rounded-[10px] p-3" style={{ background: "var(--f-soft)", border: "1px solid var(--f-main)" }}>
       {titre && (
-        <p className="font-serif text-[16px] font-bold text-center mb-3" style={{ color: "var(--f-main)" }}>
+        <p className="font-serif text-[16px] font-bold text-center mb-3" style={{ color: "var(--f-accent, var(--f-main))" }}>
           {titre}
         </p>
       )}
       <div className="flex flex-col gap-1.5">
         {entries.map((e, i) =>
           e.kind === "heading" ? (
-            <p key={i} className="text-center text-[13px] font-medium mt-2" style={{ color: "var(--f-main)" }}>
+            <p
+              key={i}
+              className="text-center text-[13px] font-medium mt-2"
+              style={{ color: "var(--f-accent, var(--f-main))" }}
+            >
               {e.text}
             </p>
           ) : (
@@ -1019,16 +1058,16 @@ function ForumFrame({ texte, productId, sourceId, allowAddWord }: FrameCommonPro
         >
           <span
             className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-[12px] font-medium"
-            style={{ background: "var(--f-soft)", color: "var(--f-main)" }}
+            style={{ background: "var(--f-soft)", color: "var(--f-accent, var(--f-main))" }}
           >
             {initialsFrom(post.author)}
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[13px]">
-              <span className="font-medium" style={{ color: "var(--f-main)" }}>
+              <span className="font-medium" style={{ color: "var(--f-accent, var(--f-main))" }}>
                 {post.author}
               </span>
-              {post.date && <span style={{ color: "#5a5680" }}> · {post.date}</span>}
+              {post.date && <span style={{ color: "var(--f-secondary, #5a5680)" }}> · {post.date}</span>}
             </p>
             <div className="delf-frame-prose">
               <DelfReadingText text={post.text} productId={productId} sourceId={`${sourceId}-post-${i}`} allowAddWord={allowAddWord} />
@@ -1046,17 +1085,17 @@ function LettreFrame({ texte, productId, sourceId, allowAddWord }: FrameCommonPr
   return (
     <div className="p-3 flex flex-col gap-2.5">
       {sender && (
-        <p className="text-right text-[13px] whitespace-pre-line" style={{ color: "#5a5680" }}>
+        <p className="text-right text-[13px] whitespace-pre-line" style={{ color: "var(--f-secondary, #5a5680)" }}>
           {sender}
         </p>
       )}
       {recipient && (
-        <p className="text-[13px] whitespace-pre-line" style={{ color: "#5a5680" }}>
+        <p className="text-[13px] whitespace-pre-line" style={{ color: "var(--f-secondary, #5a5680)" }}>
           {recipient}
         </p>
       )}
       {objet && (
-        <p className="text-[14px] font-bold" style={{ color: "var(--f-main)" }}>
+        <p className="text-[14px] font-bold" style={{ color: "var(--f-accent, var(--f-main))" }}>
           Objet : {objet}
         </p>
       )}
@@ -1072,13 +1111,16 @@ function CourrierFrame({ texte, titre, productId, sourceId, allowAddWord }: Fram
     <div className="p-3">
       <p
         className="text-center font-serif text-[14px] font-bold py-1.5 mb-3"
-        style={{ borderTop: "3px double #1a1640", borderBottom: "1px solid #1a1640" }}
+        style={{
+          borderTop: "3px double var(--f-ink, #1a1640)",
+          borderBottom: "1px solid var(--f-ink, #1a1640)",
+        }}
       >
         {titre}
       </p>
       <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
       {signature && (
-        <p className="text-right italic text-[13px] mt-2" style={{ color: "#5a5680" }}>
+        <p className="text-right italic text-[13px] mt-2" style={{ color: "var(--f-secondary, #5a5680)" }}>
           — {signature}
         </p>
       )}
