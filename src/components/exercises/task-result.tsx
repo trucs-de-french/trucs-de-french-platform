@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { Check, AlertCircle } from "lucide-react";
 import { formatPointsLocalized, formatPointsCountLocalized, formatScoreLocalized } from "@/lib/exercises/format-points";
 import { HintBulb } from "./hint-bulb";
 import { useT } from "@/lib/i18n/context";
@@ -152,32 +153,55 @@ export function TaskResult({
     <div className={`flex w-full flex-col gap-3 ${className ?? ""}`.trim()}>
       {showRow && (
         <div className="task-result-row">
-          {pointsPossible !== undefined && (
-            <span className="points-pill-gradient">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="#f6dc8e"
-                aria-hidden="true"
-                className="points-pill-star"
+          {/* task-result-info-group/-actions-group — display:contents
+              скрізь на сайті за замовчуванням (globals.css): діти
+              лишаються прямими flex-елементами .task-result-row, як і
+              раніше, на будь-якому з 20+ інших виклик-сайтів цього
+              компонента. ЛИШЕ в CE на телефоні (.delf-ce-questions-panel,
+              <640px) ці обгортки стають РЕАЛЬНИМИ flex-контейнерами —
+              задача "make it obvious that only Explication and Refaire
+              are clickable": бали+вердикт в один (неклікабельний) рядок,
+              Explication+Refaire в другий. */}
+          <div className="task-result-info-group">
+            {pointsPossible !== undefined && (
+              <span className="points-pill-gradient">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="#f6dc8e"
+                  aria-hidden="true"
+                  className="points-pill-star"
+                >
+                  <path d="M12 2l2.9 6.6 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7z" />
+                </svg>
+                {formatPointsLocalized(pointsEarned ?? 0, pointsPossible, lang)}
+              </span>
+            )}
+            {!hideVerdictChip && (
+              <span
+                className={`task-result-chip task-result-chip--${tone}`}
+                role="status"
+                title={title}
+                aria-label={title}
               >
-                <path d="M12 2l2.9 6.6 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7z" />
-              </svg>
-              {formatPointsLocalized(pointsEarned ?? 0, pointsPossible, lang)}
-            </span>
-          )}
-          {!hideVerdictChip && (
-            <span
-              className={`task-result-chip task-result-chip--${tone}`}
-              role="status"
-              title={title}
-              aria-label={title}
-            >
-              {label}
-            </span>
-          )}
-          {extraPill}
+                {/* Іконка — схована (display:none) усюди, крім CE+телефон
+                    (globals.css): на решті сайту/ширин жодної візуальної
+                    зміни, лише там, де задача просить "verdict with an
+                    icon". tone "warn" (Presque) ділить вигляд/значок з
+                    "error" (À revoir) — той самий принцип колапсу
+                    partial->wrong, що вже rowPointsTabStatus
+                    (checkbox-grid.tsx). */}
+                {tone === "success" ? (
+                  <Check size={14} aria-hidden="true" className="task-result-chip-icon" />
+                ) : (
+                  <AlertCircle size={14} aria-hidden="true" className="task-result-chip-icon" />
+                )}
+                {label}
+              </span>
+            )}
+          </div>
+          {extraPill && <div className="task-result-actions-group">{extraPill}</div>}
         </div>
       )}
 

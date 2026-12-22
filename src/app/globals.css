@@ -7594,6 +7594,22 @@ button.scene-bar:active .scene-bar-toggle {
   gap: 12px;
   flex-wrap: wrap;
 }
+/* task-result-info-group/-actions-group (task-result.tsx) —
+   display:contents за замовчуванням усюди на сайті: обгортки самі не
+   генерують box, їхні діти лишаються прямими flex-елементами
+   .task-result-row, як і до введення цих обгорток — жодної візуальної
+   зміни на 20+ інших виклик-сайтів TaskResult. Лише CE на телефоні
+   (.delf-ce-questions-panel, <640px, нижче по файлу) перевизначає їх на
+   справжні flex-контейнери. task-result-chip-icon — так само схована
+   за замовчуванням (задача "verdict with an icon" стосується лише
+   цього самого CE+телефон скоупу). */
+.task-result-info-group,
+.task-result-actions-group {
+  display: contents;
+}
+.task-result-chip-icon {
+  display: none;
+}
 /* Пілюля "З підказкою: N відповідей, половина балів" (мокап 3,
    HintUsageSummary, task-result.tsx) — під рядком балів/статусу, перед
    toggle-карткою "Правильні відповіді". Висота/лампочка — як HintPill
@@ -31774,35 +31790,23 @@ button.train5-add-word-done:active:not(:disabled) {
   font-weight: 700;
   line-height: 1.4;
 }
-/* Задача "replace the table look on phones", п.6/7 — Exercice 1 ЛИШЕ
+/* Задача "replace the table look on phones", п.7 — Exercice 1 ЛИШЕ
    (.delf-ce-block[data-layout="grid"] — isStacked===false рівно для
    нестекованих кластерів, delf-ce-block.tsx; Exercices 2/3 —
-   data-layout="stacked", цей селектор їх не матче, навіть якби колись
-   містили checkbox_grid-задачу в тому самому .delf-ce-questions-panel):
-   4 пілюлі (бали+вердикт+Explication+Refaire, TaskResult.task-result-
-   row) у 2×2 сітку рівної ширини замість flex-wrap рядка.
-   ExplicationPill/RetryPill — Fragment (<>...</>) у extraPill не
-   створює власного DOM-вузла, тож обидві кнопки — такі самі прямі
-   flex/grid-діти .task-result-row, що й пілюля балів/чіп-вердикт
-   (> * нижче матчить усі 2-4, скільки їх зараз є).
-   "Vérifier" — суцільна full-width пілюля під картками: .self-start.btn-
-   check несе Tailwind self-start (align-self), що завжди переважає
-   align-items контейнера (той самий нюанс, що коментар вище по файлу
-   про .flex.flex-col.items-start.gap-2/.self-start.btn-check) — тут
-   обидва перевизначені на stretch, а сама кнопка дістає width:100% і
+   data-layout="stacked", цей селектор їх не матче): "Vérifier" —
+   суцільна full-width пілюля під картками: .self-start.btn-check несе
+   Tailwind self-start (align-self), що завжди переважає align-items
+   контейнера (той самий нюанс, що коментар вище по файлу про
+   .flex.flex-col.items-start.gap-2/.self-start.btn-check) — тут обидва
+   перевизначені на stretch, а сама кнопка дістає width:100% і
    border-radius:999px (справжня "pill", а не наявний 10px-радіус
    компактної CE-кнопки). Поведінка (checkConfirm.attemptCheck/
-   handleSubmit) не чіпається — лише розмір/форма. */
+   handleSubmit) не чіпається — лише розмір/форма. Рядок пілюль-
+   результату (бали/вердикт/Explication/Refaire) — ОКРЕМИЙ, ширший
+   блок нижче (.delf-ce-questions-panel .task-result-row, БЕЗ
+   data-layout-обмеження — задача "apply wherever this row appears,
+   all CE exercises"). */
 @media (max-width: 639px) {
-  .delf-ce-block[data-layout="grid"] .delf-ce-questions-panel .task-result-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .delf-ce-block[data-layout="grid"] .delf-ce-questions-panel .task-result-row > * {
-    width: 100%;
-    justify-content: center;
-  }
   .delf-ce-block[data-layout="grid"] .delf-ce-questions-panel .flex.flex-col.items-start.gap-2 {
     align-items: stretch;
   }
@@ -31811,6 +31815,107 @@ button.train5-add-word-done:active:not(:disabled) {
     width: 100%;
     border-radius: 999px;
     justify-content: center;
+  }
+}
+
+/* Задача "make it obvious that only Explication and Refaire are
+   clickable" — рядок результату (бали/вердикт/Explication/Refaire,
+   TaskResult.task-result-row) у CE на телефоні, БЕЗ data-layout-
+   обмеження (.delf-ce-questions-panel — checkbox_grid/multiple_choice/
+   true_false, Exercices 1/2/3 однаково): два чіткі ряди.
+   1) .task-result-info-group (бали+вердикт) — пласкі неклікабельні
+      теги, без градієнта/рамки/тіні; іконка вердикта (task-result.tsx,
+      схована всюди інде) тут видима — tone "warn" (Presque) ділить
+      колір/значок із "error" (À revoir), той самий колапс
+      partial->wrong, що rowPointsTabStatus (checkbox-grid.tsx).
+   2) .task-result-actions-group (Explication/Refaire — рендериться
+      лише коли extraPill переданий, task-result.tsx) — дві рівні
+      колонки; якщо кнопка лише одна, flex:1 1 0 на єдиній дитині сам
+      дає їй повну ширину, без жодного окремого правила. */
+@media (max-width: 639px) {
+  .delf-ce-questions-panel .task-result-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .delf-ce-questions-panel .task-result-info-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .delf-ce-questions-panel .points-pill-gradient,
+  .delf-ce-questions-panel .task-result-chip {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    background-image: none;
+    box-shadow: none;
+    cursor: default;
+  }
+  .delf-ce-questions-panel .points-pill-gradient {
+    background: #f0e9d4;
+    color: #1a1640;
+  }
+  .dark .delf-ce-questions-panel .points-pill-gradient {
+    background: #1b2161;
+    color: #d5d7f5;
+  }
+  .delf-ce-questions-panel .task-result-chip {
+    background: #f0e9d4;
+  }
+  .dark .delf-ce-questions-panel .task-result-chip {
+    background: #1b2161;
+  }
+  .delf-ce-questions-panel .task-result-chip-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .delf-ce-questions-panel .task-result-chip--error,
+  .delf-ce-questions-panel .task-result-chip--warn {
+    color: #9b4a44;
+  }
+  .dark .delf-ce-questions-panel .task-result-chip--error,
+  .dark .delf-ce-questions-panel .task-result-chip--warn {
+    color: #f0a3ad;
+  }
+  .delf-ce-questions-panel .task-result-chip--success {
+    color: #2e6b4f;
+  }
+  .dark .delf-ce-questions-panel .task-result-chip--success {
+    color: #8ce8bd;
+  }
+  .delf-ce-questions-panel .task-result-actions-group {
+    display: flex;
+    margin-top: 14px;
+    gap: 8px;
+  }
+  .delf-ce-questions-panel .task-result-actions-group > * {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .delf-ce-questions-panel .delf-ce-explication-pill {
+    border-color: transparent;
+    background-image: none;
+    background: #f3d98b;
+    color: #1a1640;
+  }
+  .dark .delf-ce-questions-panel .delf-ce-explication-pill {
+    background-image: none;
+    background: #e6c973;
+    color: #1a1640;
+  }
+  .delf-ce-questions-panel .delf-ce-retry-pill {
+    border: 1px solid #d9b765;
+    background: transparent;
+    color: #1a1640;
+  }
+  .dark .delf-ce-questions-panel .delf-ce-retry-pill {
+    border-color: #f3d98b;
+    background: transparent;
+    color: #f3d98b;
   }
 }
 
@@ -32036,7 +32141,17 @@ button.train5-add-word-done:active:not(:disabled) {
 @media (max-width: 639px) {
   .delf-skill-info-row {
     justify-content: flex-start;
-    gap: 6px;
+    /* Задача "14px of vertical space between this row and the buttons" —
+       gap:0 на самому ряду, КОЖЕН із трьох рядків (title/chips-group/
+       info-right) задає ВЛАСНИЙ margin-top замість єдиного спільного
+       flex-gap (той один і той самий проміжок для обох пар рядків,
+       тут потрібні два РІЗНІ: 6px title->chips, 14px chips->buttons).
+       Це flex-items (flex:1 1 100% нижче, не звичайні блокові сусіди в
+       normal flow) — margin-top НІКОЛИ не схлопується з сусіднім
+       margin-bottom/іншим margin-top (margin collapsing стосується лише
+       block-рівня normal flow), тож 14px тут завжди лишається рівно
+       14px, що й просила задача перевірити. */
+    gap: 0;
   }
   .delf-skill-info-left {
     display: contents;
@@ -32047,17 +32162,20 @@ button.train5-add-word-done:active:not(:disabled) {
     flex: 1 1 100%;
     width: 100%;
   }
-  /* Ряд 2 — плоский текст (іконки знову видимі — старе
-     .delf-skill-chip-icon{display:none} прибрано), без рамки/фону. */
+  /* Ряд 2 — чипи з ледь помітним фоном (задача "faint background that
+     hugs the text too tightly" — padding/radius/gap-и тепер явні, іконки
+     лишаються видимими, як і раніше), БЕЗ рамки, неклікабельний вигляд. */
   .delf-skill-chips-group {
+    margin-top: 6px;
     flex-wrap: nowrap;
-    gap: 14px;
+    gap: 10px;
   }
   .delf-skill-chip {
     height: auto;
-    padding: 0;
+    padding: 6px 12px;
+    border-radius: 8px;
     border: none;
-    background: transparent;
+    background: #f0e9d4;
     gap: 6px;
     font-family: var(--font-body);
     font-size: 13px;
@@ -32066,13 +32184,16 @@ button.train5-add-word-done:active:not(:disabled) {
     cursor: default;
   }
   .dark .delf-skill-chip {
+    background: #1b2161;
     color: #b9bbe6;
   }
   /* Ряд 3 — компактні пілюлі, ширина за контентом (inline-flex без
      flex-grow — як і раніше); тап-зона 40px через ::after (inset:-4px
      навколо 32px видимої висоти = 40px реальної зони дотику, без
-     зростання самої пілюлі). */
+     зростання самої пілюлі). margin-top:14px (не flex-gap, див.
+     коментар вище) — видима відстань від ряду 2. */
   .delf-skill-info-right {
+    margin-top: 14px;
     flex-wrap: nowrap;
     gap: 8px;
   }
@@ -32701,6 +32822,25 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-verify-result .points-pill-gradient,
 .delf-ce-verify-result .task-result-chip {
   box-shadow: none;
+}
+/* Задача "14px below them" — .delf-ce-questions-panel .task-result-row
+   (вище по файлу, <640px) навмисно НЕ задає власний gap (лише
+   flex-direction/align-items), щоб margin-top:14px на
+   .task-result-actions-group був ЄДИНИМ джерелом відстані; але
+   .delf-ce-verify-result .task-result-row (той самий елемент для
+   Exercices 2/3's verify-block — .delf-ce-verify-result укладений
+   усередині .delf-ce-questions-panel) задає БЕЗУМОВНИЙ (без медіа-
+   запиту) gap:8px/justify-content:center вище по файлу, який інакше
+   додавався б ПОВЕРХ margin-top:14px (8+14=22px) і той самий
+   justify-content:center по вертикальній (column) головній осі на
+   телефоні. Пізніший у файлі селектор РІВНОЇ специфічності перемагає
+   каскадом — цей блок навмисно СТОЇТЬ ПІСЛЯ, нуль gap і flex-start
+   повертають рівно 14px. */
+@media (max-width: 639px) {
+  .delf-ce-verify-result .task-result-row {
+    justify-content: flex-start;
+    gap: 0;
+  }
 }
 
 /* Кремова пілюля "До всіх тестів DELF {рівень}" у рейці кабінету —
