@@ -32280,11 +32280,15 @@ button.train5-add-word-done:active:not(:disabled) {
     background: #1b2161;
     color: #b9bbe6;
   }
-  /* Ряд 3 — компактні пілюлі, ширина за контентом (inline-flex без
-     flex-grow — як і раніше); тап-зона 40px через ::after (inset:-4px
-     навколо 32px видимої висоти = 40px реальної зони дотику, без
-     зростання самої пілюлі). margin-top:14px (не flex-gap, див.
-     коментар вище) — видима відстань від ряду 2. */
+  /* Ряд 3 — дві рівні колонки на всю ширину (задача "two equal columns,
+     gap 8px, full content width"): кожна пілюля flex:1 1 0 замість
+     ширини за контентом, щоб обидві разом заповнювали рівно ширину
+     .delf-skill-info-right (вона вже flex:1 1 100%; width:100% з
+     правила вище — ті самі ліва/права межі, що картка вправи нижче).
+     Якщо показана лише одна пілюля (showRetryAll=false — DictionaryHintPill
+     лишається єдиною дитиною) flex:1 1 0 сам розтягує її на всю ширину,
+     без додаткового CSS. margin-top:14px (не flex-gap, див. коментар
+     вище) — видима відстань від ряду 2. */
   .delf-skill-info-right {
     margin-top: 14px;
     flex-wrap: nowrap;
@@ -32292,19 +32296,14 @@ button.train5-add-word-done:active:not(:disabled) {
   }
   .delf-ce-retry-test-btn,
   .delf-dict-hint-pill {
-    position: relative;
-    height: 32px;
-    min-height: 32px;
+    flex: 1 1 0;
+    justify-content: center;
+    height: 40px;
+    min-height: 40px;
     box-sizing: border-box;
     padding: 0 14px;
     gap: 6px;
     font-size: 13px;
-  }
-  .delf-ce-retry-test-btn::after,
-  .delf-dict-hint-pill::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
   }
   .delf-ce-retry-test-btn {
     border-color: #d9b765;
