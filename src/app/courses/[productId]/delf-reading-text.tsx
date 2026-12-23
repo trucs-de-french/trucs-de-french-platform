@@ -40,6 +40,37 @@ function sentenceAtOffset(spans: SentenceSpan[], offset: number, fallback: strin
 // без розривів на пробілах усередині неї.
 type TokenSpan = { tok: PlainToken; start: number; end: number };
 
+// Фікс бага підсвітки Explication: коли фраза-доказ закінчується на
+// "pilotes." і далі в тексті йде " « Nous…", tokenizePlainText склеює
+// пробіл+розділові знаки МІЖ словами в ОДИН "literal"-токен (". « " —
+// крапка, пробіл, відкриваюча « , пробіл, одним токеном) — тож токен, що
+// частково потрапляє в highlightRange (лише крапка належить фразі-доказу),
+// раніше тягнув у <mark> ВЕСЬ токен цілком, включно з « наступної цитати.
+// Дозволено "приклеїти" до підсвітки лише ЗАКРИВНУ пунктуацію одразу після
+// цитати (. , ; : ! ? » …), включно з нерозривним пробілом ПЕРЕД » ! ? ; :
+// (типографська норма французької) — відкриваючі « або ( ніколи не
+// приклеюються і лишаються поза підсвіткою, після номерної позначки.
+const CLOSING_PUNCTUATION = new Set([".", ",", ";", ":", "!", "?", "»", "…"]);
+const NBSP = " ";
+const NBSP_FOLLOWERS = new Set(["»", "!", "?", ";", ":"]);
+
+function closingAttachLength(text: string): number {
+  let j = 0;
+  while (j < text.length) {
+    const ch = text[j];
+    if (ch === NBSP && j + 1 < text.length && NBSP_FOLLOWERS.has(text[j + 1])) {
+      j += 2;
+      continue;
+    }
+    if (CLOSING_PUNCTUATION.has(ch)) {
+      j += 1;
+      continue;
+    }
+    break;
+  }
+  return j;
+}
+
 function tokenSpansOf(tokens: PlainToken[]): TokenSpan[] {
   let cursor = 0;
   return tokens.map((tok) => {
@@ -162,8 +193,24 @@ export function DelfReadingText({
       }
       const groupKey = i;
       const groupNodes: React.ReactNode[] = [];
+      let trailingText = "";
       while (i < tokenSpans.length && tokenSpans[i].start < range.end && tokenSpans[i].end > range.start) {
-        groupNodes.push(<Fragment key={i}>{renderTokenContent(tokenSpans[i], clickable)}</Fragment>);
+        const current = tokenSpans[i];
+        if (current.end > range.end) {
+          // Токен (найчастіше "literal" — пробіл+пунктуація між словами)
+          // виходить за межі range.end: лише закривна пунктуація одразу
+          // після цитати приклеюється до підсвітки, решта (включно з
+          // відкриваючою « наступної цитати) лишається поза <mark>, після
+          // номерної позначки.
+          const insideLen = range.end - current.start;
+          const afterText = current.tok.text.slice(insideLen);
+          const attachLen = closingAttachLength(afterText);
+          groupNodes.push(<Fragment key={i}>{current.tok.text.slice(0, insideLen + attachLen)}</Fragment>);
+          trailingText = afterText.slice(attachLen);
+          i += 1;
+          break;
+        }
+        groupNodes.push(<Fragment key={i}>{renderTokenContent(current, clickable)}</Fragment>);
         i += 1;
       }
       nodes.push(
@@ -176,6 +223,9 @@ export function DelfReadingText({
           {range.n}
         </sup>
       );
+      if (trailingText) {
+        nodes.push(<Fragment key={`t-${groupKey}`}>{trailingText}</Fragment>);
+      }
     }
     return nodes;
   }
