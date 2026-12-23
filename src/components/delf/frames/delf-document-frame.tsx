@@ -592,6 +592,7 @@ function WebFooterNote({
   sourceId,
   allowAddWord,
   notesHighlights,
+  className,
 }: {
   notes: string | null;
   notesIcon: NotesIconType | null;
@@ -599,6 +600,13 @@ function WebFooterNote({
   sourceId: string;
   allowAddWord: boolean;
   notesHighlights?: ExplicationHighlightRange[];
+  // "restyle the annonce variant a notes strip" — опційний ДОДАТКОВИЙ
+  // клас поверх .delf-frame-affiche-footer, лише для AnnonceFrameA
+  // (14px відступ зверху + border-radius 8px, globals.css). Жоден
+  // інший виклик-сайт (affiche не використовує цей компонент узагалі;
+  // web default/a/b/c) його не передає, тож їхній вигляд лишається
+  // РІВНО як сьогодні.
+  className?: string;
 }) {
   if (!notes) return null;
   // Повторно використовує стилі нижньої стрічки affiche (.delf-frame-
@@ -608,7 +616,7 @@ function WebFooterNote({
   const NotesIcon = notesIcon ? AFFICHE_NOTES_ICONS[notesIcon] : null;
   const lines = splitLinesWithOffsets(notes, 0);
   return (
-    <div className="delf-frame-affiche-footer">
+    <div className={className ? `delf-frame-affiche-footer ${className}` : "delf-frame-affiche-footer"}>
       {NotesIcon && <NotesIcon size={16} aria-hidden="true" className="delf-frame-affiche-footer-icon" />}
       <div className="min-w-0 flex flex-col gap-1">
         {lines.map((line, i) => (
@@ -1843,6 +1851,7 @@ function AnnonceFrameA({
         sourceId={sourceId}
         allowAddWord={allowAddWord}
         notesHighlights={notesHighlights}
+        className="delf-frame-annonce-notes-strip"
       />
       {contact && (
         <p

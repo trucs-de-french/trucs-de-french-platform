@@ -31619,6 +31619,22 @@ button.train5-add-word-done:active:not(:disabled) {
     font-size: 18px;
   }
 }
+/* "restyle the annonce variant a notes strip" — 14px відступ над
+   стрічкою (між останнім абзацем texte і .delf-frame-affiche-footer) +
+   border-radius 8px (фон --f-soft уже на самому .delf-frame-affiche-
+   footer, тож заокруглення просто показує його заокругленим, без
+   потреби в additional overflow:hidden-обгортці). Клас — ДОДАТКОВИЙ
+   поверх .delf-frame-affiche-footer (WebFooterNote className-проп),
+   переданий ЛИШЕ AnnonceFrameA — affiche (цей компонент не
+   використовує) і web default/a/b/c/d/e/f (не передають цей клас)
+   лишаються байтово незмінними, та сама чи інша тема/світла-темна —
+   однаковий відступ/радіус в обох (--f-soft/padding самого footer-а не
+   чіпаються тут). Contact-смуга AnnonceFrameA йде ПІСЛЯ цього елемента
+   зі своїм власним mt-2 — не зачеплена. */
+.delf-frame-annonce-notes-strip {
+  margin-top: 14px;
+  border-radius: 8px;
+}
 
 /* "add 3 'website article' variants to web" — [[cadre:web:N]] +
    [[variante:d|e|f]] (delf-document-frame.tsx, WebFrameD/E/F). Колонки —
