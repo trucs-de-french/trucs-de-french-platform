@@ -541,6 +541,7 @@ export function DelfCeExerciseCard({
         etiquette={row.parsed.etiquette}
         site={row.parsed.site}
         accroche={row.parsed.accroche}
+        journal={row.parsed.journal}
         notes={row.parsed.notes}
         notesIcon={row.parsed.notesIcon}
         productId={productId}
@@ -559,6 +560,7 @@ export function DelfCeExerciseCard({
           etiquette={row.parsed.etiquette}
           site={row.parsed.site}
           accroche={row.parsed.accroche}
+          journal={row.parsed.journal}
           notes={row.parsed.notes}
           notesIcon={row.parsed.notesIcon}
           productId={productId}
@@ -605,6 +607,7 @@ export function DelfCeExerciseCard({
                 etiquette={row.parsed.etiquette}
                 site={row.parsed.site}
                 accroche={row.parsed.accroche}
+                journal={row.parsed.journal}
                 notes={row.parsed.notes}
                 notesIcon={row.parsed.notesIcon}
                 productId={productId}
@@ -625,6 +628,15 @@ export function DelfCeExerciseCard({
                     ? computeExplicationHighlights(row.parsed.accroche, row.parsed.explication)
                     : undefined
                 }
+                // "add 3 layout variants for presse/web" — EVIDENCE у
+                // [[notes]] (footnotes) для presse-варіантів a/b/c і
+                // WebFrame (без варіанту й a/b/c); жоден з 12 інших
+                // типів/"без теми" цього не читає.
+                notesHighlights={
+                  row.parsed.notes
+                    ? computeExplicationHighlights(row.parsed.notes, row.parsed.explication)
+                    : undefined
+                }
               />
             ) : (
               <div className="delf-ce-text-panel">
@@ -637,6 +649,7 @@ export function DelfCeExerciseCard({
                   etiquette={row.parsed.etiquette}
                   site={row.parsed.site}
                   accroche={row.parsed.accroche}
+                  journal={row.parsed.journal}
                   notes={row.parsed.notes}
                   notesIcon={row.parsed.notesIcon}
                   productId={productId}

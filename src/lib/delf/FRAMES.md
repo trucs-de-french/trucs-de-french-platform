@@ -16,6 +16,8 @@ student.
 | `[[exercice:N:P]]` | Exercise header (number N, points P) — shown once for the whole exercise card (first group of the cluster) |
 | `[[consigne]]` | Everything until the next marker → the instruction panel |
 | `[[cadre:NAME:N]]` | Frame NAME (see table below) + palette number N (1-5, default 1) |
+| `[[variante:a]]`, `[[variante:b]]`, `[[variante:c]]` | Layout variant — only `presse` and `web` read this (other frames ignore it). Can appear anywhere, before or after `[[cadre...]]`. Missing or unknown value → no variant, the frame renders exactly as before this feature. |
+| `[[journal]]` | Next line only — newspaper/masthead name. Only `presse` reads this (and only its three variants show it); if absent, no name is shown — never invented. |
 | `[[sous-titre]]` | Next line only — subtitle |
 | `[[rubrique]]` | Next line only — section label (presse) |
 | `[[etiquette]]` | Next line only — tag/category (annonce) |
@@ -146,7 +148,10 @@ Entrée libre, places limitées.
 Browser bar (dots + `[[site]]` domain pill), nav strip (brand = `[[site]]`
 if no `[[sous-titre]]`, otherwise `[[sous-titre]]`), hero heading from
 `[[titre]]`. Optional decorative button: a line `[bouton] Texte` anywhere
-in the text.
+in the text. `[[accroche]]` (if present) renders as its own paragraph
+right above the body, and `[[notes]]`/`[[notes:TYPE]]` render as a
+footer band with icon (same style as the affiche footer) — nothing from
+`content_text` is dropped, with or without a `[[variante]]`.
 ```
 [[titre]]
 Réservez votre atelier
@@ -156,6 +161,65 @@ atelier-mer.be
 [[texte]]
 Chaque samedi, venez apprendre à...
 [bouton] Je m'inscris
+```
+
+#### web variante a — "school site"
+Dot bar with site pill, then a filled hero band (palette `--f-main`)
+with centered `[[titre]]` + `[[accroche]]` in white, then the body, then
+a footer note with icon.
+```
+[[titre]]
+Document 2 — Atelier de réparation de vélos
+[[site]]
+atelier-mer.be
+[[accroche]]
+Apprenez à réparer votre vélo vous-même !
+[[cadre:web:2]]
+[[variante:a]]
+[[texte]]
+Chaque samedi, un mécanicien bénévole vous accueille à l'atelier...
+[[notes:lieu]]
+12 rue du Port, derrière la capitainerie.
+```
+
+#### web variante b — "portal card"
+Breadcrumb strip with the site name, then a row with a square initials
+badge (from the organisation name in `[[titre]]`, ignoring a leading
+"Document N —") next to the title and accroche, then the body, then the
+note in a soft palette box with icon.
+```
+[[titre]]
+Document 2 — Mairie de Verville
+[[site]]
+mairie-verville.fr
+[[accroche]]
+Toutes les démarches administratives en ligne.
+[[cadre:web:2]]
+[[variante:b]]
+[[texte]]
+Le service état civil est ouvert du lundi au vendredi...
+[[notes:contact]]
+01 23 45 67 89
+```
+
+#### web variante c — "page with menu"
+Site name on the left and a decorative, non-clickable
+"Accueil · Cours · Contact" row on the right, above an accent rule;
+large left-aligned title, accroche, body with a left rule, footer note
+with icon.
+```
+[[titre]]
+Document 2 — École de musique Do Ré Mi
+[[site]]
+ecole-doremi.fr
+[[accroche]]
+Des cours pour tous les âges, toute l'année.
+[[cadre:web:2]]
+[[variante:c]]
+[[texte]]
+Nos professeurs accompagnent chaque élève à son rythme...
+[[notes:calendrier]]
+Inscriptions ouvertes jusqu'au 30 septembre.
 ```
 
 ### email
@@ -244,6 +308,76 @@ Ouverte en 2004, elle a connu plusieurs agrandissements...
 Aujourd'hui, elle accueille plus de mille visiteurs par semaine...
 [[notes]]
 Source : journal municipal, mars 2024.
+```
+
+`[[journal]]` (masthead name) is optional on every presse document,
+default layout included — it's simply not shown anywhere today unless a
+variant is picked.
+
+#### presse variante a — "classic"
+Centered serif newspaper name with a double rule under it, rubrique
+centered between rules, centered serif title, centered italic chapeau,
+body in up to 3 columns with column rules, drop cap on the first body
+paragraph. Footnotes (from `[[notes]]`) sit under the columns.
+```
+[[titre]]
+La médiathèque fête ses 20 ans
+[[journal]]
+Le Petit Verville
+[[rubrique]]
+Culture
+[[cadre:presse:2]]
+[[variante:a]]
+[[texte]]
+La médiathèque municipale célèbre cette année deux décennies au service...
+
+Ouverte en 2004, elle a connu plusieurs agrandissements...
+
+Aujourd'hui, elle accueille plus de mille visiteurs par semaine...
+[[notes]]
+Source : journal municipal, mars 2024.
+```
+
+#### presse variante b — "report"
+Thick top border in the palette colour, rubrique as a filled pill, large
+left-aligned serif title, chapeau with a left accent bar, body in 2
+columns, footnotes under a divider.
+```
+[[titre]]
+Grand nettoyage de la plage : un succès
+[[journal]]
+Le Petit Verville
+[[rubrique]]
+Environnement
+[[cadre:presse:1]]
+[[variante:b]]
+[[texte]]
+Plus de cent bénévoles se sont retrouvés samedi pour la journée annuelle...
+
+L'événement, organisé depuis cinq ans, attire chaque année plus de monde...
+[[notes]]
+*Les gants et sacs étaient fournis par la mairie.
+```
+
+#### presse variante c — "bulletin"
+Full-width filled header block with "journal · rubrique" and the title;
+body in a wide column, footnotes in a soft side box headed
+"Vocabulaire" that wraps under the text on narrow screens.
+```
+[[titre]]
+Réunion de copropriété : ce qui change
+[[journal]]
+La Gazette du Quartier
+[[rubrique]]
+Vie locale
+[[cadre:presse:4]]
+[[variante:c]]
+[[texte]]
+La prochaine réunion de copropriété aura lieu le 14 mars...
+
+Un point sera fait sur les travaux de la toiture...
+[[notes]]
+*copropriété : ensemble des propriétaires d'un immeuble.
 ```
 
 ### interview
@@ -354,3 +488,10 @@ Ce mois-ci, retrouvez toutes les nouvelles de votre quartier...
   piece of the actual reading text (headings/labels/metadata like `De :`,
   table headers, menu prices are not clickable — they're document chrome,
   not reading content).
+- `[[variante]]` with an unrecognised value, or no `[[variante]]` at all,
+  renders `presse`/`web` exactly as documented above (no variant) — never
+  an error. Every other frame ignores `[[variante]]` entirely.
+- The Explication panel's evidence highlighting works in `presse`/`web`
+  with or without a variant (and in `affiche`/`interview`, as before) —
+  evidence may point into `[[accroche]]`, `[[texte]]` or `[[notes]]`, and
+  a phrase that includes a footnote's leading `*` still matches.

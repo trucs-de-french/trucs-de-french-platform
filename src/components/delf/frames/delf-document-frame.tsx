@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { CalendarDays, Info, MapPin, Phone, type LucideIcon } from "lucide-react";
 import { DelfReadingText } from "@/app/courses/[productId]/delf-reading-text";
-import { splitNotesLines, type CeFrame, type NotesIconType } from "@/lib/delf/parse-ce-block";
+import { splitNotesLines, type CeFrame, type FrameVariante, type NotesIconType } from "@/lib/delf/parse-ce-block";
 import type { ExplicationHighlightRange } from "@/lib/delf/explication-highlights";
 import { frenchNbsp } from "@/lib/text/french-typography";
 import {
@@ -44,11 +44,13 @@ export function DelfDocumentFrame({
   accroche,
   notes,
   notesIcon,
+  journal,
   productId,
   sourceId,
   allowAddWord,
   textHighlights,
   accrocheHighlights,
+  notesHighlights,
   stackedColumns,
 }: {
   frame: CeFrame | null;
@@ -58,6 +60,10 @@ export function DelfDocumentFrame({
   rubrique: string | null;
   etiquette: string | null;
   site: string | null;
+  // [[journal]] (задача "add 3 layout variants for presse/web") — лише
+  // PresseFrame (усі 3 нові варіанти) читає це; будь-яка інша тема й
+  // "без теми" про нього не знають.
+  journal?: string | null;
   // "make the affiche frame look like a real advertising leaflet" —
   // лише AfficheFrame показує це окремо (заголовок у тілі документа);
   // будь-яка ІНША тема (і "без теми" нижче) просто не знає про accroche
@@ -86,6 +92,13 @@ export function DelfDocumentFrame({
   // задачі.
   textHighlights?: ExplicationHighlightRange[];
   accrocheHighlights?: ExplicationHighlightRange[];
+  // "add 3 layout variants for presse/web" — EVIDENCE-підсвітка всередині
+  // [[notes]] (footnotes/джерело) — лише PresseFrame-варіанти a/b/c і
+  // WebFrame (усі 4: без варіанту й a/b/c) читають це; presse БЕЗ
+  // варіанту, affiche, interview лишаються РІВНО як сьогодні (notes там
+  // або взагалі не крізь DelfReadingText, або підсвітка не підтримується
+  // — задача явно забороняє їх чіпати).
+  notesHighlights?: ExplicationHighlightRange[];
   // "new CE exercise layout for single-document clusters", п.2 — лише
   // delf-ce-block.tsx (isStacked, текстовий блок рядка) передає це; будь-
   // який інший виклик-сайт лишається без зміни (undefined -> PresseFrame
@@ -153,7 +166,12 @@ export function DelfDocumentFrame({
   const common = { productId, sourceId, allowAddWord, titre, sousTitre, rubrique, etiquette, site, notes, notesIcon };
 
   return (
-    <div className="delf-frame" data-palette={frame.palette} data-frame={frame.name}>
+    <div
+      className="delf-frame"
+      data-palette={frame.palette}
+      data-frame={frame.name}
+      data-variant={frame.variante ?? undefined}
+    >
       {frame.name === "affiche" && (
         <AfficheFrame
           texte={texte}
@@ -163,7 +181,17 @@ export function DelfDocumentFrame({
           {...common}
         />
       )}
-      {frame.name === "web" && <WebFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "web" && (
+        <WebFrame
+          texte={texte}
+          accroche={accroche}
+          variante={frame.variante}
+          textHighlights={textHighlights}
+          accrocheHighlights={accrocheHighlights}
+          notesHighlights={notesHighlights}
+          {...common}
+        />
+      )}
       {frame.name === "email" && <EmailFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "sms" && <SmsFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "formulaire" && <FormulaireFrame texte={texteWithAccroche} {...common} />}
@@ -172,8 +200,11 @@ export function DelfDocumentFrame({
       {frame.name === "presse" && (
         <PresseFrame
           texte={texteWithAccroche}
+          journal={journal ?? null}
+          variante={frame.variante}
           stackedColumns={stackedColumns}
           textHighlights={textHighlights}
+          notesHighlights={notesHighlights}
           {...common}
         />
       )}
@@ -469,31 +500,182 @@ function AfficheFrame({
 }
 
 // ---- web --------------------------------------------------------------
-function WebFrame({ texte, titre, sousTitre, site, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+// Dot-bar (décor, inchangé) — browser-chrome factice partagée par les 4
+// présentations (par défaut + a/b/c), задача "add 3 layout variants for
+// presse/web": рядок трьох крапок + pill з доменом [[site]].
+function WebDotBar({ site }: { site: string | null }) {
+  return (
+    <div className="flex items-center gap-1.5 px-3 py-1.5" style={{ background: "var(--f-chrome, #ececf2)" }}>
+      <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
+      <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
+      <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
+      {site && (
+        <span
+          className="ml-2 inline-flex rounded-full px-2.5 py-0.5 text-[12px] border"
+          style={{
+            background: "var(--f-paper, #ffffff)",
+            color: "var(--f-secondary, #5a5680)",
+            borderColor: "var(--f-divider, #e4cf94)",
+          }}
+        >
+          {site}
+        </span>
+      )}
+    </div>
+  );
+}
+
+// Іконка нижньої стрічки notes — та сама, що affiche (AFFICHE_NOTES_ICONS
+// нижче в файлі), повторно використана тут (задача, п. "footer note with
+// icon" для КОЖНОЇ web-презентації).
+function WebFooterNote({
+  notes,
+  notesIcon,
+  productId,
+  sourceId,
+  allowAddWord,
+  notesHighlights,
+}: {
+  notes: string | null;
+  notesIcon: NotesIconType | null;
+  productId: string;
+  sourceId: string;
+  allowAddWord: boolean;
+  notesHighlights?: ExplicationHighlightRange[];
+}) {
+  if (!notes) return null;
+  // Повторно використовує стилі нижньої стрічки affiche (.delf-frame-
+  // affiche-footer*, задача "add 3 layout variants for presse/web": don't
+  // duplicate CSS) — той самий м'який фон/жирний акцентний текст,
+  // байдужий до конкретної теми (клас не прив'язаний до data-frame).
+  const NotesIcon = notesIcon ? AFFICHE_NOTES_ICONS[notesIcon] : null;
+  const lines = splitLinesWithOffsets(notes, 0);
+  return (
+    <div className="delf-frame-affiche-footer">
+      {NotesIcon && <NotesIcon size={16} aria-hidden="true" className="delf-frame-affiche-footer-icon" />}
+      <div className="min-w-0 flex flex-col gap-1">
+        {lines.map((line, i) => (
+          <div key={i} className="delf-frame-prose delf-frame-affiche-footer-text">
+            <DelfReadingText
+              text={line.text}
+              productId={productId}
+              sourceId={`${sourceId}-notes-${i}`}
+              allowAddWord={allowAddWord}
+              highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Ініціали "організації" з titre, ігноруючи префікс "Document N — "
+// (той самий regex, що renderPlainTitle вище) — лише variante b, задача
+// "initials badge derived from the organisation name in titre, ignoring
+// a leading 'Document N —'".
+function orgInitialsFromTitre(titre: string | null): string {
+  if (!titre) return "";
+  const m = titre.match(/^Document\s+\d+\s*[—–-]\s*(.+)$/i);
+  return initialsFrom(m ? m[1] : titre);
+}
+
+type WebFrameProps = FrameCommonProps & {
+  texte: string;
+  accroche: string | null;
+  variante: FrameVariante | null;
+  textHighlights?: ExplicationHighlightRange[];
+  accrocheHighlights?: ExplicationHighlightRange[];
+  notesHighlights?: ExplicationHighlightRange[];
+};
+
+function WebFrame({
+  texte,
+  titre,
+  sousTitre,
+  site,
+  accroche,
+  notes,
+  notesIcon,
+  variante,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  accrocheHighlights,
+  notesHighlights,
+}: WebFrameProps) {
+  if (variante === "a") {
+    return (
+      <WebFrameA
+        texte={texte}
+        titre={titre}
+        site={site}
+        accroche={accroche}
+        notes={notes}
+        notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        textHighlights={textHighlights}
+        accrocheHighlights={accrocheHighlights}
+        notesHighlights={notesHighlights}
+      />
+    );
+  }
+  if (variante === "b") {
+    return (
+      <WebFrameB
+        texte={texte}
+        titre={titre}
+        site={site}
+        accroche={accroche}
+        notes={notes}
+        notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        textHighlights={textHighlights}
+        accrocheHighlights={accrocheHighlights}
+        notesHighlights={notesHighlights}
+      />
+    );
+  }
+  if (variante === "c") {
+    return (
+      <WebFrameC
+        texte={texte}
+        titre={titre}
+        site={site}
+        accroche={accroche}
+        notes={notes}
+        notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        textHighlights={textHighlights}
+        accrocheHighlights={accrocheHighlights}
+        notesHighlights={notesHighlights}
+      />
+    );
+  }
+
+  // Без [[variante]] (чи невідоме значення) — РІВНО попередній вигляд
+  // (dot-bar + nav-смуга з брендом + тіло), ОКРІМ двох речей, навмисно
+  // виправлених тут незалежно від variante (задача: "today web may
+  // ignore accroche and notes, nothing from content_text may be
+  // dropped"): accroche тепер окремий Prose-абзац (а не змережений у
+  // texte до виклику) і notes тепер РЕНДЕРИТЬСЯ (раніше взагалі
+  // губився — WebFrame не читав notes/notesIcon). Візуально це майже
+  // непомітно (accroche і раніше був просто першим абзацем тіла), але
+  // дозволяє EVIDENCE-підсвітку (textHighlights/accrocheHighlights/
+  // notesHighlights) працювати і без variante (задача, розділ
+  // HIGHLIGHTS: "Also enable it for web without variante").
   const { body, buttonText } = parseWebContent(texte);
   const brand = !sousTitre && site ? site : sousTitre;
   return (
     <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
-      <div
-        className="flex items-center gap-1.5 px-3 py-1.5"
-        style={{ background: "var(--f-chrome, #ececf2)" }}
-      >
-        <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
-        <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
-        <span className="h-2 w-2 rounded-full bg-[#e4cf94]" />
-        {site && (
-          <span
-            className="ml-2 inline-flex rounded-full px-2.5 py-0.5 text-[12px] border"
-            style={{
-              background: "var(--f-paper, #ffffff)",
-              color: "var(--f-secondary, #5a5680)",
-              borderColor: "var(--f-divider, #e4cf94)",
-            }}
-          >
-            {site}
-          </span>
-        )}
-      </div>
+      <WebDotBar site={site} />
       <div className="px-3 py-2" style={{ background: "var(--f-main)" }}>
         <p className="text-white text-[13px] font-medium">{brand}</p>
       </div>
@@ -503,7 +685,16 @@ function WebFrame({ texte, titre, sousTitre, site, productId, sourceId, allowAdd
             {titre}
           </p>
         )}
-        <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+        {accroche && (
+          <Prose
+            text={accroche}
+            productId={productId}
+            sourceId={`${sourceId}-accroche`}
+            allowAddWord={allowAddWord}
+            highlightRanges={accrocheHighlights}
+          />
+        )}
+        <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} highlightRanges={textHighlights} />
         {buttonText && (
           <span
             role="button"
@@ -516,6 +707,234 @@ function WebFrame({ texte, titre, sousTitre, site, productId, sourceId, allowAdd
           </span>
         )}
       </div>
+      <WebFooterNote
+        notes={notes}
+        notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        notesHighlights={notesHighlights}
+      />
+    </div>
+  );
+}
+
+// ---- web variante a : "school site" --------------------------------------
+// Dot-bar + hero plein (--f-main, titre+accroche centrés, blanc) + corps +
+// note de pied avec icône (задача: PRESSE/WEB VARIANTS, web a).
+function WebFrameA({
+  texte,
+  titre,
+  site,
+  accroche,
+  notes,
+  notesIcon,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  accrocheHighlights,
+  notesHighlights,
+}: Omit<WebFrameProps, "variante" | "sousTitre" | "rubrique" | "etiquette">) {
+  const { body, buttonText } = parseWebContent(texte);
+  return (
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+      <WebDotBar site={site} />
+      <div className="px-4 py-5 text-center" style={{ background: "var(--f-main)" }}>
+        {/* "Document N — name" (задача: "keep the title fully visible") —
+            тут це ЄДИНИЙ titre-рядок, white-space:normal + overflow-wrap,
+            ніколи не обрізаний (ні truncate, ні фіксована висота). */}
+        {titre && <p className="delf-frame-web-hero-title">{titre}</p>}
+        {accroche && (
+          <div className="delf-frame-prose delf-frame-web-hero-text">
+            <DelfReadingText
+              text={accroche}
+              productId={productId}
+              sourceId={`${sourceId}-accroche`}
+              allowAddWord={allowAddWord}
+              highlightRanges={accrocheHighlights}
+            />
+          </div>
+        )}
+      </div>
+      <div className="p-3">
+        <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} highlightRanges={textHighlights} />
+        {buttonText && (
+          <span
+            role="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            className="mt-3 inline-flex rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-white select-none"
+            style={{ background: "var(--f-main)" }}
+          >
+            {buttonText}
+          </span>
+        )}
+      </div>
+      <WebFooterNote
+        notes={notes}
+        notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        notesHighlights={notesHighlights}
+      />
+    </div>
+  );
+}
+
+// ---- web variante b : "portal card" ---------------------------------------
+// Breadcrumb (site) + ряд: квадратний бейдж-ініціали (з titre, без
+// "Document N —") + titre/accroche + корпус + note в м'якому боксі.
+function WebFrameB({
+  texte,
+  titre,
+  site,
+  accroche,
+  notes,
+  notesIcon,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  accrocheHighlights,
+  notesHighlights,
+}: Omit<WebFrameProps, "variante" | "sousTitre" | "rubrique" | "etiquette">) {
+  const { body, buttonText } = parseWebContent(texte);
+  const initials = orgInitialsFromTitre(titre);
+  return (
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+      <div
+        className="px-3 py-1.5 text-[12px]"
+        style={{ background: "var(--f-chrome, #ececf2)", color: "var(--f-secondary, #5a5680)" }}
+      >
+        {site ?? " "}
+      </div>
+      <div className="p-3">
+        <div className="flex items-start gap-2.5 mb-2 min-w-0">
+          {initials && (
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-[13px] font-medium text-white"
+              style={{ background: "var(--f-main)" }}
+              aria-hidden="true"
+            >
+              {initials}
+            </span>
+          )}
+          <div className="min-w-0 flex flex-col gap-0.5">
+            {titre && <p className="delf-frame-web-portal-title">{titre}</p>}
+            {accroche && (
+              <div className="delf-frame-prose">
+                <DelfReadingText
+                  text={accroche}
+                  productId={productId}
+                  sourceId={`${sourceId}-accroche`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={accrocheHighlights}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+        <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} highlightRanges={textHighlights} />
+        {buttonText && (
+          <span
+            role="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            className="mt-3 inline-flex rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-white select-none"
+            style={{ background: "var(--f-main)" }}
+          >
+            {buttonText}
+          </span>
+        )}
+      </div>
+      <WebFooterNote
+        notes={notes}
+        notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        notesHighlights={notesHighlights}
+      />
+    </div>
+  );
+}
+
+// ---- web variante c : "page with menu" ------------------------------------
+// Site + décoratif non-cliquable "Accueil · Cours · Contact" au-dessus
+// d'un filet d'accent; grand titre à gauche, accroche, corps avec filet
+// gauche, note de pied avec icône.
+function WebFrameC({
+  texte,
+  titre,
+  site,
+  accroche,
+  notes,
+  notesIcon,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  accrocheHighlights,
+  notesHighlights,
+}: Omit<WebFrameProps, "variante" | "sousTitre" | "rubrique" | "etiquette">) {
+  const { body, buttonText } = parseWebContent(texte);
+  return (
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+      <div
+        className="flex items-center justify-between gap-2 px-3 py-2 flex-wrap"
+        style={{ borderBottom: "2px solid var(--f-main)" }}
+      >
+        <span className="text-[14px] font-medium" style={{ color: "var(--f-accent, var(--f-main))" }}>
+          {site}
+        </span>
+        {/* Décoratif — jamais cliquable/focusable (задача: "decorative
+            non-clickable"), aria-hidden pour les lecteurs d'écran. */}
+        <span
+          className="delf-frame-web-nav text-[12px]"
+          aria-hidden="true"
+          style={{ color: "var(--f-secondary, #5a5680)" }}
+        >
+          Accueil · Cours · Contact
+        </span>
+      </div>
+      <div className="p-3">
+        {titre && <p className="delf-frame-web-c-title">{titre}</p>}
+        {accroche && (
+          <div className="delf-frame-prose delf-frame-web-c-accroche">
+            <DelfReadingText
+              text={accroche}
+              productId={productId}
+              sourceId={`${sourceId}-accroche`}
+              allowAddWord={allowAddWord}
+              highlightRanges={accrocheHighlights}
+            />
+          </div>
+        )}
+        <div className="delf-frame-web-c-body" style={{ borderLeft: "3px solid var(--f-main)" }}>
+          <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} highlightRanges={textHighlights} />
+        </div>
+        {buttonText && (
+          <span
+            role="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            className="mt-3 inline-flex rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-white select-none"
+            style={{ background: "var(--f-main)" }}
+          >
+            {buttonText}
+          </span>
+        )}
+      </div>
+      <WebFooterNote
+        notes={notes}
+        notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        notesHighlights={notesHighlights}
+      />
     </div>
   );
 }
@@ -723,18 +1142,83 @@ function splitLeadingAsterisk(line: string): { marker: boolean; rest: string } {
   return { marker: true, rest: line.slice(1) };
 }
 
+type PresseFrameProps = FrameCommonProps & {
+  texte: string;
+  journal?: string | null;
+  variante?: FrameVariante | null;
+  stackedColumns?: boolean;
+  textHighlights?: ExplicationHighlightRange[];
+  notesHighlights?: ExplicationHighlightRange[];
+};
+
 // ---- presse ------------------------------------------------------------
 function PresseFrame({
   texte,
   titre,
   rubrique,
   notes,
+  journal,
+  variante,
   productId,
   sourceId,
   allowAddWord,
   stackedColumns,
   textHighlights,
-}: FrameCommonProps & { texte: string; stackedColumns?: boolean; textHighlights?: ExplicationHighlightRange[] }) {
+  notesHighlights,
+}: PresseFrameProps) {
+  // [[variante:a|b|c]] (задача "add 3 layout variants for presse/web") —
+  // окрема розкладка, НЕЗАЛЕЖНА від stackedColumns (кожен варіант сам
+  // визначає свою кількість колонок); без маркера (чи невідоме
+  // значення) нижче йде РІВНО попередня логіка, байтово незмінена.
+  if (variante === "a") {
+    return (
+      <PresseFrameA
+        texte={texte}
+        titre={titre}
+        rubrique={rubrique}
+        journal={journal ?? null}
+        notes={notes}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        textHighlights={textHighlights}
+        notesHighlights={notesHighlights}
+      />
+    );
+  }
+  if (variante === "b") {
+    return (
+      <PresseFrameB
+        texte={texte}
+        titre={titre}
+        rubrique={rubrique}
+        journal={journal ?? null}
+        notes={notes}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        textHighlights={textHighlights}
+        notesHighlights={notesHighlights}
+      />
+    );
+  }
+  if (variante === "c") {
+    return (
+      <PresseFrameC
+        texte={texte}
+        titre={titre}
+        rubrique={rubrique}
+        journal={journal ?? null}
+        notes={notes}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        textHighlights={textHighlights}
+        notesHighlights={notesHighlights}
+      />
+    );
+  }
+
   // stackedColumns=false/undefined — РІВНО попередня поведінка (усі
   // абзаци, приписки включно, одним Prose-блоком у .delf-frame-presse-
   // columns, колонки за viewport-медіа нижче, textHighlights ІГНОРУЄТЬСЯ):
@@ -868,6 +1352,252 @@ function PresseFrame({
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+type PresseVariantProps = {
+  texte: string;
+  titre: string | null;
+  rubrique: string | null;
+  journal: string | null;
+  notes: string | null;
+  productId: string;
+  sourceId: string;
+  allowAddWord: boolean;
+  textHighlights?: ExplicationHighlightRange[];
+  notesHighlights?: ExplicationHighlightRange[];
+};
+
+// Приписки [[notes]] — рядок за рядком (той самий offset-aware принцип,
+// що footnotes ОБ'ЄДНАНОГО texte вище, лише тут джерело офсетів — сам
+// notes, не texte: PRESSE VARIANTS читають footnotes з notes, а не з
+// абзаців texte, що починаються на "*" — той самий поділ полів, що вже
+// має AfficheFrame/WebFooterNote). Повертає [] для notes=null.
+function presseFootnoteLines(notes: string | null): Paragraph[] {
+  return notes ? splitLinesWithOffsets(notes, 0) : [];
+}
+
+// ---- presse variante a : "classic" -----------------------------------
+// Газета центрована: подвійна лінія під назвою, рубрика між лініями,
+// центрований заголовок, курсивний chapeau, тіло до 3 колонок з лінією-
+// роздільником, заголовна буква (drop cap) першого абзацу.
+function PresseFrameA({
+  texte,
+  titre,
+  rubrique,
+  journal,
+  notes,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  notesHighlights,
+}: PresseVariantProps) {
+  const paras = splitParagraphs(texte);
+  const [chapeau, ...body] = paras;
+  const footnotes = presseFootnoteLines(notes);
+  return (
+    <div className="p-3 delf-frame-presse-variant-a">
+      {journal && <p className="delf-frame-presse-masthead">{journal}</p>}
+      {rubrique && <p className="delf-frame-presse-rubrique-centered">{rubrique}</p>}
+      {titre && <p className="font-serif delf-frame-article-title delf-frame-presse-title-centered">{titre}</p>}
+      {chapeau && (
+        <div className="delf-frame-prose delf-frame-presse-chapeau-centered">
+          <DelfReadingText
+            text={chapeau.text}
+            productId={productId}
+            sourceId={`${sourceId}-chapeau`}
+            allowAddWord={allowAddWord}
+            highlightRanges={localizeHighlights(textHighlights, chapeau.start, chapeau.text.length)}
+          />
+        </div>
+      )}
+      <div className="delf-frame-presse-columns-a">
+        {body.map((para, i) => (
+          <div key={i} className={`delf-frame-prose delf-frame-presse-paragraph${i === 0 ? " delf-frame-presse-dropcap" : ""}`}>
+            <DelfReadingText
+              text={para.text}
+              productId={productId}
+              sourceId={`${sourceId}-p${i}`}
+              allowAddWord={allowAddWord}
+              highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
+            />
+          </div>
+        ))}
+      </div>
+      {footnotes.length > 0 && (
+        <div className="delf-frame-presse-footnotes-a">
+          {footnotes.map((line, i) => (
+            <div key={i} className="delf-frame-prose">
+              <DelfReadingText
+                text={line.text}
+                productId={productId}
+                sourceId={`${sourceId}-notes-${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- presse variante b : "report" --------------------------------------
+// Бордюр зверху --f-main, рубрика-пілюля, великий лівий заголовок,
+// chapeau з лівою акцентною смугою, тіло у 2 колонках, приписки під
+// роздільником.
+function PresseFrameB({
+  texte,
+  titre,
+  rubrique,
+  journal,
+  notes,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  notesHighlights,
+}: PresseVariantProps) {
+  const paras = splitParagraphs(texte);
+  const [chapeau, ...body] = paras;
+  const footnotes = presseFootnoteLines(notes);
+  return (
+    <div className="p-3 delf-frame-presse-variant-b" style={{ borderTop: "6px solid var(--f-main)" }}>
+      {rubrique && (
+        <span
+          className="inline-flex rounded-full px-2.5 py-0.5 text-[12px] text-white font-medium mb-2"
+          style={{ background: "var(--f-main)" }}
+        >
+          {rubrique}
+        </span>
+      )}
+      {journal && (
+        <p className="text-[12px] mb-1" style={{ color: "var(--f-secondary, #5a5680)" }}>
+          {journal}
+        </p>
+      )}
+      {titre && <p className="font-serif delf-frame-article-title delf-frame-presse-title-left">{titre}</p>}
+      {chapeau && (
+        <div
+          className="delf-frame-prose delf-frame-presse-chapeau-left"
+          style={{ borderLeft: "3px solid var(--f-main)" }}
+        >
+          <DelfReadingText
+            text={chapeau.text}
+            productId={productId}
+            sourceId={`${sourceId}-chapeau`}
+            allowAddWord={allowAddWord}
+            highlightRanges={localizeHighlights(textHighlights, chapeau.start, chapeau.text.length)}
+          />
+        </div>
+      )}
+      <div className="delf-frame-presse-columns-b">
+        {body.map((para, i) => (
+          <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
+            <DelfReadingText
+              text={para.text}
+              productId={productId}
+              sourceId={`${sourceId}-p${i}`}
+              allowAddWord={allowAddWord}
+              highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
+            />
+          </div>
+        ))}
+      </div>
+      {footnotes.length > 0 && (
+        <div className="mt-2 pt-2 flex flex-col gap-1" style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}>
+          {footnotes.map((line, i) => (
+            <div key={i} className="delf-frame-prose delf-frame-notes-line">
+              <DelfReadingText
+                text={line.text}
+                productId={productId}
+                sourceId={`${sourceId}-notes-${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---- presse variante c : "bulletin" -------------------------------------
+// Суцільний заголовний блок "journal · rubrique" + titre; нижче тіло в
+// широкій колонці, приписки — у м'якому боксі "Vocabulaire" (переносить
+// під текст на вузькому екрані — flex-wrap, без медіа-запиту).
+function PresseFrameC({
+  texte,
+  titre,
+  rubrique,
+  journal,
+  notes,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  notesHighlights,
+}: PresseVariantProps) {
+  const paras = splitParagraphs(texte);
+  const [chapeau, ...body] = paras;
+  const footnotes = presseFootnoteLines(notes);
+  const kicker = [journal, rubrique].filter(Boolean).join(" · ");
+  return (
+    <div className="delf-frame-presse-variant-c">
+      <div className="px-3 py-2.5" style={{ background: "var(--f-main)" }}>
+        {kicker && <p className="text-white/80 text-[12px]">{kicker}</p>}
+        {titre && <p className="text-white font-serif text-[17px] font-bold">{titre}</p>}
+      </div>
+      <div className="p-3 flex flex-wrap gap-3">
+        <div className="delf-frame-presse-bulletin-body">
+          {chapeau && (
+            <div className="delf-frame-prose delf-frame-presse-standfirst-left">
+              <DelfReadingText
+                text={chapeau.text}
+                productId={productId}
+                sourceId={`${sourceId}-chapeau`}
+                allowAddWord={allowAddWord}
+                highlightRanges={localizeHighlights(textHighlights, chapeau.start, chapeau.text.length)}
+              />
+            </div>
+          )}
+          {body.map((para, i) => (
+            <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
+              <DelfReadingText
+                text={para.text}
+                productId={productId}
+                sourceId={`${sourceId}-p${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
+              />
+            </div>
+          ))}
+        </div>
+        {footnotes.length > 0 && (
+          <div className="delf-frame-presse-bulletin-side" style={{ background: "var(--f-soft)" }}>
+            <p className="delf-frame-presse-bulletin-side-label" style={{ color: "var(--f-accent, var(--f-main))" }}>
+              Vocabulaire
+            </p>
+            <div className="flex flex-col gap-1">
+              {footnotes.map((line, i) => (
+                <div key={i} className="delf-frame-prose">
+                  <DelfReadingText
+                    text={line.text}
+                    productId={productId}
+                    sourceId={`${sourceId}-notes-${i}`}
+                    allowAddWord={allowAddWord}
+                    highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

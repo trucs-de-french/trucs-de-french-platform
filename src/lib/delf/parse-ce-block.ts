@@ -59,7 +59,16 @@ export const CE_FRAME_NAMES = [
 ] as const;
 export type CeFrameName = (typeof CE_FRAME_NAMES)[number];
 
-export type CeFrame = { name: CeFrameName; palette: 1 | 2 | 3 | 4 | 5 };
+// [[variante:a|b|c]] (задача "add 3 layout variants for presse/web") —
+// опційний, незалежний від [[cadre...]] маркер (може стояти до чи після
+// нього). Має сенс лише для presse/web (DelfDocumentFrame); інші теми
+// просто не читають це поле. Невідоме/відсутнє значення -> null, той
+// самий graceful-fallback принцип, що NAME у [[cadre]] — рендер лишається
+// РІВНО як сьогодні.
+export const CE_FRAME_VARIANTS = ["a", "b", "c"] as const;
+export type FrameVariante = (typeof CE_FRAME_VARIANTS)[number];
+
+export type CeFrame = { name: CeFrameName; palette: 1 | 2 | 3 | 4 | 5; variante: FrameVariante | null };
 
 // Типи [[notes:TYPE]] (задача "make the affiche footer band optional and
 // content-driven") — лише affiche вибирає іконку нижньої стрічки за цим;
@@ -81,13 +90,18 @@ export type ParsedCeBlock = {
   etiquette: string | null;
   site: string | null;
   accroche: string | null;
+  // [[journal]] (задача "add 3 layout variants for presse/web") — РІВНО
+  // один наступний рядок, назва газети/журналу; лише PresseFrame читає
+  // це (відсутній -> не показувати назву, НЕ вигадувати). Той самий
+  // принцип single-line-region, що titre/sousTitre/etc нижче.
+  journal: string | null;
   explication: ExplicationItem[];
 };
 
 // Регіони з рівно ОДНИМ наступним рядком (titre і 5 нових) — той самий
 // принцип, titreLinesLeft нижче узагальнений на всі шість. explication —
 // БАГАТОрядковий регіон (як consigne/texte/notes), не входить сюди.
-type SingleLineRegion = "titre" | "sous-titre" | "rubrique" | "etiquette" | "site" | "accroche";
+type SingleLineRegion = "titre" | "sous-titre" | "rubrique" | "etiquette" | "site" | "accroche" | "journal";
 type Region = "consigne" | "texte" | "notes" | "explication" | SingleLineRegion;
 
 const SINGLE_LINE_REGIONS: readonly SingleLineRegion[] = [
@@ -97,10 +111,15 @@ const SINGLE_LINE_REGIONS: readonly SingleLineRegion[] = [
   "etiquette",
   "site",
   "accroche",
+  "journal",
 ];
 
 function isCeFrameName(value: string): value is CeFrameName {
   return (CE_FRAME_NAMES as readonly string[]).includes(value);
+}
+
+function isCeFrameVariante(value: string): value is FrameVariante {
+  return (CE_FRAME_VARIANTS as readonly string[]).includes(value);
 }
 
 function isNotesIconType(value: string): value is NotesIconType {
@@ -112,13 +131,17 @@ function isNotesIconType(value: string): value is NotesIconType {
 // лишається звичайним текстовим рядком, той самий graceful-fallback
 // принцип, що й скрізь у цьому розборі).
 const MARKER_RE =
-  /^\s*\[\[\s*(exercice|consigne|titre|texte|notes|cadre|sous-titre|rubrique|etiquette|site|accroche|explication)\s*(?::\s*([\w.]+)\s*(?::\s*([\d.]+)\s*)?)?\]\]\s*$/i;
+  /^\s*\[\[\s*(exercice|consigne|titre|texte|notes|cadre|variante|journal|sous-titre|rubrique|etiquette|site|accroche|explication)\s*(?::\s*([\w.]+)\s*(?::\s*([\d.]+)\s*)?)?\]\]\s*$/i;
 
 export function parseCeBlockText(raw: string): ParsedCeBlock {
   const lines = raw.split(/\r\n|\r|\n/);
 
   let exercise: CeBlockExercise | null = null;
   let frame: CeFrame | null = null;
+  // [[variante:a|b|c]] — незалежний від [[cadre]] маркер, може з'явитись
+  // до чи після нього (markers "can appear in any order") — тримаємо
+  // ОКРЕМО від frame і приєднуємо до нього лише в кінці (return нижче).
+  let varianteRaw: FrameVariante | null = null;
   let notesIcon: NotesIconType | null = null;
   const buffers: Record<Region, string[]> = {
     consigne: [],
@@ -130,6 +153,7 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
     etiquette: [],
     site: [],
     accroche: [],
+    journal: [],
     explication: [],
   };
   let current: Region = "texte";
@@ -153,10 +177,17 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
         if (isCeFrameName(name)) {
           const paletteNum = match[3] !== undefined ? Number(match[3]) : NaN;
           const palette = paletteNum >= 1 && paletteNum <= 5 ? (Math.trunc(paletteNum) as 1 | 2 | 3 | 4 | 5) : 1;
-          frame = { name, palette };
+          frame = { name, palette, variante: null };
         }
         // Невідома назва -> маркер просто проігноровано (frame лишається
         // null, "unknown NAME means no frame", п.1 задачі).
+        continue;
+      }
+      if (key === "variante") {
+        const v = (match[2] ?? "").toLowerCase();
+        // Невідоме/відсутнє значення -> null, той самий принцип, що
+        // невідома NAME у [[cadre]] — рендер лишається без варіанту.
+        varianteRaw = isCeFrameVariante(v) ? v : null;
         continue;
       }
       current = key as Region;
@@ -189,7 +220,7 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
 
   return {
     exercise,
-    frame,
+    frame: frame ? { ...frame, variante: varianteRaw } : null,
     consigne: buffers.consigne.length > 0 ? buffers.consigne.join("\n").trim() : null,
     title: single("titre"),
     body: buffers.texte.join("\n"),
@@ -200,6 +231,7 @@ export function parseCeBlockText(raw: string): ParsedCeBlock {
     etiquette: single("etiquette"),
     site: single("site"),
     accroche: single("accroche"),
+    journal: single("journal"),
     explication: parseExplication(buffers.explication.join("\n")),
   };
 }

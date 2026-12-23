@@ -31366,6 +31366,199 @@ button.train5-add-word-done:active:not(:disabled) {
   margin-bottom: 8px;
 }
 
+/* "add 3 layout variants for presse/web" — [[variante:a|b|c]] + [[cadre:
+   presse:N]]/[[cadre:web:N]] (delf-document-frame.tsx, PresseFrameA/B/C,
+   WebFrameA/B/C). Тільки нові класи нижче — усе спільне з іншими темами
+   (.delf-frame-prose, .delf-frame-article-title, .delf-frame-presse-
+   paragraph break-inside:avoid, .delf-frame-affiche-footer*, .delf-
+   frame-notes-line) навмисно ПЕРЕВИКОРИСТОВУЄТЬСЯ без дублювання.
+   Кольори — лише --f-main/--f-soft/--f-accent/--f-secondary/--f-divider
+   (палітра документа + базовий .delf-frame каскад), жоден новий колір
+   тут не вигадується — ті самі токени, що решта 15 тем, працюють в
+   обох темах через той самий var(fallback) принцип. */
+
+/* presse a "classic" — подвійна лінія під назвою газети, рубрика між
+   лініями (бордер і зверху, від masthead, і знизу, власний), центрований
+   заголовок/chapeau. */
+.delf-frame-presse-masthead {
+  text-align: center;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 15px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 3px double var(--f-main);
+}
+.delf-frame-presse-rubrique-centered {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--f-accent, var(--f-main));
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--f-divider, #e4cf94);
+}
+.delf-frame-presse-title-centered {
+  text-align: center;
+}
+.delf-frame-presse-chapeau-centered {
+  text-align: center;
+  font-style: italic;
+  color: var(--f-secondary, #5a5680);
+  margin-bottom: 10px;
+}
+.delf-frame-presse-columns-a {
+  column-count: 1;
+  column-gap: 20px;
+  column-rule: 1px solid var(--f-divider, #e4cf94);
+}
+@media (min-width: 600px) {
+  .delf-frame-presse-columns-a {
+    column-count: 2;
+  }
+}
+@media (min-width: 900px) {
+  .delf-frame-presse-columns-a {
+    column-count: 3;
+  }
+}
+.delf-frame-presse-columns-a .delf-reading-panel {
+  display: block;
+}
+/* Заголовна буква (drop cap) першого абзацу тіла — ::first-letter
+   "пронизує" перший вкладений inline-вузол (тут — перший <span>-токен
+   DelfReadingText), тож нема потреби міняти розмітку токенізатора. */
+.delf-frame-presse-dropcap .delf-reading-text::first-letter {
+  float: left;
+  font-family: var(--font-heading);
+  font-size: 2.6em;
+  line-height: 0.85;
+  font-weight: 700;
+  padding-right: 6px;
+  padding-top: 2px;
+  color: var(--f-main);
+}
+.delf-frame-presse-footnotes-a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--f-divider, #e4cf94);
+  font-size: 13px;
+  color: var(--f-secondary, #5a5680);
+}
+
+/* presse b "report" — великий лівий заголовок, chapeau з лівою смугою,
+   тіло у 2 колонках. */
+.delf-frame-presse-title-left {
+  font-size: 28px;
+}
+.delf-frame-presse-chapeau-left {
+  padding-left: 12px;
+  font-style: italic;
+  color: var(--f-secondary, #5a5680);
+  margin-bottom: 10px;
+}
+.delf-frame-presse-columns-b {
+  column-count: 1;
+  column-gap: 24px;
+}
+@media (min-width: 600px) {
+  .delf-frame-presse-columns-b {
+    column-count: 2;
+  }
+}
+.delf-frame-presse-columns-b .delf-reading-panel {
+  display: block;
+}
+
+/* presse c "bulletin" — шапка на всю ширину (--f-main), тіло + бічний
+   бокс "Vocabulaire"; flex-wrap (без медіа-запиту) робить бокс одним
+   стовпцем під текстом на вузькому екрані (задача PHONE: 360px, одна
+   колонка, без горизонтального скролу). */
+.delf-frame-presse-bulletin-body {
+  flex: 2 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.delf-frame-presse-bulletin-side {
+  flex: 1 1 160px;
+  min-width: 0;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 13px;
+}
+.delf-frame-presse-bulletin-side-label {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.delf-frame-presse-standfirst-left {
+  font-style: italic;
+  color: var(--f-secondary, #5a5680);
+  margin-bottom: 8px;
+}
+
+/* web a "school site" — héros plein (--f-main), titre/accroche blancs;
+   "keep the 'Document N — name' title fully visible" — pas de troncature
+   (white-space normal par défaut, overflow-wrap pour les mots longs). */
+.delf-frame-web-hero-title {
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  margin-bottom: 4px;
+}
+.delf-frame-prose.delf-frame-web-hero-text .delf-reading-text {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* web b "portal card" */
+.delf-frame-web-portal-title {
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+/* web c "page with menu" — décoratif "Accueil · Cours · Contact" (jamais
+   cliquable), grand titre, filet gauche sur le corps. */
+.delf-frame-web-nav {
+  overflow-wrap: anywhere;
+}
+.delf-frame-web-c-title {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  margin-bottom: 4px;
+}
+.delf-frame-prose.delf-frame-web-c-accroche .delf-reading-text {
+  color: var(--f-secondary, #5a5680);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.delf-frame-web-c-body {
+  padding-left: 10px;
+  margin-top: 6px;
+}
+
+/* Приписки ("notes footnotes") des variantes presse b/c, par-dessus la
+   couleur grise par défaut de .delf-frame-notes-line (ligne 13px muette,
+   déjà utilisée par PresseFrame par défaut) — ici lue via color:inherit
+   du texte (DelfReadingText), pas via un style inline comme l'ancien
+   chemin (celui-là continue de gagner par spécificité inline). */
+.delf-frame-notes-line {
+  font-size: 13px;
+  color: var(--f-secondary, #5a5680);
+}
+
 /* Права колонка — без власної білої панелі, сидить просто на кремовому
    фоні картки (задача, п.5). */
 .delf-ce-questions-panel {
