@@ -31590,6 +31590,83 @@ button.train5-add-word-done:active:not(:disabled) {
   color: var(--f-secondary, #5a5680);
 }
 
+/* "restyle article footnotes ([[notes]] with asterisk definitions)" —
+   presse (default, a, b, c) і web d/e footnotes (delf-document-frame.tsx:
+   PresseFrame обидві гілки, PresseFrameA/B, WebFrameD/E). Контейнер —
+   .delf-frame-article-footnotes-list, 1 колонка (display:flex стовпцем)
+   за замовчуванням; JS додає --columns, лише коли footnote-рядків 4+
+   (CSS сама не вміє рахувати дітей надійно крос-браузерно) — тоді
+   column-width (~300px, браузер сам вирішує, чи влазить 2 колонки) +
+   column-count:2 як МЕЖА (не "рівно 2") — та сама "reduce automatically"
+   ідіома, що .delf-frame-web-article-columns-d/e/f і .delf-frame-presse-
+   columns-a/b (вище) вже використовують: на телефоні (вузький контейнер) природно завжди 1
+   колонка, без окремого медіа-запиту. .delf-reading-panel:display:block
+   — той самий фікс, що скрізь інде у файлі (flex-контейнер DelfReadingText
+   не фрагментується CSS-колонками без цього).
+   .delf-frame-article-footnote-item — кожен рядок/абзац footnote: break-
+   inside:avoid (ніколи не розривається між колонками), менший
+   margin-bottom (3px, "smaller vertical gaps") замість попередніх
+   mt-1/gap-1 (4px), 13px/1.45 (12.5px на телефоні) — ЗАМІНЮЄ font-
+   size:14px/line-height:1.6 базового .delf-frame-prose .delf-reading-
+   text (3 класи, 0,3,0, переважає 2-класове базове правило незалежно
+   від порядку у файлі). Колір — var(--f-ink, #1a1640): ТОЙ САМИЙ колір,
+   що основний текст статті (.delf-frame/.dark .delf-frame), НЕ muted
+   --f-secondary — пряме правило на .delf-reading-text переважає
+   успадкований приглушений колір батьківського .delf-frame-notes-line
+   (якщо клас і далі висить на тому самому елементі, задля сумісності
+   з "*"-маркером нижче) незалежно від того, звідки той колір
+   успадкувався б. Плоский <p> (presse default, без DelfReadingText) —
+   та сама .delf-frame-article-footnote-item ПРЯМО на собі (без потреби
+   в nested-правилі). Курсиву ніде немає (п.3 задачі: "No italic") —
+   нічого й не додається. Підсвітка EVIDENCE (notesHighlights) не
+   зачеплена цими правилами — лише клас/розмір/колір/розкладка. */
+.delf-frame-article-footnotes-list {
+  display: flex;
+  flex-direction: column;
+}
+.delf-frame-article-footnotes-list--columns {
+  display: block;
+  column-width: 300px;
+  column-count: 2;
+  column-gap: 20px;
+}
+.delf-frame-article-footnotes-list--columns .delf-reading-panel {
+  display: block;
+}
+.delf-frame-article-footnote-item {
+  font-size: 13px;
+  line-height: 1.45;
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  margin-bottom: 3px;
+}
+.delf-frame-article-footnote-item:last-child {
+  margin-bottom: 0;
+}
+/* Колір — через selectors СПЕЦИФІЧНІШІ за .delf-frame-notes-line (1
+   клас, 0,1,0) і за базове .delf-frame-prose .delf-reading-text (2
+   класи, 0,2,0), щоб НЕ покладатись на порядок у файлі (той самий
+   принцип specificity-over-order, що .delf-frame-prose.delf-frame-
+   affiche-headline/.delf-frame-prose.delf-frame-annonce-headline вище):
+   плоский <p> (presse default) несе ОБИДВА класи разом (0,2,0), крізь-
+   DelfReadingText випадки (A/B/web-d/e) — 3 класи (0,3,0). */
+.delf-frame-notes-line.delf-frame-article-footnote-item {
+  color: var(--f-ink, #1a1640);
+}
+.delf-frame-prose.delf-frame-article-footnote-item .delf-reading-text {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--f-ink, #1a1640);
+}
+@media (max-width: 767px) {
+  .delf-frame-article-footnote-item {
+    font-size: 12.5px;
+  }
+  .delf-frame-prose.delf-frame-article-footnote-item .delf-reading-text {
+    font-size: 12.5px;
+  }
+}
+
 /* "add an advertisement layout for annonce" — [[cadre:annonce:N]] +
    [[variante:a]] (delf-document-frame.tsx, AnnonceFrameA). accroche -
    заголовок оголошення: serif/жирний/--f-main, 21px десктоп -> 18px

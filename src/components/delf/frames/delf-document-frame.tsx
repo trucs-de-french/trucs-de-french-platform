@@ -1242,9 +1242,12 @@ function WebFrameD({
           ))}
         </div>
         {footnotes.length > 0 && (
-          <div className="mt-2 pt-2 flex flex-col gap-1" style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}>
+          <div
+            className={`mt-2 pt-2 delf-frame-article-footnotes-list${footnotes.length >= 4 ? " delf-frame-article-footnotes-list--columns" : ""}`}
+            style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}
+          >
             {footnotes.map((line, i) => (
-              <div key={i} className="delf-frame-prose delf-frame-notes-line">
+              <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
                 <DelfReadingText
                   text={line.text}
                   productId={productId}
@@ -1346,9 +1349,12 @@ function WebFrameE({
           </div>
         )}
         {footnotes.length > 0 && (
-          <div className="mt-2 pt-2 flex flex-col gap-1" style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}>
+          <div
+            className={`mt-2 pt-2 delf-frame-article-footnotes-list${footnotes.length >= 4 ? " delf-frame-article-footnotes-list--columns" : ""}`}
+            style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}
+          >
             {footnotes.map((line, i) => (
-              <div key={i} className="delf-frame-prose delf-frame-notes-line">
+              <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
                 <DelfReadingText
                   text={line.text}
                   productId={productId}
@@ -1966,6 +1972,11 @@ function PresseFrame({
   // presse-документ із [[explication]]).
   if (!stackedColumns) {
     const { chapeau, columns } = parsePresseContent(texte);
+    // "restyle article footnotes ([[notes]] with asterisk definitions)" —
+    // 4+ рядків І достатньо широкий контейнер (column-width ~300px у CSS)
+    // -> 2 колонки; інакше 1 (та сама умова, що stacked-гілка нижче і всі
+    // presse/web-d/e варіанти footnotes).
+    const noteLines = notes ? splitNotesLines(notes) : [];
     return (
       <div className="p-3">
         {rubrique && (
@@ -1985,16 +1996,15 @@ function PresseFrame({
         <div className="delf-frame-presse-columns">
           <Prose text={frenchNbsp(columns.join("\n\n"))} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
         </div>
-        {notes && (
-          <div className="mt-2 pt-2 border-t" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
-            {splitNotesLines(notes).map((line, i) => {
+        {noteLines.length > 0 && (
+          <div
+            className={`mt-2 pt-2 border-t delf-frame-article-footnotes-list${noteLines.length >= 4 ? " delf-frame-article-footnotes-list--columns" : ""}`}
+            style={{ borderColor: "var(--f-divider, #e4cf94)" }}
+          >
+            {noteLines.map((line, i) => {
               const { marker, rest } = splitLeadingAsterisk(line);
               return (
-                <p
-                  key={i}
-                  className={`text-[13px] delf-frame-notes-line ${i > 0 ? "mt-1" : ""}`}
-                  style={{ color: "var(--f-secondary, #5a5680)" }}
-                >
+                <p key={i} className="delf-frame-notes-line delf-frame-article-footnote-item">
                   {marker && <span className="delf-frame-notes-asterisk">*</span>}
                   {frenchNbsp(rest)}
                 </p>
@@ -2014,6 +2024,11 @@ function PresseFrame({
   // textHighlights (офсети щодо ВСЬОГО texte, computeExplicationHighlights
   // у delf-ce-block.tsx) до діапазону КОЖНОГО окремого Prose-виклику.
   const { chapeau, body, footnotes } = splitPresseContentOffsets(texte);
+  // "restyle article footnotes ([[notes]] with asterisk definitions)" —
+  // ОКРЕМИЙ механізм від `footnotes` вище (той — абзаци ВСЕРЕДИНІ texte,
+  // що починаються на "*"; цей — сам [[notes]]). Та сама 4+/column-width
+  // умова, що в усіх presse/web-d/e варіантах footnotes нижче у файлі.
+  const noteLines = notes ? splitNotesLines(notes) : [];
   return (
     <div className="p-3">
       {rubrique && (
@@ -2070,16 +2085,15 @@ function PresseFrame({
           класом). frenchNbsp (п.3) — notes тут НЕ проходить крізь Prose/
           DelfReadingText (простий текст, не клікабельний), тож трансформ
           безпечний незалежно від підсвітки/офсетів. */}
-      {notes && (
-        <div className="mt-2 pt-2 border-t" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
-          {splitNotesLines(notes).map((line, i) => {
+      {noteLines.length > 0 && (
+        <div
+          className={`mt-2 pt-2 border-t delf-frame-article-footnotes-list${noteLines.length >= 4 ? " delf-frame-article-footnotes-list--columns" : ""}`}
+          style={{ borderColor: "var(--f-divider, #e4cf94)" }}
+        >
+          {noteLines.map((line, i) => {
             const { marker, rest } = splitLeadingAsterisk(line);
             return (
-              <p
-                key={i}
-                className={`text-[13px] delf-frame-notes-line ${i > 0 ? "mt-1" : ""}`}
-                style={{ color: "var(--f-secondary, #5a5680)" }}
-              >
+              <p key={i} className="delf-frame-notes-line delf-frame-article-footnote-item">
                 {marker && <span className="delf-frame-notes-asterisk">*</span>}
                 {frenchNbsp(rest)}
               </p>
@@ -2162,9 +2176,12 @@ function PresseFrameA({
         ))}
       </div>
       {footnotes.length > 0 && (
-        <div className="delf-frame-presse-footnotes-a">
+        <div
+          className={`mt-2 pt-2 border-t delf-frame-article-footnotes-list${footnotes.length >= 4 ? " delf-frame-article-footnotes-list--columns" : ""}`}
+          style={{ borderColor: "var(--f-divider, #e4cf94)" }}
+        >
           {footnotes.map((line, i) => (
-            <div key={i} className="delf-frame-prose">
+            <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
               <DelfReadingText
                 text={line.text}
                 productId={productId}
@@ -2243,9 +2260,12 @@ function PresseFrameB({
         ))}
       </div>
       {footnotes.length > 0 && (
-        <div className="mt-2 pt-2 flex flex-col gap-1" style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}>
+        <div
+          className={`mt-2 pt-2 delf-frame-article-footnotes-list${footnotes.length >= 4 ? " delf-frame-article-footnotes-list--columns" : ""}`}
+          style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}
+        >
           {footnotes.map((line, i) => (
-            <div key={i} className="delf-frame-prose delf-frame-notes-line">
+            <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
               <DelfReadingText
                 text={line.text}
                 productId={productId}
@@ -2317,9 +2337,9 @@ function PresseFrameC({
             <p className="delf-frame-presse-bulletin-side-label" style={{ color: "var(--f-accent, var(--f-main))" }}>
               Vocabulaire
             </p>
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col">
               {footnotes.map((line, i) => (
-                <div key={i} className="delf-frame-prose">
+                <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
                   <DelfReadingText
                     text={line.text}
                     productId={productId}
