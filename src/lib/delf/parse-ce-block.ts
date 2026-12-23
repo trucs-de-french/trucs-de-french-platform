@@ -59,13 +59,15 @@ export const CE_FRAME_NAMES = [
 ] as const;
 export type CeFrameName = (typeof CE_FRAME_NAMES)[number];
 
-// [[variante:a|b|c]] (задача "add 3 layout variants for presse/web") —
+// [[variante:a|b|c|d|e|f]] (задача "add 3 layout variants for presse/web",
+// продовжена "add 3 'website article' variants to web": d/e/f) —
 // опційний, незалежний від [[cadre...]] маркер (може стояти до чи після
-// нього). Має сенс лише для presse/web (DelfDocumentFrame); інші теми
-// просто не читають це поле. Невідоме/відсутнє значення -> null, той
+// нього). a/b/c мають сенс для presse/web, annonce читає лише a, d/e/f
+// мають сенс ЛИШЕ для web (три нові "website article" теми) — інші теми
+// просто не читають ці значення. Невідоме/відсутнє значення -> null, той
 // самий graceful-fallback принцип, що NAME у [[cadre]] — рендер лишається
 // РІВНО як сьогодні.
-export const CE_FRAME_VARIANTS = ["a", "b", "c"] as const;
+export const CE_FRAME_VARIANTS = ["a", "b", "c", "d", "e", "f"] as const;
 export type FrameVariante = (typeof CE_FRAME_VARIANTS)[number];
 
 export type CeFrame = { name: CeFrameName; palette: 1 | 2 | 3 | 4 | 5; variante: FrameVariante | null };

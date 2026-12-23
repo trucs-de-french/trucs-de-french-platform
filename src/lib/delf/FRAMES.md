@@ -16,13 +16,13 @@ student.
 | `[[exercice:N:P]]` | Exercise header (number N, points P) — shown once for the whole exercise card (first group of the cluster) |
 | `[[consigne]]` | Everything until the next marker → the instruction panel |
 | `[[cadre:NAME:N]]` | Frame NAME (see table below) + palette number N (1-5, default 1) |
-| `[[variante:a]]`, `[[variante:b]]`, `[[variante:c]]` | Layout variant — `presse` and `web` read `a`/`b`/`c`; `annonce` reads only `a`. Other frames ignore it. Can appear anywhere, before or after `[[cadre...]]`. Missing or unknown value → no variant, the frame renders exactly as before this feature. |
-| `[[journal]]` | Next line only — newspaper/masthead name. Only `presse` reads this (and only its three variants show it); if absent, no name is shown — never invented. |
+| `[[variante:a]]`...`[[variante:f]]` | Layout variant — `presse` reads `a`/`b`/`c`; `web` reads `a`/`b`/`c` (and the "website article" layouts `d`/`e`/`f`); `annonce` reads only `a`. Other frames ignore it. Can appear anywhere, before or after `[[cadre...]]`. Missing or unknown value → no variant, the frame renders exactly as before this feature. |
+| `[[journal]]` | Next line only — masthead/brand name. `presse` (all three of its variants) and `web` variantes d/e/f read this as the site's brand name; if absent, no name is shown — never invented. |
 | `[[sous-titre]]` | Next line only — subtitle |
-| `[[rubrique]]` | Next line only — section label (presse) |
-| `[[etiquette]]` | Next line only — tag/category (annonce) |
+| `[[rubrique]]` | Next line only — section label. Read by `presse` and by `web` variantes d/e/f (breadcrumb/nav) |
+| `[[etiquette]]` | Next line only — tag/category for `annonce`. `web` variante e instead reads it as a comma-separated list of tags |
 | `[[site]]` | Next line only — a domain, e.g. `atelier-mer.be` (web) |
-| `[[accroche]]` | Next line only — the document's hook/slogan. `affiche` and `annonce` variante a show it as a distinct headline, `web` (with or without a variant) shows it as its own paragraph above the body; any other frame, or no frame at all, shows this line as a normal first paragraph of the reading text instead |
+| `[[accroche]]` | Next line only — the document's hook/slogan. `affiche` and `annonce` variante a show it as a distinct headline; `web` (default/a/b/c) shows it as its own paragraph above the body; `web` variantes d/e/f use it as the chapeau instead of the first `[[texte]]` paragraph, when present; any other frame, or no frame at all, shows this line as a normal first paragraph of the reading text instead |
 | `[[titre]]` | Next line only — document title |
 | `[[texte]]` | Everything until the next marker → the reading text (frame-specific grammar below applies to this field) |
 | `[[notes]]` or `[[notes:TYPE]]` | Everything after it → footnotes/source. `TYPE` is optional (`calendrier`, `contact`, `lieu`, `info`) and picks the footer-band icon for `affiche`, `web` (with or without a variant) and `annonce` variante a — see below. An unknown/missing TYPE behaves exactly like plain `[[notes]]`, never an error. Every other frame ignores TYPE and keeps the small muted footnote style. |
@@ -220,6 +220,87 @@ Des cours pour tous les âges, toute l'année.
 Nos professeurs accompagnent chaque élève à son rythme...
 [[notes:calendrier]]
 Inscriptions ouvertes jusqu'au 30 septembre.
+```
+
+#### web variante d — "magazine site"
+Browser dot bar with the site address; site header with the brand name
+(`[[journal]]`, serif) on the left and a decorative
+"Accueil · `[[rubrique]]` · Société · Contact" row on the right (the
+`[[rubrique]]` segment is dropped silently if absent — the rest of the
+label is fixed layout chrome, not content), over a 3px accent rule.
+Centered serif title and italic chapeau — the chapeau is `[[accroche]]`
+when present, otherwise the first `[[texte]]` paragraph. Body in up to 3
+columns (`column-width` ~165px, so it's 1 column on a phone) with column
+rules; footnotes (from `[[notes]]`) under a divider.
+```
+[[titre]]
+Le grand retour du marché nocturne
+[[journal]]
+Le Mag de Verville
+[[rubrique]]
+Culture
+[[site]]
+lemagdeverville.fr
+[[cadre:web:3]]
+[[variante:d]]
+[[texte]]
+Chaque été, le marché nocturne attire des centaines de visiteurs...
+
+Artisans, producteurs locaux et food trucks se partagent la place...
+[[notes]]
+Tous les vendredis soirs, de juin à août.
+```
+
+#### web variante e — "news portal"
+Filled `--f-main` top band with the brand name (`[[journal]]`);
+breadcrumb "Accueil › `[[rubrique]]`"; large left-aligned serif title;
+bold chapeau with a left accent bar; body in up to 2 columns; tags from
+`[[etiquette]]` (comma-separated) shown as small "# tag" pills;
+footnotes.
+```
+[[titre]]
+La commune investit dans les pistes cyclables
+[[journal]]
+Verville Infos
+[[rubrique]]
+Transports
+[[etiquette]]
+vélo, mobilité, travaux
+[[cadre:web:2]]
+[[variante:e]]
+[[texte]]
+Trois kilomètres de nouvelles pistes seront livrés d'ici la fin de l'année...
+
+Le budget voté par le conseil municipal s'élève à 450 000 euros...
+[[notes]]
+Les travaux débutent le 2 janvier.
+```
+
+#### web variante f — "association site"
+Filled header band with "◆ `[[journal]]`" on the left and a purely
+decorative "Actualités · Projets · Agenda" row on the right; a soft
+hero block with the breadcrumb "`[[site]]` › `[[rubrique]]`", the title,
+and an italic chapeau; body in up to 2 columns (`column-width` ~240px);
+footnotes rendered as small soft cards — term in bold, definition below
+— that wrap on narrow screens. A leading `*` on a footnote line is kept
+next to the term so the asterisk-to-term relation stays visible.
+```
+[[titre]]
+Notre nouvelle permanence d'accueil
+[[journal]]
+Les Amis du Quartier
+[[rubrique]]
+Vie associative
+[[site]]
+amisduquartier.org
+[[cadre:web:4]]
+[[variante:f]]
+[[texte]]
+L'association ouvre une permanence chaque mercredi après-midi...
+
+Toute personne intéressée peut s'y présenter sans rendez-vous...
+[[notes]]
+*permanence : créneau régulier où des bénévoles reçoivent le public.
 ```
 
 ### email

@@ -31620,6 +31620,42 @@ button.train5-add-word-done:active:not(:disabled) {
   }
 }
 
+/* "add 3 'website article' variants to web" — [[cadre:web:N]] +
+   [[variante:d|e|f]] (delf-document-frame.tsx, WebFrameD/E/F). Колонки —
+   column-width (бажана ширина) РАЗОМ із column-count (МАКСИМУМ, не
+   "рівно стільки") — стандартний CSS-прийом "reduce automatically":
+   браузер показує СТІЛЬКИ колонок, скільки влізе з мінімум заданою
+   шириною, але не більше column-count. На 360px (мінус padding картки)
+   жодна з трьох ширин нижче не влазить двічі -> природно 1 колонка,
+   без окремого phone-медіа-запиту (той самий розрахунок, що задача
+   описує буквально). column-rule — лише d (явно просить задача);
+   e/f його не мають (задача не згадує лінію-роздільник для них). */
+.delf-frame-web-article-columns-d {
+  column-width: 165px;
+  column-count: 3;
+  column-gap: 20px;
+  column-rule: 1px solid var(--f-divider, #e4cf94);
+}
+.delf-frame-web-article-columns-d .delf-reading-panel {
+  display: block;
+}
+.delf-frame-web-article-columns-e {
+  column-width: 220px;
+  column-count: 2;
+  column-gap: 24px;
+}
+.delf-frame-web-article-columns-e .delf-reading-panel {
+  display: block;
+}
+.delf-frame-web-article-columns-f {
+  column-width: 240px;
+  column-count: 2;
+  column-gap: 24px;
+}
+.delf-frame-web-article-columns-f .delf-reading-panel {
+  display: block;
+}
+
 /* Права колонка — без власної білої панелі, сидить просто на кремовому
    фоні картки (задача, п.5). */
 .delf-ce-questions-panel {

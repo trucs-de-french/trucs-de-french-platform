@@ -217,6 +217,7 @@ export function DelfDocumentFrame({
         <WebFrame
           texte={texte}
           accroche={accroche}
+          journal={journal ?? null}
           variante={frame.variante}
           textHighlights={textHighlights}
           accrocheHighlights={accrocheHighlights}
@@ -659,6 +660,14 @@ function orgInitialsFromTitre(titre: string | null): string {
 type WebFrameProps = FrameCommonProps & {
   texte: string;
   accroche: string | null;
+  // [[journal]] (задача "add 3 'website article' variants to web") —
+  // лише d/e/f читають це як "назву бренду сайту" (той самий маркер, що
+  // PresseFrame вже читає як назву газети) — a/b/c/default про нього не
+  // знають. rubrique/etiquette — вже й так у FrameCommonProps (spread
+  // через {...common}), лише ТУТ явно додані до типу, щоб d/e/f могли
+  // їх деструктурувати (a/b/c/default лишаються без змін, просто не
+  // читають ці два поля).
+  journal?: string | null;
   variante: FrameVariante | null;
   textHighlights?: ExplicationHighlightRange[];
   accrocheHighlights?: ExplicationHighlightRange[];
@@ -669,10 +678,13 @@ function WebFrame({
   texte,
   titre,
   sousTitre,
+  rubrique,
+  etiquette,
   site,
   accroche,
   notes,
   notesIcon,
+  journal,
   variante,
   productId,
   sourceId,
@@ -726,6 +738,34 @@ function WebFrame({
         accroche={accroche}
         notes={notes}
         notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        textHighlights={textHighlights}
+        accrocheHighlights={accrocheHighlights}
+        notesHighlights={notesHighlights}
+      />
+    );
+  }
+  if (variante === "d" || variante === "e" || variante === "f") {
+    // "website article" варіанти (задача "add 3 'website article'
+    // variants to web", d/e/f) — спільні props, один dispatcher. accroche
+    // ОКРЕМО від texte (не змережена наперед) — splitWebArticleContent
+    // нижче сама вирішує, чи accroche стає chapeau, чи це перший
+    // абзац texte (точні офсети для обох джерел зберігаються окремо,
+    // жодного зсуву підсвітки).
+    const WebArticleVariant = variante === "d" ? WebFrameD : variante === "e" ? WebFrameE : WebFrameF;
+    return (
+      <WebArticleVariant
+        texte={texte}
+        titre={titre}
+        sousTitre={sousTitre}
+        rubrique={rubrique}
+        etiquette={etiquette}
+        site={site}
+        journal={journal ?? null}
+        accroche={accroche}
+        notes={notes}
         productId={productId}
         sourceId={sourceId}
         allowAddWord={allowAddWord}
@@ -1011,6 +1051,429 @@ function WebFrameC({
         allowAddWord={allowAddWord}
         notesHighlights={notesHighlights}
       />
+    </div>
+  );
+}
+
+// ---- web variantes d/e/f : "website article" -----------------------------
+// Спільна підготовка chapeau/body (задача "add 3 'website article'
+// variants to web") — та сама семантика, що presse ("the first paragraph
+// is the chapeau"), АЛЕ коли [[accroche]] є — вона стає chapeau замість
+// першого абзацу texte, НЕ змережуючись рядково у texte (на відміну від
+// presse/AnnonceFrameDefault): accrocheHighlights/textHighlights кожен
+// лишається офсетами у СВОЄМУ джерелі (accroche/texte окремо), жодного
+// перерахунку зсувів при об'єднанні не потрібно. Коли accroche відсутня
+// — перший абзац texte стає chapeau, решта — body (РІВНО як presse).
+type WebArticlePiece = { text: string; highlightRanges?: ExplicationHighlightRange[] };
+
+function splitWebArticleContent(
+  texte: string,
+  accroche: string | null,
+  textHighlights: ExplicationHighlightRange[] | undefined,
+  accrocheHighlights: ExplicationHighlightRange[] | undefined
+): { chapeau: WebArticlePiece | null; body: WebArticlePiece[] } {
+  if (accroche) {
+    const body = splitParagraphs(texte).map((p) => ({
+      text: p.text,
+      highlightRanges: localizeHighlights(textHighlights, p.start, p.text.length),
+    }));
+    return { chapeau: { text: accroche, highlightRanges: accrocheHighlights }, body };
+  }
+  const paras = splitParagraphs(texte);
+  if (paras.length === 0) return { chapeau: null, body: [] };
+  const [first, ...rest] = paras;
+  return {
+    chapeau: { text: first.text, highlightRanges: localizeHighlights(textHighlights, first.start, first.text.length) },
+    body: rest.map((p) => ({ text: p.text, highlightRanges: localizeHighlights(textHighlights, p.start, p.text.length) })),
+  };
+}
+
+// Приписки [[notes]] — рядок за рядком, під розділювачем, без TYPE-іконки
+// (задача не просить її для d/e/f, на відміну від affiche/web-default/
+// annonce-a) — спільно для d/e; f має власний вигляд "soft card" нижче.
+// Той самий offset-aware принцип, що presseFootnoteLines/WebFooterNote.
+function webArticleFootnoteLines(notes: string | null): Paragraph[] {
+  return notes ? splitLinesWithOffsets(notes, 0) : [];
+}
+
+// f "association site" — приписки як "soft card" (термін жирним,
+// визначення під ним), задача: "keeping the asterisk relation readable".
+// Провідна зірочка (той самий авторський маркер, що splitLeadingAsterisk
+// усюди інде у файлі) відокремлюється від терміну, але НЕ йде крізь
+// DelfReadingText сама (пунктуаційний гліф, не слово для підсвітки) —
+// term/definition лишаються ОКРЕМИМИ підрядками з ВЛАСНИМИ absolute
+// offsets щодо ОРИГІНАЛЬНОГО notes (plain indexOf/slice, без regex-
+// індексів — .exec().indices вимагав би флаг "d", зайвий ризик типізації
+// для цієї дрібниці), щоб localizeHighlights міг коректно розрізати
+// notesHighlights на кожен шматок без зсуву.
+type WebArticleFootnoteCard = {
+  marker: boolean;
+  term: { text: string; start: number; length: number };
+  definition: { text: string; start: number; length: number } | null;
+};
+
+function parseWebArticleFootnoteCard(line: Paragraph): WebArticleFootnoteCard {
+  const raw = line.text;
+  const marker = raw.startsWith("*");
+  const rest = marker ? raw.slice(1) : raw;
+  const restStart = line.start + (marker ? 1 : 0);
+  const colonIdx = rest.indexOf(":");
+  if (colonIdx === -1) {
+    const termLeading = rest.length - rest.trimStart().length;
+    const termTrimmed = rest.trim();
+    return { marker, term: { text: termTrimmed, start: restStart + termLeading, length: termTrimmed.length }, definition: null };
+  }
+  const termRaw = rest.slice(0, colonIdx);
+  const termLeading = termRaw.length - termRaw.trimStart().length;
+  const termTrimmed = termRaw.trim();
+  const defRaw = rest.slice(colonIdx + 1);
+  const defLeading = defRaw.length - defRaw.trimStart().length;
+  const defTrimmed = defRaw.trim();
+  return {
+    marker,
+    term: { text: termTrimmed, start: restStart + termLeading, length: termTrimmed.length },
+    definition: defTrimmed
+      ? { text: defTrimmed, start: restStart + colonIdx + 1 + defLeading, length: defTrimmed.length }
+      : null,
+  };
+}
+
+type WebArticleVariantProps = {
+  texte: string;
+  titre: string | null;
+  sousTitre: string | null;
+  rubrique: string | null;
+  etiquette: string | null;
+  site: string | null;
+  journal: string | null;
+  accroche: string | null;
+  notes: string | null;
+  productId: string;
+  sourceId: string;
+  allowAddWord: boolean;
+  textHighlights?: ExplicationHighlightRange[];
+  accrocheHighlights?: ExplicationHighlightRange[];
+  notesHighlights?: ExplicationHighlightRange[];
+};
+
+// ---- web variante d : "magazine site" -------------------------------------
+// Dot-bar + шапка (бренд [[journal]] зліва, декоративний "Accueil ·
+// [[rubrique]] · Société · Contact" справа, 3px акцентна лінія знизу) ->
+// центрований serif заголовок -> курсивний chapeau -> тіло до 3 колонок
+// (column-width ~165px) з лінією-роздільником -> приписки під лінією.
+function WebFrameD({
+  texte,
+  titre,
+  sousTitre,
+  rubrique,
+  site,
+  journal,
+  accroche,
+  notes,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  accrocheHighlights,
+  notesHighlights,
+}: WebArticleVariantProps) {
+  const { chapeau, body } = splitWebArticleContent(texte, accroche, textHighlights, accrocheHighlights);
+  const footnotes = webArticleFootnoteLines(notes);
+  // "Accueil"/"Société"/"Contact" — фіксовані декоративні слова самого
+  // макету (не авторський контент); rubrique — єдине реальне поле тут,
+  // пропускається мовчки, якщо відсутнє (filter(Boolean)), не вигадується.
+  const navRight = ["Accueil", rubrique, "Société", "Contact"].filter(Boolean).join(" · ");
+  return (
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+      <WebDotBar site={site} />
+      <div
+        className="flex items-center justify-between gap-2 px-3 py-2 flex-wrap"
+        style={{ borderBottom: "3px solid var(--f-main)" }}
+      >
+        {journal && <span className="font-serif text-[15px] font-bold">{journal}</span>}
+        {/* Реальний контент (rubrique) всередині — НЕ aria-hidden (на
+            відміну від f нижче, де права смуга чисто декоративна без
+            жодного маркера); лишається простим некліка­бельним текстом
+            (без ролі/tabIndex — "decorative and not focusable"). */}
+        <span className="text-[12px]" style={{ color: "var(--f-secondary, #5a5680)" }}>
+          {navRight}
+        </span>
+      </div>
+      <div className="p-3">
+        {titre && <p className="font-serif delf-frame-article-title text-center">{titre}</p>}
+        {sousTitre && (
+          <p className="text-[13px] text-center mt-1" style={{ color: "var(--f-secondary, #5a5680)" }}>
+            {sousTitre}
+          </p>
+        )}
+        {chapeau && (
+          <div
+            className="delf-frame-prose text-center italic mt-2 mb-2"
+            style={{ color: "var(--f-secondary, #5a5680)" }}
+          >
+            <DelfReadingText
+              text={chapeau.text}
+              productId={productId}
+              sourceId={`${sourceId}-chapeau`}
+              allowAddWord={allowAddWord}
+              highlightRanges={chapeau.highlightRanges}
+            />
+          </div>
+        )}
+        <div className="delf-frame-web-article-columns-d">
+          {body.map((p, i) => (
+            <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
+              <DelfReadingText
+                text={p.text}
+                productId={productId}
+                sourceId={`${sourceId}-p${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={p.highlightRanges}
+              />
+            </div>
+          ))}
+        </div>
+        {footnotes.length > 0 && (
+          <div className="mt-2 pt-2 flex flex-col gap-1" style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}>
+            {footnotes.map((line, i) => (
+              <div key={i} className="delf-frame-prose delf-frame-notes-line">
+                <DelfReadingText
+                  text={line.text}
+                  productId={productId}
+                  sourceId={`${sourceId}-notes-${i}`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---- web variante e : "news portal" ---------------------------------------
+// Залита --f-main верхня стрічка з брендом [[journal]] -> breadcrumb
+// "Accueil › [[rubrique]]" -> великий лівий serif заголовок -> жирний
+// chapeau з лівою акцентною смугою -> тіло до 2 колонок -> теги з
+// [[etiquette]] (через кому) як пілюлі "# tag" -> приписки.
+function WebFrameE({
+  texte,
+  titre,
+  sousTitre,
+  rubrique,
+  etiquette,
+  accroche,
+  notes,
+  journal,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  accrocheHighlights,
+  notesHighlights,
+}: WebArticleVariantProps) {
+  const { chapeau, body } = splitWebArticleContent(texte, accroche, textHighlights, accrocheHighlights);
+  const footnotes = webArticleFootnoteLines(notes);
+  const breadcrumb = ["Accueil", rubrique].filter(Boolean).join(" › ");
+  const tags = etiquette
+    ? etiquette
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : [];
+  return (
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+      <div className="px-3 py-2" style={{ background: "var(--f-main)" }}>
+        {journal && <p className="text-white text-[14px] font-semibold">{journal}</p>}
+      </div>
+      <div className="p-3">
+        {breadcrumb && (
+          <p className="text-[12px] mb-1.5" style={{ color: "var(--f-secondary, #5a5680)" }}>
+            {breadcrumb}
+          </p>
+        )}
+        {titre && <p className="font-serif delf-frame-article-title text-left">{titre}</p>}
+        {sousTitre && (
+          <p className="text-[13px] mt-1" style={{ color: "var(--f-secondary, #5a5680)" }}>
+            {sousTitre}
+          </p>
+        )}
+        {chapeau && (
+          <div className="delf-frame-prose font-bold mt-2 mb-2 pl-3" style={{ borderLeft: "3px solid var(--f-main)" }}>
+            <DelfReadingText
+              text={chapeau.text}
+              productId={productId}
+              sourceId={`${sourceId}-chapeau`}
+              allowAddWord={allowAddWord}
+              highlightRanges={chapeau.highlightRanges}
+            />
+          </div>
+        )}
+        <div className="delf-frame-web-article-columns-e">
+          {body.map((p, i) => (
+            <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
+              <DelfReadingText
+                text={p.text}
+                productId={productId}
+                sourceId={`${sourceId}-p${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={p.highlightRanges}
+              />
+            </div>
+          ))}
+        </div>
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {tags.map((tag, i) => (
+              <span
+                key={i}
+                className="inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium"
+                style={{ background: "var(--f-soft)", color: "var(--f-accent, var(--f-main))" }}
+              >
+                # {tag}
+              </span>
+            ))}
+          </div>
+        )}
+        {footnotes.length > 0 && (
+          <div className="mt-2 pt-2 flex flex-col gap-1" style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}>
+            {footnotes.map((line, i) => (
+              <div key={i} className="delf-frame-prose delf-frame-notes-line">
+                <DelfReadingText
+                  text={line.text}
+                  productId={productId}
+                  sourceId={`${sourceId}-notes-${i}`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---- web variante f : "association site" -----------------------------------
+// Залита --f-main шапка ("◆ [[journal]]" зліва, декоративний чисто
+// декоративний "Actualités · Projets · Agenda" справа — aria-hidden, на
+// відміну від d/e, бо тут немає жодного реального маркера всередині) ->
+// м'який hero-блок (breadcrumb "[[site]] › [[rubrique]]", заголовок,
+// курсивний chapeau) -> тіло до 2 колонок (column-width ~240px) ->
+// приписки як м'які картки (термін жирним, визначення під ним).
+function WebFrameF({
+  texte,
+  titre,
+  rubrique,
+  site,
+  journal,
+  accroche,
+  notes,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  accrocheHighlights,
+  notesHighlights,
+}: WebArticleVariantProps) {
+  const { chapeau, body } = splitWebArticleContent(texte, accroche, textHighlights, accrocheHighlights);
+  const footnoteLines = webArticleFootnoteLines(notes);
+  const footnoteCards = footnoteLines.map((line) => ({ line, card: parseWebArticleFootnoteCard(line) }));
+  const breadcrumb = [site, rubrique].filter(Boolean).join(" › ");
+  return (
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+      <div
+        className="flex items-center justify-between gap-2 px-3 py-2 flex-wrap text-white"
+        style={{ background: "var(--f-main)" }}
+      >
+        {journal && <span className="text-[14px] font-semibold">◆ {journal}</span>}
+        <span className="text-[12px] text-white/80" aria-hidden="true">
+          Actualités · Projets · Agenda
+        </span>
+      </div>
+      <div className="p-3 rounded-[8px] m-3" style={{ background: "var(--f-soft)" }}>
+        {breadcrumb && (
+          <p className="text-[12px] mb-1.5" style={{ color: "var(--f-accent, var(--f-main))" }}>
+            {breadcrumb}
+          </p>
+        )}
+        {titre && <p className="font-serif delf-frame-article-title">{titre}</p>}
+        {chapeau && (
+          <div className="delf-frame-prose italic mt-2" style={{ color: "var(--f-secondary, #5a5680)" }}>
+            <DelfReadingText
+              text={chapeau.text}
+              productId={productId}
+              sourceId={`${sourceId}-chapeau`}
+              allowAddWord={allowAddWord}
+              highlightRanges={chapeau.highlightRanges}
+            />
+          </div>
+        )}
+      </div>
+      <div className="px-3 pb-3">
+        <div className="delf-frame-web-article-columns-f">
+          {body.map((p, i) => (
+            <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
+              <DelfReadingText
+                text={p.text}
+                productId={productId}
+                sourceId={`${sourceId}-p${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={p.highlightRanges}
+              />
+            </div>
+          ))}
+        </div>
+        {footnoteCards.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-3">
+            {footnoteCards.map(({ card }, i) => (
+              <div
+                key={i}
+                className="min-w-[150px] flex-1 rounded-[8px] p-2.5 text-[13px]"
+                style={{ background: "var(--f-soft)" }}
+              >
+                <div
+                  className="delf-frame-prose font-bold mb-0.5 flex items-baseline gap-0.5 flex-wrap"
+                  style={{ color: "var(--f-accent, var(--f-main))" }}
+                >
+                  {/* Провідна зірочка — окремий пунктуаційний гліф (не
+                      слово для словника/підсвітки), той самий принцип,
+                      що splitLeadingAsterisk усюди інде у файлі. Термін —
+                      крізь DelfReadingText (клікабельний, і далі
+                      підсвітка evidence, задача: "including evidence
+                      containing an asterisk mark" — токенізатор все одно
+                      НЕ бачить саму зірочку, оскільки вона тут поза
+                      DelfReadingText, але підтримує збіг фрази, що
+                      включає "*", у normalizeForMatch/computeExplication
+                      Highlights над ПОВНИМ рядком notes). */}
+                  {card.marker && <span aria-hidden="true">*</span>}
+                  <DelfReadingText
+                    text={card.term.text}
+                    productId={productId}
+                    sourceId={`${sourceId}-term-${i}`}
+                    allowAddWord={allowAddWord}
+                    highlightRanges={localizeHighlights(notesHighlights, card.term.start, card.term.length)}
+                  />
+                </div>
+                {card.definition && (
+                  <div className="delf-frame-prose">
+                    <DelfReadingText
+                      text={card.definition.text}
+                      productId={productId}
+                      sourceId={`${sourceId}-notes-${i}`}
+                      allowAddWord={allowAddWord}
+                      highlightRanges={localizeHighlights(notesHighlights, card.definition.start, card.definition.length)}
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
