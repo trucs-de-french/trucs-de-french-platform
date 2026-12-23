@@ -228,7 +228,17 @@ export function DelfDocumentFrame({
       {frame.name === "sms" && <SmsFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "formulaire" && <FormulaireFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "carte" && <CarteFrame texte={texteWithAccroche} {...common} />}
-      {frame.name === "annonce" && <AnnonceFrame texte={texteWithAccroche} {...common} />}
+      {frame.name === "annonce" && (
+        <AnnonceFrame
+          texte={texte}
+          accroche={accroche}
+          variante={frame.variante}
+          textHighlights={textHighlights}
+          accrocheHighlights={accrocheHighlights}
+          notesHighlights={notesHighlights}
+          {...common}
+        />
+      )}
       {frame.name === "presse" && (
         <PresseFrame
           texte={texteWithAccroche}
@@ -1170,7 +1180,69 @@ function CarteFrame({ texte, titre, sousTitre, productId, sourceId, allowAddWord
 }
 
 // ---- annonce ------------------------------------------------------------
-function AnnonceFrame({ texte, titre, etiquette, productId, sourceId, allowAddWord }: FrameCommonProps & { texte: string }) {
+type AnnonceFrameProps = FrameCommonProps & {
+  texte: string;
+  accroche: string | null;
+  variante: FrameVariante | null;
+  textHighlights?: ExplicationHighlightRange[];
+  accrocheHighlights?: ExplicationHighlightRange[];
+  notesHighlights?: ExplicationHighlightRange[];
+};
+
+// [[variante:a]] (задача "add an advertisement layout for annonce") —
+// лише ця назва; будь-яке інше/відсутнє значення -> РІВНО попередня
+// поведінка (AnnonceFrameDefault, байтово незмінена логіка, просто
+// перейменована з колишнього AnnonceFrame). accroche тут отримується
+// ОКРЕМО (не змережена наперед у texte, як для web): variante a показує
+// її як великий заголовок, тож default-гілка сама рахує той самий
+// texteWithAccroche, що раніше рахував DelfDocumentFrame до виклику.
+function AnnonceFrame({
+  texte,
+  titre,
+  sousTitre,
+  etiquette,
+  accroche,
+  notes,
+  notesIcon,
+  variante,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  accrocheHighlights,
+  notesHighlights,
+}: AnnonceFrameProps) {
+  if (variante === "a") {
+    return (
+      <AnnonceFrameA
+        texte={texte}
+        titre={titre}
+        sousTitre={sousTitre}
+        etiquette={etiquette}
+        accroche={accroche}
+        notes={notes}
+        notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        textHighlights={textHighlights}
+        accrocheHighlights={accrocheHighlights}
+        notesHighlights={notesHighlights}
+      />
+    );
+  }
+  const texteWithAccroche = accroche ? `${accroche}\n\n${texte}` : texte;
+  return <AnnonceFrameDefault texte={texteWithAccroche} titre={titre} etiquette={etiquette} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />;
+}
+
+function AnnonceFrameDefault({
+  texte,
+  titre,
+  etiquette,
+  productId,
+  sourceId,
+  allowAddWord,
+}: Omit<FrameCommonProps, "sousTitre" | "rubrique" | "site" | "notes" | "notesIcon"> & { texte: string }) {
   const { body, contact } = parseAnnonceContent(texte);
   return (
     <div className="rounded-[10px] p-3" style={{ border: "1.5px dashed var(--f-main)" }}>
@@ -1184,6 +1256,131 @@ function AnnonceFrame({ texte, titre, etiquette, productId, sourceId, allowAddWo
       )}
       {titre && <p className="text-[15px] font-medium mb-2">{titre}</p>}
       <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+      {contact && (
+        <p
+          className="mt-2 rounded-[6px] px-2.5 py-1.5 text-[13px]"
+          style={{ background: "var(--f-soft)", color: "var(--f-ink, #1a1640)" }}
+        >
+          Contact : {contact}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Offset-aware версія parseAnnonceContent (parse-frame-content.ts) —
+// абзаци texte (splitParagraphs, ABSOLUTE .start щодо ОРИГІНАЛЬНОГО
+// texte, той самий принцип, що presse/web варіанти вище) + винесений
+// "Contact :" (останній непорожній рядок останнього абзацу, та сама
+// семантика, що parseAnnonceContent) — localizeHighlights нижче відсікає
+// textHighlights до діапазону КОЖНОГО окремого абзацу. Прибирається
+// ЛИШЕ сам рядок Contact (не весь абзац), щоб .start решти абзаців не
+// зсувався; якщо абзац після цього порожній — прибирається абзац
+// цілком (задача: "no Contact strip unless the text contains a line").
+function splitAnnonceContentOffsets(texte: string): { paragraphs: Paragraph[]; contact: string | null } {
+  const paras = splitParagraphs(texte);
+  if (paras.length === 0) return { paragraphs: [], contact: null };
+  const last = paras[paras.length - 1];
+  const lines = last.text.split(/\r\n|\r|\n/);
+  const lastLine = lines[lines.length - 1].trim();
+  const m = lastLine.match(/^Contact\s*:\s*(.*)$/i);
+  if (!m) return { paragraphs: paras, contact: null };
+  const withoutLast = lines.slice(0, -1).join("\n").trim();
+  const paragraphs = withoutLast
+    ? [...paras.slice(0, -1), { text: withoutLast, start: last.start }]
+    : paras.slice(0, -1);
+  return { paragraphs, contact: m[1].trim() };
+}
+
+type AnnonceVariantAProps = {
+  texte: string;
+  titre: string | null;
+  sousTitre: string | null;
+  etiquette: string | null;
+  accroche: string | null;
+  notes: string | null;
+  notesIcon: NotesIconType | null;
+  productId: string;
+  sourceId: string;
+  allowAddWord: boolean;
+  textHighlights?: ExplicationHighlightRange[];
+  accrocheHighlights?: ExplicationHighlightRange[];
+  notesHighlights?: ExplicationHighlightRange[];
+};
+
+// ---- annonce variante a : "advertisement" --------------------------------
+// Пунктирна рамка --f-main (задача: 2px dashed, radius 12px, padding
+// 14px) — тег ([[etiquette]], м'яка пілюля) -> accroche як великий
+// заголовок (--f-main, serif, 21px/18px телефон) -> sousTitre (якщо є,
+// під заголовком — "nothing from content_text may be dropped") -> titre
+// як підпис рекламодавця -> абзаци texte -> нижня стрічка notes (той
+// самий WebFooterNote, що web-варіанти — "the same way as in the web
+// variants") -> Contact-смуга (та сама, що AnnonceFrameDefault), лише
+// коли реально є "Contact :" рядок.
+function AnnonceFrameA({
+  texte,
+  titre,
+  sousTitre,
+  etiquette,
+  accroche,
+  notes,
+  notesIcon,
+  productId,
+  sourceId,
+  allowAddWord,
+  textHighlights,
+  accrocheHighlights,
+  notesHighlights,
+}: AnnonceVariantAProps) {
+  const { paragraphs, contact } = splitAnnonceContentOffsets(texte);
+  return (
+    <div className="rounded-[12px] p-[14px]" style={{ border: "2px dashed var(--f-main)" }}>
+      {etiquette && (
+        <span
+          className="inline-flex rounded-full px-2.5 py-0.5 text-[13px] font-medium mb-2"
+          style={{ background: "var(--f-soft)", color: "var(--f-accent, var(--f-main))" }}
+        >
+          {etiquette}
+        </span>
+      )}
+      {accroche && (
+        <div className="delf-frame-prose delf-frame-annonce-headline">
+          <DelfReadingText
+            text={accroche}
+            productId={productId}
+            sourceId={`${sourceId}-accroche`}
+            allowAddWord={allowAddWord}
+            highlightRanges={accrocheHighlights}
+          />
+        </div>
+      )}
+      {sousTitre && (
+        <p className="text-[13px] mt-1" style={{ color: "var(--f-secondary, #5a5680)" }}>
+          {sousTitre}
+        </p>
+      )}
+      {titre && <p className="text-[14px] font-bold mt-1 mb-2">{titre}</p>}
+      <div className="flex flex-col gap-2">
+        {paragraphs.map((p, i) => (
+          <div key={i} className="delf-frame-prose">
+            <DelfReadingText
+              text={p.text}
+              productId={productId}
+              sourceId={`${sourceId}-p${i}`}
+              allowAddWord={allowAddWord}
+              highlightRanges={localizeHighlights(textHighlights, p.start, p.text.length)}
+            />
+          </div>
+        ))}
+      </div>
+      <WebFooterNote
+        notes={notes}
+        notesIcon={notesIcon}
+        productId={productId}
+        sourceId={sourceId}
+        allowAddWord={allowAddWord}
+        notesHighlights={notesHighlights}
+      />
       {contact && (
         <p
           className="mt-2 rounded-[6px] px-2.5 py-1.5 text-[13px]"

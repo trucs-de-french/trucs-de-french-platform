@@ -16,16 +16,16 @@ student.
 | `[[exercice:N:P]]` | Exercise header (number N, points P) — shown once for the whole exercise card (first group of the cluster) |
 | `[[consigne]]` | Everything until the next marker → the instruction panel |
 | `[[cadre:NAME:N]]` | Frame NAME (see table below) + palette number N (1-5, default 1) |
-| `[[variante:a]]`, `[[variante:b]]`, `[[variante:c]]` | Layout variant — only `presse` and `web` read this (other frames ignore it). Can appear anywhere, before or after `[[cadre...]]`. Missing or unknown value → no variant, the frame renders exactly as before this feature. |
+| `[[variante:a]]`, `[[variante:b]]`, `[[variante:c]]` | Layout variant — `presse` and `web` read `a`/`b`/`c`; `annonce` reads only `a`. Other frames ignore it. Can appear anywhere, before or after `[[cadre...]]`. Missing or unknown value → no variant, the frame renders exactly as before this feature. |
 | `[[journal]]` | Next line only — newspaper/masthead name. Only `presse` reads this (and only its three variants show it); if absent, no name is shown — never invented. |
 | `[[sous-titre]]` | Next line only — subtitle |
 | `[[rubrique]]` | Next line only — section label (presse) |
 | `[[etiquette]]` | Next line only — tag/category (annonce) |
 | `[[site]]` | Next line only — a domain, e.g. `atelier-mer.be` (web) |
-| `[[accroche]]` | Next line only — the document's hook/slogan (affiche only; any other frame, or no frame at all, shows this line as a normal first paragraph of the reading text instead) |
+| `[[accroche]]` | Next line only — the document's hook/slogan. `affiche` and `annonce` variante a show it as a distinct headline, `web` (with or without a variant) shows it as its own paragraph above the body; any other frame, or no frame at all, shows this line as a normal first paragraph of the reading text instead |
 | `[[titre]]` | Next line only — document title |
 | `[[texte]]` | Everything until the next marker → the reading text (frame-specific grammar below applies to this field) |
-| `[[notes]]` or `[[notes:TYPE]]` | Everything after it → footnotes/source. `TYPE` is optional (`calendrier`, `contact`, `lieu`, `info`) and is used only by the affiche frame to pick the footer-band icon — see below. An unknown/missing TYPE behaves exactly like plain `[[notes]]`, never an error. Every other frame ignores TYPE and keeps the small muted footnote style. |
+| `[[notes]]` or `[[notes:TYPE]]` | Everything after it → footnotes/source. `TYPE` is optional (`calendrier`, `contact`, `lieu`, `info`) and picks the footer-band icon for `affiche`, `web` (with or without a variant) and `annonce` variante a — see below. An unknown/missing TYPE behaves exactly like plain `[[notes]]`, never an error. Every other frame ignores TYPE and keeps the small muted footnote style. |
 | `[[explication]]` | Everything until the next marker → the answer key for the "Explication" panel (student CE exercise rows), one item per non-empty line — see below. Never shown as text. |
 
 Inside `[[consigne]]` only, text between double asterisks is bold:
@@ -289,6 +289,34 @@ Petites annonces
 [[texte]]
 Vélo de ville, bon état, peu utilisé.
 Contact : 06 12 34 56 78
+```
+
+#### annonce variante a — "advertisement"
+Dashed border in the palette colour; `[[etiquette]]` as a small soft
+pill; `[[accroche]]` as the big headline (serif, palette-coloured);
+`[[sous-titre]]` (if present) under the headline; `[[titre]]` below that
+as the advertiser's signature; `[[texte]]` paragraphs; `[[notes]]`/
+`[[notes:TYPE]]` in a soft footer strip with icon; a trailing
+`Contact :` line still gets its own strip, exactly as the default
+layout — only shown when the text actually has one.
+```
+[[titre]]
+Institut Langues Plus (Genève)
+[[etiquette]]
+Cours de français
+[[accroche]]
+Apprenez le français avec nous, à votre rythme !
+[[sous-titre]]
+Cours du soir et week-end
+[[cadre:annonce:4]]
+[[variante:a]]
+[[texte]]
+Petits groupes, professeurs natifs, tous niveaux bienvenus.
+
+Inscriptions ouvertes toute l'année.
+Contact : 022 345 67 89
+[[notes:lieu]]
+12 rue du Rhône, Genève.
 ```
 
 ### presse — newspaper article
