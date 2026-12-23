@@ -1,7 +1,20 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import { Headphones, BookOpen, Pencil, Mic, RotateCcw, AlertCircle, Target, Clock, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import {
+  Headphones,
+  BookOpen,
+  Pencil,
+  Mic,
+  RotateCcw,
+  AlertCircle,
+  Target,
+  Clock,
+  ArrowRight,
+  ArrowLeft,
+  type LucideIcon,
+} from "lucide-react";
 import { EXAM_SECTIONS, EXAM_SECTION_LABELS, EXAM_STRUCTURE, type ExamSection } from "@/lib/delf/exam-structure";
 import type { DelfLevel } from "@/lib/delf/evaluation-grids";
 import { t, type MessageKey } from "@/lib/i18n/t";
@@ -41,11 +54,13 @@ export function DelfSectionTabs({
   lang,
   content,
   userId,
+  productId,
 }: {
   level: string | null;
   lang: UiLang;
   content: Partial<Record<ExamSection, ReactNode>>;
   userId: string | null;
+  productId: string;
 }) {
   const available = EXAM_SECTIONS.filter((section) => content[section] != null);
   const [active, setActive] = useState<ExamSection | null>(available[0] ?? null);
@@ -86,21 +101,48 @@ export function DelfSectionTabs({
     // потребує deps-запису (той самий принцип, що reportChecked вище).
   );
 
-  function handleRetryAllConfirm() {
-    setConfirmingRetryAll(false);
-    setResetAllSignal((n) => n + 1);
-    // "scrolls to the start of the exercises" — ця картка (а не кожен
-    // document/exercice всередині content["CE"], непрозорих звідси) є
-    // "початком вправ" з погляду цього компонента: рейка CO/CE/PE/PO +
-    // рядок "Compréhension écrite" прямо над усіма вправами.
+  // "scrolls to the start of the exercises" — ця картка (а не кожен
+  // document/exercice всередині content["CE"], непрозорих звідси) є
+  // "початком вправ" з погляду цього компонента: рейка CO/CE/PE/PO +
+  // рядок "Compréhension écrite" прямо над усіма вправами. Спільна для
+  // handleRetryAllConfirm (вже була) і нової кнопки "наступна навичка"
+  // (задача "two buttons at the very bottom of the test", п.2 — "scrolls
+  // to its top").
+  function scrollToTop() {
     const reduceMotion =
       typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     rootRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   }
 
+  function handleRetryAllConfirm() {
+    setConfirmingRetryAll(false);
+    setResetAllSignal((n) => n + 1);
+    scrollToTop();
+  }
+
   if (available.length === 0) return null;
 
   const selected = active && available.includes(active) ? active : available[0];
+
+  // Задача "two buttons at the very bottom of the test", п.2/3 —
+  // "наступна навичка" у ФІКСОВАНОМУ порядку CO->CE->PE->PO
+  // (EXAM_SECTIONS), не в порядку available (той сам порядок, що й
+  // EXAM_SECTIONS — фільтр вище це зберігає, але рахуємо явно через
+  // indexOf на EXAM_SECTIONS, а не на available, щоб "наступна" завжди
+  // означала "наступна за регламентом", а не "наступна серед доступних"
+  // — задача прямо каже "skip none: if the next one is empty, hide the
+  // button", тобто НІКОЛИ не перестрибувати порожню навичку на наступну
+  // після неї). "Never on the last competence" — indexOf+1 за межами
+  // масиву дає nextSection=null природно.
+  const selectedOrder = EXAM_SECTIONS.indexOf(selected);
+  const nextSection = selectedOrder >= 0 ? EXAM_SECTIONS[selectedOrder + 1] : undefined;
+  const showNextSkill = !!nextSection && available.includes(nextSection);
+
+  function goToNextSkill() {
+    if (!nextSection) return;
+    setActive(nextSection);
+    scrollToTop();
+  }
 
   const isValidLevel = level !== null && VALID_LEVELS.includes(level);
   const timing = isValidLevel ? EXAM_STRUCTURE[level as DelfLevel] : null;
@@ -231,6 +273,24 @@ export function DelfSectionTabs({
       {hint.open && <DictionaryHintCard lang={lang} panelId={hint.panelId} onClose={hint.close} />}
 
       <CeRetryContext.Provider value={ceRetryValue}>{content[selected]}</CeRetryContext.Provider>
+
+      {/* Задача "two buttons at the very bottom of the test" — ТЕЛЕФОН
+          лише (globals.css, .delf-test-bottom-nav, <640px); на
+          планшеті/десктопі ще нема жодного еквівалента, тож там блок
+          лишається display:none (CSS), "unchanged" у буквальному сенсі —
+          нічого не з'являється. */}
+      <div className="delf-test-bottom-nav">
+        {showNextSkill && nextSection && (
+          <button type="button" onClick={goToNextSkill} className="delf-test-next-skill-btn">
+            {EXAM_SECTION_LABELS[nextSection]}
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        )}
+        <Link href={`/courses/${productId}?tab=tests`} className="delf-test-all-tests-btn">
+          <ArrowLeft size={18} aria-hidden="true" />
+          {t(lang, "delf.testPage.allTestsLabel")}
+        </Link>
+      </div>
     </div>
   );
 }

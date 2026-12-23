@@ -1277,6 +1277,12 @@ export const uk = {
   "delf.testPage.titleTest": "Тест {n}",
   "delf.testPage.titleExamenBlanc": "Пробний іспит {n}",
   "delf.testPage.titleTrial": "Пробний тест {n}",
+
+  // Задача "two buttons at the very bottom of the test" — "Усі тести",
+  // справжній переклад (як retryRowConfirm), не французький текст в
+  // усіх трьох мовах. Видимий текст самої кнопки — єдина accessible
+  // name, окремий aria-label не потрібен.
+  "delf.testPage.allTestsLabel": "Усі тести",
 } as const;
 
 export type MessageKey = keyof typeof uk;

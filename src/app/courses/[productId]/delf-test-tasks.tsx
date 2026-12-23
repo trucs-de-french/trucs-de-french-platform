@@ -315,7 +315,13 @@ export async function DelfTestTasks({
 
   return (
     <div className="mt-4 flex flex-col gap-8">
-      <DelfSectionTabs level={level} lang={lang} content={contentBySection} userId={user?.id ?? null} />
+      <DelfSectionTabs
+        level={level}
+        lang={lang}
+        content={contentBySection}
+        userId={user?.id ?? null}
+        productId={productId}
+      />
 
       {noSection.length > 0 && (
         <section>

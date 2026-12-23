@@ -1229,4 +1229,6 @@ export const fr: Record<MessageKey, string> = {
   "delf.testPage.titleTest": "Test {n}",
   "delf.testPage.titleExamenBlanc": "Examen blanc {n}",
   "delf.testPage.titleTrial": "Test d'essai {n}",
+
+  "delf.testPage.allTestsLabel": "Tous les tests",
 };

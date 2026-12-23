@@ -29883,6 +29883,84 @@ button.train5-add-word-done:active:not(:disabled) {
   color: #a9a5d6;
 }
 
+/* Задача "two buttons at the very bottom of the test" — навігація після
+   останньої вправи (delf-section-tabs.tsx, під content[selected]).
+   ТЕЛЕФОН лише (<640px) — на планшеті/десктопі ще нема жодного
+   еквівалента цього блоку, тож display:none там лишає layout "як є"
+   (нічого не з'являється). Запас знизу (padding-bottom) рахує офіс від
+   .cabinet-bottom-bar тим самим токеном, що .scene-content-mobile-pad —
+   сторінка курсу обгорнута в .cabinet (page.tsx), токен існує. */
+.delf-test-bottom-nav {
+  display: none;
+}
+@media (max-width: 639px) {
+  .delf-test-bottom-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 24px;
+    padding-bottom: calc(var(--cabinet-bottom-bar-height, 64px) + env(safe-area-inset-bottom) + 16px);
+  }
+  .delf-test-next-skill-btn,
+  .delf-test-all-tests-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 44px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    font-family: var(--font-heading);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .delf-test-next-skill-btn {
+    border: none;
+    background: #4b46da;
+    color: #ffffff;
+  }
+  .delf-test-next-skill-btn:focus-visible {
+    outline: 2px solid #4b46da;
+    outline-offset: 2px;
+  }
+  .dark .delf-test-next-skill-btn {
+    background: #e6c973;
+    color: #1a1640;
+  }
+  .dark .delf-test-next-skill-btn:focus-visible {
+    outline-color: #f3d98b;
+  }
+  .delf-test-all-tests-btn {
+    border: 1px solid #2f2c6b;
+    background: transparent;
+    color: #2f2c6b;
+    text-decoration: none;
+  }
+  .delf-test-all-tests-btn:focus-visible {
+    outline: 2px solid #2f2c6b;
+    outline-offset: 2px;
+  }
+  .dark .delf-test-all-tests-btn {
+    border-color: #f3d98b;
+    color: #f3d98b;
+  }
+  .dark .delf-test-all-tests-btn:focus-visible {
+    outline-color: #f3d98b;
+  }
+}
+@media (max-width: 639px) and (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-test-next-skill-btn {
+    background: #e6c973;
+    color: #1a1640;
+  }
+  :root:not(.light) .delf-test-all-tests-btn {
+    border-color: #f3d98b;
+    color: #f3d98b;
+  }
+}
+
 /* Картка кластера вправи DELF CE — delf-ce-block.tsx (DelfCeExerciseCard),
    задача "refine the student DELF CE exercise block". Заголовок вправи +
    consigne — ОДИН раз на всю картку (беруться з першої групи кластера);
