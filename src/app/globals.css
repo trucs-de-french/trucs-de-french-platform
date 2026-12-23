@@ -32668,6 +32668,37 @@ button.train5-add-word-done:active:not(:disabled) {
   background: rgba(243, 217, 139, 0.1);
 }
 
+/* Задача "unanswered warning under the cards, Exercice 1" — телефон
+   лише (<640px). .delf-ce-confirm-actions/-btn — СПІЛЬНІ класи
+   (check-confirm.tsx, CheckConfirmBar compact=true): коментар вище
+   ("надійніше за .delf-ce-questions-panel .foo") застарів — ТІ САМІ
+   класи тепер ручним JSX повторює й delf-section-tabs.tsx (бар
+   "Refaire le test" у заголовку, ПОЗА .delf-ce-questions-panel) і сам
+   .delf-ce-verify-block (Exercice 2/3, уже власний скоуп
+   .delf-ce-verify-block .delf-ce-confirm-actions/-btn нижче по файлу,
+   РІВНА 2-класова специфічність — щоб не "просочитись" у нього через
+   однакову специфічність/порядок файлу, предок тут — САМЕ
+   .delf-ce-confirm-bar: лише CheckConfirmBar-компонент огортає свої
+   actions/btn у цей wrapper-div; .delf-ce-verify-block рендерить ті
+   самі actions/btn НАПРЯМУ, без wrapper'а, тож структурно не матчить
+   нижче. */
+@media (max-width: 639px) {
+  .delf-ce-questions-panel .delf-ce-confirm-bar .delf-ce-confirm-actions {
+    flex: 1 1 100%;
+    width: 100%;
+    gap: 8px;
+  }
+  .delf-ce-questions-panel .delf-ce-confirm-bar .delf-ce-confirm-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 42px;
+    min-height: 42px;
+    border-radius: 999px;
+    justify-content: center;
+  }
+}
+
 /* "redesign the single verify block of the stacked DELF CE exercises"
    — ОДИН блок "Vérifier" для всього рядка (Exercice 2/3), замінює
    пер-картну кнопку/результат/Explication (delf-ce-block.tsx,
