@@ -33230,6 +33230,43 @@ button.train5-add-word-done:active:not(:disabled) {
     background: #d9b765;
   }
 }
+/* Той самий leak, той самий фікс, тепер <640px (телефон) — задача "the
+   same cause fixed for 640px and up in d268bd5" з точно тими самими
+   чотирма селекторами й специфічністю, лише значення кольору тут
+   відповідають ТЕЛЕФОННІЙ плоскій розкладці (@media max-width:639px
+   вище: #1b2161/#d5d7f5 замість десктопного #0a0e38/#e8e9fb) —
+   .delf-ce-retry-pill/.delf-ce-explication-pill мають однакові кольори
+   на обох брейкпоінтах, тож тут повторюють ті самі значення, що блок
+   вище. */
+@media (max-width: 639px) and (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-questions-panel .points-pill-gradient {
+    background: #1b2161;
+    color: #d5d7f5;
+  }
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip,
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--error,
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--warn,
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--success {
+    background: #1b2161;
+  }
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--error,
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--warn {
+    color: #f0a3ad;
+  }
+  :root:not(.light) .delf-ce-questions-panel .task-result-chip--success {
+    color: #8ce8bd;
+  }
+  :root:not(.light) .delf-ce-questions-panel .delf-ce-retry-pill {
+    border-color: #f3d98b;
+    background: transparent;
+    color: #f3d98b;
+  }
+  :root:not(.light) .delf-ce-questions-panel .delf-ce-explication-pill {
+    background-image: none;
+    background: #e6c973;
+    color: #1a1640;
+  }
+}
 
 /* Кремова пілюля "До всіх тестів DELF {рівень}" у рейці кабінету —
    sidebar.tsx (CabinetSidebar.contextualItem). Та сама рейка лишається
