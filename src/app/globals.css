@@ -29884,18 +29884,96 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 
 /* Задача "two buttons at the very bottom of the test" — навігація після
-   останньої вправи (delf-section-tabs.tsx, під content[selected]).
-   ТЕЛЕФОН лише (<640px) — на планшеті/десктопі ще нема жодного
-   еквівалента цього блоку, тож display:none там лишає layout "як є"
-   (нічого не з'являється). Запас знизу (padding-bottom) рахує офіс від
+   останньої вправи (delf-section-tabs.tsx, під content[selected]), і
+   follow-up "show on desktop the two bottom buttons" — ОДИН і той самий
+   компонент/DOM (JSX не чіпаний, лише цей файл), лише розкладка/розмір
+   різні на телефоні (<640px, стовпчик на всю ширину) й
+   планшеті/десктопі (≥640px, рядок space-between, ширина за
+   контентом) — кольори/радіус/шрифт СПІЛЬНІ, тому поза медіа-запитами.
+   Запас знизу на телефоні (padding-bottom) рахує офсет від
    .cabinet-bottom-bar тим самим токеном, що .scene-content-mobile-pad —
-   сторінка курсу обгорнута в .cabinet (page.tsx), токен існує. */
+   сторінка курсу обгорнута в .cabinet (page.tsx), токен існує; на
+   планшеті/десктопі нижньої панелі нема — запас там не потрібен. */
 .delf-test-bottom-nav {
-  display: none;
+  display: flex;
+}
+.delf-test-next-skill-btn,
+.delf-test-all-tests-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.delf-test-next-skill-btn {
+  border: none;
+  background: #4b46da;
+  color: #ffffff;
+}
+.delf-test-next-skill-btn:hover {
+  background: #3b36c4;
+}
+.delf-test-next-skill-btn:focus-visible {
+  outline: 2px solid #4b46da;
+  outline-offset: 2px;
+}
+.dark .delf-test-next-skill-btn {
+  background: #e6c973;
+  color: #1a1640;
+}
+.dark .delf-test-next-skill-btn:hover {
+  background: #d9b765;
+}
+.dark .delf-test-next-skill-btn:focus-visible {
+  outline-color: #f3d98b;
+}
+.delf-test-all-tests-btn {
+  border: 1px solid #2f2c6b;
+  background: transparent;
+  color: #2f2c6b;
+  text-decoration: none;
+}
+.delf-test-all-tests-btn:hover {
+  background: rgba(47, 44, 107, 0.08);
+}
+.delf-test-all-tests-btn:focus-visible {
+  outline: 2px solid #2f2c6b;
+  outline-offset: 2px;
+}
+.dark .delf-test-all-tests-btn {
+  border-color: #f3d98b;
+  color: #f3d98b;
+}
+.dark .delf-test-all-tests-btn:hover {
+  background: rgba(243, 217, 139, 0.1);
+}
+.dark .delf-test-all-tests-btn:focus-visible {
+  outline-color: #f3d98b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-test-next-skill-btn {
+    background: #e6c973;
+    color: #1a1640;
+  }
+  :root:not(.light) .delf-test-next-skill-btn:hover {
+    background: #d9b765;
+  }
+  :root:not(.light) .delf-test-all-tests-btn {
+    border-color: #f3d98b;
+    color: #f3d98b;
+  }
+  :root:not(.light) .delf-test-all-tests-btn:hover {
+    background: rgba(243, 217, 139, 0.1);
+  }
 }
 @media (max-width: 639px) {
   .delf-test-bottom-nav {
-    display: flex;
     flex-direction: column;
     gap: 10px;
     margin-top: 24px;
@@ -29903,61 +29981,39 @@ button.train5-add-word-done:active:not(:disabled) {
   }
   .delf-test-next-skill-btn,
   .delf-test-all-tests-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
     width: 100%;
     height: 44px;
-    box-sizing: border-box;
-    border-radius: 999px;
-    font-family: var(--font-heading);
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .delf-test-next-skill-btn {
-    border: none;
-    background: #4b46da;
-    color: #ffffff;
-  }
-  .delf-test-next-skill-btn:focus-visible {
-    outline: 2px solid #4b46da;
-    outline-offset: 2px;
-  }
-  .dark .delf-test-next-skill-btn {
-    background: #e6c973;
-    color: #1a1640;
-  }
-  .dark .delf-test-next-skill-btn:focus-visible {
-    outline-color: #f3d98b;
-  }
-  .delf-test-all-tests-btn {
-    border: 1px solid #2f2c6b;
-    background: transparent;
-    color: #2f2c6b;
-    text-decoration: none;
-  }
-  .delf-test-all-tests-btn:focus-visible {
-    outline: 2px solid #2f2c6b;
-    outline-offset: 2px;
-  }
-  .dark .delf-test-all-tests-btn {
-    border-color: #f3d98b;
-    color: #f3d98b;
-  }
-  .dark .delf-test-all-tests-btn:focus-visible {
-    outline-color: #f3d98b;
   }
 }
-@media (max-width: 639px) and (prefers-color-scheme: dark) {
-  :root:not(.light) .delf-test-next-skill-btn {
-    background: #e6c973;
-    color: #1a1640;
+/* ≥640px (follow-up "show on desktop the two bottom buttons") — один
+   рядок, "back to all tests" ліворуч/"next competence" праворуч через
+   order (DOM-порядок лишається незмінним — next-skill рендериться
+   першим лише коли показаний, delf-section-tabs.tsx; order тут лише
+   ВІЗУАЛЬНИЙ, tab-order лишається DOM-порядком). Ширина за контентом
+   (inline-flex, без width:100%) — justify-content:space-between на
+   .delf-test-bottom-nav розводить їх по краях; коли "next competence"
+   прихований (п.2 задачі), єдина дитина (back to all tests) лишається
+   зліва — space-between з одним елементом природно веде себе як
+   flex-start, без додаткового CSS. */
+@media (min-width: 640px) {
+  .delf-test-bottom-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
   }
-  :root:not(.light) .delf-test-all-tests-btn {
-    border-color: #f3d98b;
-    color: #f3d98b;
+  .delf-test-next-skill-btn,
+  .delf-test-all-tests-btn {
+    width: auto;
+    height: 42px;
+    padding: 0 20px;
+  }
+  .delf-test-next-skill-btn {
+    order: 2;
+  }
+  .delf-test-all-tests-btn {
+    order: 1;
   }
 }
 
