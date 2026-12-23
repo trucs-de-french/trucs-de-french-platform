@@ -30850,6 +30850,37 @@ button.train5-add-word-done:active:not(:disabled) {
    "Паперовий" вигляд (background #ffffff/ink #1a1640) — ЗАВЖДИ, незалежно
    від теми сайту (ні .dark-варіанту тут навмисно немає, задача п.2: "always
    keep a light paper look in both light and dark themes"). */
+/* "show the 'Document N' label outside the frame instead of inside it" —
+   .delf-doc-frame-group (delf-document-frame.tsx) — ОДИН DOM-корінь, щоб
+   лишитись сАМою собі grid-колонкою в .delf-ce-columns/.delf-ce-stacked-
+   text (та сама причина, що колись дала .delf-frame власний align-self:
+   start нижче — "тема сама собі колонка", інакше розтяглась би на всю
+   висоту рядка); пілюля-бейдж (splitDocumentLabel) — перша дитина, ПЕРЕД
+   .delf-frame, 6px відступ знизу, display:inline-block (ширина за
+   вмістом, лівий край притиснутий до колонки, без центрування).
+   Неінтерактивна (звичайний <p>, без role/tabIndex) — лише напис. */
+.delf-doc-frame-group {
+  min-width: 0;
+  align-self: start;
+}
+.delf-doc-label-pill {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin: 0 0 6px;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  background: #2f2c6b;
+  color: #ffffff;
+}
+.dark .delf-doc-label-pill {
+  background: #e6c973;
+  color: #1a1640;
+}
 .delf-frame {
   background: #ffffff;
   color: #1a1640;

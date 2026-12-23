@@ -109,6 +109,11 @@ export function DelfDocumentFrame({
   const texteWithAccroche = accroche ? `${accroche}\n\n${texte}` : texte;
 
   if (!frame) {
+    // Задача "show the 'Document N' label outside the frame" стосується
+    // ЛИШЕ тем оформлення (frame !== null, нижче) — "без теми" тут уже
+    // має власний вигляд бейджа (renderPlainTitle, inline у тому самому
+    // рядку, не "всередині рамки", бо рамки взагалі немає) і задача його
+    // не згадує, тож лишаємо байтово незмінним.
     if (!textHighlights && !accrocheHighlights) {
       return (
         <>
@@ -163,15 +168,42 @@ export function DelfDocumentFrame({
     );
   }
 
-  const common = { productId, sourceId, allowAddWord, titre, sousTitre, rubrique, etiquette, site, notes, notesIcon };
+  // "show the 'Document N' label outside the frame instead of inside it"
+  // — розбивається ОДИН раз тут, ПЕРЕД тим, як titre потрапляє у будь-
+  // яку з 15 тем нижче (через common.titre): жодна тема НЕ торкається
+  // цієї логіки сама, кожна й далі просто читає titre як завжди (вже
+  // БЕЗ префікса) — той самий принцип "один choke point", що вже дає
+  // {...common} для решти спільних полів. Content_text/parsed-дані для
+  // оцінювання не чіпаються — це суто рендер-розбиття самого titre.
+  const { label: docLabel, rest: titreRest } = splitDocumentLabel(titre);
+  const common = {
+    productId,
+    sourceId,
+    allowAddWord,
+    titre: titreRest,
+    sousTitre,
+    rubrique,
+    etiquette,
+    site,
+    notes,
+    notesIcon,
+  };
 
   return (
-    <div
-      className="delf-frame"
-      data-palette={frame.palette}
-      data-frame={frame.name}
-      data-variant={frame.variante ?? undefined}
-    >
+    // Обгортка — ОДИН корінь (не Fragment): виклик-сайт (delf-ce-block.tsx,
+    // renderTextBlock) кладе DelfDocumentFrame НАПРЯМУ в grid-колонку
+    // (.delf-ce-columns/.delf-ce-stacked-text) без власного <div>-обгортки
+    // — Fragment із двома сестринськими дітьми тут розсипав би пілюлю й
+    // .delf-frame у ДВА окремих grid-елементи замість одного. align-self
+    // перенесено сюди (той самий принцип, що був на .delf-frame).
+    <div className="delf-doc-frame-group">
+      {docLabel && <p className="delf-doc-label-pill">{docLabel}</p>}
+      <div
+        className="delf-frame"
+        data-palette={frame.palette}
+        data-frame={frame.name}
+        data-variant={frame.variante ?? undefined}
+      >
       {frame.name === "affiche" && (
         <AfficheFrame
           texte={texte}
@@ -222,8 +254,22 @@ export function DelfDocumentFrame({
       {frame.name === "forum" && <ForumFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "lettre" && <LettreFrame texte={texteWithAccroche} {...common} />}
       {frame.name === "courrier" && <CourrierFrame texte={texteWithAccroche} {...common} />}
+      </div>
     </div>
   );
+}
+
+// "show the 'Document N' label outside the frame instead of inside it" —
+// той самий regex, що renderPlainTitle/orgInitialsFromTitre нижче (dash
+// — усі три варіанти тире: —, – чи -), лише з `.*` замість `.+` для
+// REST: автор міг лишити порожньо після тире (напр. "Document 3 —"),
+// тоді rest=null (не порожній рядок) — "render no empty title element".
+function splitDocumentLabel(titre: string | null): { label: string | null; rest: string | null } {
+  if (!titre) return { label: null, rest: titre };
+  const m = titre.match(/^(Document\s+\d+)\s*[—–-]\s*(.*)$/i);
+  if (!m) return { label: null, rest: titre };
+  const rest = m[2].trim();
+  return { label: m[1], rest: rest.length > 0 ? rest : null };
 }
 
 function renderPlainTitle(titre: string | null) {
@@ -455,7 +501,7 @@ function AfficheFrame({
   return (
     <div className="border-2 rounded-[10px] overflow-hidden" style={{ borderColor: "var(--f-main)" }}>
       <div className="px-3 py-2.5" style={{ background: "var(--f-main)" }}>
-        <p className="text-white text-[16px] font-medium leading-snug">{titre}</p>
+        {titre && <p className="text-white text-[16px] font-medium leading-snug">{titre}</p>}
         {sousTitre && <p className="text-white/85 text-[13px] mt-0.5">{sousTitre}</p>}
       </div>
       <div className="p-3">
@@ -570,14 +616,34 @@ function WebFooterNote({
   );
 }
 
+// Короткі французькі службові слова (артиклі/прийменники/сполучник) —
+// ПРОПУСКАЮТЬСЯ при виборі перших двох "значущих" слів організації
+// (задача "make orgInitialsFromTitre skip French short words", напр.
+// "Académie des Langues Vivantes" -> "AL", не "AD"). Лише ця функція —
+// спільний initialsFrom (email/sms/forum) НЕ чіпається, бо задача явно
+// називає orgInitialsFromTitre, а не initialsFrom.
+const FRENCH_SHORT_WORDS = new Set(["de", "des", "du", "la", "le", "les", "l'", "d'", "et", "à", "au", "aux"]);
+
+function isFrenchShortWord(word: string): boolean {
+  return FRENCH_SHORT_WORDS.has(word.toLowerCase().replace(/[’ʼ]/g, "'"));
+}
+
 // Ініціали "організації" з titre, ігноруючи префікс "Document N — "
-// (той самий regex, що renderPlainTitle вище) — лише variante b, задача
-// "initials badge derived from the organisation name in titre, ignoring
-// a leading 'Document N —'".
+// (той самий regex, що renderPlainTitle/splitDocumentLabel вище) — лише
+// variante b, задача "initials badge derived from the organisation name
+// in titre, ignoring a leading 'Document N —'". Префікс сьогодні вже й
+// так знятий раніше (DelfDocumentFrame, splitDocumentLabel передає
+// titreRest у common.titre) — regex тут лишається як друга, незалежна
+// лінія захисту, якщо колись titre дійде сюди не через той choke point.
 function orgInitialsFromTitre(titre: string | null): string {
   if (!titre) return "";
   const m = titre.match(/^Document\s+\d+\s*[—–-]\s*(.+)$/i);
-  return initialsFrom(m ? m[1] : titre);
+  const name = (m ? m[1] : titre).trim();
+  const words = name.split(/\s+/).filter(Boolean).filter((w) => !isFrenchShortWord(w));
+  return words
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
 }
 
 type WebFrameProps = FrameCommonProps & {
@@ -987,7 +1053,7 @@ function SmsFrame({ texte, titre, productId, sourceId, allowAddWord }: FrameComm
         >
           {initials}
         </span>
-        <p className="text-white text-[14px] font-medium">{titre}</p>
+        {titre && <p className="text-white text-[14px] font-medium">{titre}</p>}
       </div>
       <div className="flex flex-col gap-2 p-3" style={{ background: "var(--f-paper, #f4f4f8)" }}>
         {bubbles.map((b, i) => (
@@ -1027,7 +1093,7 @@ function FormulaireFrame({ texte, titre, productId, sourceId, allowAddWord }: Fr
   return (
     <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
       <div className="px-3 py-2" style={{ background: "var(--f-main)" }}>
-        <p className="text-white text-[14px] font-medium">{titre}</p>
+        {titre && <p className="text-white text-[14px] font-medium">{titre}</p>}
       </div>
       <div className="flex flex-col gap-3 p-3">
         {fields.map((f, i) => {
@@ -1789,7 +1855,7 @@ function PanneauFrame({ texte, titre, productId, sourceId, allowAddWord }: Frame
     <div className="rounded-[10px] overflow-hidden" style={{ border: "2px solid var(--f-main)" }}>
       <div className="flex items-center gap-2 px-3 py-2" style={{ background: "var(--f-main)" }}>
         <Info size={16} aria-hidden="true" className="text-white shrink-0" />
-        <p className="text-white text-[14px] font-medium">{titre}</p>
+        {titre && <p className="text-white text-[14px] font-medium">{titre}</p>}
       </div>
       <div className="p-3">
         <Prose text={texte} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
@@ -1895,15 +1961,17 @@ function CourrierFrame({ texte, titre, productId, sourceId, allowAddWord }: Fram
   const { body, signature } = parseCourrierContent(texte);
   return (
     <div className="p-3">
-      <p
-        className="text-center font-serif text-[14px] font-bold py-1.5 mb-3"
-        style={{
-          borderTop: "3px double var(--f-ink, #1a1640)",
-          borderBottom: "1px solid var(--f-ink, #1a1640)",
-        }}
-      >
-        {titre}
-      </p>
+      {titre && (
+        <p
+          className="text-center font-serif text-[14px] font-bold py-1.5 mb-3"
+          style={{
+            borderTop: "3px double var(--f-ink, #1a1640)",
+            borderBottom: "1px solid var(--f-ink, #1a1640)",
+          }}
+        >
+          {titre}
+        </p>
+      )}
       <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
       {signature && (
         <p className="text-right italic text-[13px] mt-2" style={{ color: "var(--f-secondary, #5a5680)" }}>
