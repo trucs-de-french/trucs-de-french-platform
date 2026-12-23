@@ -31783,6 +31783,22 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-questions-panel .points-pill-star {
   width: 12px;
   height: 12px;
+  /* Задача "pale gold star barely visible on the cream tag" — ЦЯ
+     властивість досі не задавалась поза @media(min-width:640px) нижче
+     (33016 і далі), тож на телефоні (<640px) жодне правило CSS не
+     матчило .points-pill-star і колір брався з fill="#f6dc8e" самого
+     SVG (task-result.tsx) — безумовне правило тут покриває ОБИДВА
+     брейкпоінти однаково, 640px-правило нижче лишається (той самий
+     колір, редундантно, без конфлікту). */
+  fill: #8a6d1f;
+}
+.dark .delf-ce-questions-panel .points-pill-star {
+  fill: #f3d98b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .delf-ce-questions-panel .points-pill-star {
+    fill: #f3d98b;
+  }
 }
 .delf-ce-questions-panel .task-result-chip {
   height: 26px;
