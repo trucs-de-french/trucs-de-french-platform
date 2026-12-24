@@ -31504,23 +31504,54 @@ button.train5-add-word-done:active:not(:disabled) {
   display: block;
 }
 
-/* presse c "bulletin" — шапка на всю ширину (--f-main), тіло + бічний
-   бокс "Vocabulaire"; flex-wrap (без медіа-запиту) робить бокс одним
-   стовпцем під текстом на вузькому екрані (задача PHONE: 360px, одна
-   колонка, без горизонтального скролу). */
-.delf-frame-presse-bulletin-body {
-  flex: 2 1 260px;
-  min-width: 0;
+/* presse c "bulletin" — шапка на всю ширину (--f-main), далі текст і бокс
+   "Vocabulaire". */
+/* Вісник (presse c): на широкій рамці словничок — float праворуч угорі, а
+   текст статті обтікає його й під ним займає всю ширину. На вузькій рамці —
+   одна колонка, словничок під текстом (order). Ширина міряється по самій
+   рамці (container query), не по вікну. */
+.delf-frame-presse-bulletin {
+  container-type: inline-size;
+}
+.delf-frame-presse-bulletin-flow {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+}
+.delf-frame-presse-bulletin-body {
+  min-width: 0;
+}
+.delf-frame-presse-bulletin-body > .delf-frame-presse-standfirst-left {
+  margin-bottom: 16px;
+}
+.delf-frame-presse-bulletin-body > .delf-frame-presse-paragraph {
+  margin-bottom: calc(1em + 8px);
+}
+.delf-frame-presse-bulletin-body > .delf-frame-presse-paragraph:last-child {
+  margin-bottom: 0;
 }
 .delf-frame-presse-bulletin-side {
-  flex: 1 1 160px;
+  order: 1;
   min-width: 0;
   border-radius: 8px;
   padding: 10px;
   font-size: 13px;
+}
+@container (min-width: 432px) {
+  .delf-frame-presse-bulletin-flow {
+    display: flow-root;
+  }
+  .delf-frame-presse-bulletin-side {
+    float: right;
+    width: 34%;
+    max-width: 260px;
+    margin: 0 0 10px 14px;
+  }
+  /* flex-контейнер не обтікає float (увесь абзац лишився б вузьким) —
+     тому в тілі статті панель тексту стає звичайним блоком. */
+  .delf-frame-presse-bulletin-body .delf-reading-panel {
+    display: block;
+  }
 }
 .delf-frame-presse-bulletin-side-label {
   font-size: 12px;

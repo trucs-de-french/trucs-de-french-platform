@@ -2356,50 +2356,55 @@ function PresseFrameC({
         {kicker && <p className="text-white/80 text-[12px]">{kicker}</p>}
         {titre && <p className="text-white font-serif text-[17px] font-bold">{titre}</p>}
       </div>
-      <div className="p-3 flex flex-wrap gap-3">
-        <div className="delf-frame-presse-bulletin-body">
-          {chapeau && (
-            <div className="delf-frame-prose delf-frame-presse-standfirst-left">
-              <DelfReadingText
-                text={chapeau.text}
-                productId={productId}
-                sourceId={`${sourceId}-chapeau`}
-                allowAddWord={allowAddWord}
-                highlightRanges={localizeHighlights(textHighlights, chapeau.start, chapeau.text.length)}
-              />
+      {/* Vocabulaire стоїть у DOM ПЕРЕД текстом: на широкій рамці він float
+          праворуч, і текст обтікає його; на вузькій CSS order повертає його під
+          текст (globals.css, .delf-frame-presse-bulletin-flow). */}
+      <div className="p-3 delf-frame-presse-bulletin">
+        <div className="delf-frame-presse-bulletin-flow">
+          {footnotes.length > 0 && (
+            <div className="delf-frame-presse-bulletin-side" style={{ background: "var(--f-soft)" }}>
+              <p className="delf-frame-presse-bulletin-side-label" style={{ color: "var(--f-accent, var(--f-main))" }}>
+                Vocabulaire
+              </p>
+              <div className="flex flex-col">
+                {footnotes.map((line, i) => (
+                  <FootnoteLine
+                    key={i}
+                    line={line}
+                    productId={productId}
+                    sourceId={`${sourceId}-notes-${i}`}
+                    allowAddWord={allowAddWord}
+                    notesHighlights={notesHighlights}
+                  />
+                ))}
+              </div>
             </div>
           )}
-          {body.map((para, i) => (
-            <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
-              <DelfReadingText
-                text={para.text}
-                productId={productId}
-                sourceId={`${sourceId}-p${i}`}
-                allowAddWord={allowAddWord}
-                highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
-              />
-            </div>
-          ))}
-        </div>
-        {footnotes.length > 0 && (
-          <div className="delf-frame-presse-bulletin-side" style={{ background: "var(--f-soft)" }}>
-            <p className="delf-frame-presse-bulletin-side-label" style={{ color: "var(--f-accent, var(--f-main))" }}>
-              Vocabulaire
-            </p>
-            <div className="flex flex-col">
-              {footnotes.map((line, i) => (
-                <FootnoteLine
-                  key={i}
-                  line={line}
+          <div className="delf-frame-presse-bulletin-body">
+            {chapeau && (
+              <div className="delf-frame-prose delf-frame-presse-standfirst-left">
+                <DelfReadingText
+                  text={chapeau.text}
                   productId={productId}
-                  sourceId={`${sourceId}-notes-${i}`}
+                  sourceId={`${sourceId}-chapeau`}
                   allowAddWord={allowAddWord}
-                  notesHighlights={notesHighlights}
+                  highlightRanges={localizeHighlights(textHighlights, chapeau.start, chapeau.text.length)}
                 />
-              ))}
-            </div>
+              </div>
+            )}
+            {body.map((para, i) => (
+              <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
+                <DelfReadingText
+                  text={para.text}
+                  productId={productId}
+                  sourceId={`${sourceId}-p${i}`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
+                />
+              </div>
+            ))}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
