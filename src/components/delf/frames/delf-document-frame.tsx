@@ -1146,6 +1146,45 @@ function parseWebArticleFootnoteCard(line: Paragraph): WebArticleFootnoteCard {
   };
 }
 
+// Один рядок виноски [[notes]] "* слово : пояснення": жирним лише слово.
+// Рядок без двокрапки лишається звичайним.
+function FootnoteLine({
+  line,
+  productId,
+  sourceId,
+  allowAddWord,
+  notesHighlights,
+}: {
+  line: Paragraph;
+  productId: string;
+  sourceId: string;
+  allowAddWord: boolean;
+  notesHighlights?: ExplicationHighlightRange[];
+}) {
+  const { marker, term, definition } = parseWebArticleFootnoteCard(line);
+  const part = (p: { text: string; start: number; length: number }, id: string) => (
+    <DelfReadingText
+      text={p.text}
+      productId={productId}
+      sourceId={id}
+      allowAddWord={allowAddWord}
+      highlightRanges={localizeHighlights(notesHighlights, p.start, p.length)}
+    />
+  );
+  return (
+    <div className="delf-frame-prose delf-frame-article-footnote-item delf-footnote-line">
+      {marker && <span className="delf-frame-notes-asterisk">* </span>}
+      <span className={definition ? "font-bold" : undefined}>{part(term, `${sourceId}-term`)}</span>
+      {definition && (
+        <>
+          {"\u00a0: "}
+          {part(definition, sourceId)}
+        </>
+      )}
+    </div>
+  );
+}
+
 type WebArticleVariantProps = {
   texte: string;
   titre: string | null;
@@ -1247,15 +1286,14 @@ function WebFrameD({
             style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}
           >
             {footnotes.map((line, i) => (
-              <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
-                <DelfReadingText
-                  text={line.text}
-                  productId={productId}
-                  sourceId={`${sourceId}-notes-${i}`}
-                  allowAddWord={allowAddWord}
-                  highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
-                />
-              </div>
+              <FootnoteLine
+                key={i}
+                line={line}
+                productId={productId}
+                sourceId={`${sourceId}-notes-${i}`}
+                allowAddWord={allowAddWord}
+                notesHighlights={notesHighlights}
+              />
             ))}
           </div>
         )}
@@ -1354,15 +1392,14 @@ function WebFrameE({
             style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}
           >
             {footnotes.map((line, i) => (
-              <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
-                <DelfReadingText
-                  text={line.text}
-                  productId={productId}
-                  sourceId={`${sourceId}-notes-${i}`}
-                  allowAddWord={allowAddWord}
-                  highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
-                />
-              </div>
+              <FootnoteLine
+                key={i}
+                line={line}
+                productId={productId}
+                sourceId={`${sourceId}-notes-${i}`}
+                allowAddWord={allowAddWord}
+                notesHighlights={notesHighlights}
+              />
             ))}
           </div>
         )}
@@ -1450,7 +1487,7 @@ function WebFrameF({
                 style={{ background: "var(--f-soft)" }}
               >
                 <div
-                  className="delf-frame-prose font-bold mb-0.5 flex items-baseline gap-0.5 flex-wrap"
+                  className="delf-frame-prose delf-frame-footnote-card-text font-bold mb-0.5 flex items-baseline gap-0.5 flex-wrap"
                   style={{ color: "var(--f-accent, var(--f-main))" }}
                 >
                   {/* Провідна зірочка — окремий пунктуаційний гліф (не
@@ -1473,7 +1510,7 @@ function WebFrameF({
                   />
                 </div>
                 {card.definition && (
-                  <div className="delf-frame-prose">
+                  <div className="delf-frame-prose delf-frame-footnote-card-text">
                     <DelfReadingText
                       text={card.definition.text}
                       productId={productId}
@@ -2006,7 +2043,14 @@ function PresseFrame({
               return (
                 <p key={i} className="delf-frame-notes-line delf-frame-article-footnote-item">
                   {marker && <span className="delf-frame-notes-asterisk">*</span>}
-                  {frenchNbsp(rest)}
+                  {rest.includes(":") ? (
+                    <>
+                      <strong>{rest.slice(0, rest.indexOf(":")).trimEnd()}</strong>
+                      {frenchNbsp(` ${rest.slice(rest.indexOf(":"))}`)}
+                    </>
+                  ) : (
+                    frenchNbsp(rest)
+                  )}
                 </p>
               );
             })}
@@ -2095,7 +2139,14 @@ function PresseFrame({
             return (
               <p key={i} className="delf-frame-notes-line delf-frame-article-footnote-item">
                 {marker && <span className="delf-frame-notes-asterisk">*</span>}
-                {frenchNbsp(rest)}
+                {rest.includes(":") ? (
+                  <>
+                    <strong>{rest.slice(0, rest.indexOf(":")).trimEnd()}</strong>
+                    {frenchNbsp(` ${rest.slice(rest.indexOf(":"))}`)}
+                  </>
+                ) : (
+                  frenchNbsp(rest)
+                )}
               </p>
             );
           })}
@@ -2181,15 +2232,14 @@ function PresseFrameA({
           style={{ borderColor: "var(--f-divider, #e4cf94)" }}
         >
           {footnotes.map((line, i) => (
-            <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
-              <DelfReadingText
-                text={line.text}
-                productId={productId}
-                sourceId={`${sourceId}-notes-${i}`}
-                allowAddWord={allowAddWord}
-                highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
-              />
-            </div>
+            <FootnoteLine
+              key={i}
+              line={line}
+              productId={productId}
+              sourceId={`${sourceId}-notes-${i}`}
+              allowAddWord={allowAddWord}
+              notesHighlights={notesHighlights}
+            />
           ))}
         </div>
       )}
@@ -2265,15 +2315,14 @@ function PresseFrameB({
           style={{ borderTop: "1px solid var(--f-divider, #e4cf94)" }}
         >
           {footnotes.map((line, i) => (
-            <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
-              <DelfReadingText
-                text={line.text}
-                productId={productId}
-                sourceId={`${sourceId}-notes-${i}`}
-                allowAddWord={allowAddWord}
-                highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
-              />
-            </div>
+            <FootnoteLine
+              key={i}
+              line={line}
+              productId={productId}
+              sourceId={`${sourceId}-notes-${i}`}
+              allowAddWord={allowAddWord}
+              notesHighlights={notesHighlights}
+            />
           ))}
         </div>
       )}
@@ -2339,15 +2388,14 @@ function PresseFrameC({
             </p>
             <div className="flex flex-col">
               {footnotes.map((line, i) => (
-                <div key={i} className="delf-frame-prose delf-frame-article-footnote-item">
-                  <DelfReadingText
-                    text={line.text}
-                    productId={productId}
-                    sourceId={`${sourceId}-notes-${i}`}
-                    allowAddWord={allowAddWord}
-                    highlightRanges={localizeHighlights(notesHighlights, line.start, line.text.length)}
-                  />
-                </div>
+                <FootnoteLine
+                  key={i}
+                  line={line}
+                  productId={productId}
+                  sourceId={`${sourceId}-notes-${i}`}
+                  allowAddWord={allowAddWord}
+                  notesHighlights={notesHighlights}
+                />
               ))}
             </div>
           </div>

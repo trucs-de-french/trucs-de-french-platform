@@ -31667,6 +31667,22 @@ button.train5-add-word-done:active:not(:disabled) {
   }
 }
 
+/* Виноски статей: слово й пояснення в одному рядку. */
+.delf-frame-prose.delf-footnote-line .delf-reading-panel,
+.delf-frame-prose.delf-footnote-line .delf-reading-text {
+  display: inline;
+}
+/* Картки виносок web f: той самий розмір, що в інших статтях. */
+.delf-frame-prose.delf-frame-footnote-card-text .delf-reading-text {
+  font-size: 13px;
+  line-height: 1.45;
+}
+@media (max-width: 767px) {
+  .delf-frame-prose.delf-frame-footnote-card-text .delf-reading-text {
+    font-size: 12.5px;
+  }
+}
+
 /* "add an advertisement layout for annonce" — [[cadre:annonce:N]] +
    [[variante:a]] (delf-document-frame.tsx, AnnonceFrameA). accroche -
    заголовок оголошення: serif/жирний/--f-main, 21px десктоп -> 18px
