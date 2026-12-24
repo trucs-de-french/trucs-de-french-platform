@@ -30251,7 +30251,7 @@ button.train5-add-word-done:active:not(:disabled) {
    атрибут data-frame="interview" на .delf-ce-stacked-text (delf-ce-
    block.tsx) матчив цей :not() так само, як решта 13 безколонкових тем
    — виключено так само, як presse, бо тепер теж на всю ширину. */
-.delf-ce-stacked-text:not([data-frame="presse"]):not([data-frame="interview"]) {
+.delf-ce-stacked-text:not([data-frame="presse"]):not([data-frame="interview"]):not([data-frame="web"]:is([data-variant="d"], [data-variant="e"], [data-variant="f"])) {
   max-width: 72ch;
 }
 /* "ce question cards chips", п.4 — .delf-ce-row не оголошує власний

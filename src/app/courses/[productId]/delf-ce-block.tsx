@@ -931,7 +931,7 @@ export function DelfCeExerciseCard({
                 <FileText size={16} aria-hidden="true" />
                 {t(lang, "delf.testPage.textLabel")}
               </span>
-              <div className="delf-ce-stacked-text" data-frame={row.parsed.frame?.name ?? "none"}>
+              <div className="delf-ce-stacked-text" data-frame={row.parsed.frame?.name ?? "none"} data-variant={row.parsed.frame?.variante ?? undefined}>
                 {renderTextBlock(row, row.group.id, true)}
               </div>
 
