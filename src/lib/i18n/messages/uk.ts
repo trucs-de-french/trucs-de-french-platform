@@ -1150,6 +1150,9 @@ export const uk = {
   "delf.materials.library.empty": "Матеріали з'являться незабаром.",
 
   "delf.testGrid.lockedAria": "Тест {n}, недоступний",
+  "delf.testGrid.passedAria": "Тест {n}, складено",
+  "delf.testGrid.failedAria": "Тест {n}, не складено",
+  "delf.testGrid.label": "Тест",
 
   "delf.examensBlancs.placeholder": "Лише симуляція іспиту, незабаром.",
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Lock } from "lucide-react";
+import { Lock, Check, RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { fetchPublishedDelfTestNumbers, computeUnlockedTestNumbers } from "@/lib/delf/test-visibility";
 import { t } from "@/lib/i18n/t";
@@ -101,14 +101,34 @@ export async function DelfTestGrid({ productId, lang }: { productId: string; lan
           if (status === "locked") {
             return (
               <div key={n} className={cardClassName} aria-label={t(lang, "delf.testGrid.lockedAria", { n })}>
-                <Lock size={14} className="delf-course-test-lock" aria-hidden="true" />
+                <Lock size={18} className="delf-course-test-lock" aria-hidden="true" />
                 <span className="delf-course-test-num">{n}</span>
               </div>
             );
           }
 
+          // Іконка статусу (п.4: "status must not be conveyed by colour
+          // alone") — Check/RotateCcw у кутку плитки, та сама інформація,
+          // що й aria-label нижче, для скрінрідерів.
+          const statusIcon =
+            status === "passed" ? (
+              <Check size={16} className="delf-course-test-status-icon" aria-hidden="true" />
+            ) : status === "failed" ? (
+              <RotateCcw size={16} className="delf-course-test-status-icon" aria-hidden="true" />
+            ) : null;
+          const statusAria =
+            status === "passed"
+              ? t(lang, "delf.testGrid.passedAria", { n })
+              : status === "failed"
+                ? t(lang, "delf.testGrid.failedAria", { n })
+                : undefined;
+
           return (
-            <Link key={n} href={`/courses/${productId}/tests/${n}`} className={cardClassName}>
+            <Link key={n} href={`/courses/${productId}/tests/${n}`} className={cardClassName} aria-label={statusAria}>
+              {statusIcon}
+              <span className="delf-course-test-label" aria-hidden="true">
+                {t(lang, "delf.testGrid.label")}
+              </span>
               <span className="delf-course-test-num">{n}</span>
               {avg !== undefined && <span className="delf-course-test-score">{Math.round(avg)}%</span>}
             </Link>

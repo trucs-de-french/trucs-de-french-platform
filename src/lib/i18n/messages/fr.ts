@@ -1122,6 +1122,9 @@ export const fr: Record<MessageKey, string> = {
   "delf.materials.library.empty": "Les documents arriveront bientôt.",
 
   "delf.testGrid.lockedAria": "Test {n}, indisponible",
+  "delf.testGrid.passedAria": "Test {n}, réussi",
+  "delf.testGrid.failedAria": "Test {n}, échoué",
+  "delf.testGrid.label": "Test",
 
   "delf.examensBlancs.placeholder": "Simulation d'examen uniquement, bientôt disponible.",
 

@@ -28735,53 +28735,125 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .delf-course-test-card {
   display: flex;
+  position: relative;
   aspect-ratio: 1 / 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 14px;
-  font-weight: 700;
 }
+
+/* Restyle "DELF test tiles" — UNLOCKED (not_started/passed/failed):
+   dark indigo/gold tile + inner decorative frame (::before, inset 6px,
+   aria-hidden by nature — pseudo-elements never reach the a11y tree) +
+   "Тест" label above the number. Number stays gold in EVERY status
+   (user's call: colour alone must not carry pass/fail — that's the
+   corner icon below + aria-label in delf-test-grid.tsx), only the
+   outer border + inner frame take the status colour. */
+.delf-course-test-card:not(.delf-course-test-card--locked) {
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: #d9b765;
+  background: #2f2c6b;
+  cursor: pointer;
+}
+.dark .delf-course-test-card:not(.delf-course-test-card--locked) {
+  border-color: #e6c973;
+  background: #343092;
+}
+.delf-course-test-card:not(.delf-course-test-card--locked)::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid #d9b765;
+  border-radius: 9px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.dark .delf-course-test-card:not(.delf-course-test-card--locked)::before {
+  border-color: #e6c973;
+}
+.delf-course-test-label {
+  font-size: 11px;
+  line-height: 1;
+  color: #f8f3e4;
+}
+.delf-course-test-num {
+  font-weight: 500;
+  line-height: 1;
+}
+.delf-course-test-card:not(.delf-course-test-card--locked) .delf-course-test-num {
+  font-size: 52px;
+  color: #f3d98b;
+}
+@media (hover: hover) and (pointer: fine) {
+  .delf-course-test-card:not(.delf-course-test-card--locked):hover {
+    border-color: #f3d98b;
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .delf-course-test-card:not(.delf-course-test-card--locked):hover {
+    transform: none;
+  }
+}
+.delf-course-test-card:not(.delf-course-test-card--locked):focus-visible {
+  outline: 2px solid #4b46da;
+  outline-offset: 2px;
+}
+.dark .delf-course-test-card:not(.delf-course-test-card--locked):focus-visible {
+  outline-color: #f3d98b;
+}
+
+/* Status mark (passed/failed) — border + inner frame + corner icon in
+   the status colour, same in both themes (user's exact spec values). */
+.delf-course-test-card--passed {
+  border-width: 2.5px;
+  border-color: #6fcf97;
+}
+.delf-course-test-card--passed::before {
+  border-color: #6fcf97;
+  opacity: 0.7;
+}
+.delf-course-test-card--failed {
+  border-width: 2.5px;
+  border-color: #f08a80;
+}
+.delf-course-test-card--failed::before {
+  border-color: #f08a80;
+  opacity: 0.7;
+}
+.delf-course-test-status-icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.delf-course-test-card--passed .delf-course-test-status-icon {
+  color: #6fcf97;
+}
+.delf-course-test-card--failed .delf-course-test-status-icon {
+  color: #f08a80;
+}
+
+/* LOCKED — dashed, no inner frame/label/hover, smaller number. */
 .delf-course-test-card--locked {
-  border-style: dashed;
-  color: #a39f82;
+  border: 1px dashed #d9b765;
+  color: #a8a488;
   background: #fffdf7;
   cursor: default;
 }
 .dark .delf-course-test-card--locked {
-  color: #6b6f9e;
-  background: #141a52;
+  border-color: #3d46a0;
+  color: #7d83bd;
+  background: #1b2161;
 }
-.delf-course-test-card--passed {
-  border-color: #3f8f5f;
-  color: #2f6b3f;
-  background: #eaf5ee;
-}
-.dark .delf-course-test-card--passed {
-  border-color: #3f8f5f;
-  color: #8fd6a7;
-  background: #122a1d;
-}
-.delf-course-test-card--failed {
-  border-color: #c96a5a;
-  color: #9a3a25;
-  background: #fbeae6;
-}
-.dark .delf-course-test-card--failed {
-  border-color: #c96a5a;
-  color: #e2a49c;
-  background: #2a1512;
-}
-.delf-course-test-card--notstarted:hover {
-  background: #f8f3e4;
-}
-.dark .delf-course-test-card--notstarted:hover {
-  background: #1a2160;
+.delf-course-test-card--locked .delf-course-test-num {
+  font-size: 30px;
 }
 .delf-course-test-score {
   font-size: 11px;
   font-weight: 500;
+  color: #f8f3e4;
 }
 @media (max-width: 639px) {
   /* Задача "30 test tiles too small on phones (6 columns, ~40px each)" —
@@ -28796,9 +28868,9 @@ button.train5-add-word-done:active:not(:disabled) {
      планшеті/десктопі (viewport ≥640px) @container лишається чинною для
      вузького контейнера (напр. drawer кабінету) — не займаємось нею,
      "tablet must stay exactly as it is".
-     .delf-course-test-panel/-num/-lock — нові класи лише для таргетингу
-     (delf-test-grid.tsx), жодних нових кольорів/бордерів/станів — ті
-     лишаються basic-правилами вище (.delf-course-test-card--*). */
+     Restyle (12-26): лише розмір цифри (30–36px/22px — "two digits
+     fit inside the inner frame") змінюється на телефоні, решта
+     (кольори/рамка/лейбл/іконка) та сама, що на десктопі. */
   .delf-course-test-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
@@ -28810,8 +28882,11 @@ button.train5-add-word-done:active:not(:disabled) {
     border-radius: 14px;
     gap: 3px;
   }
-  .delf-course-test-num {
-    font-size: 20px;
+  .delf-course-test-card:not(.delf-course-test-card--locked) .delf-course-test-num {
+    font-size: 34px;
+  }
+  .delf-course-test-card--locked .delf-course-test-num {
+    font-size: 22px;
   }
   .delf-course-test-lock {
     width: 15px;
