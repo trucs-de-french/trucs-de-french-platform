@@ -27788,6 +27788,7 @@ button.train5-add-word-done:active:not(:disabled) {
   margin-top: 6px;
   padding: 4px 14px;
   border-radius: 999px;
+  border: 1.5px solid transparent;
   background: #2f2c6b;
   color: #f3d98b;
   font-size: 14px;
@@ -27796,6 +27797,8 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-course-header-pill {
   background: #343092;
   color: #f3d98b;
+  /* "pill also gets a gold border" (dark theme only) */
+  border-color: var(--gold-border-dark);
 }
 .delf-course-header-pill-icon {
   flex: none;
@@ -28844,28 +28847,30 @@ button.train5-add-word-done:active:not(:disabled) {
    (user's call: colour alone must not carry pass/fail — that's the
    corner icon below + aria-label in delf-test-grid.tsx), only the
    outer border + inner frame take the status colour. */
-.delf-course-test-card:not(.delf-course-test-card--locked) {
+.delf-course-test-card:not(:where(.delf-course-test-card--locked)) {
   border-width: 1.5px;
   border-style: solid;
-  border-color: #d9b765;
-  background: #2f2c6b;
+  border-color: var(--gold-border);
+  /* "open test tiles get the same gradient as the active Тести tab" */
+  background: linear-gradient(160deg, #4b46da, #2f2c6b);
   cursor: pointer;
 }
-.dark .delf-course-test-card:not(.delf-course-test-card--locked) {
-  border-color: #e6c973;
-  background: #343092;
+:where(.dark) .delf-course-test-card:not(:where(.delf-course-test-card--locked)) {
+  border-color: var(--gold-border-dark);
+  /* "dark: background like locked tiles, gold border" */
+  background: #1b2161;
 }
-.delf-course-test-card:not(.delf-course-test-card--locked)::before {
+.delf-course-test-card:not(:where(.delf-course-test-card--locked))::before {
   content: "";
   position: absolute;
   inset: 6px;
-  border: 1px solid #d9b765;
+  border: 1px solid var(--gold-border);
   border-radius: 9px;
   opacity: 0.55;
   pointer-events: none;
 }
-.dark .delf-course-test-card:not(.delf-course-test-card--locked)::before {
-  border-color: #e6c973;
+:where(.dark) .delf-course-test-card:not(:where(.delf-course-test-card--locked))::before {
+  border-color: var(--gold-border-dark);
 }
 .delf-course-test-label {
   font-size: 11px;
@@ -28876,26 +28881,26 @@ button.train5-add-word-done:active:not(:disabled) {
   font-weight: 500;
   line-height: 1;
 }
-.delf-course-test-card:not(.delf-course-test-card--locked) .delf-course-test-num {
+.delf-course-test-card:not(:where(.delf-course-test-card--locked)) .delf-course-test-num {
   font-size: 52px;
   color: #f3d98b;
 }
 @media (hover: hover) and (pointer: fine) {
-  .delf-course-test-card:not(.delf-course-test-card--locked):hover {
+  .delf-course-test-card:not(:where(.delf-course-test-card--locked)):hover {
     border-color: #f3d98b;
     transform: translateY(-2px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .delf-course-test-card:not(.delf-course-test-card--locked):hover {
+  .delf-course-test-card:not(:where(.delf-course-test-card--locked)):hover {
     transform: none;
   }
 }
-.delf-course-test-card:not(.delf-course-test-card--locked):focus-visible {
+.delf-course-test-card:not(:where(.delf-course-test-card--locked)):focus-visible {
   outline: 2px solid #4b46da;
   outline-offset: 2px;
 }
-.dark .delf-course-test-card:not(.delf-course-test-card--locked):focus-visible {
+.dark .delf-course-test-card:not(:where(.delf-course-test-card--locked)):focus-visible {
   outline-color: #f3d98b;
 }
 
@@ -28976,7 +28981,7 @@ button.train5-add-word-done:active:not(:disabled) {
     border-radius: 14px;
     gap: 3px;
   }
-  .delf-course-test-card:not(.delf-course-test-card--locked) .delf-course-test-num {
+  .delf-course-test-card:not(:where(.delf-course-test-card--locked)) .delf-course-test-num {
     font-size: 34px;
   }
   .delf-course-test-card--locked .delf-course-test-num {
