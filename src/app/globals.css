@@ -31538,6 +31538,7 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-frame-presse-columns {
   column-count: 1;
   column-gap: 20px;
+  column-fill: balance;
 }
 @media (min-width: 600px) {
   .delf-frame-presse-columns {
@@ -31565,6 +31566,7 @@ button.train5-add-word-done:active:not(:disabled) {
    старому (min-width:600px) вьюпорт-правилі, НЕ зачепленому цим блоком. */
 .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
   column-count: 1;
+  column-fill: balance;
 }
 @container delf-ce-stacked (min-width: 600px) {
   .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked {
@@ -31578,18 +31580,22 @@ button.train5-add-word-done:active:not(:disabled) {
     column-gap: 32px;
   }
 }
-/* "presse frame small fixes", п.1 — кожен абзац тіла статті (окремий
-   Prose-виклик, delf-document-frame.tsx) ніколи не розривається між
-   колонками; -webkit- префікс — Safari/старіші Chromium ще не завжди
-   узгоджують голий break-inside у багатоколонковому контексті без
-   нього. margin-bottom — та сама візуальна відстань між абзацами, що
-   раніше давав порожній рядок у суцільному pre-wrap-блоці (приблизний
-   еквівалент одного рядка через em, не фіксований px — природно
-   масштабується з розміром шрифту); :last-child — без зайвого відступу
-   перед приписками нижче. */
+/* "newspaper-style column flow" (заміна forced break-before підходу,
+   задача "replace forced column breaks") — абзаци тіла статті тепер
+   МОЖУТЬ продовжуватись у наступну колонку (жодного break-inside тут),
+   щоб column-fill:balance (контейнери нижче) міг реально вирівняти
+   висоту колонок — суцільний break-inside:avoid на кожному абзаці
+   якраз і заважав балансуванню (цілий абзац "застрягав" у попередній
+   колонці, навіть коли лишалось місце лише на кілька рядків). orphans/
+   widows:3 — м'яка гарантія мінімум 3 рядків абзацу по обидва боки
+   розриву колонки (не damage, не повний абзац). margin-bottom — та сама
+   візуальна відстань між абзацами, що раніше давав порожній рядок у
+   суцільному pre-wrap-блоці (приблизний еквівалент одного рядка через
+   em, не фіксований px — природно масштабується з розміром шрифту);
+   :last-child — без зайвого відступу перед приписками нижче. */
 .delf-frame-presse-paragraph {
-  break-inside: avoid;
-  -webkit-column-break-inside: avoid;
+  orphans: 3;
+  widows: 3;
   margin-bottom: 1em;
 }
 .delf-frame-presse-paragraph:last-child {
@@ -31632,8 +31638,8 @@ button.train5-add-word-done:active:not(:disabled) {
    presse:N]]/[[cadre:web:N]] (delf-document-frame.tsx, PresseFrameA/B/C,
    WebFrameA/B/C). Тільки нові класи нижче — усе спільне з іншими темами
    (.delf-frame-prose, .delf-frame-article-title, .delf-frame-presse-
-   paragraph break-inside:avoid, .delf-frame-affiche-footer*, .delf-
-   frame-notes-line) навмисно ПЕРЕВИКОРИСТОВУЄТЬСЯ без дублювання.
+   paragraph, .delf-frame-affiche-footer*, .delf-frame-notes-line)
+   навмисно ПЕРЕВИКОРИСТОВУЄТЬСЯ без дублювання.
    Кольори — лише --f-main/--f-soft/--f-accent/--f-secondary/--f-divider
    (палітра документа + базовий .delf-frame каскад), жоден новий колір
    тут не вигадується — ті самі токени, що решта 15 тем, працюють в
@@ -31673,6 +31679,7 @@ button.train5-add-word-done:active:not(:disabled) {
   column-count: 1;
   column-gap: 20px;
   column-rule: 1px solid var(--f-divider, #e4cf94);
+  column-fill: balance;
 }
 @media (min-width: 600px) {
   .delf-frame-presse-columns-a {
@@ -31725,6 +31732,7 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-frame-presse-columns-b {
   column-count: 1;
   column-gap: 24px;
+  column-fill: balance;
 }
 @media (min-width: 600px) {
   .delf-frame-presse-columns-b {
@@ -31992,19 +32000,19 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 
 /* "add 3 'website article' variants to web" — [[cadre:web:N]] +
-   [[variante:d|e|f]] (delf-document-frame.tsx, WebFrameD/E/F). "DELF CE
-   document frames: first column must never be shorter" — перехід з
-   безперервного column-width "reduce automatically" на ТІ САМІ дискретні
-   брейкпоінти, що .delf-frame-presse-columns-a (d: 1/2/3 на 600/900px) і
-   .delf-frame-presse-columns-b (e/f: 1/2 на 600px) нижче — без фіксованого
-   брейкпоінта примусовий розрив колонки (.delf-frame-colbreak-*, блок
-   нижче) не мав би стабільного селектора, за яким спрацьовувати. column-
-   rule — лише d (явно просить задача); e/f його не мають (задача не
-   згадує лінію-роздільник для них). */
+   [[variante:d|e|f]] (delf-document-frame.tsx, WebFrameD/E/F). Дискретні
+   брейкпоінти (ті самі 1/2/3 на 600/900px, що .delf-frame-presse-
+   columns-a/b) — "newspaper-style column flow" (задача "replace forced
+   column breaks"): column-fill:balance дає майже однакову висоту
+   колонок БЕЗ жодного примусового розриву, абзаци вільно переходять
+   у наступну колонку (.delf-frame-presse-paragraph вище, без break-
+   inside). column-rule — лише d (явно просить задача); e/f його не
+   мають (задача не згадує лінію-роздільник для них). */
 .delf-frame-web-article-columns-d {
   column-count: 1;
   column-gap: 20px;
   column-rule: 1px solid var(--f-divider, #e4cf94);
+  column-fill: balance;
 }
 @media (min-width: 600px) {
   .delf-frame-web-article-columns-d {
@@ -32022,6 +32030,7 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-frame-web-article-columns-e {
   column-count: 1;
   column-gap: 24px;
+  column-fill: balance;
 }
 @media (min-width: 600px) {
   .delf-frame-web-article-columns-e {
@@ -32034,6 +32043,7 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-frame-web-article-columns-f {
   column-count: 1;
   column-gap: 24px;
+  column-fill: balance;
 }
 @media (min-width: 600px) {
   .delf-frame-web-article-columns-f {
@@ -32042,67 +32052,6 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 .delf-frame-web-article-columns-f .delf-reading-panel {
   display: block;
-}
-
-/* "DELF CE document frames: first column must never be shorter" —
-   CSS column-count автобалансування може дати коротшу ПЕРШУ колонку
-   (оцінка висоти наперед занижена -> цілий абзац із break-inside:avoid
-   переїжджає у наступну колонку). Абзаци, перед якими має початися
-   нова колонка, рахуються за довжиною тексту в JS (computeTwoColumnBreak/
-   computeThreeColumnBreaks, delf-document-frame.tsx) — один спільний
-   helper для presse (default/a/b/stacked) і web d/e/f. Класи — лише
-   МАРКЕРИ (без базового правила), самі break-before:column scoped у
-   відповідний медіа/container-брейкпоінт кожного шаблону нижче, щоб
-   2-колонковий розрив НЕ спрацьовував у діапазоні 3-колонок (і
-   навпаки) — верхня межа 899.98px на 2-колонковому правилі там, де є
-   третя колонка. -webkit-column-break-before — той самий Safari-фікс,
-   що break-inside усюди інде у файлі. 1-колонковий вигляд (ніякий
-   медіа/container-запит не збігається) лишається без жодного
-   примусового розриву. */
-.delf-frame-presse-columns .delf-frame-colbreak-2,
-.delf-frame-presse-columns-b .delf-frame-colbreak-2,
-.delf-frame-web-article-columns-e .delf-frame-colbreak-2,
-.delf-frame-web-article-columns-f .delf-frame-colbreak-2 {
-  break-before: auto;
-  -webkit-column-break-before: auto;
-}
-@media (min-width: 600px) {
-  .delf-frame-presse-columns .delf-frame-colbreak-2,
-  .delf-frame-presse-columns-b .delf-frame-colbreak-2,
-  .delf-frame-web-article-columns-e .delf-frame-colbreak-2,
-  .delf-frame-web-article-columns-f .delf-frame-colbreak-2 {
-    break-before: column;
-    -webkit-column-break-before: always;
-  }
-}
-@media (min-width: 600px) and (max-width: 899.98px) {
-  .delf-frame-presse-columns-a .delf-frame-colbreak-2,
-  .delf-frame-web-article-columns-d .delf-frame-colbreak-2 {
-    break-before: column;
-    -webkit-column-break-before: always;
-  }
-}
-@media (min-width: 900px) {
-  .delf-frame-presse-columns-a .delf-frame-colbreak-3a,
-  .delf-frame-presse-columns-a .delf-frame-colbreak-3b,
-  .delf-frame-web-article-columns-d .delf-frame-colbreak-3a,
-  .delf-frame-web-article-columns-d .delf-frame-colbreak-3b {
-    break-before: column;
-    -webkit-column-break-before: always;
-  }
-}
-@container delf-ce-stacked (min-width: 600px) and (max-width: 899.98px) {
-  .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked .delf-frame-colbreak-2 {
-    break-before: column;
-    -webkit-column-break-before: always;
-  }
-}
-@container delf-ce-stacked (min-width: 900px) {
-  .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked .delf-frame-colbreak-3a,
-  .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked .delf-frame-colbreak-3b {
-    break-before: column;
-    -webkit-column-break-before: always;
-  }
 }
 
 /* Права колонка — без власної білої панелі, сидить просто на кремовому
