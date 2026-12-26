@@ -27781,30 +27781,29 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-course-header-title {
   color: #f8f3e4;
 }
+/* Not clickable — plain caption, not a button/pill (no background/
+   border/shadow/padding/radius, default cursor, no hover). */
 .delf-course-header-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  padding: 4px 14px;
-  border-radius: 999px;
-  /* Same colour values as the unlocked test tiles
-     (.delf-course-test-card:not(.delf-course-test-card--locked) below) —
-     kept as literal duplicates, not a shared selector, so each block
-     stays readable on its own; update both together if either changes. */
-  border: 1.5px solid var(--gold-border);
-  background: linear-gradient(160deg, #4b46da, #2f2c6b);
-  color: #f3d98b;
   font-size: 14px;
   font-weight: 600;
+  color: #5a5680;
+  cursor: default;
 }
 .dark .delf-course-header-pill {
-  border-color: var(--gold-border-dark);
-  background: #1b2161;
-  color: #f3d98b;
+  color: #b7bbe3;
 }
 .delf-course-header-pill-icon {
   flex: none;
+  width: 17px;
+  height: 17px;
+  color: #8a6d2f;
+}
+.dark .delf-course-header-pill-icon {
+  color: #e6c973;
 }
 @media (max-width: 639px) {
   .delf-course-header-medal {

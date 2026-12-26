@@ -135,7 +135,7 @@ export default async function CoursePage({
               <h1 className="delf-course-header-title">{product.title}</h1>
               {product.description && (
                 <span className="delf-course-header-pill">
-                  <Target size={14} className="delf-course-header-pill-icon" aria-hidden="true" />
+                  <Target size={17} className="delf-course-header-pill-icon" aria-hidden="true" />
                   {product.description}
                 </span>
               )}
