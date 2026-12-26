@@ -27722,6 +27722,100 @@ button.train5-add-word-done:active:not(:disabled) {
   }
 }
 
+/* "Restyle the header of the student DELF course page" — рівнева
+   "медаль" (кружок, decorative, рівень дублює product.level, не
+   title-текст) ліворуч + заголовок/pill-підзаголовок праворуч. Невеликий
+   padding на самому .delf-course-header (не на медалі) — зовнішнє
+   кільце медалі (box-shadow, 5px за межею border-box) інакше може
+   впертися в край .cabinet-panel (overflow-y:auto примушує й overflow-x
+   рахуватись як auto, не visible, за CSS-специфікацією обчислення
+   overflow для пари осей) — на практиці вже є 16px padding панелі, цей
+   padding лишається додатковим запасом, якщо колись компонент опиниться
+   без неї. */
+.delf-course-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px;
+  margin-top: 8px;
+}
+.delf-course-header-medal {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3d98b;
+  border: 2px solid #d9b765;
+  box-shadow:
+    0 0 0 4px #f8f3e4,
+    0 0 0 5px #d9b765;
+}
+.dark .delf-course-header-medal {
+  background: #e6c973;
+  border-color: #e6c973;
+  box-shadow:
+    0 0 0 4px #0a0e38,
+    0 0 0 5px #e6c973;
+}
+.delf-course-header-medal-level {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 30px;
+  line-height: 1;
+  color: #1a1640;
+}
+.delf-course-header-main {
+  min-width: 0;
+}
+.delf-course-header-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #1a1640;
+}
+.dark .delf-course-header-title {
+  color: #f8f3e4;
+}
+.delf-course-header-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #2f2c6b;
+  color: #f3d98b;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dark .delf-course-header-pill {
+  background: #343092;
+  color: #f3d98b;
+}
+.delf-course-header-pill-icon {
+  flex: none;
+}
+@media (max-width: 639px) {
+  .delf-course-header-medal {
+    width: 60px;
+    height: 60px;
+  }
+  .delf-course-header-medal-level {
+    font-size: 24px;
+  }
+  .delf-course-header-title {
+    font-size: 28px;
+  }
+  .delf-course-header-pill {
+    font-size: 13px;
+  }
+}
+
 .delf-course-tabs {
   display: flex;
   flex-wrap: wrap;

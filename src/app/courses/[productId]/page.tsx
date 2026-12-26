@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Target } from "lucide-react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -106,6 +107,15 @@ export default async function CoursePage({
     const navProfile = delfUser ? await getCabinetNavProfile(supabase, delfUser) : null;
     const sidebarLang = normalizeUiLang(navProfile?.uiLang);
 
+    // "Restyle the header of the student DELF course page" — медаль рівня
+    // рендериться лише коли product.level — одне з 4 офіційних CEFR-значень
+    // (той самий набір/перевірка, що вже admin/courses/[id]/tests/[testNumber]/
+    // page.tsx VALID_LEVELS) — для будь-якого іншого значення (null/майбутній
+    // нестандартний рівень) медаль просто не рендериться, решта хедера як є.
+    const DELF_HEADER_LEVELS = ["A1", "A2", "B1", "B2"];
+    const courseLevel =
+      product.level && DELF_HEADER_LEVELS.includes(product.level) ? product.level : null;
+
     const delfBody = (
       <>
         {isPreviewing && <PreviewBanner productId={productId} />}
@@ -115,10 +125,22 @@ export default async function CoursePage({
             ці класи так і лишаються буквальним hex (не --cabinet-*) — писані
             ще до появи рейки тут і не потребують токенів. */}
         <div className="delf-course-page">
-          <h1 className={`mt-2 ${STUDENT_PAGE_TITLE}`}>{product.title}</h1>
-          {product.description && (
-            <p className="mt-2 text-neutral-600 dark:text-neutral-400">{product.description}</p>
-          )}
+          <div className="delf-course-header">
+            {courseLevel && (
+              <div className="delf-course-header-medal" aria-hidden="true">
+                <span className="delf-course-header-medal-level">{courseLevel}</span>
+              </div>
+            )}
+            <div className="delf-course-header-main">
+              <h1 className="delf-course-header-title">{product.title}</h1>
+              {product.description && (
+                <span className="delf-course-header-pill">
+                  <Target size={14} className="delf-course-header-pill-icon" aria-hidden="true" />
+                  {product.description}
+                </span>
+              )}
+            </div>
+          </div>
           <DelfCourseTabs
             lang={sidebarLang}
             overviewContent={<DelfExamOverview level={product.level} lang={sidebarLang} productId={productId} />}
