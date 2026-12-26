@@ -355,6 +355,102 @@ function splitParagraphs(text: string): Paragraph[] {
   return paragraphs;
 }
 
+// "DELF CE document frames: first column must never be shorter" — усі
+// presse/web-d/e/f розкладки лишаються на CSS multi-column (column-
+// count/column-width, автобалансування браузера), яке може дати
+// коротшу ПЕРШУ колонку (алгоритм балансування оцінює висоту колонки
+// наперед, і коли оцінка занижена, цілий абзац з break-inside:avoid
+// переїжджає у наступну колонку, залишаючи першу недозаповненою).
+// Замість переходу на явний flex-розклад (що вимагав би дублювати
+// розмітку абзаців на кожен брейкпоінт) — рахуємо, ПЕРЕД яким абзацом
+// примусово почати нову колонку (break-before:column у globals.css,
+// scoped у відповідний медіа/container-брейкпоінт лише для цього
+// шаблону), лишаючи один і той самий DOM на всіх ширинах. Абзаци
+// завжди цілі (ділимо лише МІЖ ними) і в порядку читання (розбиваємо
+// по довжині ВЖЕ готового масиву, нічого не переставляємо).
+function paragraphTextLength(p: { text: string }): number {
+  return p.text.length;
+}
+
+// 2 колонки: col1 >= col2, мінімізуючи різницю (перебір усіх цілих
+// меж). Якщо жодна межа не дає col1 >= col2 (напр. один дуже довгий
+// останній абзац) — компроміс: межа, найближча до балансу.
+function computeTwoColumnBreak(paragraphs: { text: string }[]): number | null {
+  const n = paragraphs.length;
+  if (n < 2) return null;
+  const lens = paragraphs.map(paragraphTextLength);
+  const prefix: number[] = [0];
+  for (const l of lens) prefix.push(prefix[prefix.length - 1] + l);
+  const total = prefix[n];
+
+  let best: number | null = null;
+  let bestDiff = Infinity;
+  for (let k = 1; k < n; k++) {
+    const len1 = prefix[k];
+    const diff = len1 - (total - len1);
+    if (diff >= 0 && diff < bestDiff) {
+      bestDiff = diff;
+      best = k;
+    }
+  }
+  if (best !== null) return best;
+
+  let fallbackDiff = Infinity;
+  for (let k = 1; k < n; k++) {
+    const diff = Math.abs(prefix[k] - (total - prefix[k]));
+    if (diff < fallbackDiff) {
+      fallbackDiff = diff;
+      best = k;
+    }
+  }
+  return best;
+}
+
+// 3 колонки: довжини нестрого спадають зліва направо (col1 >= col2 >=
+// col3), наскільки дозволяють цілі абзаци; серед поділів без порушення
+// спадання — найзбалансованіший (мінімальний розкид col1-col3). Коли
+// жоден поділ не є суворо спадним — найменш "порушуючий".
+function computeThreeColumnBreaks(paragraphs: { text: string }[]): [number, number] | null {
+  const n = paragraphs.length;
+  if (n < 3) return null;
+  const lens = paragraphs.map(paragraphTextLength);
+  const prefix: number[] = [0];
+  for (const l of lens) prefix.push(prefix[prefix.length - 1] + l);
+  const total = prefix[n];
+
+  let best: [number, number] | null = null;
+  let bestViolation = Infinity;
+  let bestSpread = Infinity;
+  for (let i = 1; i < n - 1; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const len1 = prefix[i];
+      const len2 = prefix[j] - prefix[i];
+      const len3 = total - prefix[j];
+      const violation = Math.max(0, len2 - len1) + Math.max(0, len3 - len2);
+      const spread = len1 - len3;
+      if (violation < bestViolation || (violation === bestViolation && spread < bestSpread)) {
+        bestViolation = violation;
+        bestSpread = spread;
+        best = [i, j];
+      }
+    }
+  }
+  return best;
+}
+
+// Переносні класи для break-before:column (globals.css) — порожній
+// рядок, коли межа не застосовна (замало абзаців), жодного примусового
+// розриву не додається.
+function columnBreakClassName(index: number, twoColBreak: number | null, threeColBreaks: [number, number] | null): string {
+  let cls = "";
+  if (twoColBreak === index) cls += " delf-frame-colbreak-2";
+  if (threeColBreaks) {
+    if (threeColBreaks[0] === index) cls += " delf-frame-colbreak-3a";
+    if (threeColBreaks[1] === index) cls += " delf-frame-colbreak-3b";
+  }
+  return cls;
+}
+
 // Переносить textHighlights (офсети щодо ВСЬОГО texte) у ЛОКАЛЬНІ офсети
 // одного абзацу (AfficheFrame нижче) — лише ті діапазони, що реально
 // перетинають цей абзац; відсічені по межах абзацу (Math.max/min), щоб
@@ -1268,17 +1364,24 @@ function WebFrameD({
           </div>
         )}
         <div className="delf-frame-web-article-columns-d">
-          {body.map((p, i) => (
-            <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
-              <DelfReadingText
-                text={p.text}
-                productId={productId}
-                sourceId={`${sourceId}-p${i}`}
-                allowAddWord={allowAddWord}
-                highlightRanges={p.highlightRanges}
-              />
-            </div>
-          ))}
+          {(() => {
+            const twoColBreak = computeTwoColumnBreak(body);
+            const threeColBreaks = computeThreeColumnBreaks(body);
+            return body.map((p, i) => (
+              <div
+                key={i}
+                className={`delf-frame-prose delf-frame-presse-paragraph${columnBreakClassName(i, twoColBreak, threeColBreaks)}`}
+              >
+                <DelfReadingText
+                  text={p.text}
+                  productId={productId}
+                  sourceId={`${sourceId}-p${i}`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={p.highlightRanges}
+                />
+              </div>
+            ));
+          })()}
         </div>
         {footnotes.length > 0 && (
           <div
@@ -1361,17 +1464,20 @@ function WebFrameE({
           </div>
         )}
         <div className="delf-frame-web-article-columns-e">
-          {body.map((p, i) => (
-            <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
-              <DelfReadingText
-                text={p.text}
-                productId={productId}
-                sourceId={`${sourceId}-p${i}`}
-                allowAddWord={allowAddWord}
-                highlightRanges={p.highlightRanges}
-              />
-            </div>
-          ))}
+          {(() => {
+            const twoColBreak = computeTwoColumnBreak(body);
+            return body.map((p, i) => (
+              <div key={i} className={`delf-frame-prose delf-frame-presse-paragraph${columnBreakClassName(i, twoColBreak, null)}`}>
+                <DelfReadingText
+                  text={p.text}
+                  productId={productId}
+                  sourceId={`${sourceId}-p${i}`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={p.highlightRanges}
+                />
+              </div>
+            ));
+          })()}
         </div>
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-2">
@@ -1466,17 +1572,20 @@ function WebFrameF({
       </div>
       <div className="px-3 pb-3">
         <div className="delf-frame-web-article-columns-f">
-          {body.map((p, i) => (
-            <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
-              <DelfReadingText
-                text={p.text}
-                productId={productId}
-                sourceId={`${sourceId}-p${i}`}
-                allowAddWord={allowAddWord}
-                highlightRanges={p.highlightRanges}
-              />
-            </div>
-          ))}
+          {(() => {
+            const twoColBreak = computeTwoColumnBreak(body);
+            return body.map((p, i) => (
+              <div key={i} className={`delf-frame-prose delf-frame-presse-paragraph${columnBreakClassName(i, twoColBreak, null)}`}>
+                <DelfReadingText
+                  text={p.text}
+                  productId={productId}
+                  sourceId={`${sourceId}-p${i}`}
+                  allowAddWord={allowAddWord}
+                  highlightRanges={p.highlightRanges}
+                />
+              </div>
+            ));
+          })()}
         </div>
         {footnoteCards.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-3">
@@ -2031,7 +2140,15 @@ function PresseFrame({
           </p>
         )}
         <div className="delf-frame-presse-columns">
-          <Prose text={frenchNbsp(columns.join("\n\n"))} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} />
+          {(() => {
+            const columnParas = columns.map((text) => ({ text }));
+            const twoColBreak = computeTwoColumnBreak(columnParas);
+            return columnParas.map((p, i) => (
+              <div key={i} className={`delf-frame-presse-paragraph${columnBreakClassName(i, twoColBreak, null)}`}>
+                <Prose text={frenchNbsp(p.text)} productId={productId} sourceId={`${sourceId}-p${i}`} allowAddWord={allowAddWord} />
+              </div>
+            ));
+          })()}
         </div>
         {noteLines.length > 0 && (
           <div
@@ -2090,17 +2207,21 @@ function PresseFrame({
         </p>
       )}
       <div className="delf-frame-presse-columns delf-frame-presse-columns--stacked">
-        {body.map((para, i) => (
-          <div key={i} className="delf-frame-presse-paragraph">
-            <Prose
-              text={frenchNbsp(para.text)}
-              productId={productId}
-              sourceId={`${sourceId}-p${i}`}
-              allowAddWord={allowAddWord}
-              highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
-            />
-          </div>
-        ))}
+        {(() => {
+          const twoColBreak = computeTwoColumnBreak(body);
+          const threeColBreaks = computeThreeColumnBreaks(body);
+          return body.map((para, i) => (
+            <div key={i} className={`delf-frame-presse-paragraph${columnBreakClassName(i, twoColBreak, threeColBreaks)}`}>
+              <Prose
+                text={frenchNbsp(para.text)}
+                productId={productId}
+                sourceId={`${sourceId}-p${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
+              />
+            </div>
+          ));
+        })()}
       </div>
       {footnotes.length > 0 && (
         <div className="delf-frame-presse-footnotes">
@@ -2214,17 +2335,24 @@ function PresseFrameA({
         </div>
       )}
       <div className="delf-frame-presse-columns-a">
-        {body.map((para, i) => (
-          <div key={i} className={`delf-frame-prose delf-frame-presse-paragraph${i === 0 ? " delf-frame-presse-dropcap" : ""}`}>
-            <DelfReadingText
-              text={para.text}
-              productId={productId}
-              sourceId={`${sourceId}-p${i}`}
-              allowAddWord={allowAddWord}
-              highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
-            />
-          </div>
-        ))}
+        {(() => {
+          const twoColBreak = computeTwoColumnBreak(body);
+          const threeColBreaks = computeThreeColumnBreaks(body);
+          return body.map((para, i) => (
+            <div
+              key={i}
+              className={`delf-frame-prose delf-frame-presse-paragraph${i === 0 ? " delf-frame-presse-dropcap" : ""}${columnBreakClassName(i, twoColBreak, threeColBreaks)}`}
+            >
+              <DelfReadingText
+                text={para.text}
+                productId={productId}
+                sourceId={`${sourceId}-p${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
+              />
+            </div>
+          ));
+        })()}
       </div>
       {footnotes.length > 0 && (
         <div
@@ -2297,17 +2425,20 @@ function PresseFrameB({
         </div>
       )}
       <div className="delf-frame-presse-columns-b">
-        {body.map((para, i) => (
-          <div key={i} className="delf-frame-prose delf-frame-presse-paragraph">
-            <DelfReadingText
-              text={para.text}
-              productId={productId}
-              sourceId={`${sourceId}-p${i}`}
-              allowAddWord={allowAddWord}
-              highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
-            />
-          </div>
-        ))}
+        {(() => {
+          const twoColBreak = computeTwoColumnBreak(body);
+          return body.map((para, i) => (
+            <div key={i} className={`delf-frame-prose delf-frame-presse-paragraph${columnBreakClassName(i, twoColBreak, null)}`}>
+              <DelfReadingText
+                text={para.text}
+                productId={productId}
+                sourceId={`${sourceId}-p${i}`}
+                allowAddWord={allowAddWord}
+                highlightRanges={localizeHighlights(textHighlights, para.start, para.text.length)}
+              />
+            </div>
+          ));
+        })()}
       </div>
       {footnotes.length > 0 && (
         <div

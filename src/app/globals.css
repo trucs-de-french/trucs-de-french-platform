@@ -31937,39 +31937,117 @@ button.train5-add-word-done:active:not(:disabled) {
 }
 
 /* "add 3 'website article' variants to web" — [[cadre:web:N]] +
-   [[variante:d|e|f]] (delf-document-frame.tsx, WebFrameD/E/F). Колонки —
-   column-width (бажана ширина) РАЗОМ із column-count (МАКСИМУМ, не
-   "рівно стільки") — стандартний CSS-прийом "reduce automatically":
-   браузер показує СТІЛЬКИ колонок, скільки влізе з мінімум заданою
-   шириною, але не більше column-count. На 360px (мінус padding картки)
-   жодна з трьох ширин нижче не влазить двічі -> природно 1 колонка,
-   без окремого phone-медіа-запиту (той самий розрахунок, що задача
-   описує буквально). column-rule — лише d (явно просить задача);
-   e/f його не мають (задача не згадує лінію-роздільник для них). */
+   [[variante:d|e|f]] (delf-document-frame.tsx, WebFrameD/E/F). "DELF CE
+   document frames: first column must never be shorter" — перехід з
+   безперервного column-width "reduce automatically" на ТІ САМІ дискретні
+   брейкпоінти, що .delf-frame-presse-columns-a (d: 1/2/3 на 600/900px) і
+   .delf-frame-presse-columns-b (e/f: 1/2 на 600px) нижче — без фіксованого
+   брейкпоінта примусовий розрив колонки (.delf-frame-colbreak-*, блок
+   нижче) не мав би стабільного селектора, за яким спрацьовувати. column-
+   rule — лише d (явно просить задача); e/f його не мають (задача не
+   згадує лінію-роздільник для них). */
 .delf-frame-web-article-columns-d {
-  column-width: 165px;
-  column-count: 3;
+  column-count: 1;
   column-gap: 20px;
   column-rule: 1px solid var(--f-divider, #e4cf94);
+}
+@media (min-width: 600px) {
+  .delf-frame-web-article-columns-d {
+    column-count: 2;
+  }
+}
+@media (min-width: 900px) {
+  .delf-frame-web-article-columns-d {
+    column-count: 3;
+  }
 }
 .delf-frame-web-article-columns-d .delf-reading-panel {
   display: block;
 }
 .delf-frame-web-article-columns-e {
-  column-width: 220px;
-  column-count: 2;
+  column-count: 1;
   column-gap: 24px;
+}
+@media (min-width: 600px) {
+  .delf-frame-web-article-columns-e {
+    column-count: 2;
+  }
 }
 .delf-frame-web-article-columns-e .delf-reading-panel {
   display: block;
 }
 .delf-frame-web-article-columns-f {
-  column-width: 240px;
-  column-count: 2;
+  column-count: 1;
   column-gap: 24px;
+}
+@media (min-width: 600px) {
+  .delf-frame-web-article-columns-f {
+    column-count: 2;
+  }
 }
 .delf-frame-web-article-columns-f .delf-reading-panel {
   display: block;
+}
+
+/* "DELF CE document frames: first column must never be shorter" —
+   CSS column-count автобалансування може дати коротшу ПЕРШУ колонку
+   (оцінка висоти наперед занижена -> цілий абзац із break-inside:avoid
+   переїжджає у наступну колонку). Абзаци, перед якими має початися
+   нова колонка, рахуються за довжиною тексту в JS (computeTwoColumnBreak/
+   computeThreeColumnBreaks, delf-document-frame.tsx) — один спільний
+   helper для presse (default/a/b/stacked) і web d/e/f. Класи — лише
+   МАРКЕРИ (без базового правила), самі break-before:column scoped у
+   відповідний медіа/container-брейкпоінт кожного шаблону нижче, щоб
+   2-колонковий розрив НЕ спрацьовував у діапазоні 3-колонок (і
+   навпаки) — верхня межа 899.98px на 2-колонковому правилі там, де є
+   третя колонка. -webkit-column-break-before — той самий Safari-фікс,
+   що break-inside усюди інде у файлі. 1-колонковий вигляд (ніякий
+   медіа/container-запит не збігається) лишається без жодного
+   примусового розриву. */
+.delf-frame-presse-columns .delf-frame-colbreak-2,
+.delf-frame-presse-columns-b .delf-frame-colbreak-2,
+.delf-frame-web-article-columns-e .delf-frame-colbreak-2,
+.delf-frame-web-article-columns-f .delf-frame-colbreak-2 {
+  break-before: auto;
+  -webkit-column-break-before: auto;
+}
+@media (min-width: 600px) {
+  .delf-frame-presse-columns .delf-frame-colbreak-2,
+  .delf-frame-presse-columns-b .delf-frame-colbreak-2,
+  .delf-frame-web-article-columns-e .delf-frame-colbreak-2,
+  .delf-frame-web-article-columns-f .delf-frame-colbreak-2 {
+    break-before: column;
+    -webkit-column-break-before: always;
+  }
+}
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .delf-frame-presse-columns-a .delf-frame-colbreak-2,
+  .delf-frame-web-article-columns-d .delf-frame-colbreak-2 {
+    break-before: column;
+    -webkit-column-break-before: always;
+  }
+}
+@media (min-width: 900px) {
+  .delf-frame-presse-columns-a .delf-frame-colbreak-3a,
+  .delf-frame-presse-columns-a .delf-frame-colbreak-3b,
+  .delf-frame-web-article-columns-d .delf-frame-colbreak-3a,
+  .delf-frame-web-article-columns-d .delf-frame-colbreak-3b {
+    break-before: column;
+    -webkit-column-break-before: always;
+  }
+}
+@container delf-ce-stacked (min-width: 600px) and (max-width: 899.98px) {
+  .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked .delf-frame-colbreak-2 {
+    break-before: column;
+    -webkit-column-break-before: always;
+  }
+}
+@container delf-ce-stacked (min-width: 900px) {
+  .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked .delf-frame-colbreak-3a,
+  .delf-ce-block[data-layout="stacked"] .delf-frame-presse-columns--stacked .delf-frame-colbreak-3b {
+    break-before: column;
+    -webkit-column-break-before: always;
+  }
 }
 
 /* Права колонка — без власної білої панелі, сидить просто на кремовому
