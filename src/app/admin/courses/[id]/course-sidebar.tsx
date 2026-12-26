@@ -68,6 +68,17 @@ function groupMeta(type: string): { label: string; icon: LucideIcon } {
   return KNOWN_GROUPS[type] ?? { label: type.toUpperCase(), icon: BookOpen };
 }
 
+// Рядків у сітці тестів DELF — задача "3-column numbered grid for DELF
+// tests": до 10 тестів рядків рівно стільки, скільки тестів (без порожніх
+// рядків); від 10 — рівно 10 рядків (1-10/11-20/21-30 по колонках) і лише
+// понад 30 усі три колонки ростуть РАЗОМ (max(10, ceil(total/3)) — звідси
+// жодна колонка ніколи не переповнюється настільки, щоб зʼявилась
+// четверта: 3 * rows завжди ≥ total).
+function computeDelfGridRowCount(total: number): number {
+  if (total <= 0) return 0;
+  return total < 10 ? total : Math.max(10, Math.ceil(total / 3));
+}
+
 // expandedByGroup: щонайбільше ОДИН розгорнутий курс на групу (задача
 // "accordion for scenes: only one film may show its scenes at a time ...
 // in the same group") — об'єкт сам гарантує це: один ключ (тип групи)
@@ -327,7 +338,34 @@ export function CourseSidebar({
                           <span className="course-row-title">{c.title}</span>
                         </Link>
                       </div>
-                      {isCourseOpen && (
+                      {isCourseOpen && type === "delf" && (
+                        <div className="delf-test-panel">
+                          <div className="delf-test-caption">Тести</div>
+                          <div
+                            className="delf-test-grid"
+                            style={{
+                              gridTemplateRows: `repeat(${computeDelfGridRowCount(c.children.length)}, minmax(34px, auto))`,
+                            }}
+                          >
+                            {c.children.map((child) => (
+                              <Link
+                                key={child.key}
+                                href={child.href}
+                                onClick={() => setMobileOpen(false)}
+                                aria-label={child.label}
+                                className={`delf-test-cell ${
+                                  pathname === child.href || (activeKey !== null && activeKey === child.key)
+                                    ? "delf-test-cell--current"
+                                    : ""
+                                }`}
+                              >
+                                {child.key}
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {isCourseOpen && type !== "delf" && (
                         <div className="scene-panel">
                           {c.children.map((child) => (
                             <Link

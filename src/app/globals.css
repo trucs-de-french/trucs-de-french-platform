@@ -17403,6 +17403,61 @@ html:has(.cabinet-frame)::-webkit-scrollbar {
   color: rgba(255, 255, 255, 0.6);
 }
 
+/* Сітка тестів DELF (задача "3-column numbered grid for DELF tests") —
+   та сама margin/padding/радіус/фон формула, що .scene-panel вище, лише
+   замість вертикального списку назв — сітка номерів (grid-auto-flow:
+   column заповнює колонки зверху вниз, зліва направо; computeDelfGridRowCount
+   рахує rows так, що 3 * rows завжди ≥ total, тож четверта колонка ніколи
+   не зʼявляється). rows — inline style (динамічне число з компонента),
+   тут лише статичні 3 колонки. */
+.course-sidebar-tree .delf-test-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 14px 6px 12px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(14, 12, 70, 0.32);
+}
+.course-sidebar-tree .delf-test-caption {
+  padding: 0 4px;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+}
+.course-sidebar-tree .delf-test-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.course-sidebar-tree .delf-test-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+}
+.course-sidebar-tree .delf-test-cell:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.course-sidebar-tree .delf-test-cell:focus-visible {
+  outline: 2px solid var(--cabinet-gold-light, #f6dc8e);
+  outline-offset: 2px;
+}
+.course-sidebar-tree .delf-test-cell--current {
+  border-color: #d9b765;
+  color: #f3d98b;
+  background: rgba(243, 217, 139, 0.16);
+}
+
 .admin-mobile-header {
   padding: 16px;
   background: var(--cabinet-panel-bg);
