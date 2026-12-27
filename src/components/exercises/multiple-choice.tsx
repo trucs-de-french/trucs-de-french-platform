@@ -1296,7 +1296,7 @@ export function MultipleChoiceExercise({
                 <span className="delf-ce-unit-option-badge" aria-hidden="true">
                   {optionLetter(idx)}
                 </span>
-                <span className="delf-ce-unit-option-label">{stripOptionLetterPrefix(o.text)}</span>
+                <span className="delf-ce-unit-option-label">{frenchNbsp(stripOptionLetterPrefix(o.text))}</span>
               </button>
             );
           })}

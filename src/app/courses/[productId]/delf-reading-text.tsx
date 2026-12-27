@@ -5,6 +5,7 @@ import { tokenizePlainText, type PlainToken } from "@/components/dictionary/plai
 import { SavedWordsProvider } from "@/components/dictionary/saved-words-provider";
 import { DelfAddWordCard } from "./delf-add-word-card";
 import type { ExplicationHighlightRange } from "@/lib/delf/explication-highlights";
+import { frenchNbsp } from "@/lib/text/french-typography";
 
 type SentenceSpan = { text: string; start: number; end: number };
 
@@ -151,24 +152,30 @@ export function DelfReadingText({
   // декорацію.
   function renderTokenContent({ tok }: TokenSpan, clickable: boolean) {
     const isWordClickable = clickable && tok.type === "word" && tok.clickable;
-    return isWordClickable ? (
-      <span
-        role="button"
-        tabIndex={0}
-        onClick={() => handleWordClick(tok.start, tok.text)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            handleWordClick(tok.start, tok.text);
-          }
-        }}
-        className="delf-reading-word"
-      >
-        {tok.text}
-      </span>
-    ) : (
-      <span>{tok.text}</span>
-    );
+    if (isWordClickable) {
+      return (
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={() => handleWordClick(tok.start, tok.text)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleWordClick(tok.start, tok.text);
+            }
+          }}
+          className="delf-reading-word"
+        >
+          {tok.text}
+        </span>
+      );
+    }
+    // Нерозривні пробіли (frenchNbsp) застосовуються ЛИШЕ тут, до вже
+    // токенізованого "literal"-шматка (пробіли/пунктуація) — ПІСЛЯ того,
+    // як підсвітка-доказ (renderTokens нижче) співставила offsets із
+    // ОРИГІНАЛЬНИМ текстом; символ-в-символ заміна (той самий довжина),
+    // тож offsets лишаються коректними, а підсвітка не ламається.
+    return <span>{tok.type === "literal" ? frenchNbsp(tok.text) : tok.text}</span>;
   }
 
   // "restyle the highlighted evidence in the DELF explanation panel",
@@ -205,8 +212,11 @@ export function DelfReadingText({
           const insideLen = range.end - current.start;
           const afterText = current.tok.text.slice(insideLen);
           const attachLen = closingAttachLength(afterText);
-          groupNodes.push(<Fragment key={i}>{current.tok.text.slice(0, insideLen + attachLen)}</Fragment>);
-          trailingText = afterText.slice(attachLen);
+          const isLiteral = current.tok.type === "literal";
+          const insideText = current.tok.text.slice(0, insideLen + attachLen);
+          groupNodes.push(<Fragment key={i}>{isLiteral ? frenchNbsp(insideText) : insideText}</Fragment>);
+          const rest = afterText.slice(attachLen);
+          trailingText = isLiteral ? frenchNbsp(rest) : rest;
           i += 1;
           break;
         }

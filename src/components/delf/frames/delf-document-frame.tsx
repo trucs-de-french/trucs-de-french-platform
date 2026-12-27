@@ -123,7 +123,7 @@ export function DelfDocumentFrame({
             <div className="delf-ce-notes-block">
               {splitNotesLines(notes).map((line, i) => (
                 <p key={i} className="delf-ce-notes">
-                  {line}
+                  {frenchNbsp(line)}
                 </p>
               ))}
             </div>
@@ -176,15 +176,23 @@ export function DelfDocumentFrame({
   // {...common} для решти спільних полів. Content_text/parsed-дані для
   // оцінювання не чіпаються — це суто рендер-розбиття самого titre.
   const { label: docLabel, rest: titreRest } = splitDocumentLabel(titre);
+  // frenchNbsp тут — ОДИН choke point для всіх полів, що НІКОЛИ не несуть
+  // highlightRanges (titre/sousTitre/rubrique/etiquette/site завжди
+  // рендеряться як є, без DelfReadingText-підсвітки), тож трансформ safe
+  // ДО того, як вони розійдуться по {...common} у 15 тем нижче. texte/
+  // accroche/notes — окремо: вони або йдуть крізь DelfReadingText (той
+  // самий трансформ застосовується там, на фінальних токенах, щоб не
+  // зламати offsets підсвітки-доказу), або рендеряться напряму з власним
+  // frenchNbsp() на виклик-сайті (notes без DelfReadingText, вище).
   const common = {
     productId,
     sourceId,
     allowAddWord,
-    titre: titreRest,
-    sousTitre,
-    rubrique,
-    etiquette,
-    site,
+    titre: frenchNbsp(titreRest),
+    sousTitre: frenchNbsp(sousTitre),
+    rubrique: frenchNbsp(rubrique),
+    etiquette: frenchNbsp(etiquette),
+    site: frenchNbsp(site),
     notes,
     notesIcon,
   };
@@ -217,7 +225,7 @@ export function DelfDocumentFrame({
         <WebFrame
           texte={texte}
           accroche={accroche}
-          journal={journal ?? null}
+          journal={frenchNbsp(journal ?? null) || null}
           variante={frame.variante}
           textHighlights={textHighlights}
           accrocheHighlights={accrocheHighlights}
@@ -243,7 +251,7 @@ export function DelfDocumentFrame({
       {frame.name === "presse" && (
         <PresseFrame
           texte={texteWithAccroche}
-          journal={journal ?? null}
+          journal={frenchNbsp(journal ?? null) || null}
           variante={frame.variante}
           stackedColumns={stackedColumns}
           textHighlights={textHighlights}
@@ -290,11 +298,11 @@ function renderPlainTitle(titre: string | null) {
     return (
       <p className="delf-ce-doc-title">
         <span className="delf-ce-doc-badge">{m[1]}</span>
-        <span>{m[2]}</span>
+        <span>{frenchNbsp(m[2])}</span>
       </p>
     );
   }
-  return <p className="delf-ce-doc-title">{titre}</p>;
+  return <p className="delf-ce-doc-title">{frenchNbsp(titre)}</p>;
 }
 
 // Спільна обгортка для кожного фрагмента, що йде крізь DelfReadingText —

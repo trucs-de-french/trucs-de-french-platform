@@ -400,7 +400,7 @@ export function CheckboxGridExercise({
               role="columnheader"
               className={`sticky top-0 z-10 border-b border-[#e6e6f0] bg-white px-1.5 py-2 text-center font-medium leading-tight break-words text-[#3b36c4] dark:border-[rgba(130,160,240,0.2)] dark:bg-[rgba(8,10,40,0.35)] dark:text-[#f3d98b] md:static md:text-sm ${headerTextSize}`}
             >
-              {c.label}
+              {frenchNbsp(c.label)}
             </div>
           ))}
           {/* Порожній заповнювач над крайньою колонкою балів — лише
@@ -549,7 +549,7 @@ export function CheckboxGridExercise({
                       )}
                       <span aria-hidden="true" className={`cg-phone-btn ${stateClass}`}>
                         {icon}
-                        {c.label}
+                        {frenchNbsp(c.label)}
                       </span>
                     </label>
                   );

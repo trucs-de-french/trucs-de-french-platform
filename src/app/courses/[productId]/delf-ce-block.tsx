@@ -12,7 +12,7 @@ import { isGradableTaskType } from "@/lib/exercises/gradable-types";
 import { DEFAULT_INSTRUCTIONS } from "@/lib/exercises/default-instructions";
 import { formatPointsCountLocalized } from "@/lib/exercises/format-points";
 import { sanitizeInstructionsHtml } from "@/lib/sanitize-instructions-html";
-import { frenchNbspHtml } from "@/lib/text/french-typography";
+import { frenchNbsp, frenchNbspHtml } from "@/lib/text/french-typography";
 import { EXERCISE_STACK } from "@/lib/spacing";
 import { t } from "@/lib/i18n/t";
 import type { UiLang } from "@/lib/ui/product-lang";
@@ -680,9 +680,9 @@ export function DelfCeExerciseCard({
                       {item.n}
                     </span>
                     <div className="min-w-0">
-                      {question && <p className="delf-ce-explication-question">{question}</p>}
+                      {question && <p className="delf-ce-explication-question">{frenchNbsp(question)}</p>}
                       <span className="delf-ce-explication-answer-chip">
-                        {t(lang, "delf.testPage.explicationAnswer", { answer: item.answer })}
+                        {frenchNbsp(t(lang, "delf.testPage.explicationAnswer", { answer: item.answer }))}
                       </span>
                       <div className="delf-ce-explication-explanation">
                         <DelfReadingText
