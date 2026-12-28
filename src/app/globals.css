@@ -30962,6 +30962,28 @@ button.train5-add-word-done:active:not(:disabled) {
   padding: 0;
   list-style: none;
 }
+/* "wrap the explanations list of the right column in the same gold
+   frame" (CE Explication panel, Exercice 2/3 only — rows.length===1,
+   data-layout="stacked"; Exercice 1, data-layout="grid", keeps the
+   border-less list it already has). Same border color/width/radius as
+   .delf-frame[data-frame="presse"]/[data-frame="interview"] above, 12px
+   padding matching their own p-3 root element, so the numbered badges
+   and the item border-top dividers sit inset from the edge instead of
+   touching it. No extra CSS needed for "no divider after the last
+   item" (already true — dividers are border-top on each item except
+   :first-child, never border-bottom, so the last item never draws one
+   below itself) or for "ends where its own content ends" (.delf-ce-
+   explication-col is a column flex container — its children size to
+   their own content height by default, regardless of the row's own
+   stretched height from .delf-ce-explication-grid). */
+.delf-ce-block[data-layout="stacked"] .delf-ce-explication-list {
+  border: 1.5px solid #e4cf94;
+  border-radius: 10px;
+  padding: 12px;
+}
+.dark .delf-ce-block[data-layout="stacked"] .delf-ce-explication-list {
+  border-color: #4a53a8;
+}
 .delf-ce-explication-item {
   display: flex;
   align-items: flex-start;
