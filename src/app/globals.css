@@ -31265,6 +31265,30 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-frame[data-frame="interview"] {
   border: 1.5px solid #e4cf94;
 }
+/* "give the Exercise 2 document the same gold frame as Exercise 3" (CE
+   Explication panel only) — presse (default/stacked/a/b/c, none of
+   which wraps itself in its own border) gets the SAME outline that
+   .delf-frame[data-frame="interview"] already has above, in BOTH
+   themes, but ONLY inside .delf-ce-explication-col: the row's own
+   (non-explication, Exercise 1/2/3 task-view) copy keeps its current
+   border-less look untouched. The colored header block (presse variant
+   c) is the FIRST child inside this same .delf-frame box (no separate
+   wrapper), so the base .delf-frame { border-radius:10px; overflow:
+   hidden } rule above already clips it flush to the new border's top
+   corners — no gap, no second edge, no JSX change needed. Body padding
+   already matches interview (both use the shared p-3 utility on their
+   own root element). web (default/a/b/c/d/e/f) is deliberately
+   EXCLUDED — delf-document-frame.tsx already wraps each of its variants
+   in its own "rounded-[10px] overflow-hidden border" div (var(--f-
+   divider, #e4cf94)) ONE level inside this same .delf-frame box;
+   bordering the outer box too would draw a visible second edge/gap
+   around the existing inner one, which the task explicitly forbids. */
+.delf-ce-explication-col .delf-frame[data-frame="presse"] {
+  border: 1.5px solid #e4cf94;
+}
+.dark .delf-ce-explication-col .delf-frame[data-frame="presse"] {
+  border: 1.5px solid #4a53a8;
+}
 /* п.2 — рубрика "Entretien" (sentence case — лише дефолтний текст
    нижче, delf-document-frame.tsx: rubrique ?? "Entretien"; авторський
    [[rubrique]], якщо є, рендериться як є). 12px/700, колір п.3/4. */
