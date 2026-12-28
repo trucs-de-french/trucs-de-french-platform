@@ -30965,24 +30965,20 @@ button.train5-add-word-done:active:not(:disabled) {
 /* "wrap the explanations list of the right column in the same gold
    frame" (CE Explication panel, Exercice 2/3 only — rows.length===1,
    data-layout="stacked"; Exercice 1, data-layout="grid", keeps the
-   border-less list it already has). Same border color/width/radius as
-   .delf-frame[data-frame="presse"]/[data-frame="interview"] above, 12px
-   padding matching their own p-3 root element, so the numbered badges
-   and the item border-top dividers sit inset from the edge instead of
-   touching it. No extra CSS needed for "no divider after the last
-   item" (already true — dividers are border-top on each item except
-   :first-child, never border-bottom, so the last item never draws one
-   below itself) or for "ends where its own content ends" (.delf-ce-
-   explication-col is a column flex container — its children size to
-   their own content height by default, regardless of the row's own
-   stretched height from .delf-ce-explication-grid). */
+   border-less list it already has). Padding/radius unchanged (12px,
+   matching the document's own p-3 root element, and 10px). Border
+   color/width ("too many nested gold frames" follow-up) is now the
+   SAME quiet 1px lavender as .delf-frame[data-frame="presse"]/
+   [data-frame="interview"] below, in this same explication scope — NOT
+   the outer card's gold (.delf-ce-explication-panel, #e4cf94/#2e3680,
+   untouched) — so only the outer card still reads as "the gold frame". */
 .delf-ce-block[data-layout="stacked"] .delf-ce-explication-list {
-  border: 1.5px solid #e4cf94;
+  border: 1px solid #dcd8f3;
   border-radius: 10px;
   padding: 12px;
 }
 .dark .delf-ce-block[data-layout="stacked"] .delf-ce-explication-list {
-  border-color: #4a53a8;
+  border-color: #1d2468;
 }
 .delf-ce-explication-item {
   display: flex;
@@ -31287,29 +31283,32 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-frame[data-frame="interview"] {
   border: 1.5px solid #e4cf94;
 }
-/* "give the Exercise 2 document the same gold frame as Exercise 3" (CE
-   Explication panel only) — presse (default/stacked/a/b/c, none of
-   which wraps itself in its own border) gets the SAME outline that
-   .delf-frame[data-frame="interview"] already has above, in BOTH
-   themes, but ONLY inside .delf-ce-explication-col: the row's own
-   (non-explication, Exercise 1/2/3 task-view) copy keeps its current
-   border-less look untouched. The colored header block (presse variant
-   c) is the FIRST child inside this same .delf-frame box (no separate
-   wrapper), so the base .delf-frame { border-radius:10px; overflow:
-   hidden } rule above already clips it flush to the new border's top
-   corners — no gap, no second edge, no JSX change needed. Body padding
-   already matches interview (both use the shared p-3 utility on their
-   own root element). web (default/a/b/c/d/e/f) is deliberately
+/* "only the outer explication card keeps the gold border" follow-up —
+   the left document frame gets a quiet 1px lavender outline instead of
+   gold here, ONLY inside .delf-ce-explication-col (higher specificity
+   than the unscoped base rules above, so the row's own (non-
+   explication, Exercise 1/2/3 task-view) copy keeps its EXACT current
+   look: interview border-light=gold, presse border-light=none, both
+   border-dark=#4a53a8, byte-unchanged). Covers every document type
+   that had no border of its own before this explication-scope override
+   existed — presse (default/stacked/a/b/c, the colored header block of
+   variant c is the FIRST child inside this same .delf-frame box, so the
+   base .delf-frame { border-radius:10px; overflow:hidden } rule still
+   clips it flush, no gap/second edge) — AND interview (below), which
+   DID already have its own gold border outside explication; the new,
+   higher-specificity rule for it overrides that gold to the same quiet
+   lavender ONLY in this scope. web (default/a/b/c/d/e/f) stays
    EXCLUDED — delf-document-frame.tsx already wraps each of its variants
    in its own "rounded-[10px] overflow-hidden border" div (var(--f-
    divider, #e4cf94)) ONE level inside this same .delf-frame box;
-   bordering the outer box too would draw a visible second edge/gap
-   around the existing inner one, which the task explicitly forbids. */
-.delf-ce-explication-col .delf-frame[data-frame="presse"] {
-  border: 1.5px solid #e4cf94;
+   bordering the outer box too would draw a visible second edge/gap. */
+.delf-ce-explication-col .delf-frame[data-frame="presse"],
+.delf-ce-explication-col .delf-frame[data-frame="interview"] {
+  border: 1px solid #dcd8f3;
 }
-.dark .delf-ce-explication-col .delf-frame[data-frame="presse"] {
-  border: 1.5px solid #4a53a8;
+.dark .delf-ce-explication-col .delf-frame[data-frame="presse"],
+.dark .delf-ce-explication-col .delf-frame[data-frame="interview"] {
+  border: 1px solid #1d2468;
 }
 /* п.2 — рубрика "Entretien" (sentence case — лише дефолтний текст
    нижче, delf-document-frame.tsx: rubrique ?? "Entretien"; авторський
