@@ -30933,6 +30933,7 @@ button.train5-add-word-done:active:not(:disabled) {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  position: relative;
 }
 /* "the document fills the full width of its column in explication mode"
    (DELF CE Explication panel) — .delf-doc-frame-group (delf-document-
@@ -30955,6 +30956,34 @@ button.train5-add-word-done:active:not(:disabled) {
 .delf-ce-explication-col .delf-doc-frame-group {
   width: 100%;
 }
+/* Exercise 1 follow-up — "the Document N pill stays above the document
+   frame; if it pushes the left frame lower than the right one, place
+   it so that the two frame tops still align without removing it". The
+   pill (.delf-doc-label-pill, delf-document-frame.tsx) is the FIRST
+   child of .delf-doc-frame-group, stacked above .delf-frame in normal
+   block flow — an extra row the right column ("Pourquoi ?" pill then
+   straight to .delf-ce-explication-list) never has, so whenever a
+   document carries one (common for Exercise 1's short, individually
+   labelled documents; presse/interview rarely do) the left .delf-frame
+   started lower than the right list. Fix: take the pill out of flow
+   (position:absolute) so .delf-doc-frame-group's only flow child is
+   .delf-frame again — its top then lines up with the list's top, both
+   starting right after their own single label row + the shared 8px
+   gap. The pill is NOT removed, just repositioned to the top-right
+   corner of the column (.delf-ce-explication-col, position:relative
+   above), landing inline with the "Texte annoté" pill's row instead of
+   a row of its own — .delf-doc-frame-group itself is left with no
+   `position`, so it does not intercept the absolute positioning
+   context (the containing block skips straight to the column). Normal
+   task view (.delf-ce-columns/.delf-ce-stacked-text) never matches
+   this ancestor-scoped selector, so its own pill-above-frame layout is
+   byte-unchanged. */
+.delf-ce-explication-col .delf-doc-label-pill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
 .delf-ce-explication-list {
   display: flex;
   flex-direction: column;
@@ -30963,21 +30992,24 @@ button.train5-add-word-done:active:not(:disabled) {
   list-style: none;
 }
 /* "wrap the explanations list of the right column in the same gold
-   frame" (CE Explication panel, Exercice 2/3 only — rows.length===1,
-   data-layout="stacked"; Exercice 1, data-layout="grid", keeps the
-   border-less list it already has). Padding/radius unchanged (12px,
-   matching the document's own p-3 root element, and 10px). Border
-   color/width ("too many nested gold frames" follow-up) is now the
+   frame" (CE Explication panel) — originally Exercice 2/3 only
+   (data-layout="stacked"); the Exercise 1 follow-up ("make it match
+   the explication view of Exercises 2 and 3") extends the exact same
+   rule to Exercice 1 (data-layout="grid") too, so the selector below
+   is now unscoped by data-layout on purpose. Padding/radius unchanged
+   (12px, matching the document's own p-3 root element, and 10px).
+   Border color/width ("too many nested gold frames" follow-up) is the
    SAME quiet 1px lavender as .delf-frame[data-frame="presse"]/
-   [data-frame="interview"] below, in this same explication scope — NOT
-   the outer card's gold (.delf-ce-explication-panel, #e4cf94/#2e3680,
-   untouched) — so only the outer card still reads as "the gold frame". */
-.delf-ce-block[data-layout="stacked"] .delf-ce-explication-list {
+   [data-frame="interview"]/[data-frame="web"/"annonce"/"affiche"]
+   below, in this same explication scope — NOT the outer card's gold
+   (.delf-ce-explication-panel, #e4cf94/#2e3680, untouched) — so only
+   the outer card still reads as "the gold frame". */
+.delf-ce-explication-list {
   border: 1px solid #dcd8f3;
   border-radius: 10px;
   padding: 12px;
 }
-.dark .delf-ce-block[data-layout="stacked"] .delf-ce-explication-list {
+.dark .delf-ce-explication-list {
   border-color: #1d2468;
 }
 .delf-ce-explication-item {
@@ -31297,11 +31329,13 @@ button.train5-add-word-done:active:not(:disabled) {
    clips it flush, no gap/second edge) — AND interview (below), which
    DID already have its own gold border outside explication; the new,
    higher-specificity rule for it overrides that gold to the same quiet
-   lavender ONLY in this scope. web (default/a/b/c/d/e/f) stays
-   EXCLUDED — delf-document-frame.tsx already wraps each of its variants
-   in its own "rounded-[10px] overflow-hidden border" div (var(--f-
-   divider, #e4cf94)) ONE level inside this same .delf-frame box;
-   bordering the outer box too would draw a visible second edge/gap. */
+   lavender ONLY in this scope. web (default/a/b/c/d/e/f) is handled
+   separately below via --f-outer-border — delf-document-frame.tsx
+   already wraps each of its variants (and annonce/affiche) in their
+   own self-bordered inner box ONE level inside this same .delf-frame
+   box; bordering the OUTER .delf-frame box here too would draw a
+   visible second edge/gap, so presse/interview (bordered directly on
+   .delf-frame, no inner border of their own) stay on this rule only. */
 .delf-ce-explication-col .delf-frame[data-frame="presse"],
 .delf-ce-explication-col .delf-frame[data-frame="interview"] {
   border: 1px solid #dcd8f3;
@@ -31309,6 +31343,35 @@ button.train5-add-word-done:active:not(:disabled) {
 .dark .delf-ce-explication-col .delf-frame[data-frame="presse"],
 .dark .delf-ce-explication-col .delf-frame[data-frame="interview"] {
   border: 1px solid #1d2468;
+}
+/* Exercise 1 follow-up — "In Exercise 1 (web, annonce and affiche
+   documents) ... replace its gold border with the same thin lavender
+   border as in Exercises 2 and 3". These three document types each
+   draw their OWN inner border one level inside .delf-frame (web: a
+   "rounded-[10px] overflow-hidden border" wrapper div; annonce/affiche:
+   a border directly on their own root div) via inline style, reading
+   var(--f-outer-border, <their normal fallback color>) — web falls
+   back to var(--f-divider, #e4cf94) (gold in the light theme, since
+   --f-divider itself is only ever set in the DARK theme), annonce/
+   affiche fall back to var(--f-main) (the document's own theme color,
+   which is what draws its colored header too). --f-outer-border is a
+   NEW custom property, unset everywhere outside this explication
+   scope, so the normal task view (and every other document) is
+   byte-unchanged. Scoping the override to --f-outer-border rather than
+   --f-divider/--f-main directly keeps header colors/the address-field
+   pill border (WebDotBar, also var(--f-divider,...)) and footnote
+   dividers (hidden in explication anyway) untouched — only each
+   document's own outer border swaps to the same quiet lavender as
+   presse/interview above. */
+.delf-ce-explication-col .delf-frame[data-frame="web"],
+.delf-ce-explication-col .delf-frame[data-frame="annonce"],
+.delf-ce-explication-col .delf-frame[data-frame="affiche"] {
+  --f-outer-border: #dcd8f3;
+}
+.dark .delf-ce-explication-col .delf-frame[data-frame="web"],
+.dark .delf-ce-explication-col .delf-frame[data-frame="annonce"],
+.dark .delf-ce-explication-col .delf-frame[data-frame="affiche"] {
+  --f-outer-border: #1d2468;
 }
 /* п.2 — рубрика "Entretien" (sentence case — лише дефолтний текст
    нижче, delf-document-frame.tsx: rubrique ?? "Entretien"; авторський

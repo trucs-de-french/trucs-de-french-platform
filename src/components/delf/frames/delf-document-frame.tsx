@@ -534,7 +534,7 @@ function AfficheFrame({
   const paragraphs = splitParagraphs(texte);
   const NotesIcon = notesIcon ? AFFICHE_NOTES_ICONS[notesIcon] : null;
   return (
-    <div className="border-2 rounded-[10px] overflow-hidden" style={{ borderColor: "var(--f-main)" }}>
+    <div className="border-2 rounded-[10px] overflow-hidden" style={{ borderColor: "var(--f-outer-border, var(--f-main))" }}>
       <div className="px-3 py-2.5" style={{ background: "var(--f-main)" }}>
         {titre && <p className="text-white text-[16px] font-medium leading-snug">{titre}</p>}
         {sousTitre && <p className="text-white/85 text-[13px] mt-0.5">{sousTitre}</p>}
@@ -824,7 +824,7 @@ function WebFrame({
   const { body, buttonText } = parseWebContent(texte);
   const brand = !sousTitre && site ? site : sousTitre;
   return (
-    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-outer-border, var(--f-divider, #e4cf94))" }}>
       <WebDotBar site={site} />
       <div className="px-3 py-2" style={{ background: "var(--f-main)" }}>
         <p className="text-white text-[13px] font-medium">{brand}</p>
@@ -888,7 +888,7 @@ function WebFrameA({
 }: Omit<WebFrameProps, "variante" | "sousTitre" | "rubrique" | "etiquette">) {
   const { body, buttonText } = parseWebContent(texte);
   return (
-    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-outer-border, var(--f-divider, #e4cf94))" }}>
       <WebDotBar site={site} />
       <div className="px-4 py-5 text-center" style={{ background: "var(--f-main)" }}>
         {/* "Document N — name" (задача: "keep the title fully visible") —
@@ -953,7 +953,7 @@ function WebFrameB({
   const { body, buttonText } = parseWebContent(texte);
   const initials = orgInitialsFromTitre(titre);
   return (
-    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-outer-border, var(--f-divider, #e4cf94))" }}>
       <div
         className="px-3 py-1.5 text-[12px]"
         style={{ background: "var(--f-chrome, #ececf2)", color: "var(--f-secondary, #5a5680)" }}
@@ -1031,7 +1031,7 @@ function WebFrameC({
 }: Omit<WebFrameProps, "variante" | "sousTitre" | "rubrique" | "etiquette">) {
   const { body, buttonText } = parseWebContent(texte);
   return (
-    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-outer-border, var(--f-divider, #e4cf94))" }}>
       <div
         className="flex items-center justify-between gap-2 px-3 py-2 flex-wrap"
         style={{ borderBottom: "2px solid var(--f-main)" }}
@@ -1259,7 +1259,7 @@ function WebFrameD({
   // пропускається мовчки, якщо відсутнє (filter(Boolean)), не вигадується.
   const navRight = ["Accueil", rubrique, "Société", "Contact"].filter(Boolean).join(" · ");
   return (
-    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-outer-border, var(--f-divider, #e4cf94))" }}>
       <WebDotBar site={site} />
       <div
         className="flex items-center justify-between gap-2 px-3 py-2 flex-wrap"
@@ -1362,7 +1362,7 @@ function WebFrameE({
         .filter(Boolean)
     : [];
   return (
-    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-outer-border, var(--f-divider, #e4cf94))" }}>
       <div className="px-3 py-2" style={{ background: "var(--f-main)" }}>
         {journal && <p className="text-white text-[14px] font-semibold">{journal}</p>}
       </div>
@@ -1465,7 +1465,7 @@ function WebFrameF({
   const footnoteCards = footnoteLines.map((line) => ({ line, card: parseWebArticleFootnoteCard(line) }));
   const breadcrumb = [site, rubrique].filter(Boolean).join(" › ");
   return (
-    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-divider, #e4cf94)" }}>
+    <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-outer-border, var(--f-divider, #e4cf94))" }}>
       <div
         className="flex items-center justify-between gap-2 px-3 py-2 flex-wrap text-white"
         style={{ background: "var(--f-main)" }}
@@ -1789,7 +1789,7 @@ function AnnonceFrameDefault({
 }: Omit<FrameCommonProps, "sousTitre" | "rubrique" | "site" | "notes" | "notesIcon"> & { texte: string }) {
   const { body, contact } = parseAnnonceContent(texte);
   return (
-    <div className="rounded-[10px] p-3" style={{ border: "1.5px dashed var(--f-main)" }}>
+    <div className="rounded-[10px] p-3" style={{ border: "1.5px dashed var(--f-outer-border, var(--f-main))" }}>
       {etiquette && (
         <span
           className="inline-flex rounded-full px-2.5 py-0.5 text-[13px] text-white font-medium mb-2"
@@ -1878,7 +1878,7 @@ function AnnonceFrameA({
 }: AnnonceVariantAProps) {
   const { paragraphs, contact } = splitAnnonceContentOffsets(texte);
   return (
-    <div className="rounded-[12px] p-[14px]" style={{ border: "2px dashed var(--f-main)" }}>
+    <div className="rounded-[12px] p-[14px]" style={{ border: "2px dashed var(--f-outer-border, var(--f-main))" }}>
       {etiquette && (
         <span
           className="inline-flex rounded-full px-2.5 py-0.5 text-[13px] font-medium mb-2"
