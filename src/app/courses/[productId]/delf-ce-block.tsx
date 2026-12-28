@@ -637,6 +637,15 @@ export function DelfCeExerciseCard({
                     ? computeExplicationHighlights(row.parsed.notes, row.parsed.explication)
                     : undefined
                 }
+                // "do not render the Vocabulaire box in the explication
+                // view" — студент уже бачить ці приписки в самому
+                // завданні (рядкова копія вище, без цього пропу); друга
+                // копія документа тут (підсвітка-доказ) не повторює
+                // список приписок "* термін : означення" (presse/
+                // interview/web d-e-f). calendrier/contact/lieu/info
+                // (WebFooterNote/AfficheFrame) про цей проп не знають —
+                // лишаються як є.
+                hideFootnoteDefinitions
               />
             ) : (
               <div className="delf-ce-text-panel">

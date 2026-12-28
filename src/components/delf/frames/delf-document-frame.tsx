@@ -52,6 +52,7 @@ export function DelfDocumentFrame({
   accrocheHighlights,
   notesHighlights,
   stackedColumns,
+  hideFootnoteDefinitions,
 }: {
   frame: CeFrame | null;
   texte: string;
@@ -105,6 +106,10 @@ export function DelfDocumentFrame({
   // рендерить РІВНО як раніше). Читає лише PresseFrame нижче — інші 14
   // тем і "без теми" про цей проп не знають.
   stackedColumns?: boolean;
+  // "do not render the Vocabulaire box in the explication view" — лише
+  // Explication-панель передає true; рядкова копія документа не передає
+  // цей проп узагалі. Див. коментар на FrameCommonProps.hideFootnoteDefinitions.
+  hideFootnoteDefinitions?: boolean;
 }) {
   const texteWithAccroche = accroche ? `${accroche}\n\n${texte}` : texte;
 
@@ -195,6 +200,7 @@ export function DelfDocumentFrame({
     site: frenchNbsp(site),
     notes,
     notesIcon,
+    hideFootnoteDefinitions,
   };
 
   return (
@@ -476,6 +482,16 @@ type FrameCommonProps = {
   // AfficheFrame нижче читає це; усі інші теми отримують проп (через
   // {...common}, DelfDocumentFrame), але ігнорують (п.3 задачі).
   notesIcon: NotesIconType | null;
+  // "do not render the Vocabulaire box in the explication view" — лише
+  // Explication-панель (delf-ce-block.tsx, renderExplicationPanel)
+  // передає true (друга копія документа, ПІД час завжди вже показаних
+  // приписок у самій задачі) — рядкова (task-view) копія документа цей
+  // проп не передає взагалі (undefined -> РІВНО попередня поведінка).
+  // Ховає лише "словникові" списки приписок (ArticleFootnotesList/
+  // FootnoteLine/footnoteCards — "* термін : означення"); WebFooterNote/
+  // AfficheFrame-стрічка (calendrier/contact/lieu/info) про цей проп
+  // НЕ знає взагалі — залишається як є, задача явно просить не чіпати.
+  hideFootnoteDefinitions?: boolean;
 };
 
 // Іконка нижньої стрічки affiche за типом [[notes:TYPE]] — null (без типу
@@ -708,6 +724,7 @@ function WebFrame({
   textHighlights,
   accrocheHighlights,
   notesHighlights,
+  hideFootnoteDefinitions,
 }: WebFrameProps) {
   if (variante === "a") {
     return (
@@ -788,6 +805,7 @@ function WebFrame({
         textHighlights={textHighlights}
         accrocheHighlights={accrocheHighlights}
         notesHighlights={notesHighlights}
+        hideFootnoteDefinitions={hideFootnoteDefinitions}
       />
     );
   }
@@ -1209,6 +1227,7 @@ type WebArticleVariantProps = {
   textHighlights?: ExplicationHighlightRange[];
   accrocheHighlights?: ExplicationHighlightRange[];
   notesHighlights?: ExplicationHighlightRange[];
+  hideFootnoteDefinitions?: boolean;
 };
 
 // ---- web variante d : "magazine site" -------------------------------------
@@ -1231,9 +1250,10 @@ function WebFrameD({
   textHighlights,
   accrocheHighlights,
   notesHighlights,
+  hideFootnoteDefinitions,
 }: WebArticleVariantProps) {
   const { chapeau, body } = splitWebArticleContent(texte, accroche, textHighlights, accrocheHighlights);
-  const footnotes = webArticleFootnoteLines(notes);
+  const footnotes = hideFootnoteDefinitions ? [] : webArticleFootnoteLines(notes);
   // "Accueil"/"Société"/"Contact" — фіксовані декоративні слова самого
   // макету (не авторський контент); rubrique — єдине реальне поле тут,
   // пропускається мовчки, якщо відсутнє (filter(Boolean)), не вигадується.
@@ -1330,9 +1350,10 @@ function WebFrameE({
   textHighlights,
   accrocheHighlights,
   notesHighlights,
+  hideFootnoteDefinitions,
 }: WebArticleVariantProps) {
   const { chapeau, body } = splitWebArticleContent(texte, accroche, textHighlights, accrocheHighlights);
-  const footnotes = webArticleFootnoteLines(notes);
+  const footnotes = hideFootnoteDefinitions ? [] : webArticleFootnoteLines(notes);
   const breadcrumb = ["Accueil", rubrique].filter(Boolean).join(" › ");
   const tags = etiquette
     ? etiquette
@@ -1437,9 +1458,10 @@ function WebFrameF({
   textHighlights,
   accrocheHighlights,
   notesHighlights,
+  hideFootnoteDefinitions,
 }: WebArticleVariantProps) {
   const { chapeau, body } = splitWebArticleContent(texte, accroche, textHighlights, accrocheHighlights);
-  const footnoteLines = webArticleFootnoteLines(notes);
+  const footnoteLines = hideFootnoteDefinitions ? [] : webArticleFootnoteLines(notes);
   const footnoteCards = footnoteLines.map((line) => ({ line, card: parseWebArticleFootnoteCard(line) }));
   const breadcrumb = [site, rubrique].filter(Boolean).join(" › ");
   return (
@@ -1932,9 +1954,12 @@ function splitLeadingAsterisk(line: string): { marker: boolean; rest: string } {
 // PresseFrame (обидві гілки: stackedColumns false/true) і InterviewFrame
 // (обидві гілки) рендерили той самий JSX окремо; винесено сюди, щоб не
 // дублювати (термін до ":" — <strong>, решта рядка — frenchNbsp, той
-// самий --columns поріг у 4+ рядків).
-function ArticleFootnotesList({ notes }: { notes: string | null }) {
-  const noteLines = notes ? splitNotesLines(notes) : [];
+// самий --columns поріг у 4+ рядків). hidden=true (Explication-панель,
+// "do not render the Vocabulaire box in the explication view") — студент
+// уже бачить ці приписки в самому завданні, тож друга копія документа
+// (підсвітка-доказ, delf-ce-block.tsx) їх не повторює.
+function ArticleFootnotesList({ notes, hidden }: { notes: string | null; hidden?: boolean }) {
+  const noteLines = hidden || !notes ? [] : splitNotesLines(notes);
   if (noteLines.length === 0) return null;
   return (
     <div
@@ -1984,6 +2009,7 @@ function PresseFrame({
   stackedColumns,
   textHighlights,
   notesHighlights,
+  hideFootnoteDefinitions,
 }: PresseFrameProps) {
   // [[variante:a|b|c]] (задача "add 3 layout variants for presse/web") —
   // окрема розкладка, НЕЗАЛЕЖНА від stackedColumns (кожен варіант сам
@@ -2002,6 +2028,7 @@ function PresseFrame({
         allowAddWord={allowAddWord}
         textHighlights={textHighlights}
         notesHighlights={notesHighlights}
+        hideFootnoteDefinitions={hideFootnoteDefinitions}
       />
     );
   }
@@ -2018,6 +2045,7 @@ function PresseFrame({
         allowAddWord={allowAddWord}
         textHighlights={textHighlights}
         notesHighlights={notesHighlights}
+        hideFootnoteDefinitions={hideFootnoteDefinitions}
       />
     );
   }
@@ -2034,6 +2062,7 @@ function PresseFrame({
         allowAddWord={allowAddWord}
         textHighlights={textHighlights}
         notesHighlights={notesHighlights}
+        hideFootnoteDefinitions={hideFootnoteDefinitions}
       />
     );
   }
@@ -2073,7 +2102,7 @@ function PresseFrame({
             </div>
           ))}
         </div>
-        <ArticleFootnotesList notes={notes} />
+        <ArticleFootnotesList notes={notes} hidden={hideFootnoteDefinitions} />
       </div>
     );
   }
@@ -2135,7 +2164,7 @@ function PresseFrame({
           </div>
         </div>
       )}
-      <ArticleFootnotesList notes={notes} />
+      <ArticleFootnotesList notes={notes} hidden={hideFootnoteDefinitions} />
     </div>
   );
 }
@@ -2151,6 +2180,7 @@ type PresseVariantProps = {
   allowAddWord: boolean;
   textHighlights?: ExplicationHighlightRange[];
   notesHighlights?: ExplicationHighlightRange[];
+  hideFootnoteDefinitions?: boolean;
 };
 
 // Приписки [[notes]] — рядок за рядком (той самий offset-aware принцип,
@@ -2177,10 +2207,11 @@ function PresseFrameA({
   allowAddWord,
   textHighlights,
   notesHighlights,
+  hideFootnoteDefinitions,
 }: PresseVariantProps) {
   const paras = splitParagraphs(texte);
   const [chapeau, ...body] = paras;
-  const footnotes = presseFootnoteLines(notes);
+  const footnotes = hideFootnoteDefinitions ? [] : presseFootnoteLines(notes);
   return (
     <div className="p-3 delf-frame-presse-variant-a">
       {journal && <p className="delf-frame-presse-masthead">{journal}</p>}
@@ -2249,10 +2280,11 @@ function PresseFrameB({
   allowAddWord,
   textHighlights,
   notesHighlights,
+  hideFootnoteDefinitions,
 }: PresseVariantProps) {
   const paras = splitParagraphs(texte);
   const [chapeau, ...body] = paras;
-  const footnotes = presseFootnoteLines(notes);
+  const footnotes = hideFootnoteDefinitions ? [] : presseFootnoteLines(notes);
   return (
     <div className="p-3 delf-frame-presse-variant-b" style={{ borderTop: "6px solid var(--f-main)" }}>
       {rubrique && (
@@ -2332,10 +2364,11 @@ function PresseFrameC({
   allowAddWord,
   textHighlights,
   notesHighlights,
+  hideFootnoteDefinitions,
 }: PresseVariantProps) {
   const paras = splitParagraphs(texte);
   const [chapeau, ...body] = paras;
-  const footnotes = presseFootnoteLines(notes);
+  const footnotes = hideFootnoteDefinitions ? [] : presseFootnoteLines(notes);
   const kicker = [journal, rubrique].filter(Boolean).join(" · ");
   return (
     <div className="delf-frame-presse-variant-c">
@@ -2408,6 +2441,7 @@ function InterviewFrame({
   allowAddWord,
   stackedColumns,
   textHighlights,
+  hideFootnoteDefinitions,
 }: FrameCommonProps & { texte: string; stackedColumns?: boolean; textHighlights?: ExplicationHighlightRange[] }) {
   // stackedColumns=false/undefined — РІВНО попередня поведінка
   // (parseInterviewContent, без офсетів/підсвітки) — Exercice 1 і будь-
@@ -2443,7 +2477,7 @@ function InterviewFrame({
             )
           )}
         </div>
-        <ArticleFootnotesList notes={notes} />
+        <ArticleFootnotesList notes={notes} hidden={hideFootnoteDefinitions} />
       </div>
     );
   }
@@ -2527,7 +2561,7 @@ function InterviewFrame({
           )
         )}
       </div>
-      <ArticleFootnotesList notes={notes} />
+      <ArticleFootnotesList notes={notes} hidden={hideFootnoteDefinitions} />
     </div>
   );
 }
