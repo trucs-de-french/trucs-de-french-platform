@@ -31924,7 +31924,23 @@ button.train5-add-word-done:active:not(:disabled) {
    "keep the 'Document N — name' title fully visible" — pas de troncature
    (white-space normal par défaut, overflow-wrap pour les mots longs).
    Plus de margin-bottom ici — la bande héros ne contient plus que le
-   titre (follow-up "header band too tall", voir accroche ci-dessous). */
+   titre (follow-up "header band too tall", voir accroche ci-dessous).
+   Follow-up #2 bug fix — la bande utilisait les utilitaires Tailwind
+   px-4/py-3 (delf-document-frame.tsx), la PREMIÈRE utilisation de py-3
+   dans tout le projet; Tailwind v4 les compile dans @layer utilities,
+   et TOUT le CSS custom de ce fichier (comme cette règle) est non
+   shared/non-layered — une règle non-shared l'emporte TOUJOURS sur
+   n'importe quelle règle @layer, indépendamment de la spécificité
+   (risque documenté partout dans ce fichier: "unlayered globals.css
+   overriding Tailwind utilities"). Plutôt que de dépendre d'un
+   utilitaire Tailwind fraîchement introduit pour un padding critique,
+   la bande a maintenant sa PROPRE classe non-layered — même garantie
+   que le reste du fichier (.delf-frame-affiche-footer etc. juste plus
+   bas), aucun risque de cascade. */
+.delf-frame-web-hero-band {
+  padding: 12px 16px;
+  text-align: center;
+}
 .delf-frame-web-hero-title {
   color: #ffffff;
   font-family: var(--font-heading);
@@ -31941,11 +31957,24 @@ button.train5-add-word-done:active:not(:disabled) {
    document (var(--f-accent, var(--f-main)) — déjà adapté au thème sombre,
    même paire que .delf-frame-affiche-footer-text). Taille de police
    inchangée (14px); poids 500 + italique remplacent le blanc semi-
-   transparent d'avant (qui ne lisait que sur fond coloré). */
+   transparent d'avant (qui ne lisait que sur fond coloré). Le reset
+   background/border/padding de .delf-reading-panel/-text (déjà couvert
+   par la règle générique .delf-frame-prose .delf-reading-panel/-text
+   plus haut dans ce fichier, 0,2,0) est répété ici EXPLICITEMENT sur
+   les 3 classes de ce bandeau — ceinture et bretelles, pour que le
+   fond cru/bordure dorée de .delf-reading-text ne dépende plus de
+   cette seule règle partagée. */
 .delf-frame-prose.delf-frame-web-hero-text {
   padding: 6px 16px;
   text-align: center;
   background: var(--f-soft);
+}
+.delf-frame-prose.delf-frame-web-hero-text .delf-reading-panel,
+.delf-frame-prose.delf-frame-web-hero-text .delf-reading-text {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 .delf-frame-prose.delf-frame-web-hero-text .delf-reading-text {
   font-size: 14px;

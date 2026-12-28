@@ -890,7 +890,7 @@ function WebFrameA({
   return (
     <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-outer-border, var(--f-divider, #e4cf94))" }}>
       <WebDotBar site={site} />
-      <div className="px-4 py-3 text-center" style={{ background: "var(--f-main)" }}>
+      <div className="delf-frame-web-hero-band" style={{ background: "var(--f-main)" }}>
         {/* "Document N — name" (задача: "keep the title fully visible") —
             тут це ЄДИНИЙ titre-рядок, white-space:normal + overflow-wrap,
             ніколи не обрізаний (ні truncate, ні фіксована висота). */}
