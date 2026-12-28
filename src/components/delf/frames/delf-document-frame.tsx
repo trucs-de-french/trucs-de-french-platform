@@ -2430,6 +2430,7 @@ function InterviewFrame({
   texte,
   titre,
   rubrique,
+  notes,
   productId,
   sourceId,
   allowAddWord,
@@ -2470,6 +2471,15 @@ function InterviewFrame({
             )
           )}
         </div>
+        {notes && (
+          <div className="delf-ce-notes-block">
+            {splitNotesLines(notes).map((line, i) => (
+              <p key={i} className="delf-ce-notes">
+                {frenchNbsp(line)}
+              </p>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -2553,6 +2563,15 @@ function InterviewFrame({
           )
         )}
       </div>
+      {notes && (
+        <div className="delf-ce-notes-block">
+          {splitNotesLines(notes).map((line, i) => (
+            <p key={i} className="delf-ce-notes">
+              {frenchNbsp(line)}
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
