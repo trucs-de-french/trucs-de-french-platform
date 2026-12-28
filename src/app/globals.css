@@ -31920,9 +31920,11 @@ button.train5-add-word-done:active:not(:disabled) {
   margin-bottom: 8px;
 }
 
-/* web a "school site" — héros plein (--f-main), titre/accroche blancs;
+/* web a "school site" — héros plein (--f-main), titre blanc;
    "keep the 'Document N — name' title fully visible" — pas de troncature
-   (white-space normal par défaut, overflow-wrap pour les mots longs). */
+   (white-space normal par défaut, overflow-wrap pour les mots longs).
+   Plus de margin-bottom ici — la bande héros ne contient plus que le
+   titre (follow-up "header band too tall", voir accroche ci-dessous). */
 .delf-frame-web-hero-title {
   color: #ffffff;
   font-family: var(--font-heading);
@@ -31930,12 +31932,26 @@ button.train5-add-word-done:active:not(:disabled) {
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
-  margin-bottom: 4px;
+}
+/* Follow-up "the colored header band ... is too tall and the two blend
+   together" — accroche quitte la bande --f-main pour son propre bandeau
+   plein-largeur juste en dessous: fond = teinte claire déjà utilisée par
+   la note de pied (var(--f-soft), même valeur light/dark que
+   .delf-frame-affiche-footer plus bas), texte = couleur principale du
+   document (var(--f-accent, var(--f-main)) — déjà adapté au thème sombre,
+   même paire que .delf-frame-affiche-footer-text). Taille de police
+   inchangée (14px); poids 500 + italique remplacent le blanc semi-
+   transparent d'avant (qui ne lisait que sur fond coloré). */
+.delf-frame-prose.delf-frame-web-hero-text {
+  padding: 6px 16px;
+  text-align: center;
+  background: var(--f-soft);
 }
 .delf-frame-prose.delf-frame-web-hero-text .delf-reading-text {
-  color: rgba(255, 255, 255, 0.92);
   font-size: 14px;
-  text-align: center;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--f-accent, var(--f-main));
 }
 
 /* web b "portal card" */

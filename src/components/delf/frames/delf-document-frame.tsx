@@ -890,23 +890,27 @@ function WebFrameA({
   return (
     <div className="rounded-[10px] overflow-hidden border" style={{ borderColor: "var(--f-outer-border, var(--f-divider, #e4cf94))" }}>
       <WebDotBar site={site} />
-      <div className="px-4 py-5 text-center" style={{ background: "var(--f-main)" }}>
+      <div className="px-4 py-3 text-center" style={{ background: "var(--f-main)" }}>
         {/* "Document N — name" (задача: "keep the title fully visible") —
             тут це ЄДИНИЙ titre-рядок, white-space:normal + overflow-wrap,
             ніколи не обрізаний (ні truncate, ні фіксована висота). */}
         {titre && <p className="delf-frame-web-hero-title">{titre}</p>}
-        {accroche && (
-          <div className="delf-frame-prose delf-frame-web-hero-text">
-            <DelfReadingText
-              text={accroche}
-              productId={productId}
-              sourceId={`${sourceId}-accroche`}
-              allowAddWord={allowAddWord}
-              highlightRanges={accrocheHighlights}
-            />
-          </div>
-        )}
       </div>
+      {/* "the colored header band ... is too tall and the two blend
+          together" (titre + accroche follow-up) — accroche now gets its
+          OWN slim strip directly below the hero band, instead of sharing
+          its padding, so the band only ever holds the title. */}
+      {accroche && (
+        <div className="delf-frame-prose delf-frame-web-hero-text">
+          <DelfReadingText
+            text={accroche}
+            productId={productId}
+            sourceId={`${sourceId}-accroche`}
+            allowAddWord={allowAddWord}
+            highlightRanges={accrocheHighlights}
+          />
+        </div>
+      )}
       <div className="p-3">
         <Prose text={body} productId={productId} sourceId={sourceId} allowAddWord={allowAddWord} highlightRanges={textHighlights} />
         {buttonText && (
