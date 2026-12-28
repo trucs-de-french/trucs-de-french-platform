@@ -1928,6 +1928,39 @@ function splitLeadingAsterisk(line: string): { marker: boolean; rest: string } {
   return { marker: true, rest: line.slice(1) };
 }
 
+// Спільна розмітка плоских (без DelfReadingText) приписок [[notes]] —
+// PresseFrame (обидві гілки: stackedColumns false/true) і InterviewFrame
+// (обидві гілки) рендерили той самий JSX окремо; винесено сюди, щоб не
+// дублювати (термін до ":" — <strong>, решта рядка — frenchNbsp, той
+// самий --columns поріг у 4+ рядків).
+function ArticleFootnotesList({ notes }: { notes: string | null }) {
+  const noteLines = notes ? splitNotesLines(notes) : [];
+  if (noteLines.length === 0) return null;
+  return (
+    <div
+      className={`mt-2 pt-2 border-t delf-frame-article-footnotes-list${noteLines.length >= 4 ? " delf-frame-article-footnotes-list--columns" : ""}`}
+      style={{ borderColor: "var(--f-divider, #e4cf94)" }}
+    >
+      {noteLines.map((line, i) => {
+        const { marker, rest } = splitLeadingAsterisk(line);
+        return (
+          <p key={i} className="delf-frame-notes-line delf-frame-article-footnote-item">
+            {marker && <span className="delf-frame-notes-asterisk">*</span>}
+            {rest.includes(":") ? (
+              <>
+                <strong>{rest.slice(0, rest.indexOf(":")).trimEnd()}</strong>
+                {frenchNbsp(` ${rest.slice(rest.indexOf(":"))}`)}
+              </>
+            ) : (
+              frenchNbsp(rest)
+            )}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 type PresseFrameProps = FrameCommonProps & {
   texte: string;
   journal?: string | null;
@@ -2017,11 +2050,6 @@ function PresseFrame({
   // presse-документ із [[explication]]).
   if (!stackedColumns) {
     const { chapeau, columns } = parsePresseContent(texte);
-    // "restyle article footnotes ([[notes]] with asterisk definitions)" —
-    // 4+ рядків І достатньо широкий контейнер (column-width ~300px у CSS)
-    // -> 2 колонки; інакше 1 (та сама умова, що stacked-гілка нижче і всі
-    // presse/web-d/e варіанти footnotes).
-    const noteLines = notes ? splitNotesLines(notes) : [];
     return (
       <div className="p-3">
         {rubrique && (
@@ -2045,29 +2073,7 @@ function PresseFrame({
             </div>
           ))}
         </div>
-        {noteLines.length > 0 && (
-          <div
-            className={`mt-2 pt-2 border-t delf-frame-article-footnotes-list${noteLines.length >= 4 ? " delf-frame-article-footnotes-list--columns" : ""}`}
-            style={{ borderColor: "var(--f-divider, #e4cf94)" }}
-          >
-            {noteLines.map((line, i) => {
-              const { marker, rest } = splitLeadingAsterisk(line);
-              return (
-                <p key={i} className="delf-frame-notes-line delf-frame-article-footnote-item">
-                  {marker && <span className="delf-frame-notes-asterisk">*</span>}
-                  {rest.includes(":") ? (
-                    <>
-                      <strong>{rest.slice(0, rest.indexOf(":")).trimEnd()}</strong>
-                      {frenchNbsp(` ${rest.slice(rest.indexOf(":"))}`)}
-                    </>
-                  ) : (
-                    frenchNbsp(rest)
-                  )}
-                </p>
-              );
-            })}
-          </div>
-        )}
+        <ArticleFootnotesList notes={notes} />
       </div>
     );
   }
@@ -2080,11 +2086,6 @@ function PresseFrame({
   // textHighlights (офсети щодо ВСЬОГО texte, computeExplicationHighlights
   // у delf-ce-block.tsx) до діапазону КОЖНОГО окремого Prose-виклику.
   const { chapeau, body, footnotes } = splitPresseContentOffsets(texte);
-  // "restyle article footnotes ([[notes]] with asterisk definitions)" —
-  // ОКРЕМИЙ механізм від `footnotes` вище (той — абзаци ВСЕРЕДИНІ texte,
-  // що починаються на "*"; цей — сам [[notes]]). Та сама 4+/column-width
-  // умова, що в усіх presse/web-d/e варіантах footnotes нижче у файлі.
-  const noteLines = notes ? splitNotesLines(notes) : [];
   return (
     <div className="p-3">
       {rubrique && (
@@ -2134,36 +2135,7 @@ function PresseFrame({
           </div>
         </div>
       )}
-      {/* [[notes]] ("presse frame article text", п.2) — рядок на блок,
-          той самий splitNotesLines, що "без теми" вище (DelfDocumentFrame),
-          лише зі своїм інлайновим Tailwind-оформленням (не .delf-ce-notes
-          — цей абзац завжди був самостійним стилем presse, не спільним
-          класом). frenchNbsp (п.3) — notes тут НЕ проходить крізь Prose/
-          DelfReadingText (простий текст, не клікабельний), тож трансформ
-          безпечний незалежно від підсвітки/офсетів. */}
-      {noteLines.length > 0 && (
-        <div
-          className={`mt-2 pt-2 border-t delf-frame-article-footnotes-list${noteLines.length >= 4 ? " delf-frame-article-footnotes-list--columns" : ""}`}
-          style={{ borderColor: "var(--f-divider, #e4cf94)" }}
-        >
-          {noteLines.map((line, i) => {
-            const { marker, rest } = splitLeadingAsterisk(line);
-            return (
-              <p key={i} className="delf-frame-notes-line delf-frame-article-footnote-item">
-                {marker && <span className="delf-frame-notes-asterisk">*</span>}
-                {rest.includes(":") ? (
-                  <>
-                    <strong>{rest.slice(0, rest.indexOf(":")).trimEnd()}</strong>
-                    {frenchNbsp(` ${rest.slice(rest.indexOf(":"))}`)}
-                  </>
-                ) : (
-                  frenchNbsp(rest)
-                )}
-              </p>
-            );
-          })}
-        </div>
-      )}
+      <ArticleFootnotesList notes={notes} />
     </div>
   );
 }
@@ -2471,15 +2443,7 @@ function InterviewFrame({
             )
           )}
         </div>
-        {notes && (
-          <div className="delf-ce-notes-block">
-            {splitNotesLines(notes).map((line, i) => (
-              <p key={i} className="delf-ce-notes">
-                {frenchNbsp(line)}
-              </p>
-            ))}
-          </div>
-        )}
+        <ArticleFootnotesList notes={notes} />
       </div>
     );
   }
@@ -2563,15 +2527,7 @@ function InterviewFrame({
           )
         )}
       </div>
-      {notes && (
-        <div className="delf-ce-notes-block">
-          {splitNotesLines(notes).map((line, i) => (
-            <p key={i} className="delf-ce-notes">
-              {frenchNbsp(line)}
-            </p>
-          ))}
-        </div>
-      )}
+      <ArticleFootnotesList notes={notes} />
     </div>
   );
 }
