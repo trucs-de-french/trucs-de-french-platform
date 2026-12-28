@@ -30934,6 +30934,27 @@ button.train5-add-word-done:active:not(:disabled) {
   gap: 8px;
   min-width: 0;
 }
+/* "the document fills the full width of its column in explication mode"
+   (DELF CE Explication panel) — .delf-doc-frame-group (delf-document-
+   frame.tsx) carries align-self:start so a short normal-view document
+   does not stretch across the whole grid row; that same shrink-to-fit
+   sizing left empty space next to the annotated document here, next to
+   the full-width "Texte annoté" pill (.delf-ce-column-label, width:100%
+   above). Scoped to this ancestor only — the row's own (non-explication)
+   copy, placed straight in .delf-ce-columns/.delf-ce-stacked-text, keeps
+   its old shrink-to-fit sizing untouched. .delf-frame itself is a plain
+   block child of .delf-doc-frame-group (not a grid/flex item on its own
+   here), so it already fills whatever width its parent gets — no change
+   needed there. Safe for every themed frame (presse/interview/web/
+   annonce/affiche): none of them locks an internal px width — multi-
+   column layouts use column-width as a reflow minimum, not a fixed
+   design width, so giving them more room only improves readability.
+   frame===null documents (no [[cadre]]) never render .delf-doc-frame-
+   group at all (DelfDocumentFrame returns a bare Fragment then) and are
+   unaffected by this rule. */
+.delf-ce-explication-col .delf-doc-frame-group {
+  width: 100%;
+}
 .delf-ce-explication-list {
   display: flex;
   flex-direction: column;
